@@ -90,19 +90,31 @@ export const DEX_SCREENER = Object.freeze({
     Object.freeze({
       name: "DEX_SCREENER_PAIR_PROP",
       summary: "One field of a pair on DEX Screener, such as its priceUsd.",
-      params: Object.freeze([]),
+      params: Object.freeze([
+        '@param {string} chainId DEX Screener\'s id of the chain, such as "pulsechain", "ethereum" or "bsc"',
+        "@param {string} pairAddress The pair's address",
+        '@param {string} prop The field, such as "priceUsd" or "liquidity.usd"',
+        "@param {Date} [refreshTime] A cell holding DEX_SCREENER_REFRESH_INTERVAL(), so this cell runs again when that one does; its value is not used",
+      ]),
     }),
     Object.freeze({
       name: "DEX_SCREENER_PAIR",
       summary:
         "Fields of a pair on DEX Screener, across a row or down a column.",
-      params: Object.freeze([]),
+      params: Object.freeze([
+        '@param {string} chainId DEX Screener\'s id of the chain, such as "pulsechain"',
+        "@param {string} pairAddress The pair's address",
+        '@param {string} [props="all"] The fields, separated by commas, or "all"',
+        '@param {string} [direction="horizontal"] "horizontal" for a row, "vertical" for a column',
+        "@param {boolean} [includePropName=true] Whether each field's name is given too: above its value in a row, before it in a column",
+        "@param {Date} [refreshTime] A cell holding DEX_SCREENER_REFRESH_INTERVAL(), so this cell runs again when that one does; its value is not used",
+      ]),
     }),
     Object.freeze({
       name: "DEX_SCREENER_REFRESH_INTERVAL",
       summary:
         "The time a number of seconds from now, for a cell the other DEX_SCREENER_ functions name as refreshTime.",
-      params: Object.freeze([]),
+      params: Object.freeze(["@param {number} [seconds=30] The seconds"]),
     }),
   ]),
 });
