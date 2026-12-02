@@ -386,10 +386,11 @@ the script does not take or a value of the wrong kind
    functions went in, DEX Screener's own file. Each declares names the
    pasted file declares too.
 8. **Clear the clipboard.** Back in the terminal, press Enter.
-9. **Reload the spreadsheet.** The Crypto Price Fetchers menu appears. The
-   first time, the script shows its How To Get Started page by itself;
-   where it cannot yet, a message at the bottom right names the menu's
-   item that shows it.
+9. **Close Apps Script, then reload the spreadsheet.** Close the browser
+   tab of Apps Script. After that, reload the whole spreadsheet in its own
+   tab. The Crypto Price Fetchers menu appears. The first time, the script
+   shows its How To Get Started page by itself; where it cannot yet, a
+   message at the bottom right names the menu's item that shows it.
 10. **Approve what the script may do.** Choose any item of the menu, such
     as How To Get Started. Google then asks you to approve what the script
     may do: approve it, and choose the item again if nothing shows. Google
