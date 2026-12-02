@@ -131,6 +131,11 @@ const DEX_SCREENER_HELP = fileURLToPath(
 /** The page of the menu's Help item: questions and their answers. */
 const HELP_FAQ = fileURLToPath(new URL("./help-faq.md", import.meta.url));
 
+/** The opening of the page of the menu's User Manual item. */
+const HELP_USER_MANUAL = fileURLToPath(
+  new URL("./help-user-manual.md", import.meta.url),
+);
+
 /** The page of the menu's How To Get Started item. */
 const HELP_GET_STARTED = fileURLToPath(
   new URL("./help-get-started.md", import.meta.url),
@@ -335,12 +340,18 @@ async function buildText(run) {
       ),
     );
   }
+  sections.unshift(
+    helpSection(
+      fs.readFileSync(HELP_USER_MANUAL, "utf8"),
+      "build/tools/apps-script-build/help-user-manual.md",
+    ),
+  );
   const faq = helpSection(
     fs.readFileSync(HELP_FAQ, "utf8"),
     "build/tools/apps-script-build/help-faq.md",
   );
   values = layConfig(values, {
-    USER_MANUAL_PAGE: { HTML: helpPage(sections) },
+    USER_MANUAL_PAGE: { HTML: helpPage(sections, { contents: true }) },
     GET_STARTED_PAGE: {
       HTML: helpPage([
         helpSection(

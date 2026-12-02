@@ -56,7 +56,15 @@ const STYLE = [
   "pre code{background:none;padding:0}",
   "ul{padding-left:20px;margin:4px 0}",
   "li{margin:2px 0}",
+  ".contents{list-style:none;padding-left:0}",
+  ".contents .level-3{margin-left:18px}",
 ].join("");
+
+/** On a page with contents, a click on an entry scrolls to its heading. */
+const CONTENTS_SCRIPT =
+  '<script>document.addEventListener("click",function(e){' +
+  'var a=e.target.closest("a[data-to]");if(!a)return;e.preventDefault();' +
+  'document.getElementById(a.getAttribute("data-to")).scrollIntoView();});</script>';
 
 /**
  * Escapes the characters HTML gives a meaning to.
@@ -210,17 +218,50 @@ function sectionHtml(markdown) {
 }
 
 /**
- * Makes the help page from the sections, in order.
+ * Gives each heading of a page's parts a place to scroll to, and lists
+ * the headings.
+ *
+ * @param {string[]} parts - The parts' HTML
+ * @returns {{parts: string[], contents: string}} The parts, each heading after its place, and the list's HTML
+ */
+function withContents(parts) {
+  const entries = [];
+  const marked = parts.map((html) =>
+    html.replace(/<h([23])>(.*?)<\/h\1>/g, (heading, level, text) => {
+      const id = `part-${entries.length + 1}`;
+      entries.push(
+        `<li class="level-${level}"><a href="#" data-to="${id}">${text}</a></li>`,
+      );
+      return `<a id="${id}"></a>${heading}`;
+    }),
+  );
+  return {
+    parts: marked,
+    contents: `<h2>Contents</h2>\n<ul class="contents">${entries.join("")}</ul>`,
+  };
+}
+
+/**
+ * Makes a page from the sections, in order. With contents, a list of the
+ * headings of the sections after the first follows the first section, and
+ * a click on an entry scrolls to its heading.
  *
  * @param {string[]} sections - The sections' Markdown
+ * @param {Object} [options] - How
+ * @param {boolean} [options.contents=false] - Whether the page lists its headings
  * @returns {string} The page's HTML
  */
-export function helpPage(sections) {
+export function helpPage(sections, { contents = false } = {}) {
+  let parts = sections.map(sectionHtml);
+  if (contents) {
+    const listed = withContents(parts.slice(1));
+    parts = [parts[0], listed.contents, ...listed.parts, CONTENTS_SCRIPT];
+  }
   return [
     "<!DOCTYPE html>",
     '<html><head><meta charset="utf-8"><base target="_blank">',
     `<style>${STYLE}</style></head><body>`,
-    ...sections.map(sectionHtml),
+    ...parts,
     "</body></html>",
   ].join("\n");
 }
