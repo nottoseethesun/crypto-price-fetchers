@@ -9,8 +9,8 @@
  * @module tests/regressions-sheets.test
  *
  * The exchange script runs unchanged in the test's thread, through
- * `tests/helpers/sheets-script.js`, against a stand-in MEXC, which answers
- * as MEXC does (`test/helpers/stand-in-mexc.js`), a stand-in CoinGecko
+ * `tests/helpers/sheets-script.js`, against a stand-in MEXC
+ * (`test/helpers/stand-in-mexc.js`), a stand-in CoinGecko
  * and, for the waits, a script lock that is never free.
  */
 
@@ -362,7 +362,7 @@ describe("a call cut short", () => {
     expect(script.getCryptoPrice("xtm", time, "UTC", "close")).toBe(1.23);
   });
 
-  it("getCryptoPrice shows the busy message, keeping nothing, when every request gets no response, as when Apps Script's daily quota of web requests is spent", () => {
+  it("getCryptoPrice shows the busy message, keeping nothing, when every request gets no response", () => {
     let spent = true;
     const script = loadSheetsScript(SHEETS_SCRIPT_PATH, (url) =>
       spent

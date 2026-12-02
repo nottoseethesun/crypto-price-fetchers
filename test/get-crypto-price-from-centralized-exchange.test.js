@@ -40,6 +40,7 @@ import {
   ROW_UTC_MS,
 } from "./helpers/stand-in-exchanges.js";
 import { standInFetch } from "./helpers/stand-in-web.js";
+import { childEnvironment } from "./helpers/child-environment.js";
 import { makeTempFolder, removeTempFolders } from "./helpers/temp-folders.js";
 
 /**
@@ -539,6 +540,7 @@ describe("getCryptoPriceFromCentralizedExchange.js, the command line", () => {
     );
     const output = execFileSync(process.execPath, [file, "--help"], {
       encoding: "utf8",
+      env: childEnvironment(),
       timeout: 15000,
     });
     assert.match(output, /Usage: getCryptoPriceFromCentralizedExchange/);

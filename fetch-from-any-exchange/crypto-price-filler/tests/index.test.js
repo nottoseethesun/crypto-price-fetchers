@@ -132,7 +132,7 @@ describe("Crypto Price Filler Helpers", () => {
       expect(exitCode).toBe(1);
     });
 
-    it("parses minimal valid args without crashing (quick smoke)", () => {
+    it("ends with exit code 1, without crashing, on an --output in /dev and an empty input (quick smoke)", () => {
       let exitedWithError = false;
       let exitCode = 0;
 
@@ -150,7 +150,9 @@ describe("Crypto Price Filler Helpers", () => {
       }
 
       expect(exitedWithError).toBe(true);
-      expect(exitCode).toBe(1); // Expect graceful exit 1 on invalid/empty CSV
+      // Exit 1: --output=/dev/null is refused as it is parsed where /dev
+      // takes no new file; elsewhere the input has no rows.
+      expect(exitCode).toBe(1);
     });
   });
 });

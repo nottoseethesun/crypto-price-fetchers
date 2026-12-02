@@ -19,7 +19,8 @@
  * token list of the test's own through the preload
  * `helpers/stand-in-settings-preload.js`, a stand-in fetch through
  * `helpers/stand-in-fetch-preload.js`, and, for one test, a full disk
- * through `helpers/full-disk-preload.js`; its command, and `backfill.js`'s,
+ * through `helpers/full-disk-preload.js`; one test starts `index.js`
+ * itself, with no preload; its command, and `backfill.js`'s,
  * are also parsed here, in the test's thread; `backfillPrices`
  * (`utils/backfill.js`), which both command lines run, fills rows in the
  * test's thread; and backfill's command line, run through `backfillIn`
@@ -44,7 +45,7 @@ import {
 /** crypto-price-filler's folder. */
 const FILLER_DIR = path.resolve(__dirname, "..");
 
-/** A token list of one token, XTM, which MEXC lists and CoinGecko does not. */
+/** A token list of one token, XTM, with a MEXC symbol and no CoinGecko id. */
 const XTM_WITHOUT_COINGECKO = JSON.stringify({
   tokens: {
     xtm: {

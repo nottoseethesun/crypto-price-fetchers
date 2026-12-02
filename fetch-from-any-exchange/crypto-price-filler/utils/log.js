@@ -1,16 +1,16 @@
 /**
- * The verbose log of crypto-price-filler, and the lines every run prints.
+ * The verbose log of crypto-price-filler, and the lines every run of
+ * backfill prints.
  * @module utils/log
  *
  * What: `logv` prints a line marked with its level, `[VERBOSE:1] ...`,
  * only when the run is verbose (`--verbose`, or `VERBOSE=1`) and the level
- * is one or more; `say` prints a line every run prints, such as what it
- * wrote.
+ * is one or more; `say` prints a line every run of backfill prints, such
+ * as what it wrote.
  *
  * How: both print through one sink, the console's log, unless a test sets
  * another with `setLogSinkForTests`, so a test reads the lines without
- * replacing console.log, which LP Ranger's rules keep tests from doing
- * where a seam can be had.
+ * replacing console.log.
  *
  * Fit: every module of the tool that logs imports it, so the tool keeps
  * one copy of it.
@@ -29,7 +29,7 @@ function toConsole(...words) {
 let sink = toConsole;
 
 /**
- * Prints a line every run prints.
+ * Prints a line every run of backfill prints.
  *
  * @param {string} message - The line
  * @param {...*} args - Additional arguments to print

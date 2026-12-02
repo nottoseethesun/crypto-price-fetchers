@@ -4,12 +4,12 @@
  * @module dex-prices/dextools
  *
  * What: DexTools, a service that prices tokens from the pools of
- * decentralized exchanges, gives a token's price in USD now.
+ * decentralized exchanges, is asked for a token's price in USD now.
  * `currentUsdPrice` asks it for one token on one chain, named by DexTools'
  * name for it, such as 'pulse' for PulseChain, which the caller gives: this
  * module holds no chain's facts.
  *
- * How: DexTools serves each plan at its own path, `{host}/{plan}/{version}`,
+ * How: each request's url leads with a plan's path, `{host}/{plan}/{version}`,
  * which `dexToolsSettings` completes with the standard plan's, version 2,
  * unless the caller names another. Each request carries the key in the
  * `X-API-Key` header, never in the url, so no url a log line or an error
@@ -18,22 +18,19 @@
  * (`web-request.js`), which waits out a 429 and gives each try its time
  * limit, the answer's body included.
  *
- * Fit: pulsechain-analytics' ratio chart, which charts the ratio of two
- * tokens' prices, asks it for each token's current price when the candles
- * of the chart's source, Moralis or GeckoTerminal, cannot be had, as
- * `crypto-price-fetchers/dex-prices/dextools`. The key
- * comes from the project's key store (`api-key-store/`), whose check of a
- * DexTools key (`api-key-store/services.js`) asks the same api, at
- * `DEXTOOLS_API_URL`.
+ * Fit: the package exports it as
+ * `crypto-price-fetchers/dex-prices/dextools` for the projects that
+ * install this repo. The key store's check of a DexTools key
+ * (`api-key-store/services.js`) asks the same api, at `DEXTOOLS_API_URL`.
  */
 
 import { fetchWithRetries, requestSettings } from "./web-request.js";
 import { answerNumber } from "./answer-number.js";
 
-/** DexTools' api, which serves each plan at its own path. */
+/** DexTools' api. */
 export const DEXTOOLS_API_URL = "https://public-api.dextools.io";
 
-/** The header DexTools reads an api key from. */
+/** The header a request carries the api key in. */
 export const DEXTOOLS_KEY_HEADER = "X-API-Key";
 
 /**

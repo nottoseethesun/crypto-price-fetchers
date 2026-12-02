@@ -1,16 +1,16 @@
 /**
  * GeckoTerminal's api, for the prices of tokens that trade in pools: a
  * token's facts and pools, the pool to read its price from, and a pool's
- * candles. It takes no key.
+ * candles. It is asked without a key.
  * @module dex-prices/geckoterminal
  *
- * What: GeckoTerminal follows the pools of decentralized exchanges, and
- * keeps each pool's prices as candles. A candle covers one minute, hour or
+ * What: GeckoTerminal is asked about the pools of decentralized exchanges, and
+ * for a pool's prices as candles. A candle covers one minute, hour or
  * day, and holds the time it opened and the open, high, low and close
  * prices of that period, with the volume traded. `tokenInfo` gives a
- * token's name and symbol, and the coin CoinGecko lists for it.
+ * token's name and symbol, and the CoinGecko coin id GeckoTerminal gives for it.
  * `tokenPools` lists the pools that trade a token, in GeckoTerminal's
- * ranking, and `bestPool` picks the one to read its price from.
+ * order, and `bestPool` picks the one to read its price from.
  * `candlePage` gives up to a thousand of a pool's candles that opened
  * before a time, and `fetchCandles` every candle between two times.
  * `candleAt` and `priceAt` find a time's candle and price in a list of
@@ -21,26 +21,21 @@
  * `token` names: 'base' or 'quote', as GeckoTerminal sides the pool, or a
  * token's address. The prices are in USD, unless the query asks for
  * `currency` 'token', which prices the token in the pool's other token.
- * GeckoTerminal makes no candle for a period in which nothing traded. Its
- * public api answers only requests that end within the last 180 days: a
- * request whose before-time is older is refused with 401. A page reaches
- * up to a thousand candles back from its before-time, so the oldest
- * candles the api serves are those of the page asked at the edge of the
- * 180 days, and `fetchCandles` asks its last page there.
+ * `candlePage` reads a 401 as a page out of reach, with no candles, and
+ * `fetchCandles` asks no page whose before-time is more than 180 days
+ * old. A page reaches up to a thousand candles back from its before-time,
+ * so the oldest candles `fetchCandles` reaches are those of the page
+ * asked at the edge of the 180 days, and it asks its last page there.
  *
- * GeckoTerminal takes about thirty requests a minute from a caller, so,
- * as in LP Ranger, every request of the process shares one budget of
- * twenty in any sixty seconds, which leaves room for requests a run that
- * just ended still has in GeckoTerminal's count. A request waits before
+ * Every request of the process shares one budget of
+ * twenty in any sixty seconds. A request waits before
  * each try until the budget has room, and a 429 is sent again after the
  * waits of `fetchWithRetries` (`web-request.js`).
  *
  * Fit: crypto-price-filler prices a token at a time from the candle that
- * holds the time (`sources/geckoterminal.js`); x1-validator-analytics
- * prices XNT from a pool's hourly candles; pulsechain-analytics' ratio
- * chart reads pools' closes and picks pools by their liquidity and
- * history. The two other projects install this repo and import
- * `crypto-price-fetchers/dex-prices/geckoterminal`.
+ * holds the time (`sources/geckoterminal.js`). The package exports it as
+ * `crypto-price-fetchers/dex-prices/geckoterminal` for the projects that
+ * install this repo.
  */
 
 import { fetchWithRetries, requestSettings } from "./web-request.js";
@@ -48,10 +43,10 @@ import { fetchWithRetries, requestSettings } from "./web-request.js";
 /** GeckoTerminal's api. */
 export const GECKO_TERMINAL_API_URL = "https://api.geckoterminal.com/api/v2";
 
-/** The most candles one request gives. */
+/** The most candles one request asks for, unless its query sets a limit. */
 export const CANDLES_PER_REQUEST = 1000;
 
-/** How far back the public api answers, in seconds: 180 days. */
+/** How far back `fetchCandles` asks, in seconds: 180 days. */
 export const PUBLIC_HISTORY_SECONDS = 180 * 24 * 60 * 60;
 
 /** The length of each timeframe's candle, in seconds, by its name. */
@@ -135,16 +130,17 @@ export function geckoTerminalSettings(settings = {}) {
  *
  * @param {string} url - The url
  * @param {GeckoTerminalSettings} settings - How to ask
- * @returns {Promise<{status: number, body: (Object|null)}>} The status, and the answer's body; null for a 401, which refuses a request older than the public api serves
- * @throws {Error} When GeckoTerminal answers with another error
+ * @param {boolean} [forCandles=false] - Whether the request is for candles, of which a 401 is handed back, as one older than this client asks for, rather than thrown
+ * @returns {Promise<{status: number, body: (Object|null)}>} The status, and the answer's body; null for the 401 of a request for candles
+ * @throws {Error} When GeckoTerminal answers with any other error
  */
-async function askGeckoTerminal(url, settings) {
+async function askGeckoTerminal(url, settings, forCandles = false) {
   const response = await fetchWithRetries(
     url,
     { headers: { Accept: "application/json" } },
     settings,
   );
-  if (response.status === 401) return { status: 401, body: null };
+  if (forCandles && response.status === 401) return { status: 401, body: null };
   if (!response.ok) {
     throw new Error(`GeckoTerminal answered ${response.status} for ${url}`);
   }
@@ -157,7 +153,7 @@ async function askGeckoTerminal(url, settings) {
  * @typedef {Object} TokenInfo
  * @property {(string|null)} name - Its name
  * @property {(string|null)} symbol - Its symbol
- * @property {(string|null)} coingeckoCoinId - The id of the coin CoinGecko lists for it, if any
+ * @property {(string|null)} coingeckoCoinId - The CoinGecko coin id GeckoTerminal gives for it, if any
  */
 
 /**
@@ -226,7 +222,7 @@ function sideOf(pool, token) {
 
 /**
  * Lists the pools that trade a token: the first page GeckoTerminal gives,
- * in its ranking.
+ * in its order.
  *
  * @param {{network: string, token: string}} query - GeckoTerminal's id for the network, and the token's address
  * @param {GeckoTerminalSettings} settings - How to ask (`geckoTerminalSettings`)
@@ -248,9 +244,9 @@ export async function tokenPools({ network, token }, settings) {
 }
 
 /**
- * Picks the pool to read a token's price from, as LP Ranger does: the
- * deepest of the first pools GeckoTerminal ranks, leaving out a pool that
- * traded nothing over the last day, which has no candles to read, and a
+ * Picks the pool to read a token's price from: the
+ * deepest of the first pools GeckoTerminal lists, leaving out a pool that
+ * traded nothing over the last day, and a
  * pool the token is on neither side of, whose candles cannot be asked
  * for it.
  *
@@ -278,9 +274,9 @@ export function bestPool(pools, considered) {
  * @property {string} network - GeckoTerminal's id for the network, such as 'pulsechain'
  * @property {string} pool - The pool's address
  * @property {string} timeframe - 'minute', 'hour' or 'day'
- * @property {(string|null)} [token] - The pool's token to price: 'base', 'quote' or its address; GeckoTerminal's base when absent or null
+ * @property {(string|null)} [token] - The pool's token to price: 'base', 'quote' or its address; not sent when absent or null
  * @property {string} [currency='usd'] - 'usd', or 'token' for the pool's other token
- * @property {(number|null)} [beforeSeconds] - Only candles that opened before this time, in unix seconds; the latest candles when absent or null
+ * @property {(number|null)} [beforeSeconds] - Only candles that opened before this time, in unix seconds; not sent when absent or null
  * @property {number} [limit=CANDLES_PER_REQUEST] - The most candles to give
  */
 
@@ -327,11 +323,11 @@ function candleOf(row) {
  * A page of a pool's candles.
  *
  * @typedef {Object} CandlePage
- * @property {Array<number[]>} candles - The candles, as [open time in unix seconds, open, high, low, close, volume], newest first
+ * @property {Array<number[]>} candles - The candles, as [open time in unix seconds, open, high, low, close, volume], in GeckoTerminal's order
  * @property {(string|null)} base - The address of the token GeckoTerminal calls the pool's base
  * @property {(string|null)} quote - The address of the pool's other token
  * @property {number} received - How many candles GeckoTerminal sent, unreadable ones among them
- * @property {boolean} outOfReach - Whether the public api refused the request as older than it serves
+ * @property {boolean} outOfReach - Whether GeckoTerminal answered the request with 401
  */
 
 /**
@@ -339,13 +335,14 @@ function candleOf(row) {
  *
  * @param {CandleQuery} query - What to ask for
  * @param {GeckoTerminalSettings} settings - How to ask (`geckoTerminalSettings`)
- * @returns {Promise<CandlePage>} The page; no candles, and outOfReach, when the request is older than the public api serves
+ * @returns {Promise<CandlePage>} The page; no candles, and outOfReach, when GeckoTerminal answers 401
  * @throws {Error} When GeckoTerminal answers with another error, or gives no candle list
  */
 export async function candlePage(query, settings) {
   const { status, body } = await askGeckoTerminal(
     candlesUrl(query, settings.apiUrl),
     settings,
+    true,
   );
   if (status === 401) {
     return {
@@ -370,8 +367,8 @@ export async function candlePage(query, settings) {
 }
 
 /**
- * The before-time of the oldest page the public api serves: a day inside
- * its 180 days.
+ * The before-time of the oldest page `fetchCandles` asks: a day inside
+ * the last 180 days.
  *
  * @param {GeckoTerminalSettings} settings - How GeckoTerminal is asked, for its clock
  * @returns {number} The time, in unix seconds
@@ -387,12 +384,12 @@ function oldestBeforeSeconds(settings) {
 /**
  * Asks GeckoTerminal for every candle of a pool that opened from one time
  * to another, page by page back from the later, as far back as the
- * public api serves.
+ * edge of the last 180 days.
  *
  * Each page's before-time is the open time of the oldest candle the page
  * before gave, so no candle is skipped, and never older than the edge of
- * the public api's 180 days. The pages stop once they reach the earlier
- * time, once a page comes back short (the pool has no older candles), or
+ * the 180 days. The pages stop once they reach the earlier
+ * time, once a page comes back short, or
  * once the next before-time would be no older than the last.
  *
  * @param {CandleQuery} query - What to ask for; its beforeSeconds is ignored
@@ -400,7 +397,7 @@ function oldestBeforeSeconds(settings) {
  * @param {number} latestSeconds - The latest open time wanted, in unix seconds
  * @param {GeckoTerminalSettings} settings - How to ask (`geckoTerminalSettings`)
  * @returns {Promise<{candles: Array<number[]>, base: (string|null), quote: (string|null)}>} The candles, oldest first, and the pool's tokens as the first page names them
- * @throws {Error} When GeckoTerminal answers with an error
+ * @throws {Error} When GeckoTerminal answers with an error other than 401
  */
 export async function fetchCandles(
   query,
@@ -437,8 +434,7 @@ export async function fetchCandles(
 
 /**
  * Finds the candle that holds a time: the one that opened at the start of
- * the time's minute, hour or day. A time in a period with no trade has
- * none, since GeckoTerminal makes no candle for such a period.
+ * the time's minute, hour or day.
  *
  * @param {Array<number[]>} candles - Candles, as `candlePage` gives them, in any order
  * @param {number} seconds - The time, in unix seconds
@@ -454,8 +450,7 @@ export function candleAt(candles, seconds, timeframe) {
 /**
  * When the period of a timeframe that holds a time ends. A candle of a
  * period not yet over holds only the trades made so far, so its prices
- * can still change; GeckoTerminal gives it all the same, as the newest
- * candle of a page.
+ * can still change.
  *
  * @param {number} seconds - The time, in unix seconds
  * @param {string} timeframe - 'minute', 'hour' or 'day'

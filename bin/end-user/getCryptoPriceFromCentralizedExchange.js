@@ -500,7 +500,7 @@ function checkTimeArguments(command) {
  *
  * @param {Object} deps - What a test replaces (`runCommandLine`)
  * @param {{io: {stderr: {write: function(string): void}}}} call - Where messages go
- * @returns {Promise<{config: Object<string, Object>}>} The config values: one field for each key saved
+ * @returns {Promise<{config: Object<string, Object>}>} The config values: one field for each key saved, one for a saved CoinGecko key's type, and the order of priority (`keyConfig`)
  * @throws {Error} With `keyRefused` set, when the keys cannot be opened or a service refuses its key
  */
 async function openCallKey(deps, { io }) {

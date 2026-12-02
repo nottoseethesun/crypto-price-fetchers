@@ -10,8 +10,7 @@
  * (`tests/helpers/sheets-script.js`), against a stand-in MEXC that lists
  * no pair, a stand-in CoinGecko and a stand-in CoinPaprika, and, where a
  * day's end matters, a stand-in clock (`dateAt`); two builds of it can
- * share one stand-in cache, as one Apps Script project keeps its cache
- * when a new build is pasted into it. The filler's order
+ * share one stand-in cache. The filler's order
  * comes from the script in its worker, opened through the Node version as
  * a run opens it, and closed after each test. Nothing outside the computer
  * is asked.
@@ -181,8 +180,7 @@ describe("the sheet's sources, CoinPaprika ranked before CoinGecko", () => {
 
 describe("the sheet's price cache", () => {
   /**
-   * The high of XTM at ROW_UTC_MS, from builds that share one cache, as one
-   * Apps Script project keeps its cache when a new build is pasted into it.
+   * The high of XTM at ROW_UTC_MS, from builds that share one cache.
    * MEXC lists no pair; CoinGecko's hourly prices around the time are 2.0
    * and 2.5; CoinPaprika's candle of the day, which it gives the high of
    * only with a key, has a high of 3.

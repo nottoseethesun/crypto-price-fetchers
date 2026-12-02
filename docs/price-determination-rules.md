@@ -277,11 +277,13 @@ price one of them gives:
    script as `CONFIG.API_KEY_PRIORITY`. Until the owner ranks them, and in
    the script as committed, CoinGecko comes first.
 
-So a time's price comes from the highest-ranked source that has one: a
-source ranked higher whose period for the time is not over makes the
-cell say when to ask again rather than let a source ranked lower answer
+So a time's price comes from the highest-ranked source that has one:
+CoinGecko or CoinPaprika, when its period for the time is not over, makes
+the cell say when to ask again rather than let a source ranked lower answer
 ([When CoinGecko's 24 Hours Are Not Over](#when-coingeckos-24-hours-are-not-over),
-[The Day That Holds the Time](#the-day-that-holds-the-time)). A source
+[The Day That Holds the Time](#the-day-that-holds-the-time)), while MEXC,
+when its hour or a larger period is not over, lets the next source answer
+([When MEXC's Period Is Not Over](#when-mexcs-period-is-not-over)). A source
 that needs a key no one saved for the price asked is passed over
 ([With a Key and Without One](#with-a-key-and-without-one)).
 
@@ -391,7 +393,7 @@ for close only, for its price of the next day. CoinGecko records one
 price a day, at 00:00 UTC, so the next day's is the price at the end of
 the time's UTC day. CoinGecko serves it from 00:50 UTC that day, and the
 script does not ask before then. One price is not a range, so for an
-average, a high or a low the script goes on to CoinPaprika.
+average, a high or a low the script goes on to the next source.
 
 #### When CoinGecko's 24 Hours Are Not Over
 
@@ -468,8 +470,8 @@ no time left to send it. Such a request says nothing of whether the
 source has a price. So when no source gives one, the cell shows the busy
 message in place of `No data available from any source`, the "too
 recent" messages of CoinGecko and CoinPaprika, and the message that
-CoinPaprika needs a key; and the script keeps nothing, so the next run
-asks again. Clean up errors, in the Crypto Price Fetchers menu, runs
+CoinPaprika needs a key; and the script keeps no answer for the cell, so
+the next run asks again. Clean up errors, in the Crypto Price Fetchers menu, runs
 again every cell that shows a busy message or `#ERROR!`
 ([When a Cell Runs](#when-a-cell-runs)).
 
@@ -668,8 +670,9 @@ with these differences:
 ### What a Row Gets
 
 - A row with a price gets it in `$usd price`. When the row has an amount,
-  in the first column whose name holds "amount", it gets that amount
-  times the price in `$usd amount`, to eight decimal places, and the running
+  in the file's column of amounts
+  ([Usage of crypto-price-filler.js](../README.md#usage-of-crypto-price-fillerjs)),
+  it gets that amount times the price in `$usd amount`, to eight decimal places, and the running
   total of those in `grand total ($usd)`, to six.
 - A row that no source priced, or whose time is after now or cannot be
   read, gets `Error` as its price.

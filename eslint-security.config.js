@@ -27,7 +27,8 @@ import noSecretLogging from "./eslint-rules/no-secret-logging.js";
 
 /**
  * Public addresses on X1 that the code names: the pool x1.ninja's check
- * of a key asks about, and the pools in the Sheets script's examples.
+ * of a key asks about, which the Sheets script's examples name too, and
+ * the token and the pool of its in-editor test of an FDV on X1.
  */
 const PUBLIC_ADDRESSES = [
   "CAJeVEoSm1QQZccnCqYu9cnNF7TTD2fcUA3E5HQoxRvR",

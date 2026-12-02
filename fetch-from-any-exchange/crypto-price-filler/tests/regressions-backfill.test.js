@@ -37,6 +37,10 @@ describe("backfill.js's command line", () => {
       const stats = await runBackfill(options, {
         BACKFILL_HIGHEST: true,
         BACKFILL_LOWEST: false,
+        INPUT_COLUMNS: {
+          DATES: { NAME_HOLDS: "date", PREFERRED_NAME_HOLDS: "UTC" },
+          AMOUNTS: { NAME_HOLDS: "amount" },
+        },
       });
       expect(stats.emptyRowsFilled).toBe(1);
     } finally {

@@ -29,7 +29,10 @@ import { spawnSync } from "child_process";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { SUMM_TEMPLATE } from "./helpers/regression-runs.js";
+import {
+  KEY_RUN_TIMEOUT_MS,
+  SUMM_TEMPLATE,
+} from "./helpers/regression-runs.js";
 import { saveEncryptedKey } from "../../../api-key-store/key-file.js";
 import { runKeyManager } from "../../../api-key-store/key-manager.js";
 import { runCommandLine as runPriceNowCommandLine } from "../../../bin/end-user/crypto-price-fetchers.js";
@@ -206,15 +209,18 @@ describe("npm run summ-csv", () => {
 });
 
 describe("the Node versions of the Sheets scripts", () => {
-  it("answer --help when node is started with the file's name without .js", () => {
-    const run = spawnSync(
-      process.execPath,
-      ["bin/end-user/crypto-price-fetchers", "--help"],
-      { cwd: path.resolve(__dirname, "../../.."), encoding: "utf8" },
-    );
-    expect(run.status).toBe(0);
-    expect(run.stdout).toMatch(/^Usage: crypto-price-fetchers /);
-  });
+  it.each(["crypto-price-fetchers", "getCryptoPriceFromCentralizedExchange"])(
+    "answer --help when node is started with the file's name without .js: %s",
+    (name) => {
+      const run = spawnSync(
+        process.execPath,
+        [`bin/end-user/${name}`, "--help"],
+        { cwd: path.resolve(__dirname, "../../.."), encoding: "utf8" },
+      );
+      expect(run.status).toBe(0);
+      expect(run.stdout.startsWith(`Usage: ${name} `)).toBe(true);
+    },
+  );
 });
 
 describe("the key manager's command line", () => {
@@ -247,6 +253,56 @@ describe("the key manager's command line", () => {
       fs.rmSync(folder, { recursive: true, force: true });
     }
   });
+
+  it(
+    "asks for no order of priority once the password is refused",
+    async () => {
+      const folder = fs.mkdtempSync(path.join(os.tmpdir(), "key-manager-"));
+      try {
+        fs.writeFileSync(
+          path.join(folder, "config.json"),
+          JSON.stringify({ apiKeys: ["alpha", "beta"] }),
+        );
+        const keyFile = path.join(folder, "api-keys.json");
+        await saveEncryptedKey(
+          keyFile,
+          "beta",
+          "made-up-key-for-the-test",
+          "test-password",
+        );
+        const check = async () => "valid";
+        const ranked = [];
+        const exitCode = await runKeyManager(
+          ["node", "bin/end-user/manage-api-keys.js"],
+          {
+            projectTop: folder,
+            known: {
+              alpha: { service: "alpha", name: "Alpha", check },
+              beta: { service: "beta", name: "Beta", check },
+            },
+          },
+          {
+            env: { API_KEYS_FILE_PATH: keyFile },
+            ask: async (prompt) =>
+              prompt.startsWith("Password")
+                ? "another-password"
+                : "made-up-key-for-the-test",
+            askLine: async (prompt) => {
+              ranked.push(prompt);
+              return null;
+            },
+            stdout: { write: () => true },
+            stderr: { write: () => true },
+          },
+        );
+        expect(ranked).toEqual([]);
+        expect(exitCode).toBe(1);
+      } finally {
+        fs.rmSync(folder, { recursive: true, force: true });
+      }
+    },
+    KEY_RUN_TIMEOUT_MS,
+  );
 });
 
 describe("the Node versions' stray words", () => {

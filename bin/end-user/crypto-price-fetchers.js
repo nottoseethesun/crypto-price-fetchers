@@ -256,7 +256,7 @@ function describeCommandLine(program, runCall) {
       "price",
       "dexToolsGetTokenPrice",
       "the token's price in USD",
-      "a pool to price the token in; required for x1",
+      "a pool, whose price is given, whatever token is named; required for x1",
     ],
     [
       "fdv",

@@ -1,8 +1,6 @@
 /**
  * Opens the api keys a run uses, and saves new ones, with the password
- * from the environment variable `API_KEYS_PASSWORD` or typed at a prompt,
- * as LP Ranger's bookkeeping report does with its Moralis key
- * (`util/bookkeeping/moralis-key.js`).
+ * from the environment variable `API_KEYS_PASSWORD` or typed at a prompt.
  * @module api-key-store/key-prompts
  *
  * What:
@@ -28,14 +26,17 @@
  * - The password is the one in `API_KEYS_PASSWORD` when that is set, as
  *   `bin/unlock-api-keys.sh` sets it for a terminal. Otherwise it is typed, at
  *   a prompt that shows nothing of what is typed (`ask-password.js`): once
- *   to open the keys saved, or twice for a file that holds none yet.
+ *   to open the keys saved, or twice for a file that holds none yet. A
+ *   password typed to save keys with gets three tries before it is
+ *   refused.
  * - A key and a password are never arguments, which shell history and
  *   `ps` would keep, and no message shows any character of a key. The
  *   password is kept nowhere, and the plain keys only in memory.
  * - What a service says of a key comes from its `check`, or from the check
- *   of a type of its keys (`services.js`). A key of a service whose keys
- *   come in types is refused only when the service refuses it as every
- *   type. A refused key stops the run. A saved key the service cannot be asked
+ *   of a type of its keys (`services.js`). A new key of a service whose
+ *   keys come in types is refused only when the service refuses it as
+ *   every type; a saved one, when the service refuses it as its saved
+ *   type. A refused saved key stops the run. A saved key the service cannot be asked
  *   about is used, and a line says so, since the service may answer the
  *   run's own requests a moment later; a new key it cannot be asked about
  *   is not saved.
@@ -313,43 +314,91 @@ function sameText(typed, other) {
   return first.length === second.length && timingSafeEqual(first, second);
 }
 
+/** How many times a password is typed before it is refused. */
+const PASSWORD_TRIES = 3;
+
+/**
+ * Says why a password does not open the keys saved, if it does not.
+ *
+ * @param {string} file - The key file
+ * @param {string} password - The password
+ * @param {string} source - The words for the password, such as "That password"
+ * @returns {Promise<?string>} Why it is refused, with no full stop; null when it opens every key saved, or none is saved
+ */
+async function savedKeysRefusal(file, password, source) {
+  try {
+    await checkPasswordOpensKeys(file, password);
+    return null;
+  } catch {
+    return `${source} does not open the api keys saved in ${file}, and every key there is saved with one password`;
+  }
+}
+
+/**
+ * Asks once for a typed password: one that opens the keys saved, or, for
+ * a file with no key yet, a new one, typed twice.
+ *
+ * @param {KeyStoreSpec} spec - Where the keys are kept
+ * @param {function(string): Promise<string>} ask - Prompts and answers what is typed
+ * @param {boolean} isNew - Whether the file holds no key yet
+ * @returns {Promise<{password: string, refusal: ?string}>} What was typed, and why it is refused, with no full stop; null when it is taken
+ */
+async function typePassword(spec, ask, isNew) {
+  if (!isNew) {
+    const password = await ask(`Password for the api keys in ${spec.file}: `);
+    return {
+      password,
+      refusal: await savedKeysRefusal(spec.file, password, "That password"),
+    };
+  }
+  const password = await ask("Password to encrypt the api keys with: ");
+  if (password.length === 0)
+    return { password, refusal: "No password was entered" };
+  return {
+    password,
+    refusal: sameText(await ask("That password again: "), password)
+      ? null
+      : "The two passwords differ",
+  };
+}
+
 /**
  * Asks for the password new keys are saved with: `API_KEYS_PASSWORD`, or
- * typed once to open the keys saved, or twice for a file with none.
+ * typed once to open the keys saved, or twice for a file with none. A
+ * typed password gets `PASSWORD_TRIES` tries, each one refused said with
+ * the tries left; the one in `API_KEYS_PASSWORD` gets one, since nothing
+ * is typed.
  *
  * @param {KeyStoreSpec} spec - Where the keys are kept
  * @param {function(string): Promise<string>} ask - Prompts and answers what is typed
  * @returns {Promise<string>} The password
- * @throws {Error} With `keyRefused` and `passwordRefused` set, when the password does not open the keys saved, is empty, or is not typed the same twice; without them, when the key file cannot be read or its schema refuses it
+ * @throws {Error} With `keyRefused` and `passwordRefused` set, when the password in `API_KEYS_PASSWORD` does not open the keys saved, or a typed one, at its last try, does not open them, is empty, or is not typed the same twice; without them, when the key file cannot be read or its schema refuses it
  */
 async function askSavingPassword(spec, ask) {
   const fromEnvironment = environmentPassword(spec.env ?? process.env);
   // Read first, so a key file that cannot be read, or that its schema
   // refuses, stops the run in its own words, not as a password refused
   const saved = savedServices(spec.file);
-  if (fromEnvironment === null && saved.length === 0) {
-    const password = await ask("Password to encrypt the api keys with: ");
-    if (password.length === 0)
-      throw passwordRefused("No password was entered, so no key was saved.");
-    if (!sameText(await ask("That password again: "), password))
-      throw passwordRefused("The two passwords differ, so no key was saved.");
-    return password;
-  }
-  const password =
-    fromEnvironment ??
-    (await ask(`Password for the api keys in ${spec.file}: `));
-  try {
-    await checkPasswordOpensKeys(spec.file, password);
-  } catch {
-    const source =
-      fromEnvironment === null
-        ? "That password"
-        : `The password in ${UNLOCK_VARIABLE}`;
-    throw passwordRefused(
-      `${source} does not open the api keys saved in ${spec.file}, and every key there is saved with one password, so no key was saved.`,
+  if (fromEnvironment !== null) {
+    const refusal = await savedKeysRefusal(
+      spec.file,
+      fromEnvironment,
+      `The password in ${UNLOCK_VARIABLE}`,
     );
+    if (refusal !== null)
+      throw passwordRefused(`${refusal}, so no key was saved.`);
+    return fromEnvironment;
   }
-  return password;
+  for (let left = PASSWORD_TRIES - 1; ; left -= 1) {
+    const { password, refusal } = await typePassword(
+      spec,
+      ask,
+      saved.length === 0,
+    );
+    if (refusal === null) return password;
+    if (left === 0) throw passwordRefused(`${refusal}, so no key was saved.`);
+    spec.say(`${refusal}. ${left === 1 ? "1 try" : `${left} tries`} left.`);
+  }
 }
 
 /**

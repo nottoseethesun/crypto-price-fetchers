@@ -46,7 +46,7 @@ const TIME_MS = Date.UTC(2026, 9, 1, 12, 0, 30);
 const TIME_SECONDS = Math.floor(TIME_MS / 1000);
 
 /**
- * Answers as Moralis does: block 24000000 for the time, and pHEX's price
+ * Answers as a stand-in Moralis: block 24000000 for the time, and pHEX's price
  * at that block.
  *
  * @param {string} url - The url asked

@@ -3,7 +3,6 @@
  * @module utils/progress
  * @description Provides progress bar functionality for long-running price fetch jobs.
  * Shows progress by default in non-verbose mode; disabled in test environments.
- * @version 1.0.0
  * @author Christopher M. Balz with Grok and Claude.ai
  */
 

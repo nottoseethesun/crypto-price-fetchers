@@ -125,13 +125,12 @@ describe("UrlFetchApp", () => {
 
   it("throws when the request got no response, muted or not", () => {
     const { services } = servicesAnswering({ failure: "connect ECONNREFUSED" });
-    assert.throws(
-      () =>
-        services.UrlFetchApp.fetch("https://example.test/a", {
-          muteHttpExceptions: true,
-        }),
-      /The request for https:\/\/example\.test\/a got no response: connect ECONNREFUSED/,
-    );
+    for (const options of [{ muteHttpExceptions: true }, {}]) {
+      assert.throws(
+        () => services.UrlFetchApp.fetch("https://example.test/a", options),
+        /The request for https:\/\/example\.test\/a got no response: connect ECONNREFUSED/,
+      );
+    }
   });
 });
 

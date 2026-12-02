@@ -24,13 +24,10 @@
  * closes the script still exits once its own work is done. `close` stops
  * the worker, and a call still out then fails.
  *
- * The request is done on the caller's thread, rather than with a package
- * such as synckit, so the caller can hand in a fetch of its own, as the
- * tests do: synckit runs the async work in a worker of its own, which a
- * function cannot be passed to.
+ * The request is done on the caller's thread, so the caller can hand in a
+ * fetch of its own, as the tests do.
  *
- * Fit: the Node versions of the Sheets scripts use this, in this repo and
- * in pulsechain-analytics, which installs it from this repo.
+ * Fit: the Node versions of the Sheets scripts use this, in this repo.
  */
 
 import { fileURLToPath } from "node:url";

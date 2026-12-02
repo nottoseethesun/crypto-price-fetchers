@@ -312,7 +312,7 @@ describe("tokenPairs and pairListingFirst", () => {
     );
   });
 
-  it("picks none when no active pair lists the token first", () => {
+  it("picks none from no pairs", () => {
     assert.equal(
       pairListingFirst([], "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39"),
       null,

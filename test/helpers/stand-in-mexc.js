@@ -8,11 +8,11 @@
  * 04:00 and so on, a day's at 00:00, a week's on Monday at 00:00, and a
  * month's on its first day at 00:00. MEXC gives one for each period it
  * keeps, whether or not anything traded in it. Asked for candles from a
- * start time to an end time, it gives those that open in that window,
- * oldest first, as many as the request's limit, and none when no candle
- * opens there: asked from 14:29:30 to 14:30:30 for minutes, it gives the
- * one that opens at 14:30; asked from 14:29:00 to 14:30:00, the one that
- * opens at 14:29. These helpers answer a request as MEXC does.
+ * start time to an end time, these helpers give those that open in that
+ * window, the end time included, oldest first, as many as the request's
+ * limit, and none when no candle opens there: asked from 14:29:30 to
+ * 14:30:30 for minutes, they give the one that opens at 14:30; asked from
+ * 14:29:00 to 14:30:00 with a limit of 1, the one that opens at 14:29.
  */
 
 /** A day, in ms. */

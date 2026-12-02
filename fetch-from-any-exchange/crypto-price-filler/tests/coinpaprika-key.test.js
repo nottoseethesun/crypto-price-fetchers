@@ -1,6 +1,6 @@
 /**
- * Tests of what CoinPaprika gives without a key, whose free server keeps
- * no candle of a day already over: the exchange script's CoinPaprika
+ * Tests of what CoinPaprika gives without a key:
+ * the exchange script's CoinPaprika
  * source, which then gives no average, high or low, and asks nothing for
  * one, and the cell, which says CoinPaprika needs a key, the script run
  * unchanged in the test's thread (`helpers/sheets-script.js`); and the
@@ -34,13 +34,13 @@ import {
   SHEETS_SCRIPT_PATH,
 } from "./helpers/regression-runs.js";
 
-/** The preload that answers the command line's requests as MEXC does. */
+/** The preload that answers the command line's requests as a stand-in MEXC. */
 const FETCH_PRELOAD = new URL(
   "./helpers/stand-in-fetch-preload.js",
   import.meta.url,
 ).href;
 
-/** A run for a high, of a token CoinPaprika lists, with no CoinPaprika key saved. */
+/** A run for a high, of a token with a CoinPaprika id, with no CoinPaprika key saved. */
 const NO_KEY = { mode: "high", coinpaprikaId: "xtm-tari", keySaved: false };
 
 /**
@@ -154,7 +154,7 @@ describe("the exchange script without a CoinPaprika key", () => {
     expect(asked.some((url) => url.includes("coinpaprika"))).toBe(false);
   });
 
-  it("says no source has a price, not that CoinPaprika needs a key, for a token CoinPaprika lists as inactive", () => {
+  it("says no source has a price, not that CoinPaprika needs a key, for a token it never asks CoinPaprika about", () => {
     const { script } = scriptWithoutKey();
     expect(
       script.getCryptoPrice("grc", "2025-06-15 12:30:00", "UTC", "high"),
@@ -163,7 +163,7 @@ describe("the exchange script without a CoinPaprika key", () => {
 });
 
 describe("the question a run asks when CoinPaprika can give it no price", () => {
-  it("is not asked for GridCoin, whose entry names no CoinPaprika id, since CoinPaprika lists it as inactive", async () => {
+  it("is not asked for GridCoin, whose entry names no CoinPaprika id", async () => {
     const run = {
       ...NO_KEY,
       coinpaprikaId: loadTokenConfig("grc").coinpaprikaId,

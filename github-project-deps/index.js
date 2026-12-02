@@ -55,7 +55,7 @@ const MODE_NAMES = Object.freeze({
   release: "its project's latest release",
 });
 
-/** The groups of a package.json whose packages npm installs. */
+/** The groups of a package.json this tool reads. */
 const DEPENDENCY_GROUPS = Object.freeze([
   "dependencies",
   "devDependencies",
@@ -103,7 +103,7 @@ release, or when a word follows the mode.`;
  *
  * @param {*} spec - The dependency's spec, as package.json gives it
  * @param {string} mode - 'main' or 'release'
- * @returns {(string|null)} The spec, or null for a dependency not installed from GitHub
+ * @returns {(string|null)} The spec, or null for a spec that does not start with `github:`
  */
 export function specInMode(spec, mode) {
   if (typeof spec !== "string" || !spec.startsWith(GITHUB_PREFIX)) return null;

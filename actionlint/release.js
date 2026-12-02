@@ -15,7 +15,8 @@
  * downloaded again. `npm run audit:actionlint` checks every archive and
  * the program in it.
  *
- * A new release is taken by writing its version and the four checksums
+ * A new release is taken by writing its version, in `version` and in the
+ * four archives' file names, and the four checksums
  * from its `actionlint_<version>_checksums.txt`; `run-actionlint --check`
  * then names, for each archive whose program's checksum is not yet
  * written here, the checksum the program has.

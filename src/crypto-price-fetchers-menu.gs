@@ -40,8 +40,8 @@
  *   function. The scripts keep some answers for a time and give them
  *   again when asked within it: a DexTools or x1.ninja price or FDV above
  *   0 for 5 minutes, as the script is written, or for the seconds the
- *   cell's fourth argument gives, and a DEX Screener answer for 30
- *   seconds; a 0, an error or a busy message is asked for again. So a cell
+ *   cell's fourth argument gives;
+ *   a 0, an error or a busy message is asked for again. So such a cell
  *   shows a value at most that old. Cells that call `getCryptoPrice`, a price at a past
  *   time, are left as they are.
  * - Refresh & freeze historical prices (this tab): on the tab you are on,
@@ -558,7 +558,7 @@ function freezeNotes_(outcomes) {
  * @param {string} title - The item's name
  * @param {RunResult} run - What the run did
  * @param {string[]} notes - What the item's step adds
- * @param {number} repaired - How many formulas an earlier run left broken it put back
+ * @param {number} repaired - How many broken formulas it put back, left by an earlier run or by this one
  * @return {void}
  */
 function report_(spreadsheet, title, run, notes, repaired) {
@@ -576,9 +576,7 @@ function report_(spreadsheet, title, run, notes, repaired) {
     );
   }
   if (repaired > 0) {
-    parts.push(
-      `put back ${counted_(repaired, "formula")} an earlier run left broken`,
-    );
+    parts.push(`put back ${counted_(repaired, "broken formula")}`);
   }
   const message = `${parts.join("; ")}.`;
   console.log(`${title}: ${message}`);

@@ -67,8 +67,8 @@ Exit codes: 0 when the file was written; 1 when it was not.
  * @param {{write: function(string): *}} [deps.stdout] - Where the report
  *   and the help go
  * @param {{write: function(string): *}} [deps.stderr] - Where problems go
- * @returns {number} The exit code: 0 when the file was written, 1 when
- *   it was not
+ * @returns {number} The exit code: 0 when the file was written or the
+ *   help was asked for, 1 otherwise
  */
 export function runSummCsv(argv, deps = {}) {
   const io = {

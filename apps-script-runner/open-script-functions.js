@@ -3,7 +3,7 @@
  * by name, as async calls.
  * @module apps-script-runner/open-script-functions
  *
- * What: each Node version of a Sheets script exports one open function,
+ * What: each Node version of a Sheets script exports an open function,
  * such as `openCryptoPriceFetchers`, that returns the script's Sheets
  * functions under their Sheets names, taking the same arguments and
  * returning what the cell would show, plus `close`. `openScriptFunctions`

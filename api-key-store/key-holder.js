@@ -1,6 +1,5 @@
 /**
- * The api keys a run has opened, held in memory for the run, as LP
- * Ranger's `src/lib/api-key-holder.js` holds them.
+ * The api keys a run has opened, held in memory for the run.
  * @module api-key-store/key-holder
  *
  * What: `setApiKey` keeps a service's key for the run, with its type for a

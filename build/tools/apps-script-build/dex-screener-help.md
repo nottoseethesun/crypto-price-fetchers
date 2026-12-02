@@ -14,29 +14,23 @@ the page.
 ## DEX Screener's functions
 
 These functions are DEX Screener's, downloaded and compiled into this
-script by the build step. Each asks DEX Screener for one pair, a pool of a
-decentralized exchange, by the chain's id on DEX Screener and the pair's
+script by the build step. The first two each ask DEX Screener for one
+pair, a pool of a decentralized exchange, by the chain's id on DEX Screener and the pair's
 address. The id is the one in the pair's url on dexscreener.com, such as
 `pulsechain`, `ethereum` or `bsc`.
 
-- `DEX_SCREENER_PAIR_PROP(chainId, pairAddress, prop, [refreshTime])`
+- `DEX_SCREENER_PAIR_PROP`
   gives one field of the pair, such as `priceUsd`, `fdv` or
   `liquidity.usd`.
-- `DEX_SCREENER_PAIR(chainId, pairAddress, [props], [direction], [includePropName], [refreshTime])`
-  fills one cell for each field named in `props`, separated by commas, or
-  for every field with `"all"`: across a row for `"horizontal"`, the
-  default, or down a column for `"vertical"`, each after a cell with its
-  name unless `includePropName` is `FALSE`.
-- `DEX_SCREENER_REFRESH_INTERVAL([seconds])` gives the time `seconds` from
-  now, 30 when left out.
+- `DEX_SCREENER_PAIR`
+  gives fields of the pair, across a row or down a column.
+- `DEX_SCREENER_REFRESH_INTERVAL` gives the time a number of seconds from
+  now.
 
 ```text
 =DEX_SCREENER_PAIR_PROP("pulsechain", "<pair-address>", "priceUsd")
 =DEX_SCREENER_PAIR("pulsechain", "<pair-address>", "priceUsd,liquidity.usd", "vertical")
 ```
-
-DEX Screener gives `priceUsd` and `priceNative` as text, which `SUM` skips;
-`VALUE()` turns one into a number.
 
 ### Keeping DEX Screener cells current
 

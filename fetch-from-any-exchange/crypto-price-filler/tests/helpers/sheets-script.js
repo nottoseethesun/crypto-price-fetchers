@@ -43,8 +43,7 @@ const NO_RESPONSE = Symbol("no response");
 
 /**
  * No response at all, as a timeout or a refused connection gives, for
- * `answer` to return: the script's `UrlFetchApp.fetch` then throws, as
- * Apps Script's does.
+ * `answer` to return: the script's `UrlFetchApp.fetch` then throws.
  *
  * @param {string} why - Why there was no response
  * @returns {Object} The answer
@@ -114,7 +113,7 @@ export function busyLockService(waits) {
 /**
  * Loads a Sheets script whose web requests answer from `answer`.
  *
- * @param {string|string[]} scriptPath - Path of the `.gs` file, or of a script's files in the order Apps Script loads them
+ * @param {string|string[]} scriptPath - Path of the `.gs` file, or of a script's files in the order to load them
  * @param {function(string, {url: string, headers: Object<string, string>}): *} answer - A json body, null for a 404, `reply(status, body)`, `rawReply(status, text)` or `noResponse(why)`
  * @param {Object} [options] - What else the script starts with
  * @param {Object<string, Object>} [options.config={}] - Fields to set in its config objects, as its Node version sets them, such as `{ CONFIG: { COINGECKO_API_KEY: '...' } }`

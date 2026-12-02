@@ -1,5 +1,14 @@
 {
   "GECKOTERMINAL_TOP_POOLS_CONSIDERED": 10,
   "BACKFILL_HIGHEST": false,
-  "BACKFILL_LOWEST": false
+  "BACKFILL_LOWEST": false,
+  "INPUT_COLUMNS": {
+    "DATES": {
+      "NAME_HOLDS": "date",
+      "PREFERRED_NAME_HOLDS": "UTC"
+    },
+    "AMOUNTS": {
+      "NAME_HOLDS": "amount"
+    }
+  }
 }

@@ -333,19 +333,45 @@ describe("runKeyManager", () => {
     assert.equal(await loadEncryptedKey(file, "beta", "pw"), "b-key");
   });
 
-  it("asks for no more keys once the password does not open the keys saved", async () => {
+  it("gives a typed password three tries, saying how many are left, then asks for no more keys", async () => {
     await saveEncryptedKey(file, "other", "o-key", "pw");
-    const ask = typing(["a-key", "wrong"]);
+    const ask = typing(["a-key", "wrong", "wrong again", "still wrong"]);
     const result = await manage([], { ask });
     assert.equal(result.exitCode, 1);
-    assert.match(
+    const refused = `That password does not open the api keys saved in ${file}, and every key there is saved with one password`;
+    assert.equal(
       result.stderr,
-      /That password does not open the api keys saved in .*, so no key was saved\./,
+      `${refused}. 2 tries left.\n${refused}. 1 try left.\n${refused}, so no key was saved.\n`,
     );
     assert.deepEqual(ask.asked, [
       "Alpha api key (Enter alone skips it): ",
       `Password for the api keys in ${file}: `,
+      `Password for the api keys in ${file}: `,
+      `Password for the api keys in ${file}: `,
     ]);
+    assert.equal(await loadEncryptedKey(file, "alpha", "pw"), null);
+  });
+
+  it("saves the key with a typed password that opens the keys saved on a later try", async () => {
+    await saveEncryptedKey(file, "beta", "b-key", "pw");
+    const ask = typing(["a-key", "wrong", "pw"]);
+    const result = await manage([], { ask });
+    assert.equal(result.exitCode, 0);
+    assert.match(result.stderr, / 2 tries left\.\n/);
+    assert.equal(await loadEncryptedKey(file, "alpha", "pw"), "a-key");
+  });
+
+  it("refuses at once a password in API_KEYS_PASSWORD that does not open the keys saved, asking for none", async () => {
+    await saveEncryptedKey(file, "beta", "b-key", "pw");
+    env.API_KEYS_PASSWORD = "other";
+    const ask = typing(["a-key"]);
+    const result = await manage([], { ask });
+    assert.equal(result.exitCode, 1);
+    assert.equal(
+      result.stderr,
+      `The password in API_KEYS_PASSWORD does not open the api keys saved in ${file}, and every key there is saved with one password, so no key was saved.\n`,
+    );
+    assert.deepEqual(ask.asked, ["Alpha api key (Enter alone skips it): "]);
   });
 
   it("saves keys with the password in API_KEYS_PASSWORD, asking for none", async () => {

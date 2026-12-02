@@ -3,16 +3,15 @@
  * prices, when CoinPaprika can give it none.
  * @module utils/coinpaprika-key
  *
- * What: CoinPaprika gives a day's high or low only from the day's candle,
- * and its free server, which a run asks when no CoinPaprika key is saved,
- * keeps a candle only for the 24 hours after the candle begins, so it
- * holds none of a day already over. A run with `--mode high` or
+ * What: the exchange script asks CoinPaprika's free server, which a run
+ * asks when no CoinPaprika key is saved, for no high or low
+ * (`coinPaprikaCanGive`). A run with `--mode high` or
  * `--mode low`, for a token with a CoinPaprika id, and with no CoinPaprika
  * key saved, says so and asks whether to go on without CoinPaprika's
  * prices: y goes on, and a row no other source prices then gets `Error`;
  * Enter, n, or an input that ends with no answer stops the run, so that a
- * key can be saved first. For close, which the free server gives, from a
- * day's price at 00:00 UTC (see the exchange script's `-sources.gs`), the
+ * key can be saved first. For close, which the script asks the free server
+ * for (see the exchange script's `-sources.gs`), the
  * run asks nothing.
  *
  * Fit: `index.js` asks once the run's keys are open, before any price is

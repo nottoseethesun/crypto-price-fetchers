@@ -28,8 +28,9 @@
  * - `configSchemaProblems` holds a Node version's schemas of its script's
  *   config objects to the script, for a test (`config-schema-check.js`).
  *
- * Fit: the Node versions in this repo import this file; pulsechain-analytics
- * installs this repo and imports it as `crypto-price-fetchers/apps-script-runner`.
+ * Fit: the Node versions in this repo import this file; the package exports
+ * it as `crypto-price-fetchers/apps-script-runner` for the projects that
+ * install this repo.
  */
 
 export { InvalidArgumentError, Option } from "commander";

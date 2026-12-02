@@ -10,15 +10,15 @@
  * `summ-csv/rules.js` and, when all pass, writes the file: the template's
  * header, exactly as the template has it, then a line per row. When any
  * row fails, it writes nothing and throws an error that names every
- * problem, each with its row, counted from 1. `summCsvText` gives the
- * file's text without writing it.
+ * problem, each with its row, counted from 1; gas on a second row of a
+ * transaction is looked for among the rows that pass the other rules.
+ * `summCsvText` gives the file's text without writing it.
  *
  * How: the template's header gives the order of the cells, through
  * `columnKeysOf`. Each value is written as text at this edge
  * (`summ-csv/values.js`): an amount as plain decimal text, a time in
  * seconds as Summ's `YYYY-MM-DD HH:MM:SS`, and, on a chain whose hashes
- * and addresses are hex, each hash and address in lower case, as the
- * files Summ has taken from the owner are written. The rule that a
+ * and addresses are hex, each hash and address in lower case. The rule that a
  * transaction's gas sits on one row reads those cells, in which a hash's
  * case has been settled. The settings, `summ-csv/settings.json`, hold each
  * chain's facts, by the name Summ gives the chain, and the fiat
@@ -262,13 +262,22 @@ export function summCsvText(rows, header, settings = readSummCsvSettings()) {
   if (!Array.isArray(rows) || rows.length === 0)
     throw problemsError(["there are no rows to write"]);
   const keys = columnKeysOf(header);
-  const problems = rows.flatMap((row, at) =>
-    rowProblems(row, settings).map((problem) => `row ${at + 1}: ${problem}`),
+  const found = rows.map((row) => rowProblems(row, settings));
+  // The gas rule reads the cells of the rows that pass the other rules
+  const passing = rows.flatMap((row, at) =>
+    found[at].length === 0 ? [at] : [],
   );
+  const cells = passing.map((at) => rowCells(rows[at], settings));
+  const problems = [
+    ...found.flatMap((list, at) =>
+      list.map((problem) => `row ${at + 1}: ${problem}`),
+    ),
+    ...gasProblems(
+      cells,
+      passing.map((at) => at + 1),
+    ),
+  ];
   if (problems.length > 0) throw problemsError(problems);
-  const cells = rows.map((row) => rowCells(row, settings));
-  const gas = gasProblems(cells);
-  if (gas.length > 0) throw problemsError(gas);
   return `${[header, ...cells.map((cell) => csvLine(cell, keys))].join("\n")}\n`;
 }
 

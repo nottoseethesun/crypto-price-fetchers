@@ -121,7 +121,7 @@ function testGetCryptoPrice() {
 
   const testCases = [
     {
-      name: "GRC - Recent price (high)",
+      name: "GRC - 2026-02-08 (high)",
       token: "grc",
       dateStr: "2026-02-08 12:00:00",
       tz: "CST",
@@ -129,7 +129,7 @@ function testGetCryptoPrice() {
       expectedRange: [0.001, 0.05],
     },
     {
-      name: "GRC - Recent price (low)",
+      name: "GRC - 2026-02-08 (low)",
       token: "grc",
       dateStr: "2026-02-08 12:00:00",
       tz: "CST",
@@ -137,7 +137,7 @@ function testGetCryptoPrice() {
       expectedRange: [0.001, 0.05],
     },
     {
-      name: "XTM - Recent price (high)",
+      name: "XTM - 2026-02-08 (high)",
       token: "xtm",
       dateStr: "2026-02-08 12:00:00",
       tz: "CST",
@@ -145,7 +145,7 @@ function testGetCryptoPrice() {
       expectedRange: [0.001, 0.1],
     },
     {
-      name: "XTM - Recent price (low)",
+      name: "XTM - 2026-02-08 (low)",
       token: "xtm",
       dateStr: "2026-02-08 12:00:00",
       tz: "CST",

@@ -3,24 +3,23 @@
  * time, with the owner's Moralis api key.
  * @module dex-prices/moralis
  *
- * What: Moralis prices a token in USD from the pools it trades in, as they
- * stood at a block of its chain. `blockAt` gives the block a chain had at
+ * What: Moralis is asked for a token's price in USD
+ * at a block of its chain. `blockAt` gives the block a chain had at
  * a time, and `priceAtBlock` the token's price at that block, so the two
  * together price a token at a time. A block's price is one figure, with no
  * high or low. `pairCandles` gives a pool's candles over a span of time,
- * each with its open, high, low and close in USD, of the token the pool
- * lists first, as in HEX / WPLS, which prices HEX: Moralis names that
- * token in its answer, and a caller that charts another token checks it.
+ * each with its open, high, low and close in USD, and the token Moralis
+ * names in its answer as the one priced.
  * `tokenPairs` lists the pairs that trade a token, with the token each
  * lists first, and `pairListingFirst` picks the deepest pair that lists
- * a given token first, whose candles price it.
+ * a given token first.
  *
  * How: each request carries the key in the `X-API-Key` header, never in
  * the url, so no url a log line or an error message quotes holds it. A
  * chain is named by Moralis's id for it, such as '0x171' for PulseChain,
- * which the caller gives: this module holds no chain's facts. Moralis
- * answers 404 when it has no block, price, pair or candle to give, which
- * is read as none; any other error is thrown, a refused key (401) among
+ * which the caller gives: this module holds no chain's facts. A 404
+ * is read as no block, price, pair or candle; any other error
+ * is thrown, a refused key among
  * them. Every request goes through `fetchWithRetries` (`web-request.js`),
  * which waits out a 429.
  *
@@ -28,8 +27,7 @@
  * when the owner has saved a Moralis key (`sources/moralis.js`), first
  * until the keys are ranked otherwise, and GeckoTerminal
  * (`geckoterminal.js`) for what Moralis does not answer.
- * pulsechain-analytics' ratio chart asks it for each token's pair and that
- * pair's candles. The key comes from the repo's key store
+ * The key comes from the repo's key store
  * (`api-key-store/`), whose check of a Moralis key is in
  * `api-key-store/services.js`.
  */
@@ -40,7 +38,7 @@ import { answerNumber } from "./answer-number.js";
 /** Moralis's api. */
 export const MORALIS_API_URL = "https://deep-index.moralis.io/api/v2.2";
 
-/** The header Moralis reads an api key from. */
+/** The header a request carries the api key in. */
 export const MORALIS_KEY_HEADER = "X-API-Key";
 
 /**
@@ -96,8 +94,8 @@ async function askMoralis(url, apiKey, settings) {
  * @param {{chain: string, seconds: number}} query - Moralis's id for the chain, such as '0x171', and the time, in unix seconds
  * @param {string} apiKey - The Moralis api key
  * @param {MoralisSettings} settings - How to ask (`moralisSettings`)
- * @returns {Promise<(number|null)>} The block's number, or null when Moralis has none
- * @throws {Error} When Moralis answers with an error, a refused key among them
+ * @returns {Promise<(number|null)>} The block's number, or null when Moralis gives none
+ * @throws {Error} When Moralis answers with an error other than 404, a refused key among them
  */
 export async function blockAt({ chain, seconds }, apiKey, settings) {
   const body = await askMoralis(
@@ -115,8 +113,8 @@ export async function blockAt({ chain, seconds }, apiKey, settings) {
  * @param {{chain: string, token: string, block: number}} query - Moralis's id for the chain, the token's address, and the block's number
  * @param {string} apiKey - The Moralis api key
  * @param {MoralisSettings} settings - How to ask (`moralisSettings`)
- * @returns {Promise<(number|null)>} The price, or null when Moralis has none
- * @throws {Error} When Moralis answers with an error, a refused key among them
+ * @returns {Promise<(number|null)>} The price, or null when Moralis gives none
+ * @throws {Error} When Moralis answers with an error other than 404, a refused key among them
  */
 export async function priceAtBlock({ chain, token, block }, apiKey, settings) {
   const body = await askMoralis(
@@ -129,8 +127,7 @@ export async function priceAtBlock({ chain, token, block }, apiKey, settings) {
 }
 
 /**
- * The most pages of a token's pairs `tokenPairs` reads. Moralis's docs do
- * not say how many pairs a page holds, nor in what order the pairs come.
+ * The most pages of a token's pairs `tokenPairs` reads.
  */
 const MAX_PAIR_PAGES = 10;
 
@@ -148,10 +145,10 @@ const MAX_PAIR_PAGES = 10;
  *
  * @typedef {Object} TokenPair
  * @property {string} address - The pair's address, in lower case
- * @property {string} label - Moralis's label for it, such as 'HEX/WPLS', which names first the token it lists first, or '' when Moralis gives none
+ * @property {string} label - Moralis's label for it, such as 'HEX/WPLS', or '' when Moralis gives none
  * @property {(string|null)} baseToken - The address of the token it lists first, in lower case, or null when Moralis gives none
  * @property {number} liquidityUsd - The value it holds, in USD; 0 when Moralis gives none
- * @property {boolean} inactive - Whether nothing traded in it over the last day, as Moralis marks it
+ * @property {boolean} inactive - Whether Moralis marks it inactive
  * @property {PairToken[]} tokens - Its tokens Moralis names with a readable address
  */
 
@@ -239,13 +236,12 @@ export async function tokenPairs({ chain, token }, apiKey, settings) {
 }
 
 /**
- * Picks the pair whose candles price a token: the deepest of the pairs
- * that list the token first, leaving out a pair Moralis marks inactive,
- * which has no candles for the last day.
+ * Picks the pair to ask a token's candles from: the deepest of the pairs
+ * that list the token first, leaving out a pair Moralis marks inactive.
  *
  * @param {TokenPair[]} pairs - The pairs, as `tokenPairs` gives them
  * @param {string} token - The token's address, in either case
- * @returns {(TokenPair|null)} The pair, or null when none lists the token first
+ * @returns {(TokenPair|null)} The pair, or null when no active pair lists the token first
  */
 export function pairListingFirst(pairs, token) {
   const address = token.toLowerCase();
@@ -286,13 +282,13 @@ function candleOf(row) {
 
 /**
  * Asks Moralis for a pool's candles over a span of time, page by page, in
- * USD: those of the token the pool lists first.
+ * USD.
  *
  * @param {{chain: string, pair: string, timeframe: string, fromSeconds: number, toSeconds: number}} query - Moralis's id for the chain, such as '0x171', the pool's address, the candles' timeframe, such as '1d', and the span's first and last times, in unix seconds
  * @param {string} apiKey - The Moralis api key
  * @param {MoralisSettings} settings - How to ask (`moralisSettings`)
- * @returns {Promise<{tokenAddress: (string|null), candles: Array<{seconds: number, open: number, high: number, low: number, close: number, volume: number}>}>} The token Moralis priced, in lower case, and the candles, oldest first; no candles when Moralis has none
- * @throws {Error} When Moralis answers with an error, a refused key among them, or gives more than MAX_CANDLE_PAGES pages
+ * @returns {Promise<{tokenAddress: (string|null), candles: Array<{seconds: number, open: number, high: number, low: number, close: number, volume: number}>}>} The token Moralis priced, in lower case, and the candles, oldest first; no candles when Moralis gives none
+ * @throws {Error} When Moralis answers with an error other than 404, a refused key among them, or gives more than MAX_CANDLE_PAGES pages
  */
 export async function pairCandles(
   { chain, pair, timeframe, fromSeconds, toSeconds },

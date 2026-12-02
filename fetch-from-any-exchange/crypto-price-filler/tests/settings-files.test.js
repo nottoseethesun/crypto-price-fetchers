@@ -77,6 +77,41 @@ describe("config.js's settings", () => {
     );
   });
 
+  it("take the columns a file needs from INPUT_COLUMNS, which a config.json sets whole", () => {
+    expect(
+      loadConfig({ ownFile: path.join(folder, "config.json") }).INPUT_COLUMNS,
+    ).toEqual({
+      DATES: { NAME_HOLDS: "date", PREFERRED_NAME_HOLDS: "UTC" },
+      AMOUNTS: { NAME_HOLDS: "amount" },
+    });
+    const own = {
+      DATES: { NAME_HOLDS: "when" },
+      AMOUNTS: { NAME_HOLDS: "qty" },
+    };
+    const ownFile = writeFile("config.json", { INPUT_COLUMNS: own });
+    expect(loadConfig({ ownFile }).INPUT_COLUMNS).toEqual(own);
+  });
+
+  it("refuse an INPUT_COLUMNS that lacks a column, names one the tool does not read, or gives a text of the wrong kind, listing every problem", () => {
+    const ownFile = writeFile("config.json", {
+      INPUT_COLUMNS: {
+        DATES: { NAME_HOLDS: "" },
+        PRICES: { NAME_HOLDS: "price" },
+      },
+    });
+    expect(() => loadConfig({ ownFile })).toThrow(
+      [
+        "crypto-price-filler/config.json → INPUT_COLUMNS.AMOUNTS is missing",
+        "crypto-price-filler/config.json → INPUT_COLUMNS.PRICES is not a setting this tool reads",
+        'crypto-price-filler/config.json → INPUT_COLUMNS.DATES.NAME_HOLDS must be text that is not empty; it is ""',
+      ].join("\n"),
+    );
+    const notAnObject = writeFile("config.json", { INPUT_COLUMNS: "date" });
+    expect(() => loadConfig({ ownFile: notAnObject })).toThrow(
+      'crypto-price-filler/config.json → INPUT_COLUMNS must be an object with DATES and AMOUNTS, the columns the file given to the tool needs; it is "date"',
+    );
+  });
+
   it("refuse a config.json that is not JSON, naming the file", () => {
     const ownFile = writeFile("config.json", "{ BACKFILL_HIGHEST: true }");
     expect(() => loadConfig({ ownFile })).toThrow(

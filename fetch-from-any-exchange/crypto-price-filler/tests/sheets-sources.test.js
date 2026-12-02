@@ -6,8 +6,8 @@
  * The script, fetch-from-any-exchange/src/getCryptoPriceFromCentralizedExchange.gs with its
  * `-sources.gs`, runs unchanged in the test's thread
  * (`helpers/sheets-script.js`), each test answering the urls it asks.
- * A source takes the time in UTC milliseconds and "high", "low" or
- * "close", and gives the price in USD, or null.
+ * A source takes the time in UTC milliseconds and "average", "high",
+ * "low" or "close", and gives the price in USD, or null.
  */
 
 import { describe, it, expect } from "vitest";
@@ -48,7 +48,7 @@ function scriptAnswering(answer, options = {}) {
 }
 
 /**
- * Answers as MEXC does for pairs it lists, a klines request with the
+ * Answers as a stand-in MEXC for pairs it lists, a klines request with the
  * candle of the period asked (`test/helpers/stand-in-mexc.js`).
  *
  * @param {Array<{baseAsset: string, quoteAsset: string}>} pairs - The pairs exchangeInfo lists
@@ -208,7 +208,7 @@ describe("MEXC (getPriceFromMEXC)", () => {
 });
 
 /**
- * Answers as CoinGecko does: hourly points for the range, the day's price
+ * Answers as a stand-in CoinGecko: hourly points for the range, the day's price
  * for history, and a ticker whose price is today's, which no source may
  * ask for.
  *
@@ -387,7 +387,7 @@ const PAPRIKA_CANDLE = {
 };
 
 /**
- * Answers as CoinPaprika does.
+ * Answers as a stand-in CoinPaprika.
  *
  * @param {*} candles - The answer to the candle request: a list, null for a 404, or a reply
  * @param {*} ticks - The answer to the day-price request
@@ -410,7 +410,7 @@ const PAPRIKA_DAY_TICK = [
   { timestamp: "2025-06-16T00:00:00Z", price: 2.05, volume_24h: 1 },
 ];
 
-/** CoinPaprika's answer for a candle beyond the plan's reach. */
+/** The stand-in CoinPaprika's answer for a candle beyond the plan's reach. */
 const BEYOND_PLAN = reply(402, {
   error: "Getting historical OHLCV data before ... is not allowed in this plan",
 });
@@ -545,7 +545,7 @@ describe("CoinPaprika (getPriceFromCoinPaprika)", () => {
     }
   });
 
-  it("skips GridCoin, which CoinPaprika lists as inactive, asking nothing", () => {
+  it("skips GridCoin, asking nothing", () => {
     const { script, asked } = scriptAnswering(() => null);
     expect(
       script.getPriceFromCoinPaprika("grc-gridcoin", TIME_MS, "close"),

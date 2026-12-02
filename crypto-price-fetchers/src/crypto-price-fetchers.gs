@@ -186,8 +186,8 @@
  *   Run: it asks for 7 prices and FDVs, the last two on X1 through
  *   x1.ninja, and logs PASS for each that gives a number above 0, and a
  *   summary. testDexToolsVerbose runs the same tests and logs each step.
- *   A test that gives 0, with "empty data keys" in the verbose log, asked
- *   for a token or pool DexTools has no data for.
+ *   A test that gives 0, with nothing after "Data keys:" in the log,
+ *   asked for a token or pool DexTools has no data for.
  *
  * NODE
  *   bin/end-user/crypto-price-fetchers.js, in the repo, runs it
@@ -721,7 +721,8 @@ function getX1Options() {
  * @param {boolean} verbose - When true, also logs, for each case, its start,
  *                            the time, the lock it is about to take, the
  *                            result's type and numeric value, and its end.
- *                            Default: false (a summary only)
+ *                            Default: false (each case's result and
+ *                            status, and the summary)
  */
 function testDexToolsFunctions(verbose = false) {
   console.log("=== DexTools Full Test Started ===");
@@ -814,7 +815,7 @@ function testDexToolsFunctions(verbose = false) {
     // Diagnostic when numeric zero is returned
     if (isNumber && result === 0) {
       console.log(
-        "→ Possible causes: lock timeout, no data available from DexTools, API error, rate limit",
+        "→ Possible causes: no data available from DexTools, API error, rate limit",
       );
       console.log(
         "→ Note: 0 is returned intentionally so spreadsheet math still works.",

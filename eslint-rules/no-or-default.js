@@ -12,7 +12,8 @@
  * `false`, a call of a function or method whose name says it answers yes
  * or no (`has`, `includes`, `test`, `some`, `every`, `startsWith`,
  * `endsWith`, `canParse`, or a name that starts with `is`, `has`, `can`,
- * `should`, `was` or `does`), or an `&&` or `||` of booleans. Such an `||` is
+ * `should`, `was` or `does` and then a capital letter or `_`, as `isReady`
+ * does), or an `&&` or `||` of booleans. Such an `||` is
  * boolean logic, not a default. An `||` whose value only decides a
  * branch, as the test of an `if`, a loop or a `? :`, under a `!`, or
  * inside another `&&` or `||` that does, is passed too: no value of it is

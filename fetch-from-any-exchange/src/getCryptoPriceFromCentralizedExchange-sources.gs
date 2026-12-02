@@ -20,8 +20,8 @@
  * V3 liquidity positions, sets the repo's coding standards); its header,
  * in getCryptoPriceFromCentralizedExchange.gs, says what it does.
  *
- * Each source takes the time as UTC milliseconds and a target, "high",
- * "low" or "close", and returns the price in USD, or null when it has
+ * Each source takes the time as UTC milliseconds and a target, "average",
+ * "high", "low" or "close", and returns the price in USD, or null when it has
  * none. crypto-price-filler, the repo's tool for whole CSV files, which
  * runs on Node, calls the three sources itself, through bin/end-user/getCryptoPriceFromCentralizedExchange.js,
  * so they are its price sources too.

@@ -5,8 +5,8 @@
  *
  * Each test's key file is in a temp folder of its own, removed afterwards,
  * so no test reads or writes the owner's `api-keys.json`. The password
- * prompt reads from a stand-in input stream. LP Ranger's own code wrote
- * `fixtures/lp-ranger-api-keys.json`, which the store must open. Files
+ * prompt reads from a stand-in input stream. The store must open
+ * `fixtures/lp-ranger-api-keys.json`. Files
  * written by hand hold what the store refuses to read. The flows that open
  * and save keys are tested in `key-prompts.test.js`.
  *
@@ -42,7 +42,7 @@ import {
 import { capturedOutput } from "./helpers/captured-output.js";
 import { makeTempFolder, removeTempFolders } from "./helpers/temp-folders.js";
 
-/** The key file LP Ranger's own code wrote, for its service `moralis`. */
+/** The key file the store must open, for the service `moralis`. */
 const LP_RANGER_FILE = fileURLToPath(
   new URL("./fixtures/lp-ranger-api-keys.json", import.meta.url),
 );
@@ -264,6 +264,7 @@ describe("the key file", () => {
         error.message ===
         `${file} → priority must be a list of the services' names, each once, highest priority first; it is ["alpha","alpha"]`,
     );
+    assert.equal(fs.existsSync(file), false);
     fs.writeFileSync(file, JSON.stringify({ priority: "alpha" }));
     assert.throws(
       () => savedPriority(file),
@@ -271,7 +272,7 @@ describe("the key file", () => {
     );
   });
 
-  it("refuses a service whose name is not letters and digits", () => {
+  it("refuses a service whose name is not a letter, then letters and digits", () => {
     for (const service of ["", "../coingecko", "coin gecko", "1inch", null]) {
       assert.throws(() => hasEncryptedKey(file, service), TypeError);
     }

@@ -2,11 +2,11 @@
  * Rows, a template and settings for the tests of the Summ csv utility.
  * @module test/helpers/summ-csv-rows
  *
- * The rows are made up. Their wallets and transaction hashes are runs of
- * one digit, so no address of the owner's is in this public repo; their
- * tokens are PulseChain's HEX and wrapped PLS, whose contracts are
- * public. `tokenRow` gives a row that passes every rule, which a test
- * changes in the one value it is about. `summTemplate` is a template as
+ * The rows are made up. Their wallets and transaction hashes are made-up
+ * patterns of digits, so no address of the owner's is in this public
+ * repo; their tokens are PulseChain's HEX and wrapped PLS, whose contracts
+ * are public. `tokenRow` gives a row that passes every rule, which a test
+ * changes in the values it is about. `summTemplate` is a template as
  * the owner keeps his, `test/fixtures/summ-template.csv`, whose header
  * pads two names. `testSettings` is the shipped settings with a made-up
  * chain beside PulseChain, whose hashes and addresses are base58, so the
@@ -61,8 +61,9 @@ export function summHeader() {
 }
 
 /**
- * The shipped settings, with a made-up chain whose hashes and addresses
- * are base58 of 4 to 6 characters, and whose own coin is `TST`.
+ * The shipped settings, with a made-up chain whose hashes are base58 of 4
+ * to 6 characters and whose addresses are base58 of 4, and whose own coin
+ * is `TST`.
  *
  * @returns {object} The settings
  */

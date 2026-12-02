@@ -10,9 +10,9 @@
  * The script, fetch-from-any-exchange/src/getCryptoPriceFromCentralizedExchange.gs with its
  * `-sources.gs`, runs unchanged in the test's thread
  * (`helpers/sheets-script.js`). A stand-in MEXC answers its candle
- * requests as MEXC does (`test/helpers/stand-in-mexc.js`), with a candle
- * for every period: one in which nothing traded with volume 0 and every
- * price at the last trade's, as MEXC gives it.
+ * requests (`test/helpers/stand-in-mexc.js`), with a candle
+ * for every period it keeps: one in which nothing traded with volume 0 and every
+ * price at the last trade's.
  */
 
 import { describe, it, expect } from "vitest";
@@ -38,7 +38,7 @@ const FLAT = ["1.30", "1.30", "1.30", "1.30", "0"];
  * The candles of a pair in which one trade happened, at a time.
  *
  * @param {number} tradeMs - The time of the trade, in ms since 1970 UTC
- * @param {boolean} [keepsMinutes=true] - Whether MEXC keeps minute candles for the time, as it does for about the last 30 days
+ * @param {boolean} [keepsMinutes=true] - Whether MEXC keeps minute candles for the time
  * @returns {function(number, number, string): ?string[]} The prices of each candle, by its open, its last millisecond and its interval
  */
 function tradedOnceAt(tradeMs, keepsMinutes = true) {
@@ -260,7 +260,7 @@ describe("MEXC's window for a time older than the minute candles it keeps", () =
 });
 
 describe("MEXC's windows when it keeps no candle of the hour that holds a time", () => {
-  it("goes up from the 2 hours when MEXC keeps a candle of the day before, as for a time older than the hour candles it keeps", () => {
+  it("goes up from the 2 hours when MEXC keeps a candle of the day before", () => {
     const { script, klines } = scriptWithMexc((symbol, open, end, interval) =>
       interval === "1d" ? TRADED : null,
     );
@@ -278,7 +278,7 @@ describe("MEXC's windows when it keeps no candle of the hour that holds a time",
     ]);
   });
 
-  it("gives no price when MEXC keeps no candle of the day before either, as before it listed the pair", () => {
+  it("gives no price when MEXC keeps no candle of the day before either", () => {
     const { script, klines } = scriptWithMexc(() => null);
     expect(script.getPriceFromMEXC("XTM", TIME_MS, "close")).toBeNull();
     expect(klines.map((query) => query.get("interval"))).toEqual([

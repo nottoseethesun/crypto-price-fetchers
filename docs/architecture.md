@@ -47,8 +47,11 @@ printed, choose which version of this repo the projects that use it
 install, and write the CSV files the owner imports into Summ. The key store, which keeps the api
 keys encrypted, and the order in which the price clients ask the services that price pools follow LP Ranger.
 
-The programs a reader runs from a terminal are in `bin/`, those only an
-end user normally runs in `bin/end-user/`. Each of the two
+`bin/`, with its subfolders, is the place for the app-level programs
+that are run from a terminal, and not for tools: `bin/end-user/` holds
+those the app's end user runs, who is usually not its developer, typically
+a person at the keyboard typing in a terminal, and `bin/` itself the
+others. Each of the two
 price tools has a folder of its own at the repo's top, which holds its
 Sheets scripts, in its `src/`, its README and its settings:
 `crypto-price-fetchers/`, a token's price now, and
@@ -58,13 +61,14 @@ script this doc calls the exchange script,
 crypto-price-filler's package, which prices from the pools of
 decentralized exchanges as well as from centralized ones. The top `src/` holds the menu, the build's
 tools are in `build/tools/`, the install of the operating system's
-programs the tools use in `install/`, and the code the programs share in
+programs the tools use in `install/`, each of those run through its npm
+target, and the code the programs share in
 folders of its own; the file the build writes when there is no clipboard
 goes to `dist/apps-script/`, which git ignores.
 
-A tool that reads the owner's own files, crypto-price-filler or the Summ
-CSV writer, takes them from its folder's `input/`, and writes its results
-in its folder's `output/`, in a folder for each kind of file, such as
+The owner's own files for a tool that reads them, crypto-price-filler or
+the Summ CSV writer, are kept in its folder's `input/`, and it writes its
+results in its folder's `output/`, in a folder for each kind of file, such as
 `output/csv/`. Those files hold the owner's data, and the repo is public,
 so git keeps each of those folders by its `.gitkeep`, an empty file, and
 ignores everything else in it, and so do the format check and the secret
@@ -182,7 +186,7 @@ day after the time's: a date one day later than the time's, on purpose.
 Without a key, CoinPaprika so gives no average, high or low: the script
 asks it for none, goes on to the next source, and a cell no source prices
 says CoinPaprika needs a key; crypto-price-filler, run for a high or a low with no
-CoinPaprika key saved, for a token CoinPaprika lists, says so and asks
+CoinPaprika key saved, for a token with a CoinPaprika id, says so and asks
 whether to go on without
 CoinPaprika's prices (`utils/coinpaprika-key.js`). Apps Script runs
 the calls of many cells at the same time. The script's lock makes those
@@ -227,7 +231,7 @@ their formulas block by block, within the run's time. A current value
 that Refresh runs again may come from a script's cache: the scripts keep
 a DexTools or x1.ninja price or FDV above 0 for 5 minutes, as the script
 is written (`DEXTOOLS_CONFIG.CACHE_SECONDS`), or for the seconds the
-cell's fourth argument gives, and a DEX Screener answer for 30 seconds,
+cell's fourth argument gives,
 and ask again for a 0, an error or a busy message. Help shows the page the build step
 makes from the help sections of the scripts' headers. No Node version
 loads the menu, since it gives no price.
@@ -256,7 +260,7 @@ does it, with the caller's `fetch`, and wakes with the response
 (`run-apps-script.js`, `script-worker.js`). The caller's thread never
 blocks, so a program that uses the runner goes on with its other work.
 
-A script of several files loads as Apps Script loads them: every file is
+A script of several files loads as follows: every file is
 compiled first, so one that does not compile stops the load before any
 runs, then each runs, in order, in one scope (`load-apps-script.js`).
 
@@ -264,8 +268,9 @@ The runner also lays a config over the script's config objects, such as an
 api key the script reads from `CONFIG`, once it has checked a config file
 against the Node version's schemas of those objects (`config-file.js`),
 and holds every config it lays to a schema built from the objects
-themselves: each field an object has, of the JavaScript type of the value
-the script gives it (`load-apps-script.js`). It sets Script
+themselves: each field an object has, of the JSON type of the value
+the script gives it, or of any type where the script leaves it null
+(`load-apps-script.js`). It sets Script
 Properties the script reads, and makes a command line of a script's
 functions (`command-line.js`). Tests can run a script in their own thread
 instead, with stand-in services (`loadAppsScript`), as
@@ -275,9 +280,10 @@ instead, with stand-in services (`loadAppsScript`), as
 
 ## The Node Versions
 
-A Node version opens its Sheets script through the runner and exports its
-functions, which take the Sheets arguments and return what the cell would
-show. It never copies the script's logic: a fix in the `.gs` fixes both.
+A Node version exports a function that opens its Sheets script through
+the runner and returns the script's functions, which take the Sheets
+arguments and return what the cell would show. It never copies the
+script's logic: a fix in the `.gs` fixes both.
 
 What differs from the sheet: there is no daily cap on requests, and no
 30-second limit per call, though the exchange script's `getCryptoPrice`
@@ -315,13 +321,13 @@ file that holds them all, with the keys written in, for one paste.
   `crypto-price-fetchers/src/crypto-price-fetchers.gs`, then the exchange
   script's three files, its in-editor tests included;
   then DEX Screener's functions, when the owner asks for them.
-- **DEX Screener's functions.** DEX Screener published Google Sheets functions of its own, such as `DEX_SCREENER_PAIR_PROP`, in a repo that
-  carries no license, so this repo holds none of their code. Every build
+- **DEX Screener's functions.** DEX Screener published Google Sheets functions of its own, such as `DEX_SCREENER_PAIR_PROP`,
+  and this repo holds none of their code. Every build
   asks whether to include them; Enter includes them. The build then runs the
   audit that `npm run audit:dex-screener` runs (`dex-screener-files.js`): it
   downloads their files from raw.githubusercontent.com at the commit written
   there, checks each file's SHA-256 against the one written beside it, and
-  says its line. It compiles only the files the audit gave with esbuild, as DEX Screener's own build does, with zod and lodash, which DEX
+  says its line. It compiles only the files the audit gave with esbuild, with zod and lodash, which DEX
   Screener's code imports and this repo lists as dependencies, since the file holds
   their code (`dex-screener.js`). Their code runs inside a function of its
   own in the file, so its names, its own `onOpen` among them, stay inside
@@ -364,7 +370,11 @@ No line it prints holds a key.
 
 The filler reads a CSV of timestamps and writes it out with each row's
 price, for as many rows as the file holds, asking its sources in turn
-(`sources/price.js`), with a cache of answers (`utils/cache.js`). The
+(`sources/price.js`), with a cache of answers (`utils/cache.js`). Before
+it opens a key or asks a price, it checks that the file has the two
+columns its settings name in `INPUT_COLUMNS`, one of dates and one of
+amounts, and stops with each one the file lacks (`utils/columns.js`); its
+backfill checks its file the same way, before it changes anything. The
 order is the one the exchange script's rule gives (`sourcesInPriority`),
 which the filler runs through the script's Node version, so the sheet and the filler follow one rule, in the run's order of
 priority ([The Order of the Filler's Sources](price-determination-rules.md#the-order-of-the-fillers-sources),
@@ -382,10 +392,13 @@ priority ([The Order of the Filler's Sources](price-determination-rules.md#the-o
 
 As it starts, it opens the CoinGecko, CoinPaprika and Moralis keys from the
 key store, each one saved, and, run for a high or a low with no CoinPaprika
-key saved, for a token CoinPaprika lists, asks whether to go on without
+key saved, for a token with a CoinPaprika id, asks whether to go on without
 CoinPaprika's prices. Its backfill, `backfill.js`, started by
 `bin/end-user/backfill.js`, fills the prices marked `Error` in a file already
-written.
+written. It writes its file through a file beside it that is then renamed,
+and waits on nothing before that, so the file is either as it was or
+written whole, even when the write fails or the program reading its lines
+stops reading.
 
 Its settings are `config-example.json`, committed, with its own
 `config.json`, which git ignores, laid over them, and its tokens are those
@@ -460,8 +473,8 @@ owner types.
 A project lists the services whose keys its programs send in its top
 `config.json`, under `apiKeys`. The keys are kept in `api-keys.json` beside
 it, which git ignores, each encrypted by AES-256-GCM with a key made from
-one password by PBKDF2-SHA512 at 600,000 rounds: LP Ranger's format, so
-each opens a file the other wrote. A key of a service whose keys come in
+one password by PBKDF2-SHA512 at 600,000 rounds: LP Ranger's format.
+A key of a service whose keys come in
 types has its type beside it, the services' order of priority is kept
 there too, and the file is held to its JSON Schema (`key-file.js`) as it
 is read and before it is written.
@@ -477,10 +490,9 @@ decides which the current-price script asks.
 - `npm run api-keys`, the key manager (`key-manager.js`), lists the keys,
   saved or not, never showing a key's characters, and saves each key typed
   once its service takes it (`services.js` holds each service's check).
-  CoinGecko gives two types of key, which look alike: a Demo key, its free
-  one, which only its public api takes, and a paid plan's key, which only
-  its Pro api takes. So the manager checks a CoinGecko key as each type in
-  turn, saves it with the type CoinGecko takes it as, and lists that type.
+  The manager checks a CoinGecko key as each of two types in turn, as a
+  Demo key at CoinGecko's public api and as a paid plan's key at its Pro
+  api, saves it with the type CoinGecko takes it as, and lists that type.
   It numbers the services in their order of priority, asks for an order
   when none is saved for them, typed as those numbers, highest priority
   first, and `npm run api-keys -- rank` changes it (`key-ranking.js`).
@@ -525,13 +537,13 @@ The utility works in three steps, each in a module of its own:
    it is read. A
    last rule reads the cells that would be written and refuses a
    transaction's gas on a second row.
-3. **The cells.** `values.js` writes each value as text at the file's edge,
-   as LP Ranger's rule for numbers asks: an amount, kept by a program as a
+3. **The cells.** `values.js` writes each value as text at the file's edge:
+   an amount, kept by a program as a
    whole number of the token's smallest units and its decimals, as plain
    decimal text cut by the text alone, never through a JavaScript number;
    a time as Summ's `YYYY-MM-DD HH:MM:SS`; and, on a chain whose hashes
-   and addresses are hex, each in lower case, as the files Summ has
-   already taken from the owner are written.
+   and addresses are hex, each in lower case, which `index.js` does where
+   `values.js` says a form's case means nothing.
 
 `index.js` puts the steps together, as `summCsvText` and `writeSummCsv`,
 and writes over an existing file only when the call says so, through a
@@ -553,9 +565,11 @@ has a JSON Schema, and the file is checked against it before
 the tool takes any setting, as LP Ranger checks its settings.
 
 Ajv compiles each schema on the 2020-12 draft of JSON Schema, strict, so a keyword or format it does
-not know is refused as the schema compiles. Each schema is compiled once,
-the first time a file is read against it, and the check is kept for every
-later read: crypto-price-filler reads its token list for every row. An
+not know is refused as the schema compiles. A schema written once in the
+code is compiled once, the first time a file is read against it, and the
+check is kept for every later read: crypto-price-filler reads its token
+list for every row. A schema built anew at each read, as the one for the
+list of services in the top `config.json` is, is compiled at each. An
 object of settings names the keys it takes and refuses any other
 (`additionalProperties: false`). An object keyed by names or addresses the
 owner chooses, such as the filler's tokens by symbol, takes any such key,
@@ -618,15 +632,9 @@ finds a `config.json`, kept by git or named in the top `.gitignore`, with
 no example beside it, and an example that holds other settings than the
 committed `config.json` beside it.
 
-A command line that takes its options' defaults from a settings file makes
-each option's parser from the kind its schema gives the setting. Commander
-refuses two conflicting options only when both are typed, so
+Commander refuses two conflicting options only when both are typed, so
 `checkConflicts` (`lib/option-conflicts.js`) refuses a typed option that
-conflicts with one the settings file sets.
-
-The projects that install this repo build their schemas from `KINDS` and
-read their settings with `readSettingsFile`, as
-`crypto-price-fetchers/lib/settings-schema` and `…/lib/settings-file`.
+conflicts with one a settings file sets.
 
 ---
 
@@ -672,7 +680,8 @@ The bin `github-project-deps` (`bin/github-project-deps.js`,
 `github-project-deps/`) makes it again: a project runs it as
 `npm run github-project-deps -- main` or `-- release`. It sets every
 dependency the project installs from GitHub to the mode's ref, in each
-package.json the project's git keeps. Then, in each of those folders, it
+package.json the project's git keeps. Then, in each folder whose
+package.json installs one, it
 makes the lockfile again as LP Ranger makes one for a change of
 dependency: it deletes package-lock.json, then node_modules, and runs
 `npm install`. When an install fails, as it does for a release whose top
@@ -684,11 +693,18 @@ repo, which `npm ci` installs.
 
 ### What Installing It Runs
 
-npm runs the `prepare` script of a package installed from git in each
-project that installs it, after installing that package's development
-packages. So this repo has no `prepare`, `install` or `postinstall`
-script: installing it from GitHub runs nothing, and installs none of its
-development packages.
+npm prepares a package installed from git, in each project that installs
+it, when the package has a script named `prepare`, `install`,
+`postinstall`, `preinstall`, `prepack` or `build`: in a temporary copy, it
+installs what the package's `package.json` lists, its development
+packages included, as any `npm install` does, and runs the package's
+`prepare` script, when it has one; then it packs the copy and deletes it.
+This repo has no `prepare`, `install` or `postinstall` script, so
+installing it from GitHub runs none of its code. It has a `build` script,
+the build step's npm target, so npm does install its development packages
+in that temporary copy, and none of them in the project. That is left as
+it is (the owner's choice): it costs little, and what a build needs is
+there, should a project ever need something built from this repo.
 
 ---
 
@@ -702,7 +718,7 @@ development packages.
   a dependency, since the projects that install this repo check their
   settings with `lib/settings-schema.js`.
 - **esbuild**, a development package, for the build step's compile of DEX
-  Screener's TypeScript, as DEX Screener's own build compiles it. zod and
+  Screener's TypeScript. zod and
   lodash, the two packages that code imports, are dependencies: the built
   file holds their code, and the gate's npm audit checks dependencies
   only.

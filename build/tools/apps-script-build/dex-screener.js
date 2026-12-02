@@ -7,7 +7,7 @@
  * What: DEX Screener, a service that lists the pairs of decentralized
  * exchanges with their prices, published Google Sheets functions of its
  * own, such as `DEX_SCREENER_PAIR_PROP`, written in TypeScript. That code
- * is DEX Screener's, and its repo carries no license, so this repo holds
+ * is DEX Screener's, so this repo holds
  * none of it: `dexScreenerPart` runs the audit that
  * `npm run audit:dex-screener` runs, which downloads its files at the
  * commit `dex-screener-files.js` names and checks each one's SHA-256,
@@ -19,7 +19,7 @@
  * - First, the audit (`auditDexScreenerFiles`): every file is downloaded
  *   and checked, and the line `npm run audit:dex-screener` prints when all
  *   match is said to the person building.
- * - The files are compiled as DEX Screener's own build compiles them, with
+ * - The files are compiled with
  *   esbuild: one bundle, ES2018. esbuild asks for the entry, then for each
  *   file a file imports by a relative path, written without its `.ts`, as
  *   TypeScript imports are, and is handed each from the audited files in
@@ -114,8 +114,7 @@ function sourcesPlugin(version, sources, projectTop) {
 }
 
 /**
- * Compiles the audited files into one bundle, as DEX Screener's build
- * does.
+ * Compiles the audited files into one bundle.
  *
  * @param {import('./dex-screener-files.js').DexScreenerVersion} version - The version
  * @param {Object<string, string>} sources - The audited files' text, by their paths in the repo
@@ -195,8 +194,8 @@ export async function dexScreenerPart({
   const text = [
     "/**",
     " * DEX Screener's Google Sheets functions, downloaded from",
-    ` * https://github.com/${version.repo}/tree/${version.commit}`,
-    ` * (the commit of ${version.date}), each file checked against its SHA-256,`,
+    ` * https://github.com/${version.repo}/tree/${version.commit},`,
+    " * each file checked against its SHA-256,",
     " * and compiled by npm run build apps-script. This code is DEX Screener's,",
     " * not crypto-price-fetchers', and the license of crypto-price-fetchers",
     " * does not cover it. It runs inside the function below, so its names stay",

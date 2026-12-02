@@ -106,13 +106,15 @@ in the repo, and the format check and the secret scan pass over it.
 ## The Programs in `bin/`
 
 The repo's README covers the programs only an end user runs, which are
-in `bin/end-user/`. The others, in `bin/` itself, are run by npm, by the
-lint or by the projects that install this repo, or, the script that keeps
+in `bin/end-user/`. The others, in `bin/` itself, are run through an npm
+target, by the lint or by the projects that install this repo, or, the script that keeps
 the key store's password for a terminal, sourced rather than run: the
 command line of the Summ CSV writer, that script, the versions tool, and
 the runner of actionlint. Each sub-section
 below covers one: how to run it, with an example, and, under its Usage,
-the cases that take more. Run them from the repo's top folder; each
+the cases that take more. Run them from the repo's top folder, save the
+versions tool, which a project that installs this repo runs from its
+own; each
 answers `--help` with its options, more examples and its exit codes, and
 [`project-commands.md`](project-commands.md) lists every command with its
 flags.
@@ -127,8 +129,8 @@ nothing while any row breaks a rule. It reads the rows from a JSON file
 and the header from your copy of Summ's csv template, a file of one line.
 Your files go in `summ-csv/input/`, and the csv in
 `summ-csv/output/csv/`; git keeps nothing in either folder but the
-folder. `missing.csv` written from `rows.json`, or every problem listed
-and nothing written:
+folder. `missing.csv` written from `rows.json`, or every problem
+listed and nothing written:
 
 ```bash
 npm run summ-csv -- --rows summ-csv/input/rows.json --template summ-csv/input/advanced-template-reference.csv --out summ-csv/output/csv/missing.csv
@@ -193,13 +195,9 @@ Closing the terminal forgets the password, as does:
 unset API_KEYS_PASSWORD
 ```
 
-Each project that installs this repo keeps a copy of the script in its
-own `bin/`, which its tests hold to this one, so a change to the script
-is made here; a project that takes up the key store copies it and tests
-that the copy matches. The script finds the project's top folder as the
+The script finds the project's top folder as the
 one above its own, and runs the key manager there, at
-`bin/end-user/manage-api-keys.js`. With one password for every project,
-one unlock serves them all.
+`bin/end-user/manage-api-keys.js`.
 
 #### In zsh, by Hand
 
@@ -290,7 +288,7 @@ follows, its formatting, the workflows, and files nothing uses.
 
 | Tool | Configured in | What it holds the repo to |
 | ---- | ------------- | ------------------------------------------- |
-| ESLint | `eslint.config.js` | LP Ranger's rules, with no warning allowed: cyclomatic complexity ≤ 17, ≤ 500 lines of code a file (blank lines and comments not counted), lines ≤ 80 characters but strings, urls and comments, `===`, no unused name, no `var`, `const` where nothing is reassigned, no `Math.random`, no comment that tells Prettier, the formatter in the row below, to skip code, and every import resolved; and `no-or-default` (`eslint-rules/`), this repo's rule against `a \|\| b` whose value is kept, as a default is, when `b` is no boolean, since `\|\|` takes its fallback for every falsy value, a 0 or an empty string held on purpose among them: a default is written with `??` or an explicit check. It reads the Sheets scripts too, as the paragraph below the table says. |
+| ESLint | `eslint.config.js` | LP Ranger's rules, with no warning allowed: cyclomatic complexity ≤ 17, ≤ 500 lines of code a file (blank lines and comments not counted), lines ≤ 80 characters but strings, regular expressions, urls and comments, `===`, no unused name, no `var`, `const` where nothing is reassigned, no `Math.random`, no comment that tells Prettier, the formatter in the row below, to skip code, and every import resolved; and `no-or-default` (`eslint-rules/`), this repo's rule against `a \|\| b` whose value is kept, as a default is, when `b` is no boolean, since `\|\|` takes its fallback for every falsy value, a 0 or an empty string held on purpose among them: a default is written with `??` or an explicit check. It reads the Sheets scripts too, as the paragraph below the table says. |
 | markdownlint | `.markdownlint-cli2.jsonc` | LP Ranger's settings, over every Markdown file, such as one top heading first and no HTML. |
 | Prettier | `.prettierrc`, `.prettierignore` | Its formatting: in check mode, it fails on any JavaScript, Sheets script, JSON or YAML file the repo keeps whose layout its formatting would change. |
 | actionlint | `actionlint/release.js` | The GitHub Actions workflow files, in `.github/workflows/`, free of mistakes in their syntax, their expressions and the shell scripts their steps run. The lint runs the official release of actionlint through this repo's bin `run-actionlint` (`bin/run-actionlint.js`, `actionlint/`): the first run downloads the archive for its system, refuses it unless its SHA-256 is the one `actionlint/release.js` pins, refuses the program in it unless its own SHA-256 is the one pinned beside it, and keeps the program in `node_modules/.cache/actionlint/`; each later run checks the kept program's SHA-256 again, and downloads the archive again when the program has changed. |
@@ -309,10 +307,12 @@ before each commit (`.husky/pre-commit`), so an unformatted or failing
 file stops the commit; `npm run format` or
 `npm run lint:fix` fixes formatting. No rule is ever switched off in a file,
 no file git keeps is left out of the lint, and a file over 500 lines is
-split, not excused. The one folder the lint and the security lint pass
+split, not excused. Besides `node_modules` and the `coverage/` folders
+the tests write, the one folder the lint and the security lint pass
 over is `dist/`, which git ignores: the build step writes its file there
 when there is no
 clipboard, and that file holds DEX Screener's compiled code and the api keys. The format check and the secret scan also pass over the
+two lockfiles, which npm writes, and the
 tools' `input/` and `output/` folders, which hold the owner's own files
 and which git ignores but for their `.gitkeep` (`.prettierignore`,
 `.secretlintignore`).
@@ -337,8 +337,7 @@ Summ CSV writer (`summ-csv/`); the actionlint runner (`actionlint/`);
 shared helpers (`lib/`); every command line's help, and its help into a
 closed pipe (`test/command-line-help.test.js`), with the checks in
 `lib/command-line-help.js`; and the repo's tracked files, with the checks
-in `lib/repo-checks.js`. The repos that install this one run both sets of
-checks in their own tests. The scripts' and the clients' requests
+in `lib/repo-checks.js`. The scripts' and the clients' requests
 go to a stand-in fetch or a stand-in server on the computer
 (`test/helpers/stand-in-web.js`; `test/helpers/gecko-terminal-stand-in.js`
 answers as GeckoTerminal, one of those services, does). The build step's tests stand in for the
@@ -352,22 +351,27 @@ memory (`test/helpers/stand-in-spreadsheet.js`), which records each
 formula written. The versions tool's tests run
 it on projects in temp folders, with a stand-in npm that writes the
 lockfile an install would (`test/helpers/github-project-deps-stand-ins.js`);
-git itself lists their package.json files, and npm's dry-run pack shows
+in part two, git itself lists their package.json files, and npm's dry-run pack shows
 what the package ships for the bin. The shared helpers' tests ask npm's
-dry-run pack whether `lib/` ships, and import `messageOf` by the
+dry-run pack whether `lib/message-of.js` ships, and import `messageOf` by the
 package's own name, `crypto-price-fetchers/lib/message-of`, which Node
 resolves through the package's `exports`, as it does in a project that
-installs this repo. The Summ CSV writer's tests change one
-value of a row that passes every rule, so each test reads one rule's
-problem (`test/helpers/summ-csv-rows.js`), read a copy of the owner's
+installs this repo. The Summ CSV writer's tests change only the values a
+rule is about, in a row that passes every rule, so each test reads that
+rule's problems (`test/helpers/summ-csv-rows.js`), read a copy of the owner's
 template (`test/fixtures/summ-template.csv`), and write their files in
 temp folders; their rows' wallets and hashes are made up, so no address of
 the owner's is in the repo. The key store's tests save keys in temp
 folders of their own (`test/helpers/temp-folders.js`), removed when a test
-file ends; `test/fixtures/lp-ranger-api-keys.json`, written by LP Ranger's
-own code, checks that the store opens LP Ranger's files. A test that starts
+file ends; `test/fixtures/lp-ranger-api-keys.json`
+checks that the store opens a file in LP Ranger's format. A test that starts
 a program gives it an environment without `API_KEYS_PASSWORD`, and a key
-file of its own in `API_KEYS_FILE_PATH`. `bin/unlock-api-keys.sh`, the script
+file of its own in `API_KEYS_FILE_PATH`. For the top-level tests, the
+`test` and `test:coverage` targets load `test/helpers/no-keys-preload.js`
+first (`--import`), which takes `API_KEYS_PASSWORD` out of each test
+process and names a key file that is never written, so no program a test
+starts, git and npm among them, is handed the password.
+`bin/unlock-api-keys.sh`, the script
 that keeps the password for a terminal, is tested in bash; its tests in zsh run only when the environment variable
 `UNLOCK_SCRIPT_IN_ZSH` is 1, which [In zsh, by Hand](#in-zsh-by-hand)
 sets for their run by hand, since zsh is not on every computer the
@@ -379,9 +383,8 @@ automated tests run on, as that section says.
 Node's test runner, so a test or hook still running after a minute fails,
 by name, and the rest of its file runs: on Node 24 and 26, a test whose
 promise never settles would otherwise keep its file running until the
-run is stopped. The limit is per test, a minute, as in LP Ranger; the
-slowest test today takes up to about 9 seconds, on a computer and
-on CI. It cannot end a test that
+run is stopped. The limit is per test, a minute, as in LP Ranger.
+It cannot end a test that
 waits for a child process synchronously, as `spawnSync` does, which holds
 its file's thread, nor a test file that leaves a timer running, whose
 process never exits: [CI and Branch Protection](#ci-and-branch-protection)
@@ -419,8 +422,9 @@ holds the stand-ins:
   exchange script of the test's own, from the environment variable
   `STAND_IN_FILLER_CONFIG`, `STAND_IN_FILLER_TOKENS` or
   `STAND_IN_EXCHANGE_CONFIG`, since the tool reads its two beside its own
-  files, and the exchange script's Node version its own beside the
-  script, and a test never writes the owner's settings.
+  files, and the exchange script's Node version its own in the script's
+  tool folder, `fetch-from-any-exchange/`, and a test never writes the
+  owner's settings.
 - `full-disk-preload.js` makes each file a command line, run in a
   child process, writes with Node's `fs.writeFile` or `fs.writeFileSync`
   fail as on a full disk: the file is opened as the write asks, which
@@ -428,28 +432,28 @@ holds the stand-ins:
 - `regression-runs.js` holds the settings, stand-in answers, times and
   runs that the regression tests share, as do the tests of what
   CoinPaprika gives without a key (`tests/coinpaprika-key.test.js`):
-  answers as MEXC, CoinGecko and CoinPaprika give them, a time as a cell writes it (`cellTime`), a stand-in for the script's clock (`dateAt`), the time a child run that opens a saved key may take (`KEY_RUN_TIMEOUT_MS`, 30 seconds, which `tests/coingecko-api-key.test.js` shares too), since opening one turns the password into the key's encryption key by 600,000 rounds of PBKDF2 ([the key store](architecture.md#the-key-store)), the header of Summ's template and a row summ-csv takes (`SUMM_TEMPLATE`, `SUMM_ROW`), the command line run over one row in a child process, or
+  answers as MEXC, CoinGecko and CoinPaprika give them, a time as a cell writes it (`cellTime`), a stand-in for the script's clock (`dateAt`), the time a child run that opens a saved key may take (`KEY_RUN_TIMEOUT_MS`, 30 seconds, which `tests/coingecko-api-key.test.js` shares too), since opening one turns the password into the key's encryption key by 600,000 rounds of PBKDF2 ([the key store](architecture.md#the-key-store)), the path of the repo's copy of Summ's template and a row summ-csv takes (`SUMM_TEMPLATE`, `SUMM_ROW`), the command line run over one row in a child process, or
   in a folder of the test's own with the stand-in settings (`runIndexIn`,
   for `tests/regressions-command-line.test.js`), backfill's command line
   run on a CSV with a gap, with settings of the test's own (`backfillIn`,
-  `CSV_WITH_A_GAP`), and a call run with the computer's time zone set to
+  `CSV_WITH_A_GAP`, which `tests/backfill-file.test.js` shares too), and a
+  call run with the computer's time zone set to
   another.
 - `log-lines.js` reads the lines the tool prints through the seam of its
   log, `utils/log.js`, a mock function in place of the console's log until
-  the test ends, so no test replaces `console.log`, as LP Ranger's rules
-  ask.
+  the test ends, so no test replaces `console.log`.
 
 ### Test Files
 
 Each test file and helper, by folder. `test/repo-checks.test.js` checks
-that this section, or `CLAUDE.md`, names every one.
+that this file, or `CLAUDE.md`, names every one.
 
 **The top folder's** (`test/`):
 
 | File | What it covers |
 | ---- | -------------- |
 | `actionlint.test.js` | The actionlint runner (`actionlint/`), against archives built in the test: the archive for a system downloaded and refused unless its SHA-256 and its program's match the pinned ones, the tar file read, the program kept and checked on each run, and the command line. |
-| `api-key-store.test.js` | The key store (`api-key-store/`): keys encrypted with a password, saved with their types, opened, and read from LP Ranger's key files; the key file held to its schema as it is read and before it is written, its order of priority among them, with no value of a key's entry quoted; the prompt for secrets, which keeps each answer piped in for its question; and the keys, types and order the key holder keeps for a run. |
+| `api-key-store.test.js` | The key store (`api-key-store/`): keys encrypted with a password, saved with their types, opened, and read from LP Ranger's key files; the key file held to its schema as it is read and before it is written, its order of priority among them, with no value of a key's entry quoted; the prompt for secrets, which keeps each answer piped in for its question; and the keys and types the key holder keeps for a run, and an order it refuses. |
 | `apps-script-build.test.js` | The build step, `npm run build apps-script`: its questions, the file it gives, and where it puts it, the install it offers when there is no clipboard tool among them. |
 | `apps-script-services.test.js` | The runner's Node versions of the Apps Script services. |
 | `ask-line.test.js` | `lib/ask-line.js`: a question written, and the line typed given, or null when the input ends first. |
@@ -476,17 +480,18 @@ that this section, or `CLAUDE.md`, names every one.
 | `github-project-deps-files.test.js` | The versions tool, part two: the package.json files a run reads, and what the package ships for the bin. |
 | `help-page.test.js` | The page the menu's Help item shows. |
 | `http-url.test.js` | `lib/http-url.js`: an http or https url taken, anything else refused. |
-| `key-manager.test.js` | A project's key list, the key manager, which saves a CoinGecko key with the type CoinGecko takes it as and names a key file its schema refuses rather than blame the password, and this repo's `bin/end-user/manage-api-keys.js`. |
-| `key-prompts.test.js` | The flows that open the saved keys with one password, a saved CoinGecko key checked as its saved type alone, and save a key once its service takes it. |
-| `key-ranking.test.js` | The services' order of priority (`api-key-store/key-ranking.js`): the order typed, read as the services' numbers; the question, which saves the order typed, or the one shown for Enter alone, and asks again on an order it refuses; a project's order, the one saved when it ranks exactly the services `config.json` lists, else `config.json`'s, given with the keys a program opens; and the manager, which asks for an order when none is saved, as it lists the keys or sets one, and changes it on `rank`. |
+| `key-manager.test.js` | A project's key list, the key manager, which saves a CoinGecko key with the type CoinGecko takes it as, gives a typed password three tries and one in `API_KEYS_PASSWORD` a single one, and names a key file its schema refuses rather than blame the password, and this repo's `bin/end-user/manage-api-keys.js`. |
+| `key-prompts.test.js` | The flows that open the saved keys with one password, a saved CoinGecko key checked as its saved type alone, and save a key once its service takes it, with a password typed in three tries at most. |
+| `key-ranking.test.js` | The services' order of priority (`api-key-store/key-ranking.js`): the order typed, read as the services' numbers; the question, which saves the order typed, or the one shown for Enter alone, and asks again on an order it refuses; a project's order, the one saved when it ranks exactly the services `config.json` lists, else `config.json`'s, given with the keys a program opens; and the manager, which asks for an order when none is saved, as it lists the keys or sets one, though not once the password is refused, and changes it on `rank`. |
 | `key-services.test.js` | The key store's services (`api-key-store/services.js`): each service's check of a key, CoinGecko's as each of its two types of key, each at its own api and in its own header, and a service found by its name. |
 | `load-apps-script.test.js` | A Sheets script loaded into a `vm` context, configured and called, in the test's thread; a config value refused when the script's object has no such field or holds another kind of value there. |
-| `message-of.test.js` | `lib/message-of.js`, and that the package ships `lib/`. |
+| `message-of.test.js` | `lib/message-of.js`, and that the package ships it. |
 | `new-file.test.js` | `lib/new-file.js`: null for a folder that takes a new file, which it leaves as it was, and the system's code for `/proc`, which refuses one even to root, whose check of modes passes it, which the test shows when run as root; a test skipped on a system without `/proc`. |
+| `no-keys-preload.test.js` | `test/helpers/no-keys-preload.js`: a process it is loaded in, and a program that process starts, hold no `API_KEYS_PASSWORD`, and a key file of the tests' own; and the `test` and `test:coverage` targets load it. |
 | `no-or-default.test.js` | `eslint-rules/no-or-default.js`, the lint's rule against a default made with `\|\|`. |
 | `package-exports.test.js` | Every module the package exports, loaded by the package's name, as a project that installs this repo loads it, and shipped. |
 | `no-secret-logging.test.js` | `eslint-rules/no-secret-logging.js`, the security lint's rule against printing a name that may hold a secret. |
-| `option-conflicts.test.js` | `lib/option-conflicts.js`: a typed option that conflicts with one a settings file sets refused, naming both and the file; the settings file's option alone, or neither option, passed; and two typed options left to commander, which refuses them as it parses. |
+| `option-conflicts.test.js` | `lib/option-conflicts.js`: a typed option that conflicts with one a settings file sets refused, naming both and the file; the settings file's option alone, or the typed one alone, passed; and two typed options left to commander, which refuses them as it parses. |
 | `os-dependencies.test.js` | The install of the operating system's programs (`install/os-dependencies.js`): a clipboard tool already installed, none needed with no desktop session, xclip or wl-clipboard installed with Homebrew, Homebrew recommended and apt asked for without it, a package left to be installed by hand, an install's exit code; `runAtTerminal`; and the command line's exit codes. |
 | `repo-checks.test.js` | `lib/repo-checks.js`, on repos made in temp folders, and this repo held to it: its EVM addresses in EIP-55's form, its npm targets and test files named in the docs, its docs' links, pointing at the files, folders and headings it keeps, and the paths in their code spans that start at the doc's own folder, at the files and folders it keeps, and a `config-example.json` beside each `config.json`, each beside a committed `config.json` holding what that file holds; and the README's table of api keys in the order the top `config.json` gives. |
 | `run-apps-script.test.js` | `openAppsScript`: a Sheets script run in a worker thread, with its web requests done on the caller's thread. |
@@ -495,12 +500,15 @@ that this section, or `CLAUDE.md`, names every one.
 | `summ-csv.test.js` | The Summ CSV writer, part one: a header's columns, the rules a row must pass, and the text of a file. |
 | `summ-csv-values.test.js` | How the Summ CSV writer turns a row's values into the text of cells. |
 | `summ-csv-files.test.js` | The Summ CSV writer, part two: the template it reads, the settings it ships and their schema, the file it writes, its command line, and what the package ships for it. |
-| `time-limited-fetch.test.js` | `lib/time-limited-fetch.js`: an answer read in full, a server that never answers and one that stops in its body, each given up on at the limit with an error naming the service, a caller's own signal that aborts the request, an answer with no body, and a limit that is not a whole number of milliseconds from 1 to 2147483647, as Node's timers keep, refused. |
+| `time-limited-fetch.test.js` | `lib/time-limited-fetch.js`: an answer read in full, a server that never answers and one that stops in its body, each given up on at the limit with an error naming the service, a caller's own signal that aborts the request, an answer with no body, and a limit that is no whole number of milliseconds, or is below 1, refused. |
 | `unlock-api-keys.test.js` | `bin/unlock-api-keys.sh`, in bash, and in zsh when `UNLOCK_SCRIPT_IN_ZSH` is 1, as [In zsh, by Hand](#in-zsh-by-hand) runs them: sourced, the password it keeps or refuses, the status it returns, which says which, and its help, which asks nothing; run as a program, that it says to source it and stops with exit code 1. |
 
 Its helpers (`test/helpers/`), besides those the paragraphs above name:
 `captured-output.js`, a stream stand-in that keeps what is written to it,
-for the tests of the command lines; `stand-in-mexc.js`, which gives
+for the tests of the command lines; `child-environment.js`, the
+environment a test gives a program of this repo it starts, the terminal's
+without `API_KEYS_PASSWORD` and with a key file of the tests' own that is
+never written; `stand-in-mexc.js`, which gives
 the candles MEXC answers a request for candles with, every one that opens
 in the window asked, up to the request's limit, or none, so the
 stand-ins of both suites answer as MEXC does; `stand-in-exchanges.js`,
@@ -515,29 +523,30 @@ from the test, so no run reads the terminal.
 
 | File | What it covers |
 | ---- | -------------- |
-| `backfill-cli.test.js` | `backfill.js`'s command and run, which `bin/end-user/backfill.js` starts, with stand-ins for `fs`, csv-writer and `loadConfig`. |
+| `backfill-cli.test.js` | `backfill.js`'s command and run, which `bin/end-user/backfill.js` starts, with stand-ins for `fs` and `loadConfig`. |
+| `backfill-file.test.js` | The file `backfill.js` writes: written whole, with exit code 0, when the program reading its lines has stopped reading; left as it was, the error naming it, when it cannot be written, as on a full disk; a new file for `--output`; and the permissions, the link and the cells of a file written over, kept. |
 | `backfill.test.js` | `utils/backfill.js`: the bracketing prices of a run of rows marked `Error`, the fill, the totals, a blank price left as it is, and `backfillChoice`; `takeBackfillSettings`'s refusals are in `regressions-command-line.test.js` and `regressions-backfill.test.js`. |
 | `cache.test.js` | `utils/cache.js`, the cache held in memory, with each entry's expiry, aged through the cache's clock (`setCacheClockForTests`). |
 | `coingecko-api-key.test.js` | The command line, `bin/end-user/crypto-price-filler.js`, opening the saved CoinGecko key before it prices anything. |
 | `coinpaprika-key.test.js` | What CoinPaprika gives without a key: the exchange script's CoinPaprika source, which gives no average, high or low and asks nothing for one, and the cell, which says CoinPaprika needs a key, for a past day or today, or no source has a price for GridCoin, which CoinPaprika lists as inactive; and `utils/coinpaprika-key.js`, the question a run for a high or a low asks when no CoinPaprika key is saved: not asked for close, for GridCoin, whose entry names no CoinPaprika id, for another token with none, or with a key saved; the run going on at y, and stopping at Enter, at n and at an input that ends; the question asked again after an answer it does not take; and the command line, which says why and stops with exit code 1 before any price is asked for, or goes on and writes its file. |
+| `columns.test.js` | `utils/columns.js`: the columns a file needs, which the settings' `INPUT_COLUMNS` name, found by the text each name holds, with the tool's own `$usd amount` passed over; and both command lines, which stop with each column a file lacks and where the README lists its columns, crypto-price-filler's before it asks any price, and backfill's leaving the file as it was. |
 | `exchange.test.js` | `sources/exchange.js`: the exchange script's price sources, opened once per run with the run's keys and order of priority, and closed at its end. |
 | `geckoterminal-source.test.js` | `sources/geckoterminal.js`: a token that trades in pools, priced from the GeckoTerminal candle that holds a row's time. |
 | `index.test.js` | The command line's helpers, the time zones and the reading of a date, and the command line, `bin/end-user/crypto-price-filler.js`, run as a program. |
-| `known-bugs.test.js` | The known bugs, each declared with `it.fails`. |
 | `mexc-windows.test.js` | The windows the exchange script asks MEXC for: the minute, or for an older time the hour, and, when nothing traded in it, each window up to the year, whose average of high and low then answers; and, when MEXC keeps no candle of the hour, the climb when it keeps one of the day before, or no price when it does not. |
 | `moralis-source.test.js` | `sources/moralis.js`: a token that trades in pools, priced by Moralis at the block its chain had at a row's time. |
 | `price.test.js` | `sources/price.js`: the sources asked in the order the Sheets script's rule gives, each skipped when the token names no id for it, and the cache. |
 | `progress.test.js` | `utils/progress.js`, the progress bar. |
 | `regressions.test.js` | The fixed bugs of the tool and its Sheets script; a file written directly in a tool's `output/` folder, which git ignores, as it does one in `output/csv/`; and no GeckoTerminal price from the minute not yet over, nor from the hour not yet over for a minute in which nothing traded. |
 | `regressions-backfill.test.js` | The fixed bugs of backfill's command line, `backfill.js`: `BACKFILL_HIGHEST` taken from `config.json` when neither backfill flag is given; a backfill flag typed against the other backfill setting, the two flags typed together, or the two settings both true, refused, naming both, by backfill's command line, which leaves the file as it was; and backfill's runs with a flag beside its own setting, or with a setting alone. |
-| `regressions-command-line.test.js` | The fixed bugs of crypto-price-filler's command line, `index.js`, and of what it shares with backfill's: their checks of a value, the settings they fall back to, a settings file or token list they cannot take refused as one error, a `config.json` of the exchange script its Node version's schemas refuse ending the run before its first row, what `index.js` logs, `validate-parse` failing when node does not exit with code 0, the file the filler writes when no `--output` is given being one git ignores, run from the repo's top folder; backfill leaving the rows that hold no data, such as a Total row, out of the fill and the grand total, and bracketing a block of `Error` prices with the nearest priced rows past them; a backfill flag typed against the other's setting refused by the filler's command line, which writes no file; `test:ci` and `test:debug` giving vitest their flags; an input file not found, or with no rows, named; exit code 1 when the program reading the log stops before the file is written; an output file the filler cannot write named, with the error, and exit code 1, with no stack trace; a file in a folder that does not exist refused as `--output`, by either command line, before it reads its input; a zone's current name, such as Asia/Kolkata, taken by `--tz`; a word neither command line takes refused; and, of the columns `Date (local)` and `Date (UTC)`, the UTC one read as the column of dates. |
-| `regressions-other-command-lines.test.js` | The fixed bugs of the repo's other command lines: the Sheets scripts' Node versions', which name a time zone or a date the exchange script refuses, and a run on x1 with no `--pool`, before a key is opened or anything is asked, answer `--help` when node is started with the file's name without `.js`, and refuse a word past a command's arguments, asking nothing; the exchange script's settings, which refuse a `GENERAL_DELAY_MS` of 0; `npm run summ-csv`, which refuses a folder as `--out`, naming the option, before it reads the rows, and a word it does not take, writing nothing; the key manager, which refuses a command it does not know, asking for no key; and `bin/unlock-api-keys.sh`, which finds the project's top folder when the shell's `CDPATH` lists `.`, its `cd` prints, or its `pwd` prints more than the folder, answers `--help` and `-h`, run or sourced, and returns 1 when it keeps no password. |
-| `regressions-lib.test.js` | The fixed bugs of the repo's shared helpers in `lib/`: a schema compiled once, the words for an empty text and an empty list, the search for command lines, a time limit Node's timers cannot keep refused, the copy to the clipboard, which rejects, naming the exit code, when the tool exits without reading its input, and the questions at the terminal, which give each question its own line of the answers piped in together, null at once to a question asked after the input has ended, and a last answer with no line end, and give the key store's password prompt the line read past an answer; and the password prompt, which hands back once each line it read past its answers, nothing of a password piped in without a line end, once a line it read as the input ended, and nothing of a password it was stopped in with Ctrl+C; and the link check, which reads a code span as Markdown does: it takes no link from one, even one that runs over two lines or opens with two backticks, ends each with its block, as Markdown parses one, opens none at an escaped backtick, opens no block of code at a line that starts with a code span of three backticks, takes no link from an HTML comment that starts a line, and checks a link beside a code span. |
-| `regressions-shared-code.test.js` | The fixed bugs of the code the projects that install this repo use: the runner's cache, which has `getAll`, `putAll` and `removeAll`, and its check of a config object against a Node version's schemas, as of a config file; the Summ csv utility, which refuses a time past the year 9999, as a time in milliseconds given for seconds is, and, told to replace a folder, leaves no file beside it, and removes a new file it could not write whole; the key store's password prompt, which refuses at once a question asked after its input has ended; Moralis's block `null` read as no block, and a candle with a field Moralis gives as `null` dropped rather than read as 0; a request setting given as `undefined` keeping its default; GeckoTerminal's budget, kept when two calls wait at once; and the security lint's `no-secret-logging`, which refuses a key printed through Apps Script's `Logger`, `tell` or `logv`, or inside a call, an object, `??`, `?:`, an array, a spread or `await`, or read through `?.`, and one inside a `new`, a tagged template, a key written as a string, an assignment or a sequence, and one printed through an assignment that adds to it or defaults it, or written as a template literal, while it passes a print in those forms of a value that holds no secret; crypto-price-filler's question without a CoinPaprika key, which takes an answer piped in after the key store's password; and the key manager, which saves a paid plan's CoinGecko key, which only CoinGecko's Pro api takes. |
+| `regressions-command-line.test.js` | The fixed bugs of crypto-price-filler's command line, `index.js`, and of what it shares with backfill's: their checks of a value, the settings they fall back to, a settings file or token list they cannot take refused as one error, a `config.json` of the exchange script that is not JSON ending the run before its first row, what `index.js` logs, `validate-parse` failing when node does not exit with code 0, the file the filler writes when no `--output` is given being one git ignores, run from the repo's top folder; backfill leaving the rows that hold no data, such as a Total row, out of the fill and the grand total, and bracketing a block of `Error` prices with the nearest priced rows past them; a backfill flag typed against the other's setting refused by the filler's command line, which writes no file; `test:ci` and `test:debug` giving vitest their flags; an input file not found, or with no rows, named; exit code 1 when the program reading the log stops before the file is written; an output file the filler cannot write named, with the error, and exit code 1, with no stack trace; a file in a folder that does not exist refused as `--output`, by either command line, before it reads its input; a zone's current name, such as Asia/Kolkata, taken by `--tz`; a word neither command line takes refused; and, of the columns `Date (local)` and `Date (UTC)`, the UTC one read as the column of dates. |
+| `regressions-other-command-lines.test.js` | The fixed bugs of the repo's other command lines: the Sheets scripts' Node versions', which name a time zone or a date the exchange script refuses, and a run on x1 with no `--pool`, before a key is opened or anything is asked, answer `--help` when node is started with the file's name without `.js`, and refuse a word past a command's arguments, asking nothing; the exchange script's settings, which refuse a `GENERAL_DELAY_MS` of 0; `npm run summ-csv`, which refuses a folder as `--out`, naming the option, before it reads the rows, and a word it does not take, writing nothing; the key manager, which refuses a command it does not know, asking for no key, and asks for no order of priority once the password is refused; and `bin/unlock-api-keys.sh`, which finds the project's top folder when the shell's `CDPATH` lists `.`, its `cd` prints, or its `pwd` prints more than the folder, answers `--help` and `-h`, run or sourced, and returns 1 when it keeps no password. |
+| `regressions-lib.test.js` | The fixed bugs of the repo's shared helpers in `lib/`: a schema compiled once, the words for an empty text and an empty list, the search for command lines, a time limit Node's timers cannot keep refused and a caller's own time limit passed on as the caller's error, the copy to the clipboard, which rejects, naming the exit code, when the tool exits without reading its input, and the questions at the terminal, which give each question its own line of the answers piped in together, null at once to a question asked after the input has ended, and a last answer with no line end, and give the key store's password prompt the line read past an answer; and the password prompt, which hands back once each line it read past its answers, nothing of a password piped in without a line end, once a line it read as the input ended, and nothing of a password it was stopped in with Ctrl+C; and the link check, which reads a code span as Markdown does: it takes no link from one, even one that runs over two lines or opens with two backticks, ends each with its block, as Markdown parses one, opens none at an escaped backtick, opens no block of code at a line that starts with a code span of three backticks, takes no link from an HTML comment that starts a line, and checks a link beside a code span. |
+| `regressions-shared-code.test.js` | The fixed bugs of the code the projects that install this repo use: the runner's cache, which has `getAll`, `putAll` and `removeAll`, and its check of a config object against a Node version's schemas, as of a config file; the Summ csv utility, which refuses a time past the year 9999, as a time in milliseconds given for seconds is, and, told to replace a folder, leaves no file beside it, removes a new file it could not write whole, and lists the gas of one transaction on a second row with the other rules' problems, in one run; the key store's password prompt, which refuses at once a question asked after its input has ended; Moralis's block `null` read as no block, and a candle with a field Moralis gives as `null` dropped rather than read as 0; a request setting given as `undefined` keeping its default; GeckoTerminal's budget, kept when two calls wait at once, and its client's `tokenInfo` and `tokenPools`, which throw on a 401; and the security lint's `no-secret-logging`, which refuses a key printed through Apps Script's `Logger`, `tell` or `logv`, or inside a call, an object, `??`, `?:`, an array, a spread or `await`, or read through `?.`, and one inside a `new`, a tagged template, a key written as a string, an assignment or a sequence, and one printed through an assignment that adds to it or defaults it, or written as a template literal, while it passes a print in those forms of a value that holds no secret; crypto-price-filler's question without a CoinPaprika key, which takes an answer piped in after the key store's password; and the key manager, which saves a paid plan's CoinGecko key, which only CoinGecko's Pro api takes. |
 | `regressions-sheets.test.js` | Fixed bugs whose tests run the exchange script in the test's thread: its pairs quoted in `CONFIG.QUOTE_CURRENCY`; and a time before MEXC listed a pair priced by CoinGecko, on an earlier day, before the first trade on the listing day, or, for a recent time, before it in the listing hour, while a time after it still climbs MEXC's windows, as does a recent time whose minute request fails or whose minute MEXC let go in the hour its minute candles begin in; a failed request for the day, which the script goes on past rather than take for no candle; a failed request for the day before, after a minute or an hour with no candle, for which CoinGecko answers, as it does for such a time on the listing day; a request with no response at all, which the next source answers; a call's waits for the lock and for requests refused as too many, within the time Google lets a custom function run, with the busy message, kept nowhere, when no source gave a price; and a call cut short by refusals, by answers with a server error or a request timeout, or by requests with no response, Apps Script's spent quota among them, after which CoinGecko is asked again, while its own lack of an answer is kept when only another source's request was cut short. Also CoinGecko's hourly prices kept for the time asked, not for its day, and the message that CoinPaprika needs a key kept for the cell, as no data is, so asking again asks nothing. Also a token that is not text, or is empty, answered with `Invalid token: …`. |
-| `regressions-sheets-periods.test.js` | Fixed bugs of the period a price of the exchange script comes from, each test running the script in the test's thread: no MEXC price from the minute not yet over, the cell saying when to ask again, and `getPriceFromMEXC`, which crypto-price-filler calls, giving none, nor from the hour not yet over, for a minute in which nothing traded or one MEXC gives no candle of; for GridCoin, which MEXC is not asked about, the cell saying when CoinGecko's hours end, not the minute; no CoinGecko price for a time whose 24 hours are not over, the cell saying when to ask again once CoinGecko shows it prices the coin, and going on to CoinPaprika when it does not, or, when MEXC's request or the request for CoinGecko's prices so far was cut short, giving the busy message and asking CoinPaprika nothing; no CoinPaprika price from a UTC day not over, the cell saying when to ask again without asking CoinPaprika, no data for GridCoin, which CoinPaprika lists as inactive, or the busy message when an earlier request of the call was cut short; and CoinGecko's close from its price at 00:00 UTC the next day, which ends the time's day, asked nothing before 00:50 UTC that day. |
+| `regressions-sheets-periods.test.js` | Fixed bugs of the period a price of the exchange script comes from, each test running the script in the test's thread: no MEXC price from the minute not yet over, the cell saying when to ask again, and `getPriceFromMEXC`, which crypto-price-filler calls, giving none, nor from the hour not yet over, for a minute in which nothing traded or one MEXC gives no candle of; for GridCoin, which MEXC is not asked about, the cell saying when CoinGecko's hours end, not the minute; no CoinGecko price for a time whose 24 hours are not over, the cell saying when to ask again once CoinGecko shows it prices the coin, and going on to CoinPaprika when it does not, or, when MEXC's request or the request for CoinGecko's prices so far was cut short, giving the busy message and asking CoinPaprika nothing; no CoinPaprika price from a UTC day not over, the cell saying when to ask again without asking CoinPaprika, no data for GridCoin, which CoinPaprika lists as inactive, or the busy message when an earlier request of the call was cut short; and CoinGecko's close from its price at 00:00 UTC the next day, which ends the time's day, not asked for before 00:50 UTC that day. |
 | `regressions-sheets-price-now.test.js` | Fixed bugs whose tests run the current-price script, with the menu, in the test's thread: a cell's own cache seconds outside 1 to 21600 refused with a message before any request, an empty cell taking the config's; each token's own FDV when two cells name one pool, and an answer kept for one cell's seconds never given to a cell with others; a pool named as text; the script's error message, not 0, for a request with no answer, whose time is still kept for the next call's wait, or for an answer with a status of 500 or above, from any of the script's four requests; a wait for the script lock of at most 20 seconds, after which a cell gives the busy message; and the menu's Refresh, which runs again the cells that call `dexToolsGetTokenPrice`. |
-| `settings-files.test.js` | `config.js` and `supported-tokens.js`: the committed settings and token list held to their schemas, the owner's `config.json` laid over the committed settings, and files with a key no schema names or a value of the wrong kind refused, listing every problem. |
+| `settings-files.test.js` | `config.js` and `supported-tokens.js`: the committed settings and token list held to their schemas, the owner's `config.json` laid over the committed settings, `INPUT_COLUMNS` among them, set whole, and files with a key no schema names or a value of the wrong kind refused, listing every problem. |
 | `source-priority.test.js` | The order sources are asked in: the Sheets script's rule (`sourcesInPriority`), which asks the sources that take a key in the order of priority and each that takes none next to its family's; the sheet's sources with CoinPaprika ranked first, asked first, passed over when it needs a key, and making a cell wait while its day is not over; the sheet's prices kept apart for each order of priority and set of keys a build gives; and the filler's sources in the run's order of priority, or, before a run opens its keys, in the order `config.json` gives. |
 | `sheets-sources.test.js` | The exchange script's sources, MEXC, CoinGecko and CoinPaprika, which the sheet and the tool both price with. |
 | `token-validation.test.js` | A token with no sources refused, naming the tokens the tool supports. |
@@ -581,7 +590,8 @@ in three ways, and the runner, `apps-script-runner/`, bridges each one:
    cache and a lock through Apps Script's services, which are globals:
    `UrlFetchApp`, `CacheService`, `LockService`, `PropertiesService`,
    `Utilities` and `Logger`. The runner gives the script Node versions of
-   the methods it calls (`apps-script-services.js`), and only those. A
+   every method of the cache and, of the other services, of the methods
+   the scripts in the owner's repos call (`apps-script-services.js`). A
    script that calls another method fails under Node with "is not a
    function", which names the method.
 2. **One scope.** Apps Script loads all of a project's files into one
@@ -610,10 +620,10 @@ answered at once.
 | Tests | How the script runs | What they check |
 | ----- | ------------------- | --------------- |
 | `test/crypto-price-fetchers.test.js`, `test/get-crypto-price-from-centralized-exchange.test.js` | Through its Node version, in the worker thread. Each request goes to `standInFetch` (`test/helpers/stand-in-web.js`), which answers as DexTools or x1.ninja, the services that give current prices, or MEXC or CoinGecko, which give past ones, does. | What each Sheets function returns, as its cell would show it, and the Node versions' command lines. |
-| `test/run-apps-script.test.js` | A small script, `test/fixtures/runner-check.gs`, in the worker thread. Its requests go through Node's own `fetch` to a web server on this computer. | The hand-off between the threads: the worker waits, the main thread does the request, and each response reaches the request it answers. |
+| `test/run-apps-script.test.js` | A small script, `test/fixtures/runner-check.gs`, in the worker thread. Its requests go through Node's own `fetch` to a web server on this computer, or to a stand-in fetch. | The hand-off between the threads: the worker waits, the main thread does the request, and each response reaches the request it answers. |
 | crypto-price-filler's `tests/sheets-sources.test.js`, `tests/mexc-windows.test.js`, `tests/regressions.test.js`, `tests/regressions-sheets.test.js`, `tests/regressions-sheets-price-now.test.js`, `tests/xtm-coingecko-id.test.js`, `tests/coinpaprika-key.test.js`, `tests/regressions-sheets-periods.test.js` | In the test's own thread (`tests/helpers/sheets-script.js`). `UrlFetchApp.fetch` answers at once from a function the test gives, so nothing waits. | What each price source gives, the cases the regression tests cover, what CoinPaprika gives without a key, and that no file of the exchange script holds a CoinGecko api key. |
 | crypto-price-filler's `tests/regressions.test.js`, `tests/xtm-coingecko-id.test.js`, through the tool | Through the exchange script's Node version, in the worker thread, as the tool runs it (`tests/helpers/stand-in-fetch.js`). | The same cases, reached through the tool's provider chain. |
-| `test/load-apps-script.test.js`, `test/apps-script-services.test.js` | Small scripts in `test/fixtures/`, in the test's own thread, with requests answered at once. | That a script's files load into one scope, in order, and that each Node service acts as Apps Script's does. |
+| `test/load-apps-script.test.js`, `test/apps-script-services.test.js` | Small scripts in `test/fixtures/`, in the test's own thread, with requests answered at once; `apps-script-services.test.js` runs no script, and calls the services themselves. | That a script's files load into one scope, in order, and that each Node service acts as Apps Script's does. |
 | `test/crypto-price-fetchers-menu.test.js`; crypto-price-filler's `tests/regressions-sheets-price-now.test.js` and `tests/regressions-sheets.test.js` | In the test's own thread, with a spreadsheet held in memory (`test/helpers/stand-in-spreadsheet.js`) or a stand-in lock in place of Apps Script's. | What each menu item writes, in which order, and what it reports; and the price functions' waits for the lock. |
 
 The Node tests run Node's versions of the services, one call at a time,
@@ -631,9 +641,10 @@ them:
 
 The Apps Script tests cover these three.
 
-Node's coverage report lists the `.gs` files, because the runner compiles
-each under its own path. So their lines count toward the top folder's 80%
-floor. The test functions inside `crypto-price-fetchers/src/crypto-price-fetchers.gs` never run under
+Node's coverage report lists the price scripts' `.gs` files, because the
+runner compiles each under its own path. So their lines count toward the
+top folder's 80% floor. It does not list the menu's file, which its tests
+and the build compile under a name relative to the repo's top. The test functions inside `crypto-price-fetchers/src/crypto-price-fetchers.gs` never run under
 Node, so their lines count as not covered. `test/config-schemas.test.js`
 loads `-tests.gs`, to check the script's settings, and runs none of its
 tests, so most of its lines count as not covered too.
@@ -679,7 +690,7 @@ Five audits look for security problems: in the packages the repo
 installs, through npm audit; in the code DEX Screener publishes that the build
 step can put in its file; in the release of actionlint the lint runs; in
 the repo's code, through ESLint with security rules; and in the text of
-every file, through secretlint.
+every file but those `.secretlintignore` names, through secretlint.
 
 | Command | What it runs | What it catches |
 | ------- | ------------ | --------------- |
@@ -687,7 +698,7 @@ every file, through secretlint.
 | `npm run audit:dex-screener` | `build/tools/audit-dex-screener.js`: downloads each file of DEX Screener's Google Sheets functions at the commit `build/tools/apps-script-build/dex-screener-files.js` names | A file that cannot be downloaded, or whose SHA-256 differs from the one written there. npm audit covers only packages installed from npm, and this code is not one. The build step runs the same audit before it compiles those files. |
 | `npm run audit:actionlint` | `run-actionlint --check`: downloads every archive of the actionlint release `actionlint/release.js` names | An archive that cannot be downloaded, or whose SHA-256, or its program's, differs from the one written there. npm audit does not cover actionlint, which is no npm package; the lint makes the same checks on the one archive it runs. |
 | `npm run audit:security` | ESLint with `eslint-security.config.js` | Code open to attack (eslint-plugin-security), strings that look like keys (eslint-plugin-no-secrets), and printing a name that may hold a secret (`no-secret-logging`). |
-| `npm run audit:secrets` | secretlint, with `.secretlintrc.json` and `.secretlintignore` | Keys and credentials in any file. |
+| `npm run audit:secrets` | secretlint, with `.secretlintrc.json` and `.secretlintignore` | Keys and credentials in any file but those `.secretlintignore` names. |
 
 The security lint follows LP Ranger's: no warning allowed, with
 `detect-non-literal-fs-filename` and `detect-object-injection` off. Two
@@ -755,8 +766,8 @@ request to `main`, and by hand:
 | `security-audit.yml` | Dependency Audit, Security Lint, Secret Scan | Each audit as a job of its own; Dependency Audit runs `npm run audit:deps`, so the checks of DEX Screener's files and of actionlint's archives with it. |
 
 The two checks of `ci.yml` are named for their roles, not their Node
-versions, and each stops at 20 minutes (`timeout-minutes`), where it takes
-under two, which ends a hang no test's time limit can ([Tests](#tests)).
+versions, and each stops at 20 minutes (`timeout-minutes`),
+which ends a hang no test's time limit can ([Tests](#tests)).
 Moving to newer versions renames no check: it changes the two
 `node-version` values in `ci.yml`, `NODE_VERSION` in `security-audit.yml`,
 the `engines` of both `package.json` files, the repo's and
@@ -765,10 +776,8 @@ they are. `engines` names only the oldest supported major as a minimum,
 `>=24`, raised to a minor version, such as `>=24.15`, only when the code
 needs what that version added; no file pins one exact version of Node.
 
-`main` is protected: a change reaches it only by a pull request whose five
-checks, those five jobs, have passed. Force pushes and deletion are
-refused. Merges are merge commits, never squashed, and no branch is
-deleted. The steps from a branch to `main` are LP Ranger's eight, in its
+`main` is protected: a change reaches it only by a pull request.
+The steps from a branch to `main` are LP Ranger's eight, in its
 `docs/claude/CLAUDE-CI.md`.
 
 ---
@@ -778,8 +787,8 @@ deleted. The steps from a branch to `main` are LP Ranger's eight, in its
 A bug found but not yet fixed is recorded as a test, which fails once the
 bug is gone, so the record cannot go stale. The
 repo's [`CLAUDE.md`](../CLAUDE.md#known-bugs) gives the steps: where a
-known bug's test goes, how its fix moves it, and the table of the bugs
-known. A fixed bug's test stays among the regression tests of its area,
+known bug's test goes, how its fix moves it, and, while any is known, the
+table of the bugs known. A fixed bug's test stays among the regression tests of its area,
 where it keeps the fixed behavior from coming back:
 `tests/regressions-command-line.test.js`,
 `tests/regressions-backfill.test.js`,

@@ -8,7 +8,6 @@ import {
   backfillChoice,
   backfillPrices,
   isPriceEmpty,
-  DEFAULT_COLUMNS,
 } from "../utils/backfill.js";
 import { logv } from "../utils/log.js";
 import { logLines } from "./helpers/log-lines.js";
@@ -34,7 +33,7 @@ const defaultOptions = {
 };
 
 describe("utils/backfill", () => {
-  describe("logv", () => {
+  describe("logv (utils/log.js)", () => {
     it("logs when shouldLog is true and level >= 1", () => {
       const printed = logLines();
 
@@ -96,15 +95,6 @@ describe("utils/backfill", () => {
 
     it("returns false for zero", () => {
       expect(isPriceEmpty(0)).toBe(false);
-    });
-  });
-
-  describe("DEFAULT_COLUMNS", () => {
-    it("has expected column names", () => {
-      expect(DEFAULT_COLUMNS.price).toBe("$usd price");
-      expect(DEFAULT_COLUMNS.amount).toBe("amount");
-      expect(DEFAULT_COLUMNS.usdAmount).toBe("$usd amount");
-      expect(DEFAULT_COLUMNS.grandTotal).toBe("grand total ($usd)");
     });
   });
 

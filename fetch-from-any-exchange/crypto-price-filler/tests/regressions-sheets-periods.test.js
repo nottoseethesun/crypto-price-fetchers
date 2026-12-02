@@ -8,8 +8,8 @@
  * @module tests/regressions-sheets-periods.test
  *
  * The exchange script runs unchanged in the test's thread, through
- * `tests/helpers/sheets-script.js`, against a stand-in MEXC, which answers
- * as MEXC does (`test/helpers/stand-in-mexc.js`), a stand-in CoinGecko, a
+ * `tests/helpers/sheets-script.js`, against a stand-in MEXC
+ * (`test/helpers/stand-in-mexc.js`), a stand-in CoinGecko, a
  * stand-in CoinPaprika and a stand-in clock.
  */
 
@@ -153,7 +153,7 @@ describe("CoinPaprika's UTC day of a time, while it is not over", () => {
     expect(asked.some((url) => url.includes("coinpaprika"))).toBe(false);
   });
 
-  it("the exchange script says no source has a price, not when to ask again, for a token CoinPaprika lists as inactive", () => {
+  it("the exchange script says no source has a price, not when to ask again, for a token it never asks CoinPaprika about", () => {
     const script = loadSheetsScript(SHEETS_SCRIPT_PATH, () => null, {
       services: { Date: dateAt(Date.UTC(2026, 10, 24, 13)) },
     });
@@ -264,7 +264,7 @@ describe("CoinGecko's price of a day for close", () => {
     ).toBe(110);
   });
 
-  it("asks CoinGecko nothing before 00:50 UTC the next day, when it serves the price that ends the day", () => {
+  it("asks CoinGecko for no day's price before 00:50 UTC the next day", () => {
     const asked = [];
     const script = loadSheetsScript(
       SHEETS_SCRIPT_PATH,

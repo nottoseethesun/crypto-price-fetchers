@@ -5,7 +5,7 @@
  *
  * What: a row holds its values in the forms a program has them in, and a
  * csv file holds text, so each value is turned into text here, at the
- * file's edge, as LP Ranger's rule for numbers asks. An amount is written
+ * file's edge. An amount is written
  * as plain decimal text, such as `0.000000000000000001`, never in
  * exponent form, since a program keeps a token amount as a whole number
  * of the token's smallest units and its decimals, which a JavaScript
@@ -108,7 +108,7 @@ export function trimDecimal(text) {
  * smallest units.
  *
  * The digits are cut `decimals` places from their end, after zeros are
- * put before them where they are fewer than that, so no digit passes
+ * put before them where they are no more than that, so no digit passes
  * through a JavaScript number.
  *
  * @param {bigint|string} raw - The amount in the token's smallest units:
@@ -168,11 +168,11 @@ export function amountText(amount) {
  * shortest form, spread out of exponent form.
  *
  * `String` writes a number in exponent form only when it is below a
- * millionth or has 21 whole digits or more, such as `1.5e-7` and `1e+21`.
+ * millionth or has 22 whole digits or more, such as `1.5e-7` and `1e+21`.
  * Moving the point by the exponent gives the same digits in plain form.
  * For a number below a millionth the point moves left past every digit
  * of the mantissa, which zeros then follow the point to fill:
- * `0.00000015`. For one of 21 whole digits or more it moves right past
+ * `0.00000015`. For one of 22 whole digits or more it moves right past
  * every digit, since a number has at most 17 significant digits, and
  * zeros fill the places up to the point.
  *

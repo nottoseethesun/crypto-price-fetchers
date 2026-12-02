@@ -13,6 +13,7 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { openAppsScript } from "../apps-script-runner/run-apps-script.js";
+import { childEnvironment } from "./helpers/child-environment.js";
 import { standInFetch, startStandInWeb } from "./helpers/stand-in-web.js";
 
 const RUNNER_CHECK = new URL("./fixtures/runner-check.gs", import.meta.url);
@@ -92,7 +93,7 @@ describe("openAppsScript, with Node's own fetch", () => {
     );
   });
 
-  it("keeps the cache, the properties and the lock between calls", async () => {
+  it("keeps the cache between calls, sets and reads a property, and takes and releases the lock", async () => {
     assert.equal(await script.call("countCalls", "k"), 1);
     assert.equal(await script.call("countCalls", "k"), 2);
     assert.equal(await script.call("rememberAndRecall", "last", "v"), "v");
@@ -243,6 +244,7 @@ describe("openAppsScript, the script and its calls", () => {
       ["--input-type=module", "-e", program],
       {
         encoding: "utf8",
+        env: childEnvironment(),
         timeout: 15000,
       },
     );

@@ -24,7 +24,7 @@
  * - `&`, `<` and `>` are escaped before anything else, since examples hold
  *   text such as `"<x1-pool-address>"`. Only an `http` or `https` url
  *   becomes a link, and the page's `<base target="_blank">` opens each link
- *   in a new tab, since a dialog's sandbox allows only `_blank` or `_top`.
+ *   in a new tab.
  *
  * Fit: `index.js` builds the page from the scripts' files, and DEX
  * Screener's section (`dex-screener-help.md`) when its functions go in.

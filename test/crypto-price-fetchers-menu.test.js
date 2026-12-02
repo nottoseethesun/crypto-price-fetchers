@@ -246,7 +246,7 @@ describe("Refresh", () => {
     assert.equal(sheet.cellAt("Prices", "B1").formula, "=SUM(1)!");
     assert.equal(
       sheet.record.toasts[0].message,
-      "ran 1 cell again; put back 1 formula an earlier run left broken.",
+      "ran 1 cell again; put back 1 broken formula.",
     );
   });
 

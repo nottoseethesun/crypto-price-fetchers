@@ -98,7 +98,7 @@ describe("fetchWithinTimeLimit", () => {
     assert.equal(await response.text(), "");
   });
 
-  it("refuses a limit that is not a whole number of milliseconds from 1 to 2147483647", async () => {
+  it("refuses a limit that is no whole number of milliseconds, or is below 1", async () => {
     for (const timeoutMs of [0, -1, "30", undefined, Number.NaN, 2.5]) {
       await assert.rejects(
         fetchWithinTimeLimit("https://node.test/", {}, { timeoutMs }),

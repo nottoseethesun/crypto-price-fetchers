@@ -5,7 +5,7 @@
  * Used by getCryptoPrice to convert local time inputs into UTC timestamps.
  *
  * A row's date is read in a time zone named in full, such as
- * America/Chicago, or UTC, as LP Ranger's bookkeeping report takes them:
+ * America/Chicago, or UTC:
  * the names Node's time zone database lists (`Intl.supportedValuesOf`),
  * and UTC, which that list leaves out. The list keeps the older names of
  * zones since renamed, such as Asia/Calcutta, so a region's current name,
@@ -19,7 +19,6 @@
  * them, so a name is taken only when it, or, for a name with a slash, the
  * zone `Intl` resolves it to, is on the list.
  *
- * @version 1.1.0
  * @author Christopher M. Balz with Grok and Claude.ai
  */
 

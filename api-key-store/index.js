@@ -16,7 +16,7 @@
  *   Demo keys and its paid plans' keys; and it asks for the services'
  *   order of priority when none is saved, which `rank` changes
  *   (`key-ranking.js`).
- * - `bin/unlock-api-keys.sh`, a copy of which is in each project's `bin/`:
+ * - `bin/unlock-api-keys.sh`:
  *   sourced in a terminal, it asks for the password once and keeps it in
  *   the environment variable `API_KEYS_PASSWORD` for that terminal.
  * - `unlockProjectKeys` (`project-keys.js`), which a program calls as it
@@ -30,8 +30,7 @@
  *
  * Underneath: `services.js` holds the services known and how each checks
  * a key; `key-prompts.js` the flows that open and save keys; `key-file.js`
- * the key file, each key's entry in LP Ranger's format, so each reads a
- * file the other wrote; `key-crypto.js` the cryptography, AES-256-GCM with a key made
+ * the key file; `key-crypto.js` the cryptography, AES-256-GCM with a key made
  * from the password by PBKDF2-SHA512 at 600,000 rounds; and
  * `ask-password.js` the prompt that shows nothing of what is typed.
  *

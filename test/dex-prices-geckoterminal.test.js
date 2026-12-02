@@ -139,6 +139,14 @@ describe("tokenInfo", () => {
       /GeckoTerminal answered 404/,
     );
   });
+
+  it("throws when GeckoTerminal refuses the lookup with 401, which only a request for candles takes as no candles", async () => {
+    const { settings } = standIn(() => ({ status: 401, text: "{}" }));
+    await assert.rejects(
+      tokenInfo({ network: "pulsechain", token: "0xt" }, settings),
+      /GeckoTerminal answered 401/,
+    );
+  });
 });
 
 describe("tokenPools", () => {
@@ -208,6 +216,14 @@ describe("tokenPools", () => {
     assert.deepEqual(
       await tokenPools({ network: "pulsechain", token: "0xt" }, settings),
       [],
+    );
+  });
+
+  it("throws when GeckoTerminal refuses the lookup with 401, never giving that as no pools", async () => {
+    const { settings } = standIn(() => ({ status: 401, text: "{}" }));
+    await assert.rejects(
+      tokenPools({ network: "pulsechain", token: "0xt" }, settings),
+      /GeckoTerminal answered 401/,
     );
   });
 });

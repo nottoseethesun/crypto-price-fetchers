@@ -7,9 +7,11 @@
  *
  * Features:
  * - A token that trades in pools: Moralis, with a saved Moralis key (the close at the
- *   block of the row's time), then GeckoTerminal (1m & 1h candles of the pool it ranks highest,
- *   within the last 180 days, once the minute or hour is over)
- * - Every token: MEXC (the minute or hour that holds the time, widened up to the year
+ *   block of the row's time), then GeckoTerminal (1m & 1h candles of the deepest pool that
+ *   traded in the last 24 hours, among the first it lists, once the
+ *   minute or hour is over)
+ * - Every token, where its entry names the source's symbol or id: MEXC (the minute or hour
+ *   that holds the time, widened up to the year
  *   when nothing traded), then CoinGecko (hourly prices, then, for close, its price at
  *   00:00 UTC the next day) and CoinPaprika (the day's candle, then, for close, its price
  *   at 00:00 UTC the next day, which ends the day), each only once its period is over. These
@@ -26,7 +28,6 @@
  * - Handles invalid/future dates gracefully
  * - Backfill options for the prices no service gave, marked Error (tax estimation)
  *
- * @version 1.0.0
  * @author Christopher M. Balz with Grok and Claude.ai
  * @license See the file, `../../LICENSE`
  *
@@ -93,7 +94,8 @@
  *   }
  *
  *   A token that trades in pools names three fields more, which turn on Moralis and
- *   GeckoTerminal for it; the services pick the pool:
+ *   GeckoTerminal for it; the entry names no pool: Moralis is asked without one, and
+ *   the tool picks GeckoTerminal's (GECKOTERMINAL_TOP_POOLS_CONSIDERED, below):
  *     "contract": "0x…",                       // its contract address, EIP-55 checksummed
  *     "geckoterminal_network": "pulsechain",   // GeckoTerminal's id for its chain, or null
  *     "moralis_chain": "0x171"                 // Moralis's id for its chain, or null
@@ -130,20 +132,18 @@
  * API KEYS (kept encrypted in api-keys.json at the repo's top, never in a settings file):
  *
  *   CoinGecko            Your CoinGecko API key, from https://www.coingecko.com/en/api: a
- *                        Demo key, the free one, which its public api takes at 30
- *                        requests/minute with 365 days of historical data, or a key of
+ *                        Demo key, the free one, which its public api takes, or a key of
  *                        one of its paid plans, which its Pro api takes. Save it with
  *                        `npm run api-keys`, in the repo's top folder, which tells the
  *                        two apart and saves the key's type with it. Without one,
- *                        CoinGecko is asked without a key (stricter rate limits).
+ *                        CoinGecko is asked without a key.
  *
  *   CoinPaprika          A key for one of CoinPaprika's paid plans, if you buy one
  *                        (https://coinpaprika.com/api). Save it with `npm run api-keys`,
  *                        in the repo's top folder. With it, CoinPaprika's paid server is
- *                        asked, which reaches as far back as the plan does. Without one,
- *                        its free server, whose candles reach back only 24 hours, and so
- *                        hold no day already over: a past day's close, its price at 00:00
- *                        UTC the next day, which ends the day, for the last 365 days, and
+ *                        asked. Without one,
+ *                        its free server: a past day's close, its price at 00:00
+ *                        UTC the next day, which ends the day, and
  *                        no high or low, so a run for either asks whether to go on
  *                        without CoinPaprika's prices (`utils/coinpaprika-key.js`).
  *
@@ -164,7 +164,7 @@
  *   GECKOTERMINAL_TOP_POOLS_CONSIDERED
  *                        How many of the pools GeckoTerminal lists for a token are weighed
  *                        when the tool picks one: the deepest of them that traded in the
- *                        last 24 hours, as LP Ranger picks. Default: 10.
+ *                        last 24 hours. Default: 10.
  *
  *   BACKFILL_HIGHEST     Set to true to enable --backfill-highest by default. Default: false.
  *                        Fills each Error price with the highest of the two bracketing prices.
@@ -173,6 +173,14 @@
  *   BACKFILL_LOWEST      Set to true to enable --backfill-lowest by default. Default: false.
  *                        Fills each Error price with the lowest of the two bracketing prices.
  *                        Use for budgeting to avoid over-estimating income.
+ *
+ *   INPUT_COLUMNS        The columns the file given to the tool needs: DATES and AMOUNTS,
+ *                        each with NAME_HOLDS, the text the column's name holds, in any
+ *                        letter case, and, if wanted, PREFERRED_NAME_HOLDS, a text the
+ *                        column to take also holds, as written, when more than one
+ *                        column's name holds the first. Default: a name that holds
+ *                        "date", one that also holds "UTC" first, and a name that
+ *                        holds "amount". A config.json that sets it sets it whole.
  *
  *   Note: with neither flag typed, the settings decide. A flag typed against the
  *   other's setting, the two flags typed together, or the two settings both true
@@ -187,9 +195,12 @@
  *   - A column of dates written YYYY-MM-DD HH:mm:ss and read in --tz: the
  *     first whose name holds "date" and "UTC", or else the first whose name
  *     holds "date"
- *   - Optional: a column whose name holds "amount" (quantity of tokens),
- *     whose value times the price is `$usd amount`
- *   - Optional columns are preserved in output
+ *   - A column of amounts (quantity of tokens): the first whose name holds
+ *     "amount", whose value times the price is `$usd amount`
+ *   - Other columns are preserved in output
+ * The settings name the two columns (INPUT_COLUMNS, above). A file that
+ * lacks either stops the run before a key is opened or a price asked for,
+ * naming each column it lacks (`utils/columns.js`).
  *
  * Basic Command, from the repo's top folder:
  *   node bin/end-user/crypto-price-filler.js --token=<symbol> --input=<file.csv> --output=<output.csv>
@@ -219,7 +230,7 @@
  *                           Abbreviations such as CDT are refused: one can name several
  *                           clocks, and a fixed offset can't follow daylight saving.
  *   --list-valid-timezones {flag}  Print every zone --tz takes, by the name the list spells, one per line, and exit.
- *   --verbose     {flag}    Enable detailed [VERBOSE] logging. Also: VERBOSE=1 env var
+ *   --verbose     {flag}    Enable detailed logging, each line marked [VERBOSE:1] or [VERBOSE:2]. Also: VERBOSE=1 env var
  *   --backfill-highest {flag}  Fill each Error price with the highest bracketing price.
  *                           Use for conservative tax estimates (higher taxable income).
  *   --backfill-lowest  {flag}  Fill each Error price with the lowest bracketing price.
@@ -292,11 +303,11 @@
  * Unit/Integration Tests (Vitest), in this folder:
  *   npm run test              # standard test run
  *   npm run test:strict       # includes import verification (recommended)
- *   npm run test:debug        # with full [VERBOSE] logs
+ *   npm run test:debug        # with the full verbose logs
  *
  *   All tests use mocks for APIs, cache, fallback, retry, etc.
  *
- *   IMPORTANT: Use `test:strict` to catch import errors that `vitest` alone may miss.
+ *   IMPORTANT: Use `test:strict` to catch import errors.
  *   This ensures files will actually load into Node.js, preventing production breakage.
  *
  * Production-Style Test with Real Data, from the repo's top folder:
@@ -304,7 +315,8 @@
  *
  *   Expected behavior:
  *   - Fetches real prices from configured sources (Moralis → GeckoTerminal for a token
- *     that trades in pools, then MEXC → CoinGecko → CoinPaprika)
+ *     that trades in pools, then MEXC → CoinGecko → CoinPaprika, until the keys are
+ *     ranked otherwise)
  *   - Fills $usd price, $usd amount, and grand total columns
  *   - A future or unreadable date gets 'Error', as a row no source priced does
  *   - If no price available → writes 'Error'
@@ -331,7 +343,7 @@
  * - Review rate-limit handling in logs if many requests are made
  * - For unexpected errors, check stack traces in verbose output
  * - If CoinGecko answers 401, save its key again (npm run api-keys -- set coingecko,
- *   in the repo's top folder), and check its plan's limits (e.g., 365-day limit)
+ *   in the repo's top folder), and check its plan's limits
  *
  */
 
@@ -354,6 +366,7 @@ import {
   backfillPrices,
   takeBackfillSettings,
 } from "./utils/backfill.js";
+import { ADDED_COLUMNS, fillerColumns } from "./utils/columns.js";
 import { logv } from "./utils/log.js";
 import { fileURLToPath } from "url";
 import { getApiKey, unlockProjectKeys } from "../../api-key-store/index.js";
@@ -448,10 +461,25 @@ if (records.length === 0) {
 const headers = Object.keys(records[0]);
 console.log(`Detected headers (${headers.length}): ${headers.join(", ")}`);
 
+/*-
+ *  The file's columns are checked before anything else is done with it:
+ *  a file that lacks a column the settings' INPUT_COLUMNS name stops the
+ *  run here, before a key is opened or a price asked for, with each
+ *  column it lacks and where the README lists them (utils/columns.js).
+ */
+let inputColumns;
+try {
+  inputColumns = fillerColumns(inputFile, headers, config.INPUT_COLUMNS);
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
+const { date: dateColName, amount: amountColName } = inputColumns;
+
 // Add new columns if not already present
-const priceColName = "$usd price";
-const usdAmountColName = "$usd amount";
-const grandTotalColName = "grand total ($usd)";
+const priceColName = ADDED_COLUMNS.price;
+const usdAmountColName = ADDED_COLUMNS.usdAmount;
+const grandTotalColName = ADDED_COLUMNS.grandTotal;
 
 if (!headers.includes(priceColName)) headers.push(priceColName);
 if (!headers.includes(usdAmountColName)) headers.push(usdAmountColName);
@@ -467,18 +495,8 @@ rows
     logv(verbose, 1, `Row ${i + 1}: ${JSON.stringify(row)}`),
   );
 
-const dateColName =
-  headers.find((h) => h.toLowerCase().includes("date") && h.includes("UTC")) ??
-  headers.find((h) => h.toLowerCase().includes("date"));
-logv(verbose, 1, `Searching for date column in headers: ${headers.join(", ")}`);
-if (!dateColName) {
-  console.error("No date column found in CSV headers");
-  process.exit(1);
-}
 console.log(`Using date column: "${dateColName}"`);
-
-const amountColName = headers.find((h) => h.toLowerCase().includes("amount"));
-if (amountColName) console.log(`Using amount column: "${amountColName}"`);
+console.log(`Using amount column: "${amountColName}"`);
 
 let lastValidDateIndex = -1;
 for (let i = rows.length - 1; i >= 0; i--) {
@@ -560,7 +578,7 @@ for (let i = 0; i < rows.length; i++) {
     continue;
   }
 
-  const amountStr = amountColName ? (row[amountColName] ?? "").trim() : "";
+  const amountStr = (row[amountColName] ?? "").trim();
   let price = null;
 
   logv(verbose, 1, `Processing row ${i + 1}: "${dateStr}"`);

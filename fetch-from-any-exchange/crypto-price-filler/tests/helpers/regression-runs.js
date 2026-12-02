@@ -3,7 +3,8 @@
  * do the tests of what CoinPaprika gives without a key
  * (`tests/coinpaprika-key.test.js`), and the time a run that opens a key
  * may take, which the tests of a saved CoinGecko key
- * (`tests/coingecko-api-key.test.js`) share too.
+ * (`tests/coingecko-api-key.test.js`) share too, as the tests of the file
+ * backfill writes (`tests/backfill-file.test.js`) share backfill's run.
  * @module tests/helpers/regression-runs
  *
  * The answers stand in for the price services at the http layer: MEXC for
@@ -35,7 +36,7 @@ export const KEY_RUN_TIMEOUT_MS = 30000;
 export const COMMAND_LINE = fileURLToPath(
   new URL("../../../../bin/end-user/crypto-price-filler.js", import.meta.url),
 );
-/** The Sheets script's files its function needs, in the order Apps Script loads them. */
+/** The Sheets script's files its function needs. */
 export const SHEETS_SCRIPT_PATH = [
   "../../../src/getCryptoPriceFromCentralizedExchange.gs",
   "../../../src/getCryptoPriceFromCentralizedExchange-sources.gs",
@@ -46,7 +47,7 @@ export const MENU_AND_DEXTOOLS_SCRIPTS = [
   "../../../../crypto-price-fetchers/src/crypto-price-fetchers.gs",
 ].map((file) => fileURLToPath(new URL(file, import.meta.url)));
 
-/** Summ's template header, as the repo's copy of the owner's has it. */
+/** The path of Summ's template, the repo's copy of the owner's. */
 export const SUMM_TEMPLATE = fileURLToPath(
   new URL("../../../../test/fixtures/summ-template.csv", import.meta.url),
 );
@@ -75,7 +76,7 @@ export const DATED_PRICE = 1.23;
 export const COINGECKO_KEY_PATTERN = /CG-[A-Za-z0-9]{20,}/;
 
 /**
- * Answers as MEXC does for XTM, a pair it lists: the candle of the period
+ * Answers as a stand-in MEXC that lists XTM: the candle of the period
  * asked (`test/helpers/stand-in-mexc.js`), with open 1.00, high 1.50, low
  * 0.80 and close 1.10.
  *
@@ -144,8 +145,8 @@ export function answerPaprikaCandleOfTheDay(url) {
 }
 
 /**
- * Answers for a coin MEXC does not list and CoinGecko lists against USD,
- * as it does Tezos: CoinGecko's hourly range has no prices, and its price
+ * Answers for a coin MEXC does not list and CoinGecko lists against USD:
+ * CoinGecko's hourly range has no prices, and its price
  * for the day asked says 1.23. Its live ticker says 9.99, so a tool that
  * put the live price on a past date would give 9.99.
  *
@@ -180,8 +181,8 @@ const PAPRIKA_PRICES_AT_MIDNIGHT = new Map([
 ]);
 
 /**
- * Answers as CoinPaprika's free plan does for a day older than a day:
- * it refuses the candle, as beyond the plan, and gives the price at 00:00
+ * Answers as a stand-in CoinPaprika: it refuses the candle with status
+ * 402, as beyond the plan, and gives the price at 00:00
  * UTC of the day asked: 2.05 on 2025-06-15, and 2.15 on 2025-06-16, which
  * is the close of 2025-06-15.
  *

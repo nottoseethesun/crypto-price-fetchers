@@ -28,8 +28,8 @@
  * another; the default may be missing, and then the script runs on its own
  * values, but a file named on purpose must exist (`readConfigFile`).
  *
- * Fit: the Node versions beside the Sheets scripts call these from their
- * own `runCommandLine`.
+ * Fit: the Node versions of the Sheets scripts call these from their own
+ * `runCommandLine`.
  */
 
 import fs from "node:fs";

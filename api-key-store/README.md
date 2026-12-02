@@ -48,7 +48,8 @@ each key, and saves it encrypted once its service takes it:
   would keep.
 - The password is made into an encryption key by PBKDF2-SHA512 at 600,000
   rounds, with a random salt, and the api key is encrypted with that key by
-  AES-256-GCM. Without the password, the file tells nothing of the api key.
+  AES-256-GCM. Without the password, the file tells nothing of the api key
+  but its length.
   A wrong password, or a file changed on disk, fails to open it.
 - Every key in one file is saved with one password. The password is kept
   nowhere on disk, and the plain keys only in memory, for one run. A
@@ -99,12 +100,9 @@ npm run api-keys -- check-password
 
 ## The file
 
-The file is LP Ranger's `api-keys.json`, each key's entry in LP Ranger's
-format, so each opens a file the other wrote. A key of a service whose
+A key of a service whose
 keys come in types has its type beside it, in plain text, since a type is
-no secret, and so is the services' order of priority, under `priority`;
-LP Ranger, which writes neither, finds a key's entry by its name and leaves
-the others as they were:
+no secret, and so is the services' order of priority, under `priority`:
 
 ```json
 {

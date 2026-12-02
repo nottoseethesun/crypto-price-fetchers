@@ -6,7 +6,8 @@
  * books unless something refuses it first. These rules refuse a row that
  * Summ would read wrongly, or that breaks one of the owner's rules for
  * his files: one token per row, so a trade is a sell row and a buy row; a
- * contract address on every token row, so Summ knows which token it is;
+ * contract address on every token row on a blockchain, so Summ knows which
+ * token it is;
  * and the gas of a transaction on one of its rows only, so it is not
  * counted twice. `rowProblems` gives every problem of one row, and
  * `gasProblems` every transaction whose gas is on more than one row.
@@ -14,8 +15,10 @@
  * How: a row is first checked for its shape: an object, keyed only by the
  * sixteen columns' keys, with text where a column holds text. A row of the
  * wrong shape gets those problems alone, since the other rules read its
- * values. Each other rule then reads the values it concerns and passes an
- * empty cell, which the rule for the columns every row fills reports. A
+ * values. Each other rule then reads the values it concerns. A rule on
+ * the form of a value passes an empty cell, which the rule for the columns
+ * every row fills reports; the rules for gas, for a row on a blockchain
+ * and for a reference price each report a cell their rule needs filled. A
  * row on a blockchain, which its `blockchain` column names, is held to
  * that chain's facts in the settings: its own coin, which has no contract
  * and pays the gas, and the forms of its transaction hashes and addresses.
@@ -36,12 +39,7 @@ import {
   isSummTimestamp,
 } from "./values.js";
 
-/**
- * The types Summ's custom csv import takes, with the other names it
- * takes for some of them (`transfer-in` for `receive`, `gift` for
- * `incoming-gift`), from its help article "Custom CSV import"
- * (help.summ.com, article 5777675), as it read on 2026-11-20.
- */
+/** The utility's own list of the types a row may have. */
 export const SUMM_TYPES = Object.freeze([
   "buy",
   "sell",
@@ -385,7 +383,7 @@ function isPrice(value) {
 /**
  * The problems of a reference price: a price that is no price, a currency
  * without a price, and a currency other than the fiat ones the settings
- * list, since Summ ignores a reference price in anything but fiat.
+ * list.
  *
  * @param {object} row - The row
  * @param {object} settings - The utility's settings
@@ -448,9 +446,10 @@ export function rowProblems(row, settings) {
  * hash's case has been settled.
  *
  * @param {Array<Object<string, string>>} cells - Each row's cells, by key
+ * @param {number[]} [numbers] - The number of each of those rows among the file's rows, when the cells are not every row's; 1, 2, 3 and so on when absent
  * @returns {string[]} The problems, each naming its row
  */
-export function gasProblems(cells) {
+export function gasProblems(cells, numbers = cells.map((cell, at) => at + 1)) {
   const gasRowOf = new Map();
   const problems = [];
   cells.forEach((cell, at) => {
@@ -459,9 +458,9 @@ export function gasProblems(cells) {
     const transaction = `${cell.blockchain} ${cell.id}`;
     if (gasRowOf.has(transaction))
       problems.push(
-        `row ${at + 1}: transaction ${cell.id} already carries its gas on row ${gasRowOf.get(transaction)}, and gas goes on one row of a transaction`,
+        `row ${numbers[at]}: transaction ${cell.id} already carries its gas on row ${gasRowOf.get(transaction)}, and gas goes on one row of a transaction`,
       );
-    else gasRowOf.set(transaction, at + 1);
+    else gasRowOf.set(transaction, numbers[at]);
   });
   return problems;
 }

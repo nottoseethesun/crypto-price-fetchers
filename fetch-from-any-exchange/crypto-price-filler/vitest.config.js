@@ -8,7 +8,7 @@
  * the password a terminal keeps for it. A test of the key itself saves a
  * key file of its own and names that one.
  *
- * A run with coverage fails below 80% of lines covered: LP Ranger's floor.
+ * A run with coverage fails below 80% of lines covered.
  */
 
 import { fileURLToPath } from "url";

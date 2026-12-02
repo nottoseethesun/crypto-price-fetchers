@@ -104,7 +104,7 @@ describe("fetchWithRetries", () => {
     assert.deepEqual(waits, []);
   });
 
-  it("gives every try a signal that aborts at the timeout", async () => {
+  it("gives every try a signal that can cancel it", async () => {
     const signals = [];
     const fetch = async (_url, init) => {
       signals.push(init.signal);

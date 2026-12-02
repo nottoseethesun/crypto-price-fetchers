@@ -30,6 +30,7 @@ import {
 } from "../bin/end-user/crypto-price-fetchers.js";
 import { capturedOutput } from "./helpers/captured-output.js";
 import { standInFetch } from "./helpers/stand-in-web.js";
+import { childEnvironment } from "./helpers/child-environment.js";
 import { makeTempFolder, removeTempFolders } from "./helpers/temp-folders.js";
 
 const DEXTOOLS = "https://public-api.dextools.io/standard/v2";
@@ -95,7 +96,7 @@ describe("openCryptoPriceFetchers", () => {
     });
   });
 
-  it("asks DexTools for an EVM address in lower case, whatever case it was given in, and for an X1 address as given", async () => {
+  it("asks DexTools for an EVM address in lower case, whatever case it was given in, and x1.ninja for an X1 address as given", async () => {
     await withFetchers(async (fetchers, fetch) => {
       await fetchers.dexToolsGetTokenPrice("ether", TOKEN);
       await fetchers.dexToolsGetTokenPrice(
@@ -448,6 +449,7 @@ describe("crypto-price-fetchers.js, the command line", () => {
     );
     const output = execFileSync(process.execPath, [file, "--help"], {
       encoding: "utf8",
+      env: childEnvironment(),
       timeout: 15000,
     });
     assert.match(output, /Usage: crypto-price-fetchers/);

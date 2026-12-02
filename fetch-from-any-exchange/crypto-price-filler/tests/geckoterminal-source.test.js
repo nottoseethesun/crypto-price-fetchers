@@ -84,7 +84,7 @@ function pool(address, liquidity, volume, side) {
 }
 
 /**
- * Answers as GeckoTerminal does: two pools for pHEX, the deeper one idle
+ * Answers as a stand-in GeckoTerminal: two pools for pHEX, the deeper one idle
  * for a day, and candles of the trading one from `candles`.
  *
  * @param {function(string): Array} candles - The ohlcv list for a candle url's timeframe
@@ -172,7 +172,7 @@ describe("getPriceFromGeckoTerminal", () => {
     expect(await getPriceFromGeckoTerminal(PHEX, TIME_MS, "close")).toBeNull();
   });
 
-  it("gives null, asking for no hour, for a time beyond the public api's 180 days", async () => {
+  it("gives null, asking for no hour, when GeckoTerminal refuses the candle request with a 401", async () => {
     answerWith((url) =>
       url.includes("/ohlcv/")
         ? reply(401, { errors: [{ title: "only the past 180 days" }] })

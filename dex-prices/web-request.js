@@ -3,21 +3,18 @@
  * as too many.
  * @module dex-prices/web-request
  *
- * What: `fetchWithRetries` sends one request and gives its response. A
- * price service that counts requests answers 429 when a caller asks too
- * often, and takes the same request again once the caller has waited, so
- * a 429 is sent again after each of the waits in turn. Any other answer,
+ * What: `fetchWithRetries` sends one request and gives its response.
+ * A 429 is sent again after each of the waits in turn. Any other answer,
  * or a 429 once every wait is used up, is the response given. Each try
  * gives up at the request timeout, its answer's body included, since a
- * connection that hangs would otherwise hold its caller forever: it goes
+ * connection that hangs would otherwise hold its caller for the 300
+ * seconds Node's fetch waits: it goes
  * through `fetchWithinTimeLimit` (`lib/time-limited-fetch.js`), whose error
  * names the service, as the client's settings name it.
  *
  * How: `requestSettings` completes a caller's settings with Node's fetch,
- * real waits, the waits below and the timeout. The waits are LP Ranger's,
- * measured against GeckoTerminal: ten seconds first, since three seconds
- * did not outlast its burst counter, and a minute last, which outlasts a
- * free plan's window. A test hands in a fetch and waits of its own, and a
+ * real waits, the waits below and the timeout. The waits are ten seconds
+ * first, and a minute last. A test hands in a fetch and waits of its own, and a
  * caller that a service holds to other limits hands in its own waits.
  * Before each try, the request waits for `beforeTry`, where a client
  * keeps within a service's budget of requests (`geckoterminal.js` does),
@@ -29,7 +26,7 @@
  * crypto-price-filler's pool sources, tries again the same way. A Sheets
  * script runs in Apps Script, which cannot load a Node module, so the
  * centralized-exchange script keeps a loop of its own, `fetchWithRetries`
- * in `fetch-from-any-exchange/src/getCryptoPriceFromCentralizedExchange-sources.gs`, which the filler
+ * in `fetch-from-any-exchange/src/getCryptoPriceFromCentralizedExchange.gs`, which the filler
  * also runs for MEXC, CoinGecko and CoinPaprika.
  */
 

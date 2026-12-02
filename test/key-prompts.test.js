@@ -322,14 +322,33 @@ describe("enterApiKey and savingPassword", () => {
     assert.equal(fs.existsSync(file), false);
   });
 
-  it("saves nothing for want of a password: empty, typed two ways, or not opening the keys saved", async () => {
+  it("takes a typed password that is right on a later try, saying how many tries are left after each one refused", async () => {
+    const fresh = standInSpec(file, {
+      answers: ["a-key", "", "pw", "pw2", "pw", "pw"],
+    });
+    await enterAll(fresh, [standInService("alpha", checked)]);
+    assert.deepEqual(fresh.said.slice(0, 2), [
+      "No password was entered. 2 tries left.",
+      "The two passwords differ. 1 try left.",
+    ]);
+    assert.equal(await loadEncryptedKey(file, "alpha", "pw"), "a-key");
+
+    const saved = standInSpec(file, { answers: ["b-key", "other", "pw"] });
+    await enterAll(saved, [standInService("beta", checked)]);
+    assert.deepEqual(saved.said.slice(0, 1), [
+      `That password does not open the api keys saved in ${file}, and every key there is saved with one password. 2 tries left.`,
+    ]);
+    assert.equal(await loadEncryptedKey(file, "beta", "pw"), "b-key");
+  });
+
+  it("saves nothing for want of a password: after three tries empty or typed two ways, or with one in API_KEYS_PASSWORD not opening the keys saved", async () => {
     const cases = [
       [
-        { answers: ["a-key", ""] },
+        { answers: ["a-key", "", "", ""] },
         "No password was entered, so no key was saved.",
       ],
       [
-        { answers: ["a-key", "pw", "pw2"] },
+        { answers: ["a-key", "pw", "pw2", "pw", "pw3", "pw", "pw4"] },
         "The two passwords differ, so no key was saved.",
       ],
     ];

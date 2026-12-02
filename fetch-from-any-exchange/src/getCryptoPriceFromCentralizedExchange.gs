@@ -7,8 +7,7 @@
  *   high, low or close, for use directly in Google Sheets, Google's
  *   spreadsheet app.
  * @author Christopher M. Balz, with Grok and Claude
- * @version 2.19.1
- * @lastModified November 25, 2026
+ * @lastModified December 2, 2026
  *
  * OVERVIEW
  * --------
@@ -131,14 +130,16 @@
  *   yet over, the cell says when to ask again (below); when the next
  *   period up is not over, the script stops going up, and the next source
  *   answers.
- * - CoinGecko, a service that gathers the exchanges' prices, asked next:
+ * - CoinGecko, a service that gathers the exchanges' prices, asked next
+ *   unless the keys are ranked otherwise:
  *   24 hours of hourly prices, from 12 hours before the time to 12 hours
  *   after, whose price the script takes only once those hours are over;
  *   for `"close"` only, when they hold no price, its price at 00:00 UTC
  *   the next day, which ends the time's UTC day, and which CoinGecko
  *   serves from 00:50 UTC that day: asked before then, CoinGecko gives no
  *   price.
- * - CoinPaprika, a service like CoinGecko, asked last: the day, from 00:00
+ * - CoinPaprika, a service like CoinGecko, asked last unless the keys are
+ *   ranked otherwise: the day, from 00:00
  *   to 23:59:59 UTC, that holds the time, whose price the script takes
  *   only once the day is over; for `"close"` only, when the day is older
  *   than the plan's candles reach, its price at 00:00 UTC the next day,
@@ -208,9 +209,9 @@
  *   not CoinPaprika has the coin, save for GridCoin, which the script never
  *   asks CoinPaprika about. A
  *   price from part of a period could still change, so the script gives
- *   none, asks no later source, and keeps nothing, until the time named,
- *   the period's end. When CoinGecko has none, as for a ticker no coin
- *   has, the script goes on to CoinPaprika.
+ *   none, asks no later source, and keeps nothing for the cell, until the
+ *   time named, the period's end. When CoinGecko has none, as for a ticker
+ *   no coin has, the script goes on to the next source.
  * - `Rate limit busy - retry later`: other cells kept the script busy, or
  *   no source gave a price and a request got no answer: refused as too
  *   many on its last try, or when the call had no more of the 25 seconds
@@ -224,6 +225,7 @@
  *   as "btc".
  * - `Unknown time zone`, or `Invalid` with a part of the date: check
  *   `tz` or `dateStr`.
+ * - `Error: …`: the script itself failed; the message says why.
  * - `#ERROR!`: choose Clean up errors in the Crypto Price Fetchers menu.
  * <!-- HELP END -->
  *
@@ -244,8 +246,9 @@
  *     period before the pair's first trade, which comes on the day MEXC
  *     listed the pair; the larger windows that hold such a time may hold
  *     only trades from after it. A candle of the day before shows the pair
- *     traded before that day, so the day before decides. Within those 30
- *     days, when MEXC gives no candle of the minute, or the request for it
+ *     traded before that day, so the day before decides. For a time in
+ *     the last 31 days (MEXC_MINUTES_KEPT_MS), when MEXC gives no candle of
+ *     the minute, or the request for it
  *     fails, the script asks for the candle of the day before: with one,
  *     it asks for the 60-minute candle of the hour containing the
  *     timestamp, as it does for an older time; with none, or when that
@@ -280,7 +283,7 @@
  *     ends the time's day, as CoinPaprika's close does, once CoinGecko
  *     serves it, from 00:50 UTC that day (coinGeckoServesDayEnd). One
  *     price is not a range, so it answers close only; average, high and
- *     low go on to CoinPaprika.
+ *     low go on to the next source.
  *
  *   CoinPaprika: The day's OHLCV candle (00:00 to 23:59:59 UTC) holding
  *     the requested time, once the day is over, so the price it gives
@@ -379,15 +382,16 @@
  *                          committed (see API KEYS)
  *   COINGECKO_API_KEY_TYPE
  *                        - The key's type, "demo" or "paid" (see API
- *                          KEYS); any other value stops the script at
- *                          CoinGecko with an error that names it
+ *                          KEYS); with a key set, any other value stops
+ *                          the script at CoinGecko with an error that
+ *                          names it
  *   COINGECKO_API_KEY_HEADER
  *                        - The header a Demo key is sent in
  *                          ("x-cg-demo-api-key")
  *   COINGECKO_PRO_API_KEY_HEADER
  *                        - The header a paid plan's key is sent in
  *                          ("x-cg-pro-api-key")
- *   API_KEY_PRIORITY     - The services whose keys the script sends, by
+ *   API_KEY_PRIORITY     - The project's services, by
  *                          name, in the order of priority the owner ranked
  *                          them in: CoinGecko and CoinPaprika are asked in
  *                          this order. The build step and the Node version
@@ -420,8 +424,8 @@
  *     LOCK_WAIT_MS         - Lock acquisition timeout (2000ms)
  *     GENERAL_DELAY_MS     - The wait once the lock is taken, before a lookup
  *                            (200ms). A call that passes 0 as getCryptoPrice's
- *                            fifth argument, as the in-sheet tests do, takes
- *                            no lock at all, so config.json may set only a
+ *                            fifth argument, as the in-sheet test of prices
+ *                            does (testGetCryptoPrice), takes no lock at all, so config.json may set only a
  *                            whole number above 0
  *     MAX_LOCK_RETRIES     - Tries of the lock, the first one included (3)
  *     LOCK_RETRY_BACKOFF   - Exponential backoff array [5000, 10000, 20000]:
@@ -429,8 +433,10 @@
  *
  *   The build step also sets, at the end of the file it gives, the fields
  *   of CONFIG that fetch-from-any-exchange/config.json sets, which
- *   git ignores. The file may set any field above but the two keys, each
- *   with a value of its kind, as the Node version's CONFIG_SCHEMAS says;
+ *   git ignores. The file may set any field above but the two keys, the
+ *   CoinGecko key's type and the order of priority (COINGECKO_API_KEY_TYPE,
+ *   API_KEY_PRIORITY), each with a value of its kind, as the Node version's
+ *   CONFIG_SCHEMAS says;
  *   the build refuses a file that sets another field or a value of another
  *   kind. A field that holds an object or a list is set whole.
  *
@@ -442,7 +448,6 @@
  *
  * LIMITATIONS
  * -----------
- * Google Apps Script execution limits cap each run at roughly 100 API calls.
  * For larger batch jobs, use the Node.js CLI in crypto-price-filler/.
  */
 
@@ -532,7 +537,8 @@ const API_LOCK = LockService.getScriptLock();
  * stops a custom function after 30 seconds. A call waits for the lock or
  * for a request refused as one too many only while the wait fits in it,
  * and sends no request once it is used; when no source then gave a price,
- * the cell shows the busy message, and nothing is cached (CALL, below).
+ * the cell shows the busy message, and the cell's answer is not cached
+ * (CALL, below).
  * Not a setting: it follows Google's limit.
  */
 const CALL_BUDGET_MS = 25000;
@@ -688,7 +694,7 @@ const INVALID_TOKEN_MESSAGE =
   'Invalid token: give the coin\'s symbol as text, such as "btc"';
 
 /**
- * What a cell shows when no earlier source has a price and CoinPaprika,
+ * What a cell shows when no other source has a price and CoinPaprika,
  * without a key, can give no average, high or low (`coinPaprikaCanGive`).
  *
  * @type {string}
@@ -855,7 +861,7 @@ function cryptoPriceInCall(token, dateStr, tz, mode, apiDelayMs) {
     if (typeof price === "string") return price;
     if (price === null && CALL.cutRequests > 0) {
       Logger.log(
-        "No source gave a price, and the call was cut short, so nothing is cached",
+        "No source gave a price, and the call was cut short, so the cell's answer is not cached",
       );
       return EXCHANGE_BUSY_MESSAGE;
     }
@@ -914,7 +920,7 @@ function priceTarget(mode) {
  * does not fit in it is not made.
  *
  * @param {number} apiDelayMs - The wait once the lock is taken; 0 takes none
- * @return {boolean} Whether the lock was taken
+ * @return {boolean} Whether the call may go on: the lock was taken, or, for a wait of 0 or less, none is needed
  */
 function acquireLockWithRetry(apiDelayMs) {
   if (apiDelayMs <= 0) return true;

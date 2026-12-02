@@ -44,7 +44,6 @@ const PROJECT_TOP = fileURLToPath(new URL("..", import.meta.url));
 const BASE_VERSION = Object.freeze({
   repo: "example/sheets-functions",
   commit: "0123456789abcdef0123456789abcdef01234567",
-  date: "2026-01-02",
   entry: "src/index.ts",
   functions: [
     {
@@ -494,7 +493,6 @@ describe("DEX_SCREENER", () => {
   it("names one commit of DEX Screener's repo, the SHA-256 of each file, its entry, and the functions it offers", () => {
     assert.equal(DEX_SCREENER.repo, "dexscreener/google-sheets");
     assert.match(DEX_SCREENER.commit, /^[0-9a-f]{40}$/);
-    assert.match(DEX_SCREENER.date, /^\d{4}-\d{2}-\d{2}$/);
     assert.equal(DEX_SCREENER.entry, "src/index.ts");
     assert.equal(Object.keys(DEX_SCREENER.files).length, 7);
     assert.ok(Object.hasOwn(DEX_SCREENER.files, DEX_SCREENER.entry));

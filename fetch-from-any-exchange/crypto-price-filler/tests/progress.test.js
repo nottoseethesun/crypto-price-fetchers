@@ -304,8 +304,7 @@ describe("Progress Bar Utils", () => {
     });
 
     // Test the real progress bar's internal tracking (without terminal output)
-    // These tests exercise the code paths for start, increment, update, stop
-    it("tracks current value through increment calls", () => {
+    it("starts with a current value of 0", () => {
       const bar = createProgressBar(5);
       // The internal 'current' variable starts at 0
       expect(bar.getProgress().current).toBe(0);
@@ -377,7 +376,7 @@ describe("Progress Bar Utils", () => {
       }
     });
 
-    it("current never exceeds total with normal usage", () => {
+    it("current can exceed total: nothing caps it", () => {
       const bar = createNoOpProgressBar(10);
       bar.start();
 

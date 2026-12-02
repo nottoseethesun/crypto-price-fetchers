@@ -9,8 +9,9 @@
  * as async calls, with the script's rule for the order to ask sources in,
  * `sourcesInPriority`, which `price.js` orders all the filler's sources
  * with. Each takes an id (the ticker for MEXC, the coin's id at
- * CoinGecko or CoinPaprika), the time in UTC milliseconds and "high", "low"
- * or "close", and gives the price in USD, or null when it has none.
+ * CoinGecko or CoinPaprika), the time in UTC milliseconds and "average",
+ * "high", "low" or "close", and gives the price in USD, or null when it
+ * has none.
  * `closeExchangeSources` closes them once the run is done.
  * `checkExchangeSettings` checks the script's `config.json`, which the
  * script reads only when it opens, at the first price, so a run checks it
@@ -26,7 +27,8 @@
  * the run's order of priority in `CONFIG.API_KEY_PRIORITY`.
  * With verbose on, each line the script logs is printed.
  *
- * Fit: `price.js` asks these after the pool sources. The script's header
+ * Fit: `price.js` asks these after the pool sources, until the keys are
+ * ranked otherwise (`sourceOrder`). The script's header
  * says how each source prices a time; a fix to a source goes in the
  * script, where it reaches the sheet and this tool alike.
  */
@@ -57,8 +59,8 @@ function printScriptLine({ text }) {
 /**
  * Checks the exchange script's `config.json` against its schemas, as the
  * script's opening does: a run calls it before its first row, since the
- * script opens only at the first price, and a source that fails is
- * passed over on every row.
+ * script opens only at the first price, and when it cannot open no
+ * source is asked, so every row gets no price.
  *
  * @throws {Error} When the file cannot be read, is not JSON, or has a problem the schemas find, every problem listed
  */

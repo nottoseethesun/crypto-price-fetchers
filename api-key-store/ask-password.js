@@ -1,7 +1,6 @@
 /**
  * A prompt on the terminal for a secret, such as a password or an api key,
- * that shows nothing of what is typed, as LP Ranger's
- * `src/lib/ask-password.js` is.
+ * that shows nothing of what is typed.
  * @module api-key-store/ask-password
  *
  * What: `askPassword` asks one question; `openSecretPrompt` asks several in
