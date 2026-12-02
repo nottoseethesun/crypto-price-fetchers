@@ -24,11 +24,11 @@ in time, and it does not run again by itself. Clean up errors runs it again.
 
 ### Can the busy cells run again by themselves?
 
-Yes. Choose Crypto Price Fetchers > Retry busy cells by itself: on/off. A
-message at the bottom right says "On". From then on, every 5 minutes, each
-cell that shows a busy message or `#ERROR!` runs again, with no one
-choosing anything. Choose the item again to turn it off; the message then
-says "Off".
+Yes, and they do once you have approved what the script may do (see How
+To Get Started). The menu then holds the item "Retry busy cells by itself
+is ON (turn off)": every 5 minutes, each cell that shows a busy message or
+`#ERROR!` runs again, with no one choosing anything. Choose the item to
+turn it off; it then reads "Retry busy cells by itself is OFF (turn on)".
 
 ### A cell shows `⌛ Busy: retrying by itself`. What do I do?
 

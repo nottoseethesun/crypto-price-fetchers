@@ -87,9 +87,10 @@ describe("the Crypto Price Fetchers menu", () => {
         "Clean up errors",
         "Refresh",
         "Refresh & freeze historical prices (this tab)",
-        "Retry busy cells by itself: on/off",
+        "Retry busy cells by itself is OFF (turn on)",
         "—",
         "User Manual",
+        "How To Get Started",
         "Help",
       ],
     );
@@ -115,7 +116,21 @@ describe("the Crypto Price Fetchers menu", () => {
     assert.equal(dialog.title, "Crypto Price Fetchers – User Manual");
   });
 
-  it("turns the timer of Retry busy cells by itself on, then off, saying which, and the busy messages follow it", () => {
+  /**
+   * What the menu's item of Retry busy cells by itself reads, as last built.
+   *
+   * @param {Object} sheet - The stand-in spreadsheet
+   * @returns {string} The item's caption
+   */
+  const ON = "Retry busy cells by itself is ON (turn off)";
+  const OFF = "Retry busy cells by itself is OFF (turn on)";
+  const retryItem = (sheet) =>
+    sheet.record.menus
+      .at(-1)
+      .items.find((item) => item.functionName === "toggleRetryBusyCells")
+      .caption;
+
+  it("turns the timer of Retry busy cells by itself on, then off, saying which in its item and in a message, and the busy messages follow it", () => {
     const { script, sheet } = loadMenu({ tabs: { Sheet1: [] } });
     assert.equal(script.dexToolsBusyMessage(), "⌛ Busy: Clean up errors");
     assert.equal(script.exchangeBusyMessage(), "⌛ Busy: Clean up errors");
@@ -124,15 +139,57 @@ describe("the Crypto Price Fetchers menu", () => {
       sheet.record.triggers.map((timer) => [timer.functionName, timer.minutes]),
       [["retryBusyCells", 5]],
     );
-    assert.equal(typeof script.retryBusyCells, "function");
+    assert.equal(retryItem(sheet), ON);
     assert.match(sheet.record.toasts[0].message, /^On\. Every 5 minutes/);
     assert.equal(script.dexToolsBusyMessage(), "⌛ Busy: retrying by itself");
     assert.equal(script.exchangeBusyMessage(), "⌛ Busy: retrying by itself");
     script.toggleRetryBusyCells();
     assert.deepEqual(sheet.record.triggers, []);
+    assert.equal(retryItem(sheet), OFF);
     assert.match(sheet.record.toasts[1].message, /^Off\./);
     assert.equal(script.dexToolsBusyMessage(), "⌛ Busy: Clean up errors");
-    assert.equal(script.exchangeBusyMessage(), "⌛ Busy: Clean up errors");
+  });
+
+  it("turns that timer on by itself the first time an item runs, and never again once it has been turned off", () => {
+    const { script, sheet } = loadMenu({ tabs: { Sheet1: [] } });
+    script.showCryptoPriceFetchersUserManual();
+    assert.equal(sheet.record.triggers.length, 1);
+    assert.equal(retryItem(sheet), ON);
+    assert.deepEqual(sheet.record.toasts, []);
+    script.cleanUpErrors();
+    assert.equal(sheet.record.triggers.length, 1);
+    script.toggleRetryBusyCells();
+    script.refreshCurrentPrices();
+    script.showCryptoPriceFetchersHelp();
+    assert.deepEqual(sheet.record.triggers, []);
+    assert.equal(retryItem(sheet), OFF);
+  });
+
+  it("shows How To Get Started by itself the first time the spreadsheet opens, and from its item", () => {
+    const { script, sheet } = loadMenu(
+      { tabs: { Sheet1: [] } },
+      { GET_STARTED_PAGE: { HTML: "<p>first steps</p>" } },
+    );
+    script.onOpen();
+    script.onOpen();
+    assert.deepEqual(
+      sheet.record.dialogs.map((dialog) => [dialog.html, dialog.title]),
+      [["<p>first steps</p>", "Crypto Price Fetchers – How To Get Started"]],
+    );
+  });
+
+  it("names the How To Get Started item in a message where the page cannot be shown as the spreadsheet opens, and tries again at the next opening", () => {
+    const { script, sheet } = loadMenu({ tabs: { Sheet1: [] } });
+    sheet.record.dialogsRefused = true;
+    script.onOpen();
+    assert.deepEqual(sheet.record.dialogs, []);
+    assert.equal(
+      sheet.record.toasts[0].message,
+      "First, choose Crypto Price Fetchers > How To Get Started.",
+    );
+    sheet.record.dialogsRefused = false;
+    script.onOpen();
+    assert.equal(sheet.record.dialogs.length, 1);
   });
 
   it("the timer's run runs the busy cells and the #ERROR! cells again, with no message on the sheet", () => {

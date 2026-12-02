@@ -445,12 +445,10 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     const file = result.copies[0].text;
     assertInOrder(file, [MENU_SOURCE, ...COMMITTED]);
     const block = file.slice(file.lastIndexOf("// ---"));
-    assert.deepEqual(
-      block
-        .split("\n")
-        .filter((line) => / = /.test(line))
-        .map((line) => line.split(" = ")[0]),
-      ["CONFIG.API_KEY_PRIORITY", "USER_MANUAL_PAGE.HTML", "HELP_PAGE.HTML"],
+    const set = block.split("\n").filter((line) => / = /.test(line));
+    assert.equal(
+      set.map((line) => line.split(" = ")[0]).join(", "),
+      "CONFIG.API_KEY_PRIORITY, USER_MANUAL_PAGE.HTML, GET_STARTED_PAGE.HTML, HELP_PAGE.HTML",
     );
   });
 

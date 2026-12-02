@@ -665,10 +665,14 @@ price cells again:
   choice among them, so keep a cell that waits for its week, month or
   year to be over in a tab apart from the cells to freeze within about
   30 days of their times.
-- Retry busy cells by itself: on/off turns a timer on, or off when it is
-  on. While it is on, every 5 minutes each cell that shows a busy message
-  or `#ERROR!` runs again, and a busy cell shows
-  `⌛ Busy: retrying by itself`.
+- Retry busy cells by itself is ON (turn off), or is OFF (turn on): the
+  item says whether its timer is on, and choosing it changes that. While
+  it is on, every 5 minutes each cell that shows a busy message or
+  `#ERROR!` runs again, and a busy cell shows
+  `⌛ Busy: retrying by itself`. The timer goes on by itself the first
+  time you choose any item.
+- How To Get Started shows what to do once for a spreadsheet; the script
+  shows it by itself the first time the spreadsheet opens.
 - User Manual shows how to use each function.
 - Help shows questions and their answers.
 

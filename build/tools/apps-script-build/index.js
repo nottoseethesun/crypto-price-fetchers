@@ -131,6 +131,11 @@ const DEX_SCREENER_HELP = fileURLToPath(
 /** The page of the menu's Help item: questions and their answers. */
 const HELP_FAQ = fileURLToPath(new URL("./help-faq.md", import.meta.url));
 
+/** The page of the menu's How To Get Started item. */
+const HELP_GET_STARTED = fileURLToPath(
+  new URL("./help-get-started.md", import.meta.url),
+);
+
 /** Where the file goes when there is no clipboard, from the repo's top. */
 export const BUILD_FOLDER = path.join("dist", "apps-script");
 
@@ -336,6 +341,14 @@ async function buildText(run) {
   );
   values = layConfig(values, {
     USER_MANUAL_PAGE: { HTML: helpPage(sections) },
+    GET_STARTED_PAGE: {
+      HTML: helpPage([
+        helpSection(
+          fs.readFileSync(HELP_GET_STARTED, "utf8"),
+          "build/tools/apps-script-build/help-get-started.md",
+        ),
+      ]),
+    },
     HELP_PAGE: { HTML: helpPage([faq]) },
   });
   const text = combinedScript({

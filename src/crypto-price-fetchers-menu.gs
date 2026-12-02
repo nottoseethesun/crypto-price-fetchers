@@ -48,11 +48,16 @@
  *   runs every cell that calls `getCryptoPrice` again, then replaces each
  *   formula that gave a number with that number. A cell that gave a
  *   message or an error keeps its formula, for another run.
- * - Retry busy cells by itself: on/off: turns a timer on, or off when it
- *   is on, and says which. While the timer is on, every 5 minutes it does
- *   what Clean up errors does, with no one choosing anything, and a busy
- *   cell shows `⌛ Busy: retrying by itself` until then.
+ * - Retry busy cells by itself is ON (turn off), or is OFF (turn on): the
+ *   item says whether its timer is on, and choosing it changes that. While
+ *   the timer is on, every 5 minutes it does what Clean up errors does,
+ *   with no one choosing anything, and a busy cell shows
+ *   `⌛ Busy: retrying by itself` until then. The timer goes on by itself
+ *   the first time you choose any item, once you have approved what the
+ *   script may do.
  * - User Manual: shows this page.
+ * - How To Get Started: shows what to do once for a spreadsheet. The
+ *   script shows it by itself the first time the spreadsheet opens.
  * - Help: shows questions and their answers.
  *
  * The first time you choose an item, you are asked to approve what the
@@ -184,6 +189,23 @@ const HELP_PAGE = { HTML: UNBUILT_PAGE_HTML };
  */
 const RETRY_PROPERTY = "retryBusyCells";
 
+/** What the menu's item of Retry busy cells by itself reads, by whether its timer is on. */
+const RETRY_ITEM = Object.freeze({
+  ON: "Retry busy cells by itself is ON (turn off)",
+  OFF: "Retry busy cells by itself is OFF (turn on)",
+});
+
+/**
+ * The page the How To Get Started item shows. The build sets `HTML` from
+ * `build/tools/apps-script-build/help-get-started.md`.
+ *
+ * @type {{HTML: string}}
+ */
+const GET_STARTED_PAGE = { HTML: UNBUILT_PAGE_HTML };
+
+/** The script property that is "yes" once How To Get Started has been shown. */
+const GET_STARTED_PROPERTY = "getStartedShown";
+
 /** How often the timer of Retry busy cells by itself runs, in minutes. */
 const RETRY_EVERY_MINUTES = 5;
 
@@ -224,11 +246,26 @@ const ERROR_DISPLAY = "#ERROR!";
    ───────────────────────────────────────────────────────────────────────────── */
 
 /**
- * Builds the Crypto Price Fetchers menu when the spreadsheet opens.
+ * Builds the Crypto Price Fetchers menu when the spreadsheet opens, and,
+ * the first time, shows How To Get Started.
  *
  * @return {void}
  */
 function onOpen() {
+  buildMenu_();
+  showGetStartedOnce_();
+}
+
+/**
+ * Builds the menu. The item of Retry busy cells by itself says whether its
+ * timer is on.
+ *
+ * @return {void}
+ */
+function buildMenu_() {
+  const retrying =
+    PropertiesService.getScriptProperties().getProperty(RETRY_PROPERTY) ===
+    "on";
   SpreadsheetApp.getUi()
     .createMenu("Crypto Price Fetchers")
     .addItem("Clean up errors", "cleanUpErrors")
@@ -237,11 +274,38 @@ function onOpen() {
       "Refresh & freeze historical prices (this tab)",
       "freezeHistoricalPrices",
     )
-    .addItem("Retry busy cells by itself: on/off", "toggleRetryBusyCells")
+    .addItem(retrying ? RETRY_ITEM.ON : RETRY_ITEM.OFF, "toggleRetryBusyCells")
     .addSeparator()
     .addItem("User Manual", "showCryptoPriceFetchersUserManual")
+    .addItem("How To Get Started", "showCryptoPriceFetchersGetStarted")
     .addItem("Help", "showCryptoPriceFetchersHelp")
     .addToUi();
+}
+
+/**
+ * Shows How To Get Started the first time the spreadsheet opens with this
+ * script. Where the page cannot be shown yet, a message at the bottom
+ * right names the item that shows it.
+ *
+ * @return {void}
+ */
+function showGetStartedOnce_() {
+  const shown =
+    PropertiesService.getScriptProperties().getProperty(GET_STARTED_PROPERTY);
+  if (shown === "yes") return;
+  try {
+    showCryptoPriceFetchersGetStarted();
+  } catch {
+    try {
+      SpreadsheetApp.getActiveSpreadsheet().toast(
+        "First, choose Crypto Price Fetchers > How To Get Started.",
+        "Crypto Price Fetchers",
+        30,
+      );
+    } catch {
+      // Nothing more to try: the item is in the menu
+    }
+  }
 }
 
 /**
@@ -250,7 +314,26 @@ function onOpen() {
  * @return {void}
  */
 function showCryptoPriceFetchersUserManual() {
+  startRetryTimerOnce_();
   showPage_(USER_MANUAL_PAGE.HTML, "Crypto Price Fetchers – User Manual");
+}
+
+/**
+ * The How To Get Started item: shows what to do once for a spreadsheet,
+ * and notes that it has been shown.
+ *
+ * @return {void}
+ */
+function showCryptoPriceFetchersGetStarted() {
+  startRetryTimerOnce_();
+  showPage_(
+    GET_STARTED_PAGE.HTML,
+    "Crypto Price Fetchers – How To Get Started",
+  );
+  PropertiesService.getScriptProperties().setProperty(
+    GET_STARTED_PROPERTY,
+    "yes",
+  );
 }
 
 /**
@@ -259,6 +342,7 @@ function showCryptoPriceFetchersUserManual() {
  * @return {void}
  */
 function showCryptoPriceFetchersHelp() {
+  startRetryTimerOnce_();
   showPage_(HELP_PAGE.HTML, "Crypto Price Fetchers – Help");
 }
 
@@ -276,33 +360,66 @@ function showPage_(html, title) {
 
 /**
  * The Retry busy cells by itself item: turns its timer on, or off when it
- * is on, and says which.
+ * is on, and says which, in the item itself and in a message.
  *
  * @return {void}
  */
 function toggleRetryBusyCells() {
-  const title = "Retry busy cells by itself";
-  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-  const properties = PropertiesService.getScriptProperties();
-  const timers = ScriptApp.getProjectTriggers().filter(
-    (trigger) => trigger.getHandlerFunction() === RETRY_FUNCTION,
-  );
-  if (timers.length > 0) {
-    timers.forEach((trigger) => ScriptApp.deleteTrigger(trigger));
-    properties.setProperty(RETRY_PROPERTY, "off");
-    spreadsheet.toast("Off. A busy cell waits for Clean up errors.", title, 10);
-    return;
-  }
-  ScriptApp.newTrigger(RETRY_FUNCTION)
-    .timeBased()
-    .everyMinutes(RETRY_EVERY_MINUTES)
-    .create();
-  properties.setProperty(RETRY_PROPERTY, "on");
-  spreadsheet.toast(
-    `On. Every ${RETRY_EVERY_MINUTES} minutes, each cell that shows a busy message or #ERROR! runs again.`,
-    title,
+  const on =
+    PropertiesService.getScriptProperties().getProperty(RETRY_PROPERTY) !==
+    "on";
+  setRetryTimer_(on);
+  buildMenu_();
+  SpreadsheetApp.getActiveSpreadsheet().toast(
+    on
+      ? `On. Every ${RETRY_EVERY_MINUTES} minutes, each cell that shows a busy message or #ERROR! runs again.`
+      : "Off. A busy cell waits for Clean up errors.",
+    "Retry busy cells by itself",
     10,
   );
+}
+
+/**
+ * Sets the timer of Retry busy cells by itself: removes the one there is,
+ * makes one when it is to be on, and keeps which in `RETRY_PROPERTY`.
+ *
+ * @param {boolean} on - Whether the timer is to be on
+ * @return {void}
+ */
+function setRetryTimer_(on) {
+  ScriptApp.getProjectTriggers()
+    .filter((trigger) => trigger.getHandlerFunction() === RETRY_FUNCTION)
+    .forEach((trigger) => ScriptApp.deleteTrigger(trigger));
+  if (on) {
+    ScriptApp.newTrigger(RETRY_FUNCTION)
+      .timeBased()
+      .everyMinutes(RETRY_EVERY_MINUTES)
+      .create();
+  }
+  PropertiesService.getScriptProperties().setProperty(
+    RETRY_PROPERTY,
+    on ? "on" : "off",
+  );
+}
+
+/**
+ * Turns the timer of Retry busy cells by itself on the first time a menu
+ * item runs, unless it has been turned on or off before, and builds the
+ * menu again so its item says so. Where a timer cannot be made, as when
+ * the spreadsheet opens, it does nothing, and a later item does it.
+ *
+ * @return {void}
+ */
+function startRetryTimerOnce_() {
+  try {
+    const state =
+      PropertiesService.getScriptProperties().getProperty(RETRY_PROPERTY);
+    if (state === "on" || state === "off") return;
+    setRetryTimer_(true);
+    buildMenu_();
+  } catch {
+    // No timer can be made here: a later item makes it
+  }
 }
 
 /**
@@ -326,6 +443,7 @@ function retryBusyCells() {
  * @return {void}
  */
 function cleanUpErrors() {
+  startRetryTimerOnce_();
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   const sheets = spreadsheet.getSheets();
   const stuck = stuckDisplays_();
@@ -341,6 +459,7 @@ function cleanUpErrors() {
  * @return {void}
  */
 function refreshCurrentPrices() {
+  startRetryTimerOnce_();
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   const sheets = spreadsheet.getSheets();
   runItem_(spreadsheet, "Refresh", sheets, () =>
@@ -356,6 +475,7 @@ function refreshCurrentPrices() {
  * @return {void}
  */
 function freezeHistoricalPrices() {
+  startRetryTimerOnce_();
   const ui = SpreadsheetApp.getUi();
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = spreadsheet.getActiveSheet();
