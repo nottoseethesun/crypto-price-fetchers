@@ -370,35 +370,40 @@ the script does not take or a value of the wrong kind
    for it.
 3. **The clipboard.** The build puts the file on the clipboard and says how
    to paste it.
-4. **Paste.** In the spreadsheet, open Extensions > Apps Script. Open the
-   script file `crypto-price-fetchers`, or make it (Files, +, Script, named
-   `crypto-price-fetchers`), select all of its text, paste over it, and
-   save.
-5. **Delete the files it replaces,** where the project has them from an
+4. **Open the script file.** In the spreadsheet, open Extensions > Apps
+   Script. Open the script file `crypto-price-fetchers`, or make it (Files,
+   +, Script, named `crypto-price-fetchers`).
+5. **Wait, then paste.** Wait five seconds for the code already in the
+   file to load, so that selecting it takes effect. Then click in the code,
+   press Ctrl+A to select all of it, and press Ctrl+V to paste over it
+   (Cmd in place of Ctrl on a Mac).
+6. **Wait, then save.** Wait five more seconds, then press Ctrl+S to save
+   the new code.
+7. **Delete the files it replaces,** where the project has them from an
    earlier install: `getCryptoPriceFromCentralizedExchange`,
    `getCryptoPriceFromCentralizedExchange-sources`,
    `getCryptoPriceFromCentralizedExchange-tests`, and, when DEX Screener's
    functions went in, DEX Screener's own file. Each declares names the
    pasted file declares too.
-6. **Clear the clipboard.** Back in the terminal, press Enter.
-7. **Reload the spreadsheet.** The Crypto Price Fetchers menu appears. The
+8. **Clear the clipboard.** Back in the terminal, press Enter.
+9. **Reload the spreadsheet.** The Crypto Price Fetchers menu appears. The
    first time, the script shows its How To Get Started page by itself;
    where it cannot yet, a message at the bottom right names the menu's
    item that shows it.
-8. **Approve what the script may do.** Choose any item of the menu, such
-   as How To Get Started. Google then asks you to approve what the script
-   may do: approve it, and choose the item again if nothing shows. Google
-   asks only when you choose an item, and until you approve, the items of
-   the menu do not work, so do this now. One line of what Google lists
-   says the script may run when you are not present. The timer of the
-   next step needs that, and it cannot be left out while the script has
-   the timer.
-9. **See that busy cells run again by themselves.** The first time an item
-   runs, the script turns on the timer of Retry busy cells by itself: every
-   5 minutes, each cell that shows a busy message or `#ERROR!` runs again.
-   The menu's item says whether the timer is on: "Retry busy cells by
-   itself is ON (turn off)" or "Retry busy cells by itself is OFF (turn
-   on)". Choose the item to change it; once you turn it off, it stays off.
+10. **Approve what the script may do.** Choose any item of the menu, such
+    as How To Get Started. Google then asks you to approve what the script
+    may do: approve it, and choose the item again if nothing shows. Google
+    asks only when you choose an item, and until you approve, the items of
+    the menu do not work, so do this now. One line of what Google lists
+    says the script may run when you are not present. The timer of the
+    next step needs that, and it cannot be left out while the script has
+    the timer.
+11. **See that busy cells run again by themselves.** The first time an item
+    runs, the script turns on the timer of Retry busy cells by itself: every
+    5 minutes, each cell that shows a busy message or `#ERROR!` runs again.
+    The menu's item says whether the timer is on: "Retry busy cells by
+    itself is ON (turn off)" or "Retry busy cells by itself is OFF (turn
+    on)". Choose the item to change it; once you turn it off, it stays off.
 
 The menu's User Manual item says how to use each function, and its Help
 item answers common questions.
