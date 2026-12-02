@@ -26,9 +26,9 @@ in time, and it does not run again by itself. Clean up errors runs it again.
 
 Yes, and they do once you have approved what the script may do (see How
 To Get Started). The menu then holds the item "Retry busy cells by itself
-is ON (turn off)": every 5 minutes, each cell that shows a busy message or
+is 🟢 ON (turn off)": every 5 minutes, each cell that shows a busy message or
 `#ERROR!` runs again, with no one choosing anything. Choose the item to
-turn it off; it then reads "Retry busy cells by itself is OFF (turn on)".
+turn it off; it then reads "Retry busy cells by itself is 🔴 OFF (turn on)".
 
 ### A cell shows `⌛ Busy: retrying by itself`. What do I do?
 

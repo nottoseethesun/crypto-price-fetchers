@@ -87,7 +87,7 @@ describe("the Crypto Price Fetchers menu", () => {
         "Clean up errors",
         "Refresh",
         "Refresh & freeze historical prices (this tab)",
-        "Retry busy cells by itself is OFF (turn on)",
+        "Retry busy cells by itself is 🔴 OFF (turn on)",
         "—",
         "User Manual",
         "How To Get Started",
@@ -122,8 +122,8 @@ describe("the Crypto Price Fetchers menu", () => {
    * @param {Object} sheet - The stand-in spreadsheet
    * @returns {string} The item's caption
    */
-  const ON = "Retry busy cells by itself is ON (turn off)";
-  const OFF = "Retry busy cells by itself is OFF (turn on)";
+  const ON = "Retry busy cells by itself is 🟢 ON (turn off)";
+  const OFF = "Retry busy cells by itself is 🔴 OFF (turn on)";
   const retryItem = (sheet) =>
     sheet.record.menus
       .at(-1)

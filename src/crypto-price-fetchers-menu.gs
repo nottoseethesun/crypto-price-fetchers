@@ -48,7 +48,7 @@
  *   runs every cell that calls `getCryptoPrice` again, then replaces each
  *   formula that gave a number with that number. A cell that gave a
  *   message or an error keeps its formula, for another run.
- * - Retry busy cells by itself is ON (turn off), or is OFF (turn on): the
+ * - Retry busy cells by itself is 🟢 ON (turn off), or is 🔴 OFF (turn on): the
  *   item says whether its timer is on, and choosing it changes that. While
  *   the timer is on, every 5 minutes it does what Clean up errors does,
  *   with no one choosing anything, and a busy cell shows
@@ -192,8 +192,8 @@ const RETRY_PROPERTY = "retryBusyCells";
 
 /** What the menu's item of Retry busy cells by itself reads, by whether its timer is on. */
 const RETRY_ITEM = Object.freeze({
-  ON: "Retry busy cells by itself is ON (turn off)",
-  OFF: "Retry busy cells by itself is OFF (turn on)",
+  ON: "Retry busy cells by itself is 🟢 ON (turn off)",
+  OFF: "Retry busy cells by itself is 🔴 OFF (turn on)",
 });
 
 /**

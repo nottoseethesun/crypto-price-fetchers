@@ -405,7 +405,7 @@ the script does not take or a value of the wrong kind
     runs, the script turns on the timer of Retry busy cells by itself: every
     5 minutes, each cell that shows a busy message or `#ERROR!` runs again.
     The menu's item says whether the timer is on: "Retry busy cells by
-    itself is ON (turn off)" or "Retry busy cells by itself is OFF (turn
+    itself is 🟢 ON (turn off)" or "Retry busy cells by itself is 🔴 OFF (turn
     on)". Choose the item to change it; once you turn it off, it stays off.
 
 The menu's User Manual item says how to use each function, and its Help
@@ -693,7 +693,7 @@ price cells again:
   choice among them, so keep a cell that waits for its week, month or
   year to be over in a tab apart from the cells to freeze within about
   30 days of their times.
-- Retry busy cells by itself is ON (turn off), or is OFF (turn on): the
+- Retry busy cells by itself is 🟢 ON (turn off), or is 🔴 OFF (turn on): the
   item says whether its timer is on, and choosing it changes that. While
   it is on, every 5 minutes each cell that shows a busy message or
   `#ERROR!` runs again, and a busy cell shows
