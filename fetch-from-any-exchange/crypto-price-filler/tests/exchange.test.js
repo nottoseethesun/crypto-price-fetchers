@@ -10,7 +10,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { closeExchangeSources, exchangeSources } from "../sources/exchange.js";
-import { openCentralizedExchangeSources } from "../../../bin/end-user/getCryptoPriceFromCentralizedExchange.js";
+import { openCentralizedExchangeSources } from "../../../bin/end-user/getPriceOfAnyCryptoAtAnyTime.js";
 import {
   getApiKey,
   getApiKeyPriority,
@@ -18,12 +18,9 @@ import {
 } from "../../../api-key-store/index.js";
 import { logLines } from "./helpers/log-lines.js";
 
-vi.mock(
-  "../../../bin/end-user/getCryptoPriceFromCentralizedExchange.js",
-  () => ({
-    openCentralizedExchangeSources: vi.fn(),
-  }),
-);
+vi.mock("../../../bin/end-user/getPriceOfAnyCryptoAtAnyTime.js", () => ({
+  openCentralizedExchangeSources: vi.fn(),
+}));
 
 vi.mock("../../../api-key-store/index.js", () => ({
   getApiKey: vi.fn(),

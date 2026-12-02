@@ -25,8 +25,8 @@
  * send every request through it, so each Node program that asks them, such as
  * crypto-price-filler's pool sources, tries again the same way. A Sheets
  * script runs in Apps Script, which cannot load a Node module, so the
- * centralized-exchange script keeps a loop of its own, `fetchWithRetries`
- * in `fetch-from-any-exchange/src/getCryptoPriceFromCentralizedExchange.gs`, which the filler
+ * centralized-any-time script keeps a loop of its own, `fetchWithRetries`
+ * in `fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs`, which the filler
  * also runs for MEXC, CoinGecko and CoinPaprika.
  */
 

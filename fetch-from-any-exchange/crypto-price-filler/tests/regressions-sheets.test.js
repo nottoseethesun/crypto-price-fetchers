@@ -1,14 +1,14 @@
 /**
- * Tests that guard fixed bugs, each running the exchange script in the
+ * Tests that guard fixed bugs, each running the any-time script in the
  * test's thread. A fix moves its known-bug test here from
- * `known-bugs.test.js` when the test runs the exchange script that way,
+ * `known-bugs.test.js` when the test runs the any-time script that way,
  * save a test of the period a price comes from, which goes to
  * `regressions-sheets-periods.test.js`; the current-price script's and the
  * menu's are in `regressions-sheets-price-now.test.js` (see the repo's
  * `docs/engineering.md`, Known Bugs).
  * @module tests/regressions-sheets.test
  *
- * The exchange script runs unchanged in the test's thread, through
+ * The any-time script runs unchanged in the test's thread, through
  * `tests/helpers/sheets-script.js`, against a stand-in MEXC
  * (`test/helpers/stand-in-mexc.js`), a stand-in CoinGecko
  * and, for the waits, a script lock that is never free.
@@ -32,7 +32,7 @@ import {
 } from "./helpers/regression-runs.js";
 import { mexcKlines } from "../../../test/helpers/stand-in-mexc.js";
 
-describe("the exchange script's quote currency", () => {
+describe("the any-time script's quote currency", () => {
   it("getPriceFromMEXC asks for the pairs quoted in CONFIG.QUOTE_CURRENCY, the token's and BTC's", () => {
     const symbols = [];
     const script = loadSheetsScript(
@@ -61,7 +61,7 @@ describe("the exchange script's quote currency", () => {
   });
 });
 
-describe("the exchange script before the stand-in MEXC lists a pair", () => {
+describe("the any-time script before the stand-in MEXC lists a pair", () => {
   it("getCryptoPrice asks CoinGecko for a time before the stand-in MEXC listed the pair, rather than pricing it from MEXC's later candles", () => {
     const listed = Date.UTC(2025, 8, 1);
     const script = loadSheetsScript(SHEETS_SCRIPT_PATH, (url) => {
@@ -111,7 +111,7 @@ describe("the exchange script before the stand-in MEXC lists a pair", () => {
   });
 });
 
-describe("the exchange script on the day the stand-in MEXC lists a pair", () => {
+describe("the any-time script on the day the stand-in MEXC lists a pair", () => {
   it("getCryptoPrice asks CoinGecko for a time before the first trade on the listing day, rather than pricing it from the later trades of the 4 hours that hold it", () => {
     const firstTrade = Date.UTC(2025, 8, 1, 14, 0);
     const script = loadSheetsScript(SHEETS_SCRIPT_PATH, (url) => {
@@ -133,7 +133,7 @@ describe("the exchange script on the day the stand-in MEXC lists a pair", () => 
   });
 });
 
-describe("the exchange script in the hour the stand-in MEXC lists a pair", () => {
+describe("the any-time script in the hour the stand-in MEXC lists a pair", () => {
   it("getCryptoPrice asks CoinGecko for a recent time in the listing hour before the first trade, rather than pricing it from the hour's later trades", () => {
     const hour = Math.floor((Date.now() - 2 * 86400000) / 3600000) * 3600000;
     const firstTrade = hour + 20 * 60000;
@@ -165,7 +165,7 @@ const TRADED = ["1.00", "1.50", "0.80", "1.20", "10"];
 const HOUR_TRADED = ["1.10", "1.70", "0.90", "1.60", "4"];
 
 /**
- * Loads the exchange script with a stand-in MEXC that lists XTMUSDT and
+ * Loads the any-time script with a stand-in MEXC that lists XTMUSDT and
  * answers its klines with `klines`, and CoinGecko's answer for a past day.
  *
  * @param {function(string): *} klines - Answers a klines url

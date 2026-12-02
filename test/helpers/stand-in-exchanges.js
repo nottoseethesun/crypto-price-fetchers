@@ -1,6 +1,6 @@
 /**
  * How MEXC, an exchange, and CoinGecko and CoinPaprika, two services that
- * gather the exchanges' prices, answer the exchange script's requests in
+ * gather the exchanges' prices, answer the any-time script's requests in
  * the tests of its Node version: the roots of their apis, the time the
  * tests ask about, and stand-in answers for a stand-in fetch
  * (`stand-in-web.js`), each for one case, such as MEXC listing no pair and

@@ -1,7 +1,7 @@
 /**
  * Tests that guard fixed bugs in the repo's command lines other than
  * crypto-price-filler's two: the Sheets scripts' Node versions', with
- * their checks of a value before a key is opened, the exchange script's
+ * their checks of a value before a key is opened, the any-time script's
  * settings, a start without `.js`, and the words they do not take; the
  * Summ csv utility's; the key manager's; and `bin/unlock-api-keys.sh`,
  * which finds the project's folder whatever `CDPATH` lists or the shell's
@@ -39,7 +39,7 @@ import { runCommandLine as runPriceNowCommandLine } from "../../../bin/end-user/
 import {
   readCentralizedExchangeConfig,
   runCommandLine as runPastPriceCommandLine,
-} from "../../../bin/end-user/getCryptoPriceFromCentralizedExchange.js";
+} from "../../../bin/end-user/getPriceOfAnyCryptoAtAnyTime.js";
 import { runSummCsv } from "../../../summ-csv/command-line.js";
 
 /**
@@ -57,7 +57,7 @@ function written() {
 }
 
 describe("the command lines' checks", () => {
-  it("getCryptoPriceFromCentralizedExchange.js names --tz or the date, before it opens a key, for a time zone the script does not know or a day the calendar does not have", async () => {
+  it("getPriceOfAnyCryptoAtAnyTime.js names --tz or the date, before it opens a key, for a time zone the script does not know or a day the calendar does not have", async () => {
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), "past-price-"));
     const keyFile = path.join(folder, "api-keys.json");
     await saveEncryptedKey(
@@ -129,7 +129,7 @@ describe("the command lines' checks", () => {
     expect(asked).toEqual([]);
   });
 
-  it("refuses a config.json that sets the exchange script's GENERAL_DELAY_MS to 0, with which a call takes no lock", () => {
+  it("refuses a config.json that sets the any-time script's GENERAL_DELAY_MS to 0, with which a call takes no lock", () => {
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), "past-price-"));
     const file = path.join(folder, "config.json");
     fs.writeFileSync(file, JSON.stringify({ CONFIG: { GENERAL_DELAY_MS: 0 } }));
@@ -209,7 +209,7 @@ describe("npm run summ-csv", () => {
 });
 
 describe("the Node versions of the Sheets scripts", () => {
-  it.each(["crypto-price-fetchers", "getCryptoPriceFromCentralizedExchange"])(
+  it.each(["crypto-price-fetchers", "getPriceOfAnyCryptoAtAnyTime"])(
     "answer --help when node is started with the file's name without .js: %s",
     (name) => {
       const run = spawnSync(

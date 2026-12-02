@@ -69,7 +69,7 @@ instead.
     - [CoinPaprika's Close From the Next Day](#coinpaprikas-close-from-the-next-day)
   - [When a Cell Gets No Price](#when-a-cell-gets-no-price)
   - [When a Past Price Stops Changing](#when-a-past-price-stops-changing)
-  - [The Exchange Script's Settings](#the-exchange-scripts-settings)
+  - [The Any-Time Script's Settings](#the-any-time-scripts-settings)
 - [4. Prices for a CSV File: crypto-price-filler](#4-prices-for-a-csv-file-crypto-price-filler)
   - [The Token and the Rows](#the-token-and-the-rows)
   - [The Order of the Filler's Sources](#the-order-of-the-fillers-sources)
@@ -173,7 +173,7 @@ holds at a time; waits until 0.7 seconds have passed since the script's
 last request; sends its request; and gives the lock back. A call that
 gets no lock within 20 seconds shows the busy message.
 After the build step, this
-script and the exchange script of section 3 are one Apps Script
+script and the any-time script of section 3 are one Apps Script
 project, and so share one lock: a price-now call waits behind a
 `getCryptoPrice` call, which holds the lock for as long as it asks its
 sources, up to most of the 25 seconds it allows itself
@@ -190,10 +190,10 @@ three sources, which
 [The Order of the Sheet's Sources](#the-order-of-the-sheets-sources)
 describes: MEXC, CoinGecko and CoinPaprika. Its script is in
 `fetch-from-any-exchange/src/`:
-`getCryptoPriceFromCentralizedExchange.gs`, with its price sources in
-`getCryptoPriceFromCentralizedExchange-sources.gs`. The figures in this
+`getPriceOfAnyCryptoAtAnyTime.gs`, with its price sources in
+`getPriceOfAnyCryptoAtAnyTime-sources.gs`. The figures in this
 section are those of the script as written; its settings file can change
-some of them ([The Exchange Script's Settings](#the-exchange-scripts-settings)).
+some of them ([The Any-Time Script's Settings](#the-any-time-scripts-settings)).
 
 ### What a Cell Asks For
 
@@ -525,7 +525,7 @@ hour's in place of the minute's. The script keeps that price for 6
 hours, as it keeps any, so a freeze in that run, or in the 6 hours after
 it, puts it in place of the formula.
 
-### The Exchange Script's Settings
+### The Any-Time Script's Settings
 
 `fetch-from-any-exchange/config.json`, a settings file that git ignores, may change the figures this section gives. The build step writes its
 values into the file pasted into a spreadsheet, and the Node version and

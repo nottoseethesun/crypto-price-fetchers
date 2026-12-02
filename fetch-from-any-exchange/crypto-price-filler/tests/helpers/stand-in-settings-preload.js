@@ -6,7 +6,7 @@
  * @module tests/helpers/stand-in-settings-preload
  *
  * The tool reads `config.json`, the owner's own settings, and
- * `supported-tokens.json` beside its own files, and the exchange script's
+ * `supported-tokens.json` beside its own files, and the any-time script's
  * Node version reads the `config.json` in the script's tool folder,
  * `fetch-from-any-exchange/`, whichever folder it runs in, so a test
  * cannot hand any of them by writing a file. A test
@@ -41,7 +41,7 @@ const STAND_INS = new Map(
 const readFileSync = fs.readFileSync;
 
 /*-
- *  TEST-ONLY global swap: the tool and the exchange script's Node version
+ *  TEST-ONLY global swap: the tool and the any-time script's Node version
  *  read these files with `fs.readFileSync`, at fixed paths, and offer no
  *  seam for them. This file runs only in a child
  *  process a test starts for one run of the command line, so the swap is

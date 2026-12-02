@@ -105,7 +105,7 @@ describe("crypto-price-filler's command line", () => {
     expect(broken.stderr).not.toMatch(/\n\s+at /);
   });
 
-  it("stops before the first row, with exit code 1, on a config.json of the exchange script it refuses, naming the problem", () => {
+  it("stops before the first row, with exit code 1, on a config.json of the any-time script it refuses, naming the problem", () => {
     const run = runIndex(["--token", "xtm", "--input", "in.csv"], {
       STAND_IN_EXCHANGE_CONFIG: "{ not json",
     });

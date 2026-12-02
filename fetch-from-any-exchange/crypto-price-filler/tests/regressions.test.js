@@ -43,7 +43,7 @@ import { mexcCandleOpen } from "../../../test/helpers/stand-in-mexc.js";
 
 // The Sheets script, opened by its Node version with the stand-in fetch
 vi.mock(
-  "../../../bin/end-user/getCryptoPriceFromCentralizedExchange.js",
+  "../../../bin/end-user/getPriceOfAnyCryptoAtAnyTime.js",
   async (importOriginal) => {
     const { withStandInFetch } = await import("./helpers/stand-in-fetch.js");
     return withStandInFetch(await importOriginal());
@@ -346,9 +346,7 @@ describe("fixed bugs", () => {
     it("no file of the Sheets script carries a CoinGecko api key", () => {
       const scriptFiles = fs
         .readdirSync(path.resolve(__dirname, "../../src"))
-        .filter((name) =>
-          name.startsWith("getCryptoPriceFromCentralizedExchange"),
-        );
+        .filter((name) => name.startsWith("getPriceOfAnyCryptoAtAnyTime"));
       expect(scriptFiles.length).toBe(3);
       for (const name of scriptFiles) {
         const text = fs.readFileSync(

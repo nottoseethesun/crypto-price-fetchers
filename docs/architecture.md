@@ -55,8 +55,8 @@ price tools has a folder of its own at the repo's top, which holds its
 Sheets scripts, in its `src/`, its README and its settings:
 `crypto-price-fetchers/`, a token's price now, and
 `fetch-from-any-exchange/`, a token's price at a past time, by the
-script this doc calls the exchange script,
-`getCryptoPriceFromCentralizedExchange.gs` and its two other files, with
+script this doc calls the any-time script,
+`getPriceOfAnyCryptoAtAnyTime.gs` and its two other files, with
 crypto-price-filler's package, which prices from the pools of
 decentralized exchanges as well as from centralized ones. The top `src/` holds the menu, the build's
 tools are in `build/tools/`, the install of the operating system's
@@ -77,12 +77,12 @@ scan. A file a tool writes when no option names one goes in its own
 
 | Part | Where | What it is |
 | ---- | ----- | ---------- |
-| The Sheets scripts | `crypto-price-fetchers/src/crypto-price-fetchers.gs`, `fetch-from-any-exchange/src/getCryptoPriceFromCentralizedExchange*.gs`, `src/crypto-price-fetchers-menu.gs` | Apps Script functions a sheet's cells call, and the menu that runs them again and shows their help. |
+| The Sheets scripts | `crypto-price-fetchers/src/crypto-price-fetchers.gs`, `fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime*.gs`, `src/crypto-price-fetchers-menu.gs` | Apps Script functions a sheet's cells call, and the menu that runs them again and shows their help. |
 | The runner | `apps-script-runner/` | Runs a Sheets script under Node, unchanged. |
-| The Node versions | `bin/end-user/crypto-price-fetchers.js`, `bin/end-user/getCryptoPriceFromCentralizedExchange.js` | Each Sheets script as a Node module and a command line, through the runner. |
+| The Node versions | `bin/end-user/crypto-price-fetchers.js`, `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js` | Each Sheets script as a Node module and a command line, through the runner. |
 | The build step | `build/tools/build.js`, `build/tools/apps-script-build/`, `build/tools/audit-dex-screener.js` | Joins the Sheets scripts, and, when asked, the Google Sheets functions that DEX Screener publishes, into one file with the saved api keys set at its end, on the clipboard, for one paste into Apps Script; and audits DEX Screener's files. |
 | The install of the operating system's programs | `install/install-os-dependencies.js`, `install/os-dependencies.js` | `npm run os-dependencies`: says which of the programs the tools use from the computer's operating system, rather than from npm, is installed, today the build's clipboard tool, and installs what is missing: with Homebrew, or, without it, it recommends Homebrew and offers apt. The build offers the same install when it finds no clipboard tool. |
-| crypto-price-filler | `fetch-from-any-exchange/crypto-price-filler/`, started by `bin/end-user/crypto-price-filler.js` and `bin/end-user/backfill.js` | A Node tool that fills a CSV's price columns, row by row, from the pools' price services and the exchange script's sources. A package of its own. |
+| crypto-price-filler | `fetch-from-any-exchange/crypto-price-filler/`, started by `bin/end-user/crypto-price-filler.js` and `bin/end-user/backfill.js` | A Node tool that fills a CSV's price columns, row by row, from the pools' price services and the any-time script's sources. A package of its own. |
 | The price clients | `dex-prices/` | Moralis, GeckoTerminal and DexTools, which price a token from a blockchain's pools, and the one loop that sends a refused request again. |
 | The key store | `api-key-store/`, `bin/end-user/manage-api-keys.js`, `bin/unlock-api-keys.sh` | Api keys kept encrypted with a password. |
 | The lint rules | `eslint-rules/` | `no-secret-logging.js`, the security lint's, refuses printing a name that may hold a secret; `no-or-default.js`, the lint's, refuses a default made with `\|\|`. |
@@ -102,7 +102,7 @@ servers, inside a spreadsheet, where a cell calls one of its functions.
 current price and its fully diluted value, from DexTools, and from x1.ninja for X1. A cell
 names the chain and the token, or a pool.
 
-`fetch-from-any-exchange/src/getCryptoPriceFromCentralizedExchange.gs`
+`fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs`
 gives a token's price at a past minute: by default the average of the high and the low of the candle
 that holds it, or else the candle's high, low or close, from MEXC, CoinGecko and CoinPaprika, in the order
 [The Order of the Sheet's Sources](price-determination-rules.md#the-order-of-the-sheets-sources)
@@ -270,14 +270,14 @@ arguments and return what the cell would show. It never copies the
 script's logic: a fix in the `.gs` fixes both.
 
 What differs from the sheet: there is no daily cap on requests, and no
-30-second limit per call, though the exchange script's `getCryptoPrice`
+30-second limit per call, though the any-time script's `getCryptoPrice`
 keeps to its 25 seconds a call (`CALL_BUDGET_MS`) under Node too; the
 cache lasts while the script is open; and the api keys come from the key
 store, not the script. Each Node version lays
 the keys it opens over the script's config: `bin/end-user/crypto-price-fetchers.js`
 opens only the key its call needs, DexTools' or x1.ninja's, for
 `DEXTOOLS_CONFIG.API_KEY` or `X1_CONFIG.API_KEY`;
-`bin/end-user/getCryptoPriceFromCentralizedExchange.js` opens CoinGecko's and
+`bin/end-user/getPriceOfAnyCryptoAtAnyTime.js` opens CoinGecko's and
 CoinPaprika's, for `CONFIG.COINGECKO_API_KEY`, with the CoinGecko key's
 type in `CONFIG.COINGECKO_API_KEY_TYPE`, which names the api the script
 sends the key to, and `CONFIG.COINPAPRIKA_API_KEY`, with the services'
@@ -301,7 +301,7 @@ file that holds them all, with the keys written in, for one paste.
   exports a build spec, `APPS_SCRIPT_BUILD`, which names the script's
   files in Apps Script's order, the services whose keys it sends, and the
   function that lays the keys over its config:
-  `crypto-price-fetchers/src/crypto-price-fetchers.gs`, then the exchange
+  `crypto-price-fetchers/src/crypto-price-fetchers.gs`, then the any-time
   script's three files, its in-editor tests included;
   then DEX Screener's functions, when the owner asks for them.
 - **DEX Screener's functions.** DEX Screener published Google Sheets functions of its own, such as `DEX_SCREENER_PAIR_PROP`,
@@ -358,7 +358,7 @@ it opens a key or asks a price, it checks that the file has the two
 columns its settings name in `INPUT_COLUMNS`, one of dates and one of
 amounts, and stops with each one the file lacks (`utils/columns.js`); its
 backfill checks its file the same way, before it changes anything. The
-order is the one the exchange script's rule gives (`sourcesInPriority`),
+order is the one the any-time script's rule gives (`sourcesInPriority`),
 which the filler runs through the script's Node version, so the sheet and the filler follow one rule, in the run's order of
 priority ([The Order of the Filler's Sources](price-determination-rules.md#the-order-of-the-fillers-sources),
 [The Key Store](#the-key-store)). Its sources are of two kinds:
@@ -368,7 +368,7 @@ priority ([The Order of the Filler's Sources](price-determination-rules.md#the-o
   Moralis key is saved, then GeckoTerminal (`sources/geckoterminal.js`),
   through the price clients (see
   [Prices of Tokens That Trade in Pools](#prices-of-tokens-that-trade-in-pools)).
-- For every token, MEXC, CoinGecko and CoinPaprika: the exchange
+- For every token, MEXC, CoinGecko and CoinPaprika: the any-time
   script's own sources, which the filler runs in a worker through the
   script's Node version (`sources/exchange.js`), opened at the first
   price asked and closed at the end of the run.
@@ -425,7 +425,7 @@ their clients:
   many (status 429). Each try has 30 seconds to answer in full, the body
   included (`fetchWithinTimeLimit`, `lib/time-limited-fetch.js`), and a try
   that runs out of time fails with an error that names the service. The
-  exchange script keeps a loop of its own, `fetchWithRetries` in its main
+  any-time script keeps a loop of its own, `fetchWithRetries` in its main
   file, which every request of its `-sources.gs` goes through, since Apps
   Script cannot load a Node module.
 - The Moralis and DexTools clients read the numbers of an answer
@@ -457,7 +457,7 @@ there too, and the file is held to its JSON Schema (`key-file.js`) as it
 is read and before it is written.
 
 Where more than one service with a key can do one job, a program asks
-them in the order of priority the owner ranked them in: the exchange
+them in the order of priority the owner ranked them in: the any-time
 script asks CoinGecko and CoinPaprika in it, and crypto-price-filler
 Moralis, CoinGecko and CoinPaprika. Until the owner ranks them, the order
 is the one `config.json` lists them in (`projectPriority`,
@@ -588,7 +588,7 @@ The settings files of this repo, and the schemas they are held to:
 | --- | --- | --- |
 | `config.json`, its `apiKeys` | `apiKeysSchema` in `api-key-store/project-keys.js`: a list of services the key store knows, each once; it reads no other key, since every other key of the file is the project's | The key store, for any project |
 | `api-keys.json`, the key file | `KEY_FILE_SCHEMA` in `api-key-store/key-file.js`: each key's entry an object; for each service whose keys come in types, CoinGecko's, the type of its key, `"demo"` or `"paid"`, with the key and only with it; the order of priority, `priority`, a list of services' names, each once; and no other entry. It is checked as the file is read and before it is written | The key store, for any project |
-| A Node version's `config.json`, in its tool's folder: `crypto-price-fetchers/config.json`, `fetch-from-any-exchange/config.json` | `CONFIG_SCHEMAS` in the Node version (`bin/end-user/crypto-price-fetchers.js`, `bin/end-user/getCryptoPriceFromCentralizedExchange.js`), which it passes to the runner and the build as `configSchemas`: for each config object it names, every field the script reads each time it is called, of its kind of value. An api key, a key's type or the order of priority, which the key store sets, and a field the script reads as it loads, which a value laid after the load does not reach, are refused. The runner's `configSchemaProblems` (`apps-script-runner/config-schema-check.js`) holds each schema to its script: it loads the script with each config object watched, and names a field a schema names that the script reads as it loads, that the key store sets or that the object lacks, a field read only when called that no schema names, and a value of the script's own that its schema refuses; `test/config-schemas.test.js` runs it on each Node version | The runner, before the script opens (`apps-script-runner/config-file.js`), and the build step, before its first question |
+| A Node version's `config.json`, in its tool's folder: `crypto-price-fetchers/config.json`, `fetch-from-any-exchange/config.json` | `CONFIG_SCHEMAS` in the Node version (`bin/end-user/crypto-price-fetchers.js`, `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`), which it passes to the runner and the build as `configSchemas`: for each config object it names, every field the script reads each time it is called, of its kind of value. An api key, a key's type or the order of priority, which the key store sets, and a field the script reads as it loads, which a value laid after the load does not reach, are refused. The runner's `configSchemaProblems` (`apps-script-runner/config-schema-check.js`) holds each schema to its script: it loads the script with each config object watched, and names a field a schema names that the script reads as it loads, that the key store sets or that the object lacks, a field read only when called that no schema names, and a value of the script's own that its schema refuses; `test/config-schemas.test.js` runs it on each Node version | The runner, before the script opens (`apps-script-runner/config-file.js`), and the build step, before its first question |
 | `crypto-price-filler/config-example.json`, `crypto-price-filler/config.json` | `SETTINGS_SCHEMA` in `config.js` | crypto-price-filler |
 | `crypto-price-filler/supported-tokens.json` | `SUPPORTED_TOKENS_SCHEMA` in `supported-tokens.js` | crypto-price-filler |
 | `summ-csv/settings.json` | `SUMM_CSV_SETTINGS_SCHEMA` in `summ-csv/index.js` | The Summ CSV writer |

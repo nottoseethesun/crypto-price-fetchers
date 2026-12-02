@@ -15,7 +15,7 @@
  *   when nothing traded), then CoinGecko (hourly prices, then, for close, its price at
  *   00:00 UTC the next day) and CoinPaprika (the day's candle, then, for close, its price
  *   at 00:00 UTC the next day, which ends the day), each only once its period is over. These
- *   three are the price sources of the Sheets script getCryptoPriceFromCentralizedExchange,
+ *   three are the price sources of the Sheets script getPriceOfAnyCryptoAtAnyTime,
  *   which this tool runs unchanged through the repo's runner (`sources/exchange.js`)
  * - The order: Moralis, CoinGecko and CoinPaprika, which each take a key, in the order of
  *   priority the keys are ranked in (npm run api-keys -- rank), Moralis first until they
@@ -106,11 +106,11 @@
  * ADDING A NEW DATA SOURCE:
  *
  *   A source that prices a coin by its ticker or a service's coin id (e.g., CryptoCompare,
- *   Binance) belongs in the Sheets script, `fetch-from-any-exchange/src/getCryptoPriceFromCentralizedExchange-sources.gs`,
+ *   Binance) belongs in the Sheets script, `fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-sources.gs`,
  *   so the sheet gets it too:
  *   1. Add its function there, and to the script's provider chain
  *   2. Add the function to those `openCentralizedExchangeSources` opens
- *      (`bin/end-user/getCryptoPriceFromCentralizedExchange.js`)
+ *      (`bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`)
  *   3. Ask it in `sources/price.js` as MEXC, CoinGecko and CoinPaprika are asked
  *      (`tryExchangeSource`)
  *
@@ -379,7 +379,7 @@ import { parseCommandLine } from "./commander.js";
 /**
  * Parses the command line, whose check of `--token` reads the token list,
  * then reads the settings: the committed ones, with the owner's laid over
- * them, and checks the exchange script's `config.json`, which the script
+ * them, and checks the any-time script's `config.json`, which the script
  * reads only when it opens, at the first price. `--help` and a mistake in
  * an option end the run as commander ends it, before the settings are
  * read. A problem of the token list or of a settings file, each checked
@@ -540,7 +540,7 @@ try {
 }
 
 /*-
- *  Without a CoinPaprika key, the exchange script asks CoinPaprika for no
+ *  Without a CoinPaprika key, the any-time script asks CoinPaprika for no
  *  high or low: say so, and ask whether to go on without its prices
  *  (utils/coinpaprika-key.js).
  */

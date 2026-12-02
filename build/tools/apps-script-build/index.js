@@ -16,7 +16,7 @@
  *   (`crypto-price-fetchers-menu.gs`), then the files of each Sheets
  *   script whose Node version exports a build spec, `APPS_SCRIPT_BUILD`
  *   (`APPS_SCRIPTS` below): crypto-price-fetchers.gs, with the DexTools and
- *   x1.ninja keys, and getCryptoPriceFromCentralizedExchange.gs with its
+ *   x1.ninja keys, and getPriceOfAnyCryptoAtAnyTime.gs with its
  *   sources and its in-editor tests, with the CoinGecko and CoinPaprika
  *   keys.
  * - Each script's config.json is read first and checked against the
@@ -68,7 +68,7 @@ import {
   readConfigFile,
 } from "../../../apps-script-runner/config-file.js";
 import { APPS_SCRIPT_BUILD as DEXTOOLS_SCRIPT } from "../../../bin/end-user/crypto-price-fetchers.js";
-import { APPS_SCRIPT_BUILD as EXCHANGE_SCRIPT } from "../../../bin/end-user/getCryptoPriceFromCentralizedExchange.js";
+import { APPS_SCRIPT_BUILD as EXCHANGE_SCRIPT } from "../../../bin/end-user/getPriceOfAnyCryptoAtAnyTime.js";
 import { messageOf } from "../../../lib/message-of.js";
 import { BUILT_FILE_NAME, combinedScript } from "./built-script.js";
 import { askLine } from "../../../lib/ask-line.js";

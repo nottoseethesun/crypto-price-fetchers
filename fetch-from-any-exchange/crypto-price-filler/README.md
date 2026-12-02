@@ -16,7 +16,7 @@ It prices two kinds of token, each where it trades:
 - A coin that trades on centralized exchanges rather than in pools, such
   as Bitcoin and Tezos, has no pool for a pool's price service to read.
   The tool asks MEXC, CoinGecko and CoinPaprika through the price sources of the repo's script for Google Sheets, written in Apps Script:
-  `fetch-from-any-exchange/src/getCryptoPriceFromCentralizedExchange-sources.gs`,
+  `fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-sources.gs`,
   which it runs unchanged under Node (`sources/exchange.js`), so the sheet
   and the tool take a price from the same sources, and neither from a
   period before it is over: MEXC's candle of the minute that holds the
@@ -87,7 +87,7 @@ script's own settings, its `CONFIG`, with the values of the
 `config.json` in the folder above, which git ignores and beside which
 `config-example.json` shows each field with its default, laid over it; that
 file is checked against the script's Node version's schemas
-(`CONFIG_SCHEMAS` in the repo's `bin/end-user/getCryptoPriceFromCentralizedExchange.js`)
+(`CONFIG_SCHEMAS` in the repo's `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`)
 before the first row, and a problem stops the run the same way.
 
 The api keys are no settings: the CoinGecko, CoinPaprika and Moralis keys

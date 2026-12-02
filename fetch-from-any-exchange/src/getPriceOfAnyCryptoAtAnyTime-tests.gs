@@ -1,6 +1,6 @@
 /**
- * getCryptoPriceFromCentralizedExchange-tests.gs: the tests of
- * getCryptoPriceFromCentralizedExchange.gs that run in Apps Script,
+ * getPriceOfAnyCryptoAtAnyTime-tests.gs: the tests of
+ * getPriceOfAnyCryptoAtAnyTime.gs that run in Apps Script,
  * Google's platform for scripts that run inside its apps, against the real
  * services, from the editor's "Run" button: test, which runs them all,
  * testCoinGeckoUnderTheLock and testGetCryptoPrice.
@@ -8,15 +8,15 @@
  * The repo's build step, `npm run build apps-script` (npm is the package
  * manager of Node, the program that runs JavaScript outside a browser),
  * joins it with
- * getCryptoPriceFromCentralizedExchange.gs and
- * getCryptoPriceFromCentralizedExchange-sources.gs into the one file
+ * getPriceOfAnyCryptoAtAnyTime.gs and
+ * getPriceOfAnyCryptoAtAnyTime-sources.gs into the one file
  * pasted into a spreadsheet's Apps Script project; the sheet needs it for
  * nothing but these tests.
  *
  * @see https://github.com/nottoseethesun/crypto-price-fetchers
  */
 
-// Declared in getCryptoPriceFromCentralizedExchange.gs, in the same project:
+// Declared in getPriceOfAnyCryptoAtAnyTime.gs, in the same project:
 /* global getCryptoPrice */
 
 /** ============================================================================

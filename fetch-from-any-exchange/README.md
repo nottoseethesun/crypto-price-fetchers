@@ -31,13 +31,13 @@ Node version, in `bin/end-user/` at the repo's top. The first runs in Google She
 
 | Tool | Use |
 | ---- | --- |
-| **The Sheets script**, `src/getCryptoPriceFromCentralizedExchange.gs`, in this folder | A price in a spreadsheet's cell |
+| **The Sheets script**, `src/getPriceOfAnyCryptoAtAnyTime.gs`, in this folder | A price in a spreadsheet's cell |
 | **crypto-price-filler**, `crypto-price-filler/`, started by `bin/end-user/crypto-price-filler.js` at the repo's top | Every row of a CSV file, in one run |
-| **The Sheets script's Node version**, `bin/end-user/getCryptoPriceFromCentralizedExchange.js`, at the repo's top | One price, from the command line or a Node program; a call keeps to the 25 seconds the script allows a cell |
+| **The Sheets script's Node version**, `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`, at the repo's top | One price, from the command line or a Node program; a call keeps to the 25 seconds the script allows a cell |
 
 ---
 
-### 1. Google Apps Script (`getCryptoPriceFromCentralizedExchange.gs`)
+### 1. Google Apps Script (`getPriceOfAnyCryptoAtAnyTime.gs`)
 
 A custom `=getCryptoPrice()` function for Google Sheets, which gives
 the average of the high and the low, by default, or the high, the low or
@@ -49,12 +49,12 @@ each price, and a lack of one for a shorter time, and its lock makes the calls o
 The script is in three files, in this folder's `src/`, which work as
 one:
 
-- [`getCryptoPriceFromCentralizedExchange.gs`](src/getCryptoPriceFromCentralizedExchange.gs):
+- [`getPriceOfAnyCryptoAtAnyTime.gs`](src/getPriceOfAnyCryptoAtAnyTime.gs):
   `=getCryptoPrice()`, its settings, the cache, and the requests the price
   sources send, each sent again after a refusal as one too many.
-- [`getCryptoPriceFromCentralizedExchange-sources.gs`](src/getCryptoPriceFromCentralizedExchange-sources.gs):
+- [`getPriceOfAnyCryptoAtAnyTime-sources.gs`](src/getPriceOfAnyCryptoAtAnyTime-sources.gs):
   the price sources.
-- [`getCryptoPriceFromCentralizedExchange-tests.gs`](src/getCryptoPriceFromCentralizedExchange-tests.gs):
+- [`getPriceOfAnyCryptoAtAnyTime-tests.gs`](src/getPriceOfAnyCryptoAtAnyTime-tests.gs):
   the tests to run from the Apps Script editor.
 
 The repo's build step, `npm run build apps-script`, puts the three files, with the repo's other Sheets scripts and the Crypto Price
@@ -67,7 +67,7 @@ a key. The menu's Refresh & freeze historical prices item runs a tab's
 `getCryptoPrice` cells again and keeps each price as a number.
 
 The help section of the header of
-[`getCryptoPriceFromCentralizedExchange.gs`](src/getCryptoPriceFromCentralizedExchange.gs),
+[`getPriceOfAnyCryptoAtAnyTime.gs`](src/getPriceOfAnyCryptoAtAnyTime.gs),
 which the spreadsheet shows under Crypto Price Fetchers > Help, says how
 to call the function; the rest of the header covers its settings and
 data sources.
@@ -101,10 +101,10 @@ the repo's README.
 
 ---
 
-### 3. Node version of the Apps Script (`bin/end-user/getCryptoPriceFromCentralizedExchange.js`)
+### 3. Node version of the Apps Script (`bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`)
 
-The repo's `bin/end-user/getCryptoPriceFromCentralizedExchange.js` runs
-`src/getCryptoPriceFromCentralizedExchange.gs`, in this folder, itself,
+The repo's `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js` runs
+`src/getPriceOfAnyCryptoAtAnyTime.gs`, in this folder, itself,
 unchanged, under Node, so it answers as `=getCryptoPrice()` does, from a Node program or the
 command line, run from the repo's top folder ([Run](#run)). It sends the CoinGecko and CoinPaprika keys saved, encrypted, in the
 repo's key file ([The api keys](../README.md#3-the-api-keys)), opened with
@@ -114,7 +114,7 @@ it, the script runs on the values written in it, which
 `config-example.json`, beside it, shows for each field. The rest is in the
 [repo's README](../README.md#node-versions-of-the-sheets-scripts), and the
 file header in
-[`getCryptoPriceFromCentralizedExchange.js`](../bin/end-user/getCryptoPriceFromCentralizedExchange.js)
+[`getPriceOfAnyCryptoAtAnyTime.js`](../bin/end-user/getPriceOfAnyCryptoAtAnyTime.js)
 says what differs from the sheet.
 
 ---
@@ -127,7 +127,7 @@ crypto-price-filler and the Node version run from the repo's top folder.
 Each sub-section below covers one: first an example of how to run it,
 then what it does, and, under its Usage, more examples.
 
-### getCryptoPriceFromCentralizedExchange.gs
+### getPriceOfAnyCryptoAtAnyTime.gs
 
 ```text
 =getCryptoPrice("xtm", C2, "UTC")
@@ -136,7 +136,7 @@ then what it does, and, under its Usage, more examples.
 In a cell, this gives XTM's average price at the time in cell C2, read in
 UTC, as in the sheet under [Sample Output](#sample-output).
 
-#### Usage of getCryptoPriceFromCentralizedExchange.gs
+#### Usage of getPriceOfAnyCryptoAtAnyTime.gs
 
 Monero's lowest price at the time in cell A1:
 
@@ -188,29 +188,29 @@ node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exch
 [Its README](crypto-price-filler/README.md) covers its settings and the
 tokens it knows.
 
-### getCryptoPriceFromCentralizedExchange.js
+### getPriceOfAnyCryptoAtAnyTime.js
 
 ```bash
-node bin/end-user/getCryptoPriceFromCentralizedExchange.js xtm "2026-01-15 14:30:00" --tz CST --mode low
+node bin/end-user/getPriceOfAnyCryptoAtAnyTime.js xtm "2026-01-15 14:30:00" --tz CST --mode low
 ```
 
 This prints XTM's low in the period around 14:30, US Central time, on 15
 January 2026.
 
-#### Usage of getCryptoPriceFromCentralizedExchange.js
+#### Usage of getPriceOfAnyCryptoAtAnyTime.js
 
 Bitcoin's average price in the period around 14:30 UTC on 15 January
 2026:
 
 ```bash
-node bin/end-user/getCryptoPriceFromCentralizedExchange.js btc "2026-01-15 14:30:00"
+node bin/end-user/getPriceOfAnyCryptoAtAnyTime.js btc "2026-01-15 14:30:00"
 ```
 
 Monero's low, with the script's log on stderr, which shows the service
 that answered:
 
 ```bash
-node bin/end-user/getCryptoPriceFromCentralizedExchange.js xmr "2026-01-15 14:30:00" --mode low --verbose
+node bin/end-user/getPriceOfAnyCryptoAtAnyTime.js xmr "2026-01-15 14:30:00" --mode low --verbose
 ```
 
 ---
@@ -228,7 +228,7 @@ at its date and time:
 Each tool keeps its own list of the ids each service knows a token by:
 
 - **The Apps Script:** the `TOKEN_TO_ID` constant in
-  `src/getCryptoPriceFromCentralizedExchange.gs`
+  `src/getPriceOfAnyCryptoAtAnyTime.gs`
 - **crypto-price-filler:** `supported-tokens.json`, which also names a
   pool token's contract and chains
 
