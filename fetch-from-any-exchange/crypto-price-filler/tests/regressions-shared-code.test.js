@@ -191,7 +191,7 @@ describe("the Summ csv utility's problems", () => {
 });
 
 describe("Moralis's candles", () => {
-  it("drops a candle with a field Moralis gives as null, rather than read it as 0", async () => {
+  it("drops a candle with a field the stand-in Moralis gives as null, rather than read it as 0", async () => {
     const settings = moralisSettings({
       fetch: async () =>
         new Response(
@@ -484,7 +484,7 @@ describe("the key manager's check of a CoinGecko key", () => {
   /**
    * Answers as a stand-in CoinGecko for a key of one of its paid plans: its Pro
    * api's ping takes the key in its header; its public api refuses it,
-   * with status 400 and error 10010, which asks for the Pro api's root.
+   * with status 400 and error 10010.
    *
    * @param {string} url - The url
    * @param {Object} init - The request's options
@@ -504,7 +504,7 @@ describe("the key manager's check of a CoinGecko key", () => {
     return new Response('{"status":{"error_code":10002}}', { status: 401 });
   }
 
-  it("saves a paid plan's key, which CoinGecko's Pro api takes", async () => {
+  it("saves a paid plan's key, which the stand-in CoinGecko's Pro api takes", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "paid-gecko-key-"));
     try {
       fs.writeFileSync(

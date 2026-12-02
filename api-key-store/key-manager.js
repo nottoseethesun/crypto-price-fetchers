@@ -1,5 +1,5 @@
 /**
- * The api key manager each project runs from its top folder:
+ * The api key manager, run from a project's top folder:
  * `npm run api-keys`.
  * @module api-key-store/key-manager
  *

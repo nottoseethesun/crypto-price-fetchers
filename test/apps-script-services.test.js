@@ -111,7 +111,7 @@ describe("UrlFetchApp", () => {
     assert.equal(response.getResponseCode(), 404);
   });
 
-  it("throws on an error status otherwise, quoting the response as Apps Script does", () => {
+  it("throws on an error status otherwise, quoting the response", () => {
     const { services } = servicesAnswering({
       status: 503,
       headers: {},
@@ -156,7 +156,7 @@ describe("CacheService", () => {
     assert.equal(cache.get("k"), null);
   });
 
-  it("keeps a value no longer than six hours, as Apps Script does", () => {
+  it("keeps a value no longer than six hours", () => {
     let nowMs = 0;
     const { services } = servicesAnswering(OK, { now: () => nowMs });
     const cache = services.CacheService.getScriptCache();
@@ -172,7 +172,7 @@ describe("CacheService", () => {
     assert.throws(() => cache.put("k", "v", "60"), /one second or more/);
   });
 
-  it("puts several values at once, gives the ones found, and removes several at once, as Apps Script's cache does", () => {
+  it("puts several values at once, gives the ones found, and removes several at once", () => {
     let nowMs = 0;
     const { services } = servicesAnswering(OK, { now: () => nowMs });
     const cache = services.CacheService.getScriptCache();

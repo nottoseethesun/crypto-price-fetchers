@@ -6,8 +6,8 @@
  * patterns of digits, so no address of the owner's is in this public
  * repo; their tokens are PulseChain's HEX and wrapped PLS, whose contracts
  * are public. `tokenRow` gives a row that passes every rule, which a test
- * changes in the values it is about. `summTemplate` is a template as
- * the owner keeps his, `test/fixtures/summ-template.csv`, whose header
+ * changes in the values it is about. `summTemplate` is the template
+ * `test/fixtures/summ-template.csv`, whose header
  * pads two names. `testSettings` is the shipped settings with a made-up
  * chain beside PulseChain, whose hashes and addresses are base58, so the
  * rules for a form of either alphabet are tested.

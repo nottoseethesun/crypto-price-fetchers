@@ -60,7 +60,7 @@ const FAMILIES = [
  *
  * @param {Object<string, *>} config - Fields of the script's CONFIG
  * @param {Object} [options] - What else differs
- * @param {boolean} [options.geckoHasPrices=true] - Whether CoinGecko has the hourly prices
+ * @param {boolean} [options.geckoHasPrices=true] - Whether the stand-in CoinGecko gives the hourly prices
  * @param {number} [options.nowMs] - The stand-in clock's present; the real one when absent
  * @returns {{script: Object, asked: string[]}} The script, and the urls asked
  */
@@ -182,7 +182,7 @@ describe("the sheet's price cache", () => {
   /**
    * The high of XTM at ROW_UTC_MS, from builds that share one cache.
    * MEXC lists no pair; CoinGecko's hourly prices around the time are 2.0
-   * and 2.5; CoinPaprika's candle of the day, which it gives the high of
+   * and 2.5; CoinPaprika's candle of the day, which the script takes the high of
    * only with a key, has a high of 3.
    *
    * @returns {function(Object<string, *>): (number|string)} Gives the cell's answer from a build with the CONFIG fields given

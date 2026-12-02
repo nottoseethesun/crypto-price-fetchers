@@ -192,7 +192,7 @@ describe("fixed bugs", () => {
       ).toBe(DATED_PRICE);
     });
 
-    it("the Sheets script gives the day's price once CoinGecko's hourly range is empty", () => {
+    it("the Sheets script gives the day's price once the stand-in CoinGecko's hourly range is empty", () => {
       const script = loadSheetsScript(
         SHEETS_SCRIPT_PATH,
         answerCoinGeckoForPastDay,
@@ -416,7 +416,7 @@ describe("fixed bugs", () => {
     });
   });
 
-  describe("CoinPaprika's close of a day older than its plan's candles reach", () => {
+  describe("CoinPaprika's close of a day older than the candles the stand-in's plan reaches", () => {
     it("is its price at 00:00 UTC the next day, which ends the day", () => {
       const script = loadSheetsScript(
         SHEETS_SCRIPT_PATH,
@@ -508,7 +508,7 @@ describe("crypto-price-filler's GeckoTerminal source", () => {
 
   /**
    * The source's price at a time, at the test's present, from the one
-   * trading pool GeckoTerminal lists for the token, whose candles of each
+   * trading pool the stand-in GeckoTerminal lists for the token, whose candles of each
    * timeframe `candles` gives.
    *
    * @param {number} utcMs - The time, in UTC milliseconds

@@ -5,8 +5,8 @@
  * @module test/dex-screener.test
  *
  * DEX Screener's code is not in this repo, and the tests ask no outside
- * service, so they download stand-in sources, written here in TypeScript
- * as DEX Screener's are, with their SHA-256 worked out here, from a
+ * service, so they download stand-in sources, written here in TypeScript,
+ * with their SHA-256 worked out here, from a
  * stand-in fetch (`helpers/stand-in-web.js`), and compile them with the
  * real esbuild and this repo's zod and lodash. The audit of the files,
  * `npm run audit:dex-screener`, is tested the same way.
@@ -114,7 +114,7 @@ const SHIPPED_PACKAGES = Object.freeze(["zod", "lodash"]);
 
 /**
  * Stand-in sources that fetch an answer, check it with zod and read a field
- * of it with lodash, through the calls DEX Screener's code makes:
+ * of it with lodash, through these calls:
  * `z.object`, `z.string`, `z.number`, `z.array` and `.optional()`;
  * `safeParse`, with its `success`, `data` and `error`; and lodash's
  * `result` on a dotted path.
@@ -219,7 +219,7 @@ describe("dexScreenerPart", () => {
     assert.ok(!part.text.includes("unusedNote"));
   });
 
-  it("gives a part whose functions a cell can call, each with the comment Sheets shows, and keeps the code's own names inside it", async () => {
+  it("gives a part whose functions a cell can call, each with its comment, and keeps the code's own names inside it", async () => {
     const part = await partFrom(serving(SOURCES));
     assert.deepEqual(part.required, [
       "DEX_SCREENER_PAIR_PROP",
@@ -250,7 +250,7 @@ describe("dexScreenerPart", () => {
     }
   });
 
-  it("goes in one file with the menu, whose onOpen stays the one Sheets calls", async () => {
+  it("goes in one file with the menu, whose onOpen stays the file's onOpen", async () => {
     const part = await partFrom(serving(SOURCES));
     const menu = fs.readFileSync(
       new URL("../src/crypto-price-fetchers-menu.gs", import.meta.url),
@@ -316,7 +316,7 @@ describe("dexScreenerPart", () => {
     );
   });
 
-  it("compiles code that checks an answer with zod and reads it with lodash, as DEX Screener's does, so the file's functions give each field, or the count of problems in an answer the check refuses", async () => {
+  it("compiles code that checks an answer with zod and reads it with lodash, so the file's functions give each field, or the count of problems in an answer the check refuses", async () => {
     const answers = {
       full: {
         pairs: [

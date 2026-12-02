@@ -1,6 +1,6 @@
 # crypto-price-fetchers — System Architecture
 
-crypto-price-fetchers prices crypto tokens that Google Sheets cannot price by itself, in USD: the price now, from a pool on a decentralized exchange,
+crypto-price-fetchers prices crypto tokens in USD: the price now, from a pool on a decentralized exchange,
 and the price at a past minute, from centralized exchanges and, for a token
 that trades in pools, from the services that price those pools. It does so
 in Google Sheets, as Apps Script, and on a computer, as programs that run the same scripts on Node. Three other projects of the owner's build on it:
@@ -44,8 +44,7 @@ Three companion references sit alongside this one:
 The Sheets scripts do the pricing. The other parts run the scripts on a
 computer, price a whole CSV file, keep the api keys, stop a key from being
 printed, choose which version of this repo the projects that use it
-install, and write the CSV files the owner imports into Summ. The key store, which keeps the api
-keys encrypted, and the order in which the price clients ask the services that price pools follow LP Ranger.
+install, and write the CSV files the owner imports into Summ.
 
 `bin/`, with its subfolders, is the place for the app-level programs
 that are run from a terminal, and not for tools: `bin/end-user/` holds
@@ -85,12 +84,12 @@ scan. A file a tool writes when no option names one goes in its own
 | The install of the operating system's programs | `install/install-os-dependencies.js`, `install/os-dependencies.js` | `npm run os-dependencies`: says which of the programs the tools use from the computer's operating system, rather than from npm, is installed, today the build's clipboard tool, and installs what is missing: with Homebrew, or, without it, it recommends Homebrew and offers apt. The build offers the same install when it finds no clipboard tool. |
 | crypto-price-filler | `fetch-from-any-exchange/crypto-price-filler/`, started by `bin/end-user/crypto-price-filler.js` and `bin/end-user/backfill.js` | A Node tool that fills a CSV's price columns, row by row, from the pools' price services and the exchange script's sources. A package of its own. |
 | The price clients | `dex-prices/` | Moralis, GeckoTerminal and DexTools, which price a token from a blockchain's pools, and the one loop that sends a refused request again. |
-| The key store | `api-key-store/`, `bin/end-user/manage-api-keys.js`, `bin/unlock-api-keys.sh` | Api keys kept encrypted with a password: LP Ranger's design, as a module. |
-| The lint rules | `eslint-rules/` | `no-secret-logging.js`, the security lint's, refuses printing a name that may hold a secret; `no-or-default.js`, the lint's, refuses a default made with `\|\|`. The other repos run both from here. |
+| The key store | `api-key-store/`, `bin/end-user/manage-api-keys.js`, `bin/unlock-api-keys.sh` | Api keys kept encrypted with a password. |
+| The lint rules | `eslint-rules/` | `no-secret-logging.js`, the security lint's, refuses printing a name that may hold a secret; `no-or-default.js`, the lint's, refuses a default made with `\|\|`. |
 | The versions tool | `bin/github-project-deps.js`, `github-project-deps/` | The bin `github-project-deps`, which sets a project's dependencies from GitHub to their projects' main branch or latest release. |
-| The actionlint runner | `bin/run-actionlint.js`, `actionlint/` | The bin `run-actionlint`, which runs actionlint from its official release, refused unless its SHA-256, and the program's in it, are the ones this repo pins: every repo's lint runs it. |
+| The actionlint runner | `bin/run-actionlint.js`, `actionlint/` | The bin `run-actionlint`, which runs actionlint from its official release, refused unless its SHA-256, and the program's in it, are the ones this repo pins. |
 | The Summ CSV writer | `bin/summ-csv.js`, `summ-csv/` | Writes the CSV files the owner imports into Summ, once every row has passed its rules: `npm run summ-csv`, the bin `summ-csv`, and `writeSummCsv` for a program. |
-| The shared helpers | `lib/` | Code more than one part, or more than one repo, uses, exported by the package's name for the projects that install this repo (`exports` in package.json): `messageOf`, which gives the message of something thrown (`crypto-price-fetchers/lib/message-of`); the checks of a command line's help, every option its examples use listed in it among them, and of its help into a closed pipe (`…/lib/command-line-help`); `endQuietlyWhenOutputCloses`, which ends a command line quietly when the program reading its output stops (`…/lib/closed-output`); `dayStartSeconds`, a day of the calendar written YYYY-MM-DD as the start of that day in UTC, refusing a day the calendar does not have (`…/lib/calendar-day`); `isHttpUrl` (`…/lib/http-url`); the checks of a repo's tracked files: EVM addresses in EIP-55's form, the npm targets and test files the docs must name, the links in the docs, which must point at files, folders and headings the repo keeps, and the paths in their code spans that start at the doc's own folder, which must point at files and folders it keeps, and the `config-example.json` beside every `config.json` (`…/lib/repo-checks`); `fetchWithinTimeLimit`, which sends a request and reads its whole answer within a time limit, naming the service when the time runs out (`…/lib/time-limited-fetch`): the price clients, the runner, the key store's checks and the downloads of actionlint and of DEX Screener's files send their requests through it; the checks of a settings file against its JSON Schema: the kinds of value, with the words of a refusal (`…/lib/settings-schema`), and `readSettingsFile`, which reads a settings file and checks it against its schema (`…/lib/settings-file`), as [Settings Files](#settings-files) describes; `checkConflicts`, which refuses a typed option that conflicts with one a settings file sets (`…/lib/option-conflicts`); `newFileRefusal`, which says why a folder refuses a new file, by making one there and removing it, for a command line that checks the folders of the files it writes before it asks a service anything (`…/lib/new-file`); `fileToWriteArgument`, which refuses, as commander parses the option that names a file a command line will write, an empty name, a missing folder, a folder, and a folder that takes no new file (`…/lib/file-to-write`); and `fileToReadArgument`, which refuses in the same way, for the option that names a file a command line will read, an empty name and a path at which no file is, a folder among them (`…/lib/file-to-read`). Two more serve this repo's parts alone, and are not exported: `askLine`, which asks a question at the terminal and gives the line typed (`lib/ask-line.js`), and the desktop's clipboard tool, found, handed text, and the package that holds one named (`lib/clipboard.js`). |
+| The shared helpers | `lib/` | Code more than one part uses, exported by the package's name for the projects that install this repo (`exports` in package.json): `messageOf`, which gives the message of something thrown (`crypto-price-fetchers/lib/message-of`); the checks of a command line's help, every option its examples use listed in it among them, and of its help into a closed pipe (`…/lib/command-line-help`); `endQuietlyWhenOutputCloses`, which ends a command line quietly when the program reading its output stops (`…/lib/closed-output`); `dayStartSeconds`, a day of the calendar written YYYY-MM-DD as the start of that day in UTC, refusing a day the calendar does not have (`…/lib/calendar-day`); `isHttpUrl` (`…/lib/http-url`); the checks of a repo's tracked files: EVM addresses in EIP-55's form, the npm targets and test files the docs must name, the links in the docs, which must point at files, folders and headings the repo keeps, and the paths in their code spans that start at the doc's own folder, which must point at files and folders it keeps, and the `config-example.json` beside every `config.json` (`…/lib/repo-checks`); `fetchWithinTimeLimit`, which sends a request and reads its whole answer within a time limit, naming the service when the time runs out (`…/lib/time-limited-fetch`): the price clients, the runner, the key store's checks and the downloads of actionlint and of DEX Screener's files send their requests through it; the checks of a settings file against its JSON Schema: the kinds of value, with the words of a refusal (`…/lib/settings-schema`), and `readSettingsFile`, which reads a settings file and checks it against its schema (`…/lib/settings-file`), as [Settings Files](#settings-files) describes; `checkConflicts`, which refuses a typed option that conflicts with one a settings file sets (`…/lib/option-conflicts`); `newFileRefusal`, which says why a folder refuses a new file, by making one there and removing it, for a command line that checks the folders of the files it writes before it asks a service anything (`…/lib/new-file`); `fileToWriteArgument`, which refuses, as commander parses the option that names a file a command line will write, an empty name, a missing folder, a folder, and a folder that takes no new file (`…/lib/file-to-write`); and `fileToReadArgument`, which refuses in the same way, for the option that names a file a command line will read, an empty name and a path at which no file is, a folder among them (`…/lib/file-to-read`). Two more serve this repo's parts alone, and are not exported: `askLine`, which asks a question at the terminal and gives the line typed (`lib/ask-line.js`), and the desktop's clipboard tool, found, handed text, and the package that holds one named (`lib/clipboard.js`). |
 
 ---
 
@@ -100,8 +99,7 @@ A Sheets script is Google Apps Script: JavaScript that runs on Google's
 servers, inside a spreadsheet, where a cell calls one of its functions.
 
 `crypto-price-fetchers/src/crypto-price-fetchers.gs` gives a token's
-current price and its fully diluted value, from DexTools, for the chains DexTools covers, and from x1.ninja for X1,
-which DexTools does not list. A cell
+current price and its fully diluted value, from DexTools, and from x1.ninja for X1. A cell
 names the chain and the token, or a pool.
 
 `fetch-from-any-exchange/src/getCryptoPriceFromCentralizedExchange.gs`
@@ -109,31 +107,28 @@ gives a token's price at a past minute: by default the average of the high and t
 that holds it, or else the candle's high, low or close, from MEXC, CoinGecko and CoinPaprika, in the order
 [The Order of the Sheet's Sources](price-determination-rules.md#the-order-of-the-sheets-sources)
 gives, which `sourcesInPriority` works out from `CONFIG.API_KEY_PRIORITY`
-([The Key Store](#the-key-store)). MEXC keeps minute candles for
-about the last 30 days, so for an older time its period is the hour that
+([The Key Store](#the-key-store)). For a time older than about 30 days,
+MEXC's period is the hour that
 holds it. When nothing traded in that minute or hour, MEXC's price comes
 from the first larger period around it, up to a year, in which something
 did. A larger period may hold only trades from after a time that comes
-before the coin's first trade on MEXC, which comes on the day MEXC listed
-it, and a candle of the day before shows the coin traded before that day.
+before the coin's first trade on MEXC, and a candle of the day before shows
+the coin traded before that day.
 So when MEXC gives no candle of a recent time's minute, or of the hour, or
 the request for it fails, the script asks for the day before: with none,
-or when that request fails too, the next source answers. A candle of
-MEXC's of a minute, an hour or a larger period not yet over holds only
-the trades made so far, so its prices can still change, and the script
-takes none: for a time in the current minute, of any coin but GridCoin,
-which MEXC does not list and the script never asks it about, the cell
+or when that request fails too, the next source answers. The script takes
+no price from a candle of MEXC's of a minute, an hour or a larger period
+not yet over: for a time in the current minute, of any coin but GridCoin,
+which the script never asks MEXC about, the cell
 says to ask again once the minute is over, and when the next period up
 is not over, MEXC gives no price and the next source answers. CoinGecko's
 price for a time comes from its hourly prices of the 24 hours from 12
 hours before the time to 12 after, and CoinPaprika's from its candle of
-the time's UTC day, and a later trade can change each until those hours,
-or that day, are over. Until then the script takes no price from that
-source.
+the time's UTC day. Until those hours, or that day, are over, the script
+takes no price from that source.
 For close, when CoinGecko's hours hold no price, CoinGecko's price comes
 from its price at 00:00 UTC the next day, which ends the time's day, and
-which CoinGecko serves from 00:50 UTC that day. CoinGecko says it may
-revise a price for up to 2 days after its date, as later data settles.
+which the script asks CoinGecko for from 00:50 UTC that day.
 A price for a time can come from CoinGecko's prices of the next UTC day,
 its hourly prices up to 12 hours after the time or its price at 00:00 UTC
 that ends the time's day, and those can change until the end of the
@@ -147,15 +142,14 @@ it is for times 5 days old or more, when the fourth day after the time's
 UTC day began at least a day before. A coin that traded nothing on MEXC
 in the UTC day that holds a time takes the next source's price until
 MEXC can give the average of a larger period that holds the time, each
-in UTC: the week, which MEXC counts from Monday 00:00, once it is over;
+in UTC: the week, from Monday 00:00, once it is over;
 or, when nothing traded in the week either, the month, once it and the
 week are over, since a week from Monday can end after its month or its
 year; or, when nothing traded in the month either, the year, once it and
 the week are over. A cell keeps the price it gave for up to 6 hours, so
 such a cell is frozen only once that period and the week have been over
-6 hours. MEXC keeps its minute candles for about 30 days, and a price it
-gave from them, or as the hour's average because nothing traded in the
-minute, can change once MEXC lets them go, so such a cell is frozen
+6 hours. A cell whose price came from MEXC's minute candles, or as
+the hour's average because nothing traded in the minute, is frozen
 within about 30 days of its time. Refresh & freeze historical prices
 takes every `getCryptoPrice` cell of the open tab, with no choice among
 them, so a cell that waits for its week, month or year to be over goes
@@ -167,8 +161,8 @@ when it does not, as for a ticker no coin has, the script goes on to the next so
 CoinPaprika nothing, and the cell says,
 for close or with a CoinPaprika key, to ask again once the day is over
 (for an average, a high or a low without a key, see below), whether or
-not CoinPaprika has the coin, save for GridCoin, which CoinPaprika lists
-as inactive and the script never asks it about: no timer asks for it
+not CoinPaprika has the coin, save for GridCoin, which the script never
+asks it about: no timer asks for it
 later. A
 person seldom wants a day's price on that day, so the cell says no more.
 crypto-price-filler asks each source itself (`sources/exchange.js`), and
@@ -177,27 +171,22 @@ GeckoTerminal from a minute or an hour not over, so it writes
 `Error` in such a row's price, unless a later source gives a final one:
 for a time less than 12 hours ago in a UTC day already over, it takes
 CoinPaprika's price of that day, where a cell waits for CoinGecko's hours
-to end. CoinPaprika's free server, which the script asks without a key,
-keeps a candle only for the 24 hours after it begins, and so none of a day
-already over, but keeps each day's price at 00:00 UTC for 365 days. A
+to end. CoinPaprika's free server is the one the script asks without a key. A
 day's close is its price at its end, 24:00 UTC, which is 00:00 UTC of the
 next day, so for close the script asks for the price at 00:00 UTC of the
 day after the time's: a date one day later than the time's, on purpose.
-Without a key, CoinPaprika so gives no average, high or low: the script
-asks it for none, goes on to the next source, and a cell no source prices
+Without a key, the script asks CoinPaprika for no average, high or low,
+goes on to the next source, and a cell no source prices
 says CoinPaprika needs a key; crypto-price-filler, run for a high or a low with no
 CoinPaprika key saved, for a token with a CoinPaprika id, says so and asks
 whether to go on without
-CoinPaprika's prices (`utils/coinpaprika-key.js`). Apps Script runs
-the calls of many cells at the same time. The script's lock makes those
-calls take turns at the services, and its cache answers a question
-already asked without asking again. So a sheet full of cells keeps within
-the services' rate limits. Google stops a call after 30 seconds, so each
-call keeps to 25 (`CALL_BUDGET_MS`): it waits for the lock, or for a
+CoinPaprika's prices (`utils/coinpaprika-key.js`). The script's lock makes
+the calls of many cells take turns at the services, and its cache answers a
+question already asked without asking again. Each call keeps to 25 seconds
+(`CALL_BUDGET_MS`): it waits for the lock, or for a
 request refused as one too many (status 429), only while the wait fits in
 them, and sends no request once they are used. A request that gets no
-response at all, as on a timeout or when Apps Script's daily quota of
-requests is spent, is a failed one, and the next source answers. Such a
+response at all, as on a timeout, is a failed one, and the next source answers. Such a
 request, an answer with a server error (5xx) or a request timeout (408),
 a refusal still there after the last try or past the time the call could
 wait, and a request it had no time to send are cut short: when no source then gave a price, the cell
@@ -205,22 +194,17 @@ shows the script's busy message, and no source keeps the lack of an
 answer from a request cut short, since it says nothing of whether the
 source has a price.
 The script is
-in three files, which Apps Script loads into one scope: the function, its
+in three files: the function, its
 settings and the requests its sources send, the price sources
 (`-sources.gs`), and the tests run from the editor (`-tests.gs`). Each file names what it uses from the others in a
 `/* global */` comment, for the lint. How both scripts are tested is in
 [`docs/engineering.md`](engineering.md#how-the-sheets-scripts-gs-are-tested).
 
 `crypto-price-fetchers-menu.gs` adds the Crypto Price Fetchers menu, which
-its `onOpen` builds when the spreadsheet opens. Google stops a custom
-function, a function a cell calls, after 30 seconds, and Sheets runs a
-cell again only when its formula is edited or a cell it names changes, so
-a cell stopped that way keeps showing `#ERROR!`. The menu's items make
-that edit: each adds a `!` to a cell's formula, which Sheets saves as a
-formula it cannot read, then puts the formula back, which Sheets runs as
-a new one. They work 20 cells at a time, and wait for those to finish
-before the next 20, since Google runs at most 30 calls of one person at
-once. Before each write, the cell's formula is read again, so a cell that
+its `onOpen` builds when the spreadsheet opens. The menu's items run a cell
+again: each adds a `!` to a cell's formula, then puts the formula back.
+They work 20 cells at a time, and wait for those to finish before the next
+20. Before each write, the cell's formula is read again, so a cell that
 changed during the run, as when the tab is sorted, is left alone and
 reported. Clean up errors does this for the cells that show `#ERROR!` or
 a price script's busy message, which the menu reads from the scripts' own
@@ -306,9 +290,8 @@ crypto-price-filler.
 ## The Build Step
 
 A spreadsheet runs its scripts from its Apps Script project, where the
-owner pastes them. Apps Script cannot read the key file, so a key reaches
-a sheet only inside the script pasted there, and it runs every script file
-of a project in one global scope, so the scripts must work as one.
+owner pastes them. A key reaches a sheet only inside the script pasted
+there, and the scripts must work as one.
 `npm run build apps-script` (`build/tools/build.js`,
 `build/tools/apps-script-build/`) gives one
 file that holds them all, with the keys written in, for one paste.
@@ -418,7 +401,7 @@ ends the run there, with exit code 1, as its own settings files do.
 
 A token that trades in a blockchain's pools has a price wherever it
 trades, and the services that read the pools give it. `dex-prices/` holds
-their clients, asked in LP Ranger's order:
+their clients:
 
 - Moralis (`moralis.js`) gives the token's price at a block: the block the
   chain had at a time, then the price there. It needs a key, and gives one
@@ -428,13 +411,11 @@ their clients, asked in LP Ranger's order:
   whose candles price a token, `tokenPairs` lists the pairs that trade the
   token, up to 10 pages, each with the token it lists first, and
   `pairListingFirst` picks the deepest of those that list the token first,
-  leaving out a pair Moralis marks inactive for having traded nothing over
-  the last day.
-- GeckoTerminal (`geckoterminal.js`) gives a pool's candles. The pool is
-  the one LP Ranger picks: of the first pools GeckoTerminal ranks for the
+  leaving out a pair Moralis marks inactive.
+- GeckoTerminal (`geckoterminal.js`) gives a pool's candles. The pool is,
+  of the first pools GeckoTerminal ranks for the
   token, the deepest that traded in the last day and holds the token on
-  one of its sides. Its public api serves the last 180 days, and takes
-  about thirty requests a minute, so the client keeps every caller in the
+  one of its sides. The client keeps every caller in the
   process within one budget of twenty a minute.
 - DexTools (`dextools.js`) gives a token's price now. It needs a key,
   which it sends at the path of the plan the caller names, the standard
@@ -456,11 +437,7 @@ their clients, asked in LP Ranger's order:
   a pool's missing liquidity or volume as 0.
 
 crypto-price-filler's pool sources use these clients, and other repos
-install them from this one: pulsechain-analytics' ratio chart, which charts
-the ratio of two tokens' prices, asks GeckoTerminal, Moralis and DexTools
-through them. x1-validator-analytics and pulsechain-validator-analytics
-send their requests to a chain's endpoint or a beacon node through
-`fetchWithinTimeLimit` too.
+install them from this one.
 
 ---
 
@@ -473,7 +450,7 @@ owner types.
 A project lists the services whose keys its programs send in its top
 `config.json`, under `apiKeys`. The keys are kept in `api-keys.json` beside
 it, which git ignores, each encrypted by AES-256-GCM with a key made from
-one password by PBKDF2-SHA512 at 600,000 rounds: LP Ranger's format.
+one password by PBKDF2-SHA512 at 600,000 rounds.
 A key of a service whose keys come in
 types has its type beside it, the services' order of priority is kept
 there too, and the file is held to its JSON Schema (`key-file.js`) as it
@@ -562,7 +539,7 @@ setting in a file is a decision the owner made: a misspelled key that the
 tool passes over, or a value of the wrong kind that the tool bends to fit,
 runs the tool on a setting the owner did not choose. So each settings file
 has a JSON Schema, and the file is checked against it before
-the tool takes any setting, as LP Ranger checks its settings.
+the tool takes any setting.
 
 Ajv compiles each schema on the 2020-12 draft of JSON Schema, strict, so a keyword or format it does
 not know is refused as the schema compiles. A schema written once in the
@@ -610,7 +587,7 @@ The settings files of this repo, and the schemas they are held to:
 | File | Schema | Read by |
 | --- | --- | --- |
 | `config.json`, its `apiKeys` | `apiKeysSchema` in `api-key-store/project-keys.js`: a list of services the key store knows, each once; it reads no other key, since every other key of the file is the project's | The key store, for any project |
-| `api-keys.json`, the key file | `KEY_FILE_SCHEMA` in `api-key-store/key-file.js`: each key's entry an object, in LP Ranger's format; for each service whose keys come in types, CoinGecko's, the type of its key, `"demo"` or `"paid"`, with the key and only with it; the order of priority, `priority`, a list of services' names, each once; and no other entry. It is checked as the file is read and before it is written | The key store, for any project |
+| `api-keys.json`, the key file | `KEY_FILE_SCHEMA` in `api-key-store/key-file.js`: each key's entry an object; for each service whose keys come in types, CoinGecko's, the type of its key, `"demo"` or `"paid"`, with the key and only with it; the order of priority, `priority`, a list of services' names, each once; and no other entry. It is checked as the file is read and before it is written | The key store, for any project |
 | A Node version's `config.json`, in its tool's folder: `crypto-price-fetchers/config.json`, `fetch-from-any-exchange/config.json` | `CONFIG_SCHEMAS` in the Node version (`bin/end-user/crypto-price-fetchers.js`, `bin/end-user/getCryptoPriceFromCentralizedExchange.js`), which it passes to the runner and the build as `configSchemas`: for each config object it names, every field the script reads each time it is called, of its kind of value. An api key, a key's type or the order of priority, which the key store sets, and a field the script reads as it loads, which a value laid after the load does not reach, are refused. The runner's `configSchemaProblems` (`apps-script-runner/config-schema-check.js`) holds each schema to its script: it loads the script with each config object watched, and names a field a schema names that the script reads as it loads, that the key store sets or that the object lacks, a field read only when called that no schema names, and a value of the script's own that its schema refuses; `test/config-schemas.test.js` runs it on each Node version | The runner, before the script opens (`apps-script-runner/config-file.js`), and the build step, before its first question |
 | `crypto-price-filler/config-example.json`, `crypto-price-filler/config.json` | `SETTINGS_SCHEMA` in `config.js` | crypto-price-filler |
 | `crypto-price-filler/supported-tokens.json` | `SUPPORTED_TOKENS_SCHEMA` in `supported-tokens.js` | crypto-price-filler |
@@ -627,7 +604,7 @@ crypto-price-filler is the one tool that reads its example, as its
 committed settings. A `config.json` git keeps holds the repo's defaults,
 so its example holds the same settings: the top `config-example.json`
 holds what the top `config.json` holds. `configExampleProblems`
-(`lib/repo-checks.js`), which every repo of the owner runs in its tests,
+(`lib/repo-checks.js`)
 finds a `config.json`, kept by git or named in the top `.gitignore`, with
 no example beside it, and an example that holds other settings than the
 committed `config.json` beside it.
@@ -643,20 +620,10 @@ conflicts with one a settings file sets.
 Three of the owner's projects install this repo from GitHub, as a
 dependency their `npm install` installs:
 
-- pulsechain-analytics, his tools for questions about PulseChain, runs a
-  Sheets script of its own, `fetch-amount-of-token-transferred.gs`,
-  through the runner, and calls nothing in this repo's Sheets scripts. Its
-  ratio chart asks GeckoTerminal, Moralis and DexTools through their
-  clients, and its Summ sweep writes its CSV through the Summ CSV writer.
-  Its other tools read the chain through ethers, a library for talking to
-  Ethereum-style chains.
+- pulsechain-analytics, his tools for questions about PulseChain.
 - pulsechain-validator-analytics, for his PulseChain validators'
-  withdrawal addresses and payments, sends no key today, and keeps the key
-  store ready. It sends its requests to a beacon node and an execution
-  layer endpoint through `fetchWithinTimeLimit`.
-- x1-validator-analytics, for his X1 validator's rewards, prices each
-  reward through the GeckoTerminal client, and sends its requests to the X1
-  endpoint through `fetchWithinTimeLimit`.
+  withdrawal addresses and payments.
+- x1-validator-analytics, for his X1 validator's rewards.
 
 All three use the key store, run `no-secret-logging` in their security
 lint, keep a copy of `bin/unlock-api-keys.sh` in their own `bin/`, which
@@ -682,8 +649,7 @@ The bin `github-project-deps` (`bin/github-project-deps.js`,
 dependency the project installs from GitHub to the mode's ref, in each
 package.json the project's git keeps. Then, in each folder whose
 package.json installs one, it
-makes the lockfile again as LP Ranger makes one for a change of
-dependency: it deletes package-lock.json, then node_modules, and runs
+makes the lockfile again: it deletes package-lock.json, then node_modules, and runs
 `npm install`. When an install fails, as it does for a release whose top
 folder has no package.json, such as this repo's 1.3.0, every package.json
 and package-lock.json goes back to what it held, and node_modules is
@@ -714,7 +680,7 @@ there, should a project ever need something built from this repo.
   but crypto-price-filler; vitest for crypto-price-filler, whose tests are written for it.
 - **commander**, for every command line but `bin/unlock-api-keys.sh`, a shell
   script whose help is written in it.
-- **Ajv**, for every settings file, as LP Ranger checks its own: draft 2020-12, strict. It is
+- **Ajv**, for every settings file: draft 2020-12, strict. It is
   a dependency, since the projects that install this repo check their
   settings with `lib/settings-schema.js`.
 - **esbuild**, a development package, for the build step's compile of DEX

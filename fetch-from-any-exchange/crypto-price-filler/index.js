@@ -132,8 +132,8 @@
  * API KEYS (kept encrypted in api-keys.json at the repo's top, never in a settings file):
  *
  *   CoinGecko            Your CoinGecko API key, from https://www.coingecko.com/en/api: a
- *                        Demo key, the free one, which its public api takes, or a key of
- *                        one of its paid plans, which its Pro api takes. Save it with
+ *                        Demo key, the free one, sent to its public api, or a key of
+ *                        one of its paid plans, sent to its Pro api. Save it with
  *                        `npm run api-keys`, in the repo's top folder, which tells the
  *                        two apart and saves the key's type with it. Without one,
  *                        CoinGecko is asked without a key.
@@ -540,8 +540,9 @@ try {
 }
 
 /*-
- *  Without a CoinPaprika key, CoinPaprika gives no high or low: say so,
- *  and ask whether to go on without its prices (utils/coinpaprika-key.js).
+ *  Without a CoinPaprika key, the exchange script asks CoinPaprika for no
+ *  high or low: say so, and ask whether to go on without its prices
+ *  (utils/coinpaprika-key.js).
  */
 const goOn = await goOnWithoutCoinPaprika(
   {

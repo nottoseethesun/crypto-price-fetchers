@@ -1,5 +1,5 @@
 /**
- * ESLint's security pass, apart from the main lint: LP Ranger's. It runs
+ * ESLint's security pass, apart from the main lint. It runs
  * eslint-plugin-security, for code patterns open to attack;
  * eslint-plugin-no-secrets, for strings that look like keys; and
  * `no-secret-logging` (`eslint-rules/`), which refuses printing a name
@@ -7,7 +7,7 @@
  * with `--max-warnings 0`, so a warning fails too.
  * @file eslint-security.config.js
  *
- * As in LP Ranger, two rules are off: `detect-non-literal-fs-filename`,
+ * Two rules are off: `detect-non-literal-fs-filename`,
  * since every path here is built from the repo's own folders, a temp
  * folder or a path its owner names, and `detect-object-injection`, which
  * flags every `object[name]`.

@@ -1,6 +1,6 @@
 # .github/workflows/ci.yml
 #
-# Continuous integration for crypto-price-fetchers: LP Ranger's.
+# Continuous integration for crypto-price-fetchers.
 #
 # A `check` job for each Node version the repo supports runs
 # `npm run check`, the single gate:
@@ -28,7 +28,7 @@ jobs:
   check:
     # Each check is named for its role, never its Node version, so moving to
     # newer versions changes only the node-version values below: no check
-    # is renamed, and main's required checks stay as they are.
+    # is renamed.
     name: ${{ matrix.check }}
     runs-on: ubuntu-latest
     # The cap ends a hang no test's time
@@ -40,7 +40,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # The newest LTS (long-term support) major version of Node.
+          # The newest major version of Node the repo supports.
           - check: check-latest-nodejs-lts
             node-version: "26"
           # The oldest Node the repo supports: two major versions before it.

@@ -40,8 +40,7 @@ address. The id is the one in the pair's url on dexscreener.com, such as
 
 A cell that holds `DEX_SCREENER_REFRESH_INTERVAL()` can be named as the
 last argument, `refreshTime`, of the other two functions. Their value does
-not use it, but Sheets runs a cell again when a cell it names changes, so
-each time that cell runs again, every cell naming it does too. The
+not use it. The
 Refresh item of the Crypto Price Fetchers menu runs every cell that calls
 a `DEX_SCREENER_` function again, that cell included. DEX Screener's own
 menu is not in this script: the one menu is Crypto Price Fetchers.

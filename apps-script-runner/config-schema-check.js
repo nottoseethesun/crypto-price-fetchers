@@ -45,7 +45,7 @@ const DECLARATION_END = "\n};";
  * declares it, and a problem for each it does not declare as the check
  * looks for.
  *
- * @param {string[]} paths - The script's files, in the order Apps Script loads them
+ * @param {string[]} paths - The script's files, in the order they are loaded
  * @param {string[]} names - The config objects
  * @returns {{files: Array<{source: string, filename: string}>, watched: string[], problems: string[]}} The files for `loadAppsScript`, the objects wrapped, and the problems
  */
@@ -172,7 +172,7 @@ function objectProblems(name, object, readAsItLoads, schema, keys) {
  * objects, held to the script.
  *
  * @param {Object} spec - The script and its schemas
- * @param {Array<string|URL>} spec.files - The script's files, in the order Apps Script loads them
+ * @param {Array<string|URL>} spec.files - The script's files, in the order they are loaded
  * @param {Object<string, Object>} spec.configSchemas - Each config object's JSON Schema, by its name in the script
  * @param {Object<string, Object>} [spec.keyFields={}] - The fields the key store sets, the api keys, their types and the order of priority, by config object, as the Node version's `keyConfig` gives them
  * @returns {string[]} The problems, one line each; none when the schemas fit the script

@@ -4,8 +4,8 @@
  * @module test/crypto-price-fetchers.test
  *
  * The real `.gs` runs under the real runner. Its requests go to a stand-in
- * fetch (`helpers/stand-in-web.js`) that answers as DexTools and x1.ninja
- * answer, so the tests ask nothing outside the computer. Each test opens
+ * fetch (`helpers/stand-in-web.js`) that answers for DexTools and x1.ninja,
+ * so the tests ask nothing outside the computer. Each test opens
  * the script afresh, so its first request never waits for the script's
  * spacing of calls, 0.7 seconds after the last one; a test that makes
  * several requests waits that long between them.
@@ -42,7 +42,7 @@ const X1_MINT = "So11111111111111111111111111111111111111112";
 const KEYS = { dextools: "dextools-key", x1ninja: "x1-ninja-key" };
 
 /**
- * Answers as DexTools and x1.ninja do for the tests' token and pools. The
+ * Answers as the stand-in DexTools and x1.ninja do for the tests' token and pools. The
  * DexTools key check, its list of blockchains, takes the key
  * `dextools-key` alone.
  *
@@ -156,7 +156,7 @@ describe("openCryptoPriceFetchers", () => {
     });
   });
 
-  it("gives 0 when DexTools has no price for the token, as the sheet does", async () => {
+  it("gives 0 when the stand-in DexTools gives no price for the token, as the sheet does", async () => {
     await withFetchers(async (fetchers) => {
       assert.equal(await fetchers.dexToolsGetTokenPrice("bsc", TOKEN), 0);
     });
@@ -289,7 +289,7 @@ describe("crypto-price-fetchers.js, the command line", () => {
     assert.deepEqual(asked, [`Password for the api keys in ${keyFile}: `]);
   });
 
-  it("stops before asking a price, with exit code 1, when DexTools refuses the saved key", async () => {
+  it("stops before asking a price, with exit code 1, when the stand-in DexTools refuses the saved key", async () => {
     const refusing = (request) =>
       request.url.includes("/blockchain?")
         ? { status: 403, text: '{"message":"Forbidden"}' }

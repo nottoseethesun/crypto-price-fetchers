@@ -75,9 +75,9 @@ saved api keys set at its end, for one paste into a spreadsheet
 ([Install in Google Sheets](#4-install-in-google-sheets)):
 
 - `crypto-price-fetchers/src/crypto-price-fetchers.gs` gives a token's
-  current price, and its fully diluted value. It asks DexTools, so it covers tokens on the
-  chains DexTools lists, such as PulseChain, Ethereum and Solana. For X1,
-  which DexTools does not list, it asks x1.ninja instead.
+  current price, and its fully diluted value. It asks DexTools, for tokens on
+  chains such as PulseChain, Ethereum and Solana. For X1,
+  it asks x1.ninja instead.
 - The exchange script,
   `fetch-from-any-exchange/src/getCryptoPriceFromCentralizedExchange.gs`,
   with its price sources in `-sources.gs` and its in-editor tests in
@@ -285,8 +285,8 @@ key store, `api-key-store/`. The top
 | Moralis     | Past prices of tokens that trade in pools, for crypto-price-filler      | Not asked                          |
 | CoinGecko   | Past prices, for the exchange script and crypto-price-filler            | Asked without one, at a lower rate |
 | CoinPaprika | Past prices, the same; a key is for one of its paid plans               | Its free server: close prices only |
-| DexTools    | Current prices and fully diluted values, for `crypto-price-fetchers.gs` | No price: DexTools needs a key     |
-| x1.ninja    | The same, on X1                                                         | No price: x1.ninja needs a key     |
+| DexTools    | Current prices and fully diluted values, for `crypto-price-fetchers.gs` | No price                           |
+| x1.ninja    | The same, on X1                                                         | No price                           |
 
 `npm run api-keys` runs the key store's manager, `bin/end-user/manage-api-keys.js`. To
 save the keys, from the repo's top folder:
@@ -329,10 +329,7 @@ any Node project can use: see [its README](./api-key-store/README.md).
 ### 4. Install in Google Sheets
 
 A spreadsheet runs its scripts from its Apps Script project, the code
-Google keeps with the spreadsheet. Apps Script cannot read the key file,
-so the keys must be written into the script itself. It also runs every
-script file of a project in one global scope, as if the files were one,
-so the scripts lose nothing by being joined. So this repo's build step,
+Google keeps with the spreadsheet. This repo's build step,
 `build/tools/build.js` with `build/tools/apps-script-build/`, joins them
 into one file, `crypto-price-fetchers.gs`, with the
 saved keys set at its end, which goes in with one paste. From the repo's
@@ -351,7 +348,7 @@ the script does not take or a value of the wrong kind
 
 1. **DEX Screener's functions.** The build first asks whether to include
    DEX Screener's Google Sheets functions, such as
-   `DEX_SCREENER_PAIR_PROP`. DEX Screener wrote them, and this repo holds
+   `DEX_SCREENER_PAIR_PROP`. This repo holds
    none of their code. Before it uses that code, the build checks that
    each file is the one this repo pinned: it downloads the files from DEX
    Screener's repo at the commit the question names, compares each file's SHA-256 with the one written in this repo, and says the result; `npm run audit:dex-screener` runs the same
@@ -525,8 +522,8 @@ or x1.ninja for X1.
   `ether` for Ethereum, `pulse`, `bsc` or `solana`; or `x1`.
 - `pool` names one pool: its address, in quotes or in a cell, or written
   with a 0 in double braces, `{{"<pool-address>", 0}}`, as earlier sheets
-  write it. X1 needs it, since x1.ninja answers only for
-  a pool. With a pool, the price function gives that pool's price,
+  write it. X1 needs it.
+  With a pool, the price function gives that pool's price,
   whatever token the cell names; off X1, the FDV function does not read
   it, since DexTools' FDV belongs to the token.
 - `seconds`, a whole number from 1 to 21600, is how long a number above 0
@@ -551,7 +548,7 @@ refused the request, with a status below 500, so that the sheet's sums
 keep working; `⌛ Rate limit / busy – retry soon` when other cells kept
 the script busy for longer than it waits for them;
 `⚠️ API error – check logs` when the request got no answer, as when
-Apps Script's daily quota of requests is used up or the network fails,
+the network fails,
 when the service failed, with a status of 500 or above, or when its
 answer cannot be read, which the cell asks again the next time it runs;
 and a message naming the rule when `seconds` is another value, in which
@@ -568,8 +565,8 @@ about the last 30 days, else the hour; when nothing traded in it, the
 script widens it a step at a time, up to the year, among the periods
 already over: for a time in the minute not yet over, the cell says when
 to ask again, and when the next period up is not over, the next source answers. A larger period may hold only trades from after a time that
-comes before the coin's first trade on MEXC, which comes on the day MEXC
-listed it. So when MEXC gives no candle of a recent time's minute, or of
+comes before the coin's first trade on MEXC.
+So when MEXC gives no candle of a recent time's minute, or of
 the hour, or the request for it fails, the script asks for the day
 before, whose candle shows the coin traded before that day: with none, or when that request fails too, the next source answers. CoinGecko's is the 24
 hours from 12 hours before the time to 12 after, whose price the script
@@ -611,18 +608,18 @@ Bitcoin's highest price in the period around 14:30, US Central time, on
 
 A cell shows a message instead of a price when no source has one for that
 coin at that time, when the time is in the future, when the time is in
-the minute not yet over, whose price at MEXC can still change, when MEXC
+the minute not yet over, when MEXC
 has no price and a later source's period that holds the time is not over
 (CoinGecko's
 24 hours around a time less than 12 hours ago, while CoinGecko prices the
 coin, or CoinPaprika's day, in UTC, for a time today), when no source has
 a price for an average, a high or a low and no CoinPaprika key is set,
-which CoinPaprika needs for those, when other cells
+when other cells
 kept the script busy, when no source gave a price and a
 request got no answer
 (refused as too many on its last try or past the 25 seconds the script
 allows a call, answered with a server error or a request timeout, or given
-no response, as when Apps Script's daily quota of requests is spent), or when it cannot read
+no response), or when it cannot read
 `tz` or `dateStr`; Help lists each message.
 
 ##### The Menu
@@ -638,27 +635,24 @@ price cells again:
 - Refresh & freeze historical prices (this tab) runs again every cell of
   the tab you are on that calls `getCryptoPrice`, then replaces each
   formula that gave a number with that number, since a past price does
-  not change, with these exceptions. CoinGecko says it may revise a price
-  for up to 2 days after its date, and a price for a time can come from
-  CoinGecko's prices of the next UTC day, which can change until the end
-  of the second day after it, when the fourth day after the time's UTC
-  day begins. The item keeps the price each cell kept, which may have
+  not change, with these exceptions. A price for a time can come from
+  CoinGecko's prices of the next UTC day. The item keeps the price each cell kept, which may have
   been asked of CoinGecko up to 12 hours earlier, since the script keeps
   a cell's price for up to 6 hours and the prices CoinGecko gave it for
   up to 6 more; so freeze a tab only once its times are 5 days old, when
   the fourth day after each time's UTC day began at least a day before. And a coin that traded nothing on
   MEXC in the UTC day that holds a time takes the next source's price until
   MEXC can give the average of a larger period that holds the time, each
-  in UTC: the week, which MEXC counts from Monday 00:00, once it is over;
+  in UTC: the week, from Monday 00:00, once it is over;
   or, when nothing traded in the week either, the month, once it and the
   week are over, since a week from Monday can end after its month or its
   year; or, when nothing traded in the month either, the year, once it
   and the week are over. A cell keeps the price it gave for up to
   6 hours, so freeze a tab that holds such a cell only once that period
-  and the week have been over 6 hours. MEXC keeps its minute candles for
-  about 30 days. A price it gave from them, or as the hour's average
-  because nothing traded in the minute, can change once MEXC lets them
-  go, so freeze a tab that holds such a cell within about 30 days of its
+  and the week have been over 6 hours.
+  A price MEXC gave from the minute's candle, or as the hour's average
+  because nothing traded in the minute, can change once its time is more than about 30 days
+  old, so freeze a tab that holds such a cell within about 30 days of its
   times. The item takes every `getCryptoPrice` cell of the tab, with no
   choice among them, so keep a cell that waits for its week, month or
   year to be over in a tab apart from the cells to freeze within about
@@ -692,7 +686,7 @@ npm run build apps-script
 node bin/end-user/crypto-price-fetchers.js price ether 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48
 ```
 
-This prints USDC's price on Ethereum, from the pools DexTools picks:
+This prints USDC's price on Ethereum:
 `bin/end-user/crypto-price-fetchers.js` prints what a cell of
 `crypto-price-fetchers/src/crypto-price-fetchers.gs` would show, `price`
 a token's price in USD now, and `fdv` its fully diluted value.
@@ -819,7 +813,7 @@ node bin/end-user/crypto-price-filler.js --token=xtm --input=fetch-from-any-exch
 ```
 
 With no CoinPaprika key saved, it first asks whether to go on without
-CoinPaprika's prices, since CoinPaprika gives no high without one: y goes
+CoinPaprika's prices: y goes
 on.
 
 Gridcoin's close at each row's time, then, for each row no service
@@ -927,7 +921,7 @@ stops the run, with every problem listed, one line each; the top
 | File | Read by | Holds |
 | ---- | ------- | ----- |
 | `config.json`, at the repo's top | the key store and the build | `apiKeys`, the services whose keys the project keeps |
-| `crypto-price-fetchers/config.json`, which git ignores | `bin/end-user/crypto-price-fetchers.js` and the build | `DEXTOOLS_CONFIG`, with `CACHE_SECONDS`, how long a price above 0 is kept, from 1 to 21600 seconds, and `LOCK_WAIT_MS`, how long a call waits for the script's lock, from 0 to 20000 milliseconds, which keeps 10 of the 30 seconds Google gives a cell's call for the request |
+| `crypto-price-fetchers/config.json`, which git ignores | `bin/end-user/crypto-price-fetchers.js` and the build | `DEXTOOLS_CONFIG`, with `CACHE_SECONDS`, how long a price above 0 is kept, from 1 to 21600 seconds, and `LOCK_WAIT_MS`, how long a call waits for the script's lock, from 0 to 20000 milliseconds |
 | `fetch-from-any-exchange/config.json`, which git ignores | `bin/end-user/getCryptoPriceFromCentralizedExchange.js` and the build | fields of the exchange script's `CONFIG`, such as `QUOTE_CURRENCY`, `USDT` or `USDC`, the stablecoin of the MEXC pairs it asks |
 | `fetch-from-any-exchange/crypto-price-filler/config.json`, which git ignores | crypto-price-filler | the settings that differ from its committed `config-example.json` |
 | `fetch-from-any-exchange/crypto-price-filler/supported-tokens.json` | crypto-price-filler | the tokens `--token` takes, each with its ids at CoinGecko and CoinPaprika and its symbol at MEXC and, for a token that trades in pools, its contract and its chain's ids at GeckoTerminal and Moralis |
@@ -946,7 +940,7 @@ schemas.
 
 ## Lint & Test
 
-The gate, LP Ranger's, runs the lint, the tests and the security audits,
+The gate runs the lint, the tests and the security audits,
 and must pass before every commit and push. The lint runs ESLint, markdownlint, Prettier's check, actionlint and knip
 ([Lint](docs/engineering.md#lint)). From the repo's top
 folder, after install step 1:
@@ -1000,7 +994,7 @@ is kept nowhere on disk, and each tool holds the keys only in memory, for
 one run. No tool prints a key's characters.
 
 The one copy of the keys outside that file is the one the build sets in
-the Sheets file, in the clear, since Apps Script cannot read the key file.
+the Sheets file, in the clear.
 It goes to the clipboard, which the build clears once you press Enter,
 or, with no clipboard tool, to `dist/apps-script/`, readable by you
 alone. Never commit or share that file, and delete it once it is pasted.
@@ -1026,8 +1020,7 @@ request as it does in Apps Script ([why](docs/architecture.md#the-runner)).
 
 What differs from the sheet:
 
-- It runs on your computer, so there is no daily cap on web requests.
-  Google's 30-second limit per call is not there either, though
+- It runs on your computer.
   `getCryptoPrice` keeps to the 25 seconds its script allows a call, as
   in a cell, and shows the busy message when no source gave a price and a
   request got no answer, as in a cell.
@@ -1072,7 +1065,7 @@ target, as crypto-price-filler asks them.
 ### Tokens That Trade in Pools
 
 A token that trades in a blockchain's pools, such as HEX on PulseChain, is
-priced by the services that read those pools, in LP Ranger's order:
+priced by the services that read those pools:
 Moralis, which gives the price at the block the chain had at the
 time, when a Moralis key is saved; then GeckoTerminal, for the last 180
 days, from the candles of one pool: of the first pools GeckoTerminal
@@ -1095,10 +1088,8 @@ Other repos install this one to use the clients, as
 ### Projects That Install This One
 
 Three of the owner's projects install this repo from GitHub:
-pulsechain-analytics, his tools for questions about PulseChain;
-pulsechain-validator-analytics, for his PulseChain validators' withdrawal
-addresses and payments; and x1-validator-analytics, for his X1
-validator's rewards. Each project's lockfile keeps the commit its ref
+pulsechain-analytics, pulsechain-validator-analytics and
+x1-validator-analytics. Each project's lockfile keeps the commit its ref
 named when the lockfile was made, and `npm ci` installs that commit;
 [the versions tool](docs/engineering.md#github-project-depsjs)
 moves it, and

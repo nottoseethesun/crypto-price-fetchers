@@ -22,7 +22,7 @@
  * `reply(status, body)` for any other status, `rawReply(status, text)` for
  * a body that is no json, or `noResponse(why)` for no response at all.
  * The script's log lines are dropped. `CUSTOM_FUNCTION_LIMIT_MS` is the
- * time Google lets a custom function, a function a cell calls, run.
+ * time a custom function, a function a cell calls, is to finish in.
  */
 
 import fs from "fs";
@@ -32,7 +32,7 @@ import {
   loadAppsScript,
 } from "../../../../apps-script-runner/load-apps-script.js";
 
-/** How long Google lets a custom function run before it stops it. */
+/** The time, in milliseconds, a custom function is to finish in. */
 export const CUSTOM_FUNCTION_LIMIT_MS = 30000;
 
 /** Marks what `reply` returns, so no json body is taken for one. */

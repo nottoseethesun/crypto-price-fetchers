@@ -3,7 +3,7 @@
  * @module apps-script-runner/run-apps-script
  *
  * What: `openAppsScript` loads a Sheets script, one `.gs` file or a
- * script's files in the order Apps Script loads them, and returns its
+ * script's files in the order they are loaded, and returns its
  * functions as async calls. `await script.call('getCryptoPrice', 'xtm', ...)` returns
  * what the Sheets cell would show, worked out by the script's own code.
  *
@@ -246,7 +246,7 @@ function startCall(session, name, args) {
  * Loads a Sheets script under Node and returns its functions as async
  * calls.
  *
- * @param {string|URL|Array<string|URL>} scriptPath - The `.gs` file, or a script's files in the order Apps Script loads them
+ * @param {string|URL|Array<string|URL>} scriptPath - The `.gs` file, or a script's files in the order they are loaded
  * @param {Object} [options] - How to run it
  * @param {Object<string, Object>} [options.config={}] - Fields of the script's config objects to set, such as `{ CONFIG: { API_KEY: '...' } }` (`applyConfig`)
  * @param {function(string, Object): Promise<Response>} [options.fetch=globalThis.fetch] - Does the script's web requests; shaped as Node's own fetch

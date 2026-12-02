@@ -6,7 +6,7 @@
  *   Two custom functions for Google Sheets, Google's spreadsheet app,
  *   `dexToolsGetTokenPrice` and `dexToolsGetTokenFDV`. They ask DexTools, a service that prices tokens
  *   from the pools of decentralized exchanges, through its public api v2.
- *   For X1, a chain DexTools does not list, they ask x1.ninja, a service
+ *   For X1, they ask x1.ninja, a service
  *   that does the same for X1 (see X1 ROUTING below). The build step of the
  *   crypto-price-fetchers repo, `npm run build apps-script` (npm is the
  *   package manager of Node, the program that runs JavaScript outside a
@@ -25,9 +25,8 @@
  * DexTools, or x1.ninja for X1. The script keeps each number above 0, a
  * price or an FDV, for up to 5 minutes, as the script is written (the
  * CACHE_SECONDS setting), or up to the seconds the fourth argument gives,
- * a whole number from 1 to 21600, the longest Apps Script's cache keeps a
- * value, so a cell that runs again within that time gives the number it
- * gave before.
+ * a whole number from 1 to 21600, so a cell that runs again within that
+ * time gives the number it gave before.
  *
  * Each function gives one of these:
  *
@@ -38,7 +37,7 @@
  * - `⌛ Rate limit / busy – retry soon`, when other cells kept the script
  *   busy for longer than it waits for them;
  * - `⚠️ API error – check logs`, when the request got no answer, as when
- *   Apps Script's daily quota of requests is used up or the network
+ *   the network
  *   fails, when the service failed, with a status of 500 or above, or
  *   when its answer cannot be read; the cell asks again the next time it
  *   runs;
@@ -64,10 +63,9 @@
  * The third argument names one pool: its address, in quotes or in a cell,
  * or written with a 0 in double braces, `{{"<pool-address>", 0}}`, as
  * earlier sheets write it. With a pool, the price
- * is that pool's; without one, it is from the pools DexTools picks.
- * DexTools' FDV belongs to the token, so `dexToolsGetTokenFDV` sends
- * DexTools no pool. x1.ninja answers only for a pool, so on X1 both
- * functions need one.
+ * is that pool's; without one, the script asks DexTools for the token's.
+ * `dexToolsGetTokenFDV` sends DexTools no pool. On X1 both functions need
+ * one.
  *
  * ### Examples
  *
@@ -103,8 +101,7 @@
  * =dexToolsGetTokenPrice("x1", "So11111111111111111111111111111111111111112", {{"CAJeVEoSm1QQZccnCqYu9cnNF7TTD2fcUA3E5HQoxRvR", 0}})
  * ```
  *
- * F. A token's FDV on X1, in the same form as E. x1.ninja gives 0 as the
- * FDV of a pool whose base token is Wrapped XNT, X1's own coin.
+ * F. A token's FDV on X1, in the same form as E.
  *
  * ```
  * =dexToolsGetTokenFDV("x1", "<x1-token-mint>", {{"<x1-pool-address>", 0}})
@@ -113,9 +110,8 @@
  * ### When a cell shows 0 or a message
  *
  * - 0: check that the chain is named as DexTools names it, and that the
- *   address is the token's, not a wallet's. DexTools has no data for a token
- *   it has not indexed, such as one with little trading, and 0 is then its
- *   answer.
+ *   address is the token's, not a wallet's. When DexTools gives no data for
+ *   a token, the answer is 0.
  * - `⌛ Rate limit / busy – retry soon`: choose Clean up errors, or Refresh,
  *   in the Crypto Price Fetchers menu; each runs the cell again.
  * - `#ERROR!`: choose Clean up errors in the Crypto Price Fetchers menu.
@@ -143,18 +139,16 @@
  * SUBSCRIPTION PLAN
  *   DexTools' url names the plan of the key:
  *   https://public-api.dextools.io/{plan}/v2/... SUBSCRIPTION_PLAN must
- *   be the key's plan: "free", "trial", "standard", "advanced" or "pro". With
- *   another plan, DexTools answers 401 or 403, 404, or 200 with an empty
- *   data object. The plan shows in DexTools' developer portal,
+ *   be the key's plan: "free", "trial", "standard", "advanced" or "pro".
+ *   The plan shows in DexTools' developer portal,
  *   https://developer.dextools.io/, in the key's product and billing pages
  *   and in the base url of its examples, such as /standard/v2/.
  *
  * X1 ROUTING
- *   DexTools does not list X1 (January 2026), so the two functions send an
- *   X1 request to x1.ninja instead, and a formula on X1 differs from one on
- *   another chain only in the chain's name and the pool. Should DexTools
- *   list X1, the X1 branches of the two functions can go, and no formula
- *   changes.
+ *   The two functions send an X1 request to x1.ninja instead of DexTools,
+ *   and a formula on X1 differs from one on another chain only in the
+ *   chain's name and the pool. Should DexTools list X1, the X1 branches of
+ *   the two functions can go, and no formula changes.
  *
  *   Both functions ask x1.ninja's free tier for GET /v1/pools/{poolAddress},
  *   whose answer is `{ pool: { address, baseToken, quoteToken, priceUsd,
@@ -166,16 +160,14 @@
  *   allows 500,000 requests a month and 60 a minute.
  *
  * RATE LIMITING
- *   Sheets runs the custom function of each cell as a separate call, up to
- *   30 of one person's at the same time. Each call that asks a service takes the script lock
+ *   Each call of a custom function that asks a service takes the script lock
  *   (LockService), waits until MIN_SECONDS_BETWEEN_CALLS have passed since
  *   the last request, whose time the script properties keep, sends its
  *   request, records the time, and gives the lock back. A call that gets
  *   no lock within LOCK_WAIT_MS gives the busy message,
  *   DEXTOOLS_BUSY_MESSAGE, which the menu's Clean up errors looks for in the
- *   cells it runs again. Google stops a custom function after 30 seconds,
- *   and its cell then shows #ERROR!, so LOCK_WAIT_MS, 20 seconds, keeps 10
- *   of them for the wait of MIN_SECONDS_BETWEEN_CALLS and the request;
+ *   cells it runs again. LOCK_WAIT_MS, 20 seconds, keeps 10 seconds for the
+ *   wait of MIN_SECONDS_BETWEEN_CALLS and the request;
  *   config.json may set it lower, never higher (API KEYS AND SETTINGS).
  *   Only a number above 0 is cached, so a failed request is sent again the
  *   next time its cell runs.
@@ -187,7 +179,7 @@
  *   x1.ninja, and logs PASS for each that gives a number above 0, and a
  *   summary. testDexToolsVerbose runs the same tests and logs each step.
  *   A test that gives 0, with nothing after "Data keys:" in the log,
- *   asked for a token or pool DexTools has no data for.
+ *   got an answer with no data.
  *
  * NODE
  *   bin/end-user/crypto-price-fetchers.js, in the repo, runs it
@@ -216,13 +208,13 @@
  * @property {number} LOCK_WAIT_MS              Longest wait for the script lock, in milliseconds
  */
 const DEXTOOLS_CONFIG = {
-  API_KEY: "set_by_the_build_step", // DexTools has a free tier
+  API_KEY: "set_by_the_build_step",
   SUBSCRIPTION_PLAN: "standard", // Must be the key's plan
-  MIN_SECONDS_BETWEEN_CALLS: 0.7, // 0.7 for standard and above; 1.5–3 for free; 1.0 or more when x1.ninja's free tier (60 requests a minute) is asked too
+  MIN_SECONDS_BETWEEN_CALLS: 0.7, // 0.7 for standard and above; 1.5–3 for free; 1.0 or more when x1.ninja's free tier is asked too
   API_HOST: "https://public-api.dextools.io",
   API_VERSION: "v2",
   CACHE_SECONDS: 300, // 5 minutes
-  LOCK_WAIT_MS: 20000, // 20 seconds: keeps 10 of Google's 30 seconds for a cell's call for the request (RATE LIMITING)
+  LOCK_WAIT_MS: 20000, // 20 seconds: keeps 10 seconds for the request (RATE LIMITING)
 };
 
 /**
@@ -246,7 +238,7 @@ const X1_CONFIG = {
 const DEXTOOLS_BUSY_MESSAGE = "⌛ Rate limit / busy – retry soon";
 
 /**
- * The longest Apps Script's cache keeps a value, in seconds.
+ * The longest the script keeps a value, in seconds.
  *
  * @type {number}
  */
@@ -334,8 +326,7 @@ function dexToolsAddress(address) {
  *               resolution.
  *   - other   → DexTools (token endpoint, or pool endpoint when poolAddresses given)
  *
- * Design note: DexTools (as of January 2026) does not list X1 among its
- * supported chains. The X1 branch is intentionally folded into this
+ * Design note: The X1 branch is intentionally folded into this
  * function so end-user spreadsheet formulas stay uniform across chains
  * — only the chain slug changes. If DexTools later adds X1 natively,
  * the X1 branch here can be deleted in one step with no spreadsheet
@@ -352,7 +343,7 @@ function dexToolsAddress(address) {
  * an answer, and a cell never gets one kept for longer than its seconds.
  *
  * @param {string} blockchain - Chain identifier (e.g. "pulse", "ether", "bsc", "x1")
- * @param {string} tokenAddress - Token contract address, or on X1 the token's mint, which shows in the cell what is priced; the script sends it to x1.ninja in place of a pool only when the cell names none, and x1.ninja answers only for a pool
+ * @param {string} tokenAddress - Token contract address, or on X1 the token's mint, which shows in the cell what is priced; the script sends it to x1.ninja in place of a pool only when the cell names none
  * @param {string|Array<Array<string>>} [poolAddresses=[]] - Optional: a pool's address, as text or a cell, or [[poolAddress, unused]]
  *                                 Use when you want price from specific pool
  * @param {number} [cacheSeconds=DEXTOOLS_CONFIG.CACHE_SECONDS] - The seconds to keep the answer, a whole number from 1 to 21600; the config's when absent or empty
@@ -404,13 +395,12 @@ function dexToolsGetTokenPrice(
  * the pool, or the token when no pool is named, elsewhere the token,
  * whatever pool the cell names, and the cell's cache seconds.
  *
- * Design note: DexTools (as of January 2026) does not list X1 among its
- * supported chains. The X1 branch is folded into this function so
+ * Design note: The X1 branch is folded into this function so
  * spreadsheet formulas stay uniform across chains — only the chain
  * slug changes. X1 ROUTING, in this file's header, says why.
  *
  * @param {string} blockchain - Chain identifier (e.g. "pulse", "ether", "x1")
- * @param {string} tokenAddress - Token contract address, or on X1 the token's mint, which shows in the cell what is priced; the script sends it to x1.ninja in place of a pool only when the cell names none, and x1.ninja answers only for a pool
+ * @param {string} tokenAddress - Token contract address, or on X1 the token's mint, which shows in the cell what is priced; the script sends it to x1.ninja in place of a pool only when the cell names none
  * @param {string|Array<Array<string>>} [poolAddresses=[]] - Optional: a pool's address, as text or a cell, or [[poolAddress, unused]].
  *                                 Required for X1 (x1.ninja keys on
  *                                 pool address). Ignored by the
@@ -427,7 +417,7 @@ function dexToolsGetTokenFDV(
   const seconds = cacheSecondsOf(cacheSeconds);
   if (typeof seconds === "string") return seconds;
   const isX1 = String(blockchain ?? "").toLowerCase() === "x1";
-  // x1.ninja gives a pool's FDV; DexTools gives a token's, whatever pool
+  // x1.ninja is asked for a pool's FDV; DexTools, for a token's, whatever pool
   // the cell names.
   const pool = isX1 ? poolNamed(poolAddresses) : null;
   const address = dexToolsAddress(pool ?? tokenAddress);
@@ -466,8 +456,7 @@ function dexToolsGetTokenFDV(
 /**
  * Wraps any API-calling function with global rate limit protection.
  * Uses script-wide lock + persistent last-call timestamp.
- * Returns a clear string message on lock timeout so Sheets shows it directly
- * (no need for IFERROR in every cell).
+ * Returns a clear string message on lock timeout.
  *
  * @param {Function} callback - The function that makes the actual API request
  * @return {*} Result of callback, or descriptive string on timeout/failure

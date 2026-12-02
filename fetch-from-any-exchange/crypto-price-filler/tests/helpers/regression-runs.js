@@ -1,6 +1,6 @@
 /**
  * The settings, stand-in answers and runs the regression tests share, as
- * do the tests of what CoinPaprika gives without a key
+ * do the tests of what the tools do without a CoinPaprika key
  * (`tests/coinpaprika-key.test.js`), and the time a run that opens a key
  * may take, which the tests of a saved CoinGecko key
  * (`tests/coingecko-api-key.test.js`) share too, as the tests of the file
@@ -47,7 +47,7 @@ export const MENU_AND_DEXTOOLS_SCRIPTS = [
   "../../../../crypto-price-fetchers/src/crypto-price-fetchers.gs",
 ].map((file) => fileURLToPath(new URL(file, import.meta.url)));
 
-/** The path of Summ's template, the repo's copy of the owner's. */
+/** The path of Summ's template, the repo's copy. */
 export const SUMM_TEMPLATE = fileURLToPath(
   new URL("../../../../test/fixtures/summ-template.csv", import.meta.url),
 );
@@ -72,7 +72,7 @@ export const PAST_UTC_MS = Date.UTC(2025, 2, 15, 3, 0, 0);
 const LIVE_PRICE = 9.99;
 export const DATED_PRICE = 1.23;
 
-/** An api key in CoinGecko's form. */
+/** The pattern the tests take for a CoinGecko api key: `CG-` and at least 20 letters or digits. */
 export const COINGECKO_KEY_PATTERN = /CG-[A-Za-z0-9]{20,}/;
 
 /**

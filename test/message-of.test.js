@@ -35,7 +35,7 @@ describe("messageOf", () => {
     assert.equal(messageOf({ message: 7 }), "[object Object]");
   });
 
-  it("ships with the package, since the runner and the key store, which other projects install, import it", () => {
+  it("ships with the package, since the runner and the key store import it", () => {
     const packed = JSON.parse(
       execFileSync("npm", ["pack", "--dry-run", "--json"], {
         cwd: path.resolve(import.meta.dirname, ".."),

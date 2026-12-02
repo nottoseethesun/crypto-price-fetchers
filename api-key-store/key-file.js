@@ -21,7 +21,7 @@
  *
  * - Every key in a file is saved with one password, so a run asks for it
  *   once. A new key is saved only with the password that opens the keys
- *   already there; LP Ranger leaves that to whoever types it.
+ *   already there.
  * - The file is held to its JSON Schema (`KEY_FILE_SCHEMA`) as it is read
  *   and before it is written (`lib/settings-file.js`): each key's entry an
  *   object, each type one of its service's types, a key whose service's
@@ -46,7 +46,7 @@ import { checkSettings, readSettingsFile } from "../lib/settings-file.js";
 import { decryptKey, encryptKey } from "./key-crypto.js";
 import { SERVICES } from "./services.js";
 
-/** The ending of each key's entry's name, as LP Ranger names them. */
+/** The ending of each key's entry's name. */
 const ENTRY_SUFFIX = "Encrypted";
 
 /** The ending of the name of the entry that holds a key's type. */

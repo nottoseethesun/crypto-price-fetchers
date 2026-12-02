@@ -1,6 +1,5 @@
 /**
- * Encrypts an api key with a password, and decrypts it again, as LP Ranger
- * encrypts the api keys it keeps.
+ * Encrypts an api key with a password, and decrypts it again.
  * @module api-key-store/key-crypto
  *
  * What: `encryptKey` turns an api key and a password into an entry that
@@ -172,7 +171,7 @@ export async function encryptKey(apiKey, password) {
 /**
  * Decrypts an api key with the password it was encrypted with.
  *
- * @param {Object} entry - The entry (`encryptKey`, or LP Ranger's)
+ * @param {Object} entry - The entry (as `encryptKey` gives it)
  * @param {string} password - The password
  * @returns {Promise<string>} The api key
  * @throws {Error} When the entry is not one this reads, or the password does not open it

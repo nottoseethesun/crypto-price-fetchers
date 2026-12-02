@@ -150,7 +150,7 @@ describe("openAppsScript, with a fetch of the caller's", () => {
 });
 
 describe("openAppsScript, the script and its calls", () => {
-  it("opens the script with the Script Properties given, as Apps Script opens it with its owner's", async () => {
+  it("opens the script with the Script Properties given", async () => {
     await withScript(
       { scriptProperties: { API_KEY: "from-the-owner" } },
       async (script) => {
@@ -184,7 +184,7 @@ describe("openAppsScript, the script and its calls", () => {
     });
   });
 
-  it("passes a Date and a range as Sheets passes them", async () => {
+  it("passes a Date and a range", async () => {
     await withScript({}, async (script) => {
       assert.equal(
         await script.call(

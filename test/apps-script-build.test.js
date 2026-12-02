@@ -207,7 +207,7 @@ function assertInOrder(file, texts) {
 }
 
 /**
- * Loads a built file as Apps Script would, with the runner's services.
+ * Loads a built file with the runner's services.
  *
  * @param {string} text - The file
  * @returns {Object} Its context
@@ -409,7 +409,7 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     }
   });
 
-  it("refuses a LOCK_WAIT_MS above 20000, which would leave a sheet's call less than 10 of Google's 30 seconds for its request", async () => {
+  it("refuses a LOCK_WAIT_MS above 20000, which would leave a sheet's call less than 10 seconds for its request", async () => {
     const configFile = scripts[0].defaultConfigFile;
     fs.writeFileSync(
       configFile,

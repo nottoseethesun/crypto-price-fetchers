@@ -6,18 +6,18 @@
 
 This folder holds the tool that gives a crypto token's price in USD now,
 and its fully diluted value (FDV): its price times its total supply. It
-asks DexTools, for the chains DexTools lists, such as
-PulseChain, Ethereum and Solana. For X1, which DexTools does not list, it asks x1.ninja.
+asks DexTools, for chains such as
+PulseChain, Ethereum and Solana. For X1, it asks x1.ninja.
 
 ## Tools
 
 The tool runs in Google Sheets, as Apps Script, and on Node (the repo's
 [glossary](../docs/glossary.md) introduces each):
 
-| Tool | Use | Limits |
-| ---- | --- | ------ |
-| **The Sheets script**, `src/crypto-price-fetchers.gs`, in this folder | A price, or a fully diluted value, in a spreadsheet's cell | Google stops a cell's call after 30 seconds, and runs at most 30 calls of one person at once. |
-| **The Sheets script's Node version**, `bin/end-user/crypto-price-fetchers.js`, at the repo's top | One price, or one fully diluted value, from the command line or a Node program | None of Apps Script's. |
+| Tool | Use |
+| ---- | --- |
+| **The Sheets script**, `src/crypto-price-fetchers.gs`, in this folder | A price, or a fully diluted value, in a spreadsheet's cell |
+| **The Sheets script's Node version**, `bin/end-user/crypto-price-fetchers.js`, at the repo's top | One price, or one fully diluted value, from the command line or a Node program |
 
 ### 1. Google Apps Script (`crypto-price-fetchers.gs`)
 
@@ -44,8 +44,8 @@ its password, from `API_KEYS_PASSWORD` or asked for. Its settings are `config.js
 the script's
 `DEXTOOLS_CONFIG` it reads each time it is called: `CACHE_SECONDS`, how
 long a price above 0 is kept, and `LOCK_WAIT_MS`, how long a call waits
-for the script's lock, at most 20000 milliseconds, which keeps 10 of the
-30 seconds Google gives a cell's call for the request. Without the file,
+for the script's lock, at most 20000 milliseconds.
+Without the file,
 the script runs on the values
 written in it, which `config-example.json`, beside it, shows. The rest is
 in the repo's README, under
@@ -91,7 +91,7 @@ describes every argument, and what a cell shows when it gives no price.
 node bin/end-user/crypto-price-fetchers.js price ether 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48
 ```
 
-This prints USDC's price on Ethereum, from the pools DexTools picks.
+This prints USDC's price on Ethereum.
 
 #### Usage of crypto-price-fetchers.js
 

@@ -102,7 +102,7 @@ import { helpPage, helpSection } from "./help-page.js";
  *
  * @typedef {Object} BuildSpec
  * @property {string} name - The script's name
- * @property {ScriptFile[]} files - Its files, in the order Apps Script runs them
+ * @property {ScriptFile[]} files - Its files, in the order they run
  * @property {string[]} services - The services whose keys it sends, as the top config.json names them
  * @property {function(Object<string, ?string>): Object<string, Object>} keyConfig - The config values that hand it the keys given, as its Node version hands them
  * @property {string} defaultConfigFile - The config.json its Node version reads, which may be missing

@@ -1,6 +1,6 @@
 /**
- * An ESLint rule that refuses a default made with `||`, as LP Ranger's
- * rules ask: `x || fallback` takes the fallback for every falsy value, so
+ * An ESLint rule that refuses a default made with `||`:
+ * `x || fallback` takes the fallback for every falsy value, so
  * it hides a 0, a 0n, an empty string or a false that `x` holds on
  * purpose. A default for a missing value is written with `??`, which takes
  * it for undefined and null alone, or with an explicit check.

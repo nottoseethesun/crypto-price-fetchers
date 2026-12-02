@@ -12,7 +12,7 @@
  * How, service by service:
  *
  * - `UrlFetchApp.fetch` makes a web request and returns the response
- *   synchronously, as Apps Script does. It builds the request from its
+ *   synchronously. It builds the request from its
  *   options (`toRequest`) and hands it to the `fetchSync` function the
  *   services were built with, which does the request and returns the
  *   status, headers and text. `script-worker.js` gives one that blocks
@@ -22,8 +22,8 @@
  *   request that gets no response at all throws.
  * - `CacheService`'s caches keep each value in memory until it expires:
  *   600 seconds unless the script asks otherwise, and at most
- *   21,600 seconds (six hours). They have each method of
- *   Apps Script's cache: `get`, `put` and `remove` for one key, and
+ *   21,600 seconds (six hours). They have the methods
+ *   `get`, `put` and `remove` for one key, and
  *   `getAll`, `putAll` and `removeAll` for several, `getAll` giving an
  *   object that holds only the keys found.
  * - `LockService`'s locks are always free, since one script answers one
@@ -85,7 +85,7 @@ export function sleepSync(milliseconds) {
  * Builds the request `fetchSync` is handed from `UrlFetchApp.fetch`'s
  * arguments: the method upper-cased (GET when none is given), the headers
  * with the content type added, and the payload as the body. A payload that
- * is an object is sent as a form, as Apps Script sends it.
+ * is an object is sent as a form.
  *
  * @param {string} url - The url asked for
  * @param {Object} params - `UrlFetchApp.fetch`'s options
@@ -114,7 +114,7 @@ export function toRequest(url, params) {
 
 /**
  * Turns what `fetchSync` answered into what `UrlFetchApp.fetch` returns,
- * or throws, as Apps Script does.
+ * or throws.
  *
  * @param {string} url - The url asked for
  * @param {Object} params - `UrlFetchApp.fetch`'s options
@@ -181,8 +181,7 @@ function cacheSeconds(method, expirationInSeconds) {
 }
 
 /**
- * Builds a cache that keeps each value until it expires, with each method
- * of Apps Script's cache.
+ * Builds a cache that keeps each value until it expires.
  *
  * @param {function(): number} now - The time now, in milliseconds
  * @returns {{get: function(string): ?string, getAll: function(string[]): Object<string, string>, put: function(string, *, number=): void, putAll: function(Object<string, *>, number=): void, remove: function(string): void, removeAll: function(string[]): void}} The cache

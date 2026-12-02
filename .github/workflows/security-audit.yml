@@ -1,8 +1,7 @@
 # .github/workflows/security-audit.yml
 #
-# The three security audits, as separate jobs, so that each can be
-# required on its own in main's branch protection: LP Ranger's. Each also
-# runs in `npm run check`.
+# The three security audits, as separate jobs. Each also runs in
+# `npm run check`.
 
 name: Security Audit
 
@@ -14,7 +13,7 @@ on:
   workflow_dispatch:
 
 env:
-  # The newest LTS major version of Node, as ci.yml's check-latest-nodejs-lts
+  # The major version of Node that ci.yml's check-latest-nodejs-lts
   # runs: the one value here that changes when the supported versions move.
   NODE_VERSION: "26"
 

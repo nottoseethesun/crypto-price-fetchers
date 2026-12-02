@@ -52,7 +52,7 @@ function scriptAnswering(answer, options = {}) {
  * candle of the period asked (`test/helpers/stand-in-mexc.js`).
  *
  * @param {Array<{baseAsset: string, quoteAsset: string}>} pairs - The pairs exchangeInfo lists
- * @param {function(string): ?string[]} klines - The prices of the candles MEXC keeps for a klines url's pair and interval, or null when it keeps none
+ * @param {function(string): ?string[]} klines - The prices of the candles the stand-in MEXC gives for a klines url's pair and interval, or null when it gives none
  * @returns {function(string): *} The answer function
  */
 function mexcAnswering(pairs, klines) {
@@ -142,7 +142,7 @@ describe("MEXC (getPriceFromMEXC)", () => {
     expect(windowAsked("XMRBTC")).toEqual(windowAsked("BTCUSDT"));
   });
 
-  it("gives null for a BTC pair when MEXC has no BTC/USDT candle for the time", () => {
+  it("gives null for a BTC pair when the stand-in MEXC gives no BTC/USDT candle for the time", () => {
     const { script } = scriptAnswering(
       mexcAnswering([{ baseAsset: "XMR", quoteAsset: "BTC" }], (url) =>
         url.includes("symbol=BTCUSDT")
@@ -153,7 +153,7 @@ describe("MEXC (getPriceFromMEXC)", () => {
     expect(script.getPriceFromMEXC("XMR", TIME_MS, "high")).toBeNull();
   });
 
-  it("takes the candle of the hour that holds the time, by the target, when MEXC keeps no candle of its minute", () => {
+  it("takes the candle of the hour that holds the time, by the target, when the stand-in MEXC gives no candle of the minute", () => {
     const { script, asked } = scriptAnswering(
       mexcAnswering(XTM_USDT, (url) =>
         url.includes("interval=1m")
@@ -174,7 +174,7 @@ describe("MEXC (getPriceFromMEXC)", () => {
     ]);
   });
 
-  it("asks again after each wait in RETRY_DELAYS_MS while MEXC answers 429, and gives up after the last", () => {
+  it("asks again after each wait in RETRY_DELAYS_MS while the stand-in MEXC answers 429, and gives up after the last", () => {
     let refusals = 2;
     const retried = scriptAnswering((url) => {
       if (url.includes("/exchangeInfo") && refusals > 0) {
@@ -353,7 +353,7 @@ describe("CoinGecko (getPriceFromCoinGecko)", () => {
     expect(keyed.asked[0].url).not.toContain("gecko-key");
   });
 
-  it("asks again after each wait in RETRY_DELAYS_MS while CoinGecko answers 429", () => {
+  it("asks again after each wait in RETRY_DELAYS_MS while the stand-in CoinGecko answers 429", () => {
     let refusals = 1;
     const { script, waits } = scriptAnswering((url) => {
       if (refusals > 0) {
@@ -436,7 +436,7 @@ describe("CoinPaprika (getPriceFromCoinPaprika)", () => {
     );
   });
 
-  it("reads prices CoinPaprika sends as text", () => {
+  it("reads prices the stand-in CoinPaprika sends as text", () => {
     const { script } = scriptAnswering(
       paprikaAnswering([{ ...PAPRIKA_CANDLE, high: "2.75" }], null),
       { config: { CONFIG: { COINPAPRIKA_API_KEY: "paprika-key" } } },
@@ -492,7 +492,7 @@ describe("CoinPaprika (getPriceFromCoinPaprika)", () => {
     }
   });
 
-  it("gives null, asking nothing more, for an id CoinPaprika does not know", () => {
+  it("gives null, asking nothing more, for an id the stand-in CoinPaprika does not know", () => {
     const { script, asked } = scriptAnswering(
       paprikaAnswering(null, PAPRIKA_DAY_TICK),
     );
@@ -553,7 +553,7 @@ describe("CoinPaprika (getPriceFromCoinPaprika)", () => {
     expect(asked).toEqual([]);
   });
 
-  it("asks again after a wait while CoinPaprika answers 429", () => {
+  it("asks again after a wait while the stand-in CoinPaprika answers 429", () => {
     let refusals = 1;
     const { script, waits } = scriptAnswering((url) => {
       if (refusals > 0) {

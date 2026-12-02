@@ -55,7 +55,7 @@ export function paramsOf(request) {
 }
 
 /**
- * A pool's candles as GeckoTerminal sends them, one an hour from a time,
+ * A pool's candles as the stand-in sends them, one an hour from a time,
  * each priced at its index plus one.
  *
  * @param {number} firstOpen - The first candle's open time, in unix seconds

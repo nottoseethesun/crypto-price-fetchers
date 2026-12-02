@@ -19,7 +19,7 @@ import {
 } from "../build/tools/apps-script-build/built-script.js";
 
 /**
- * Loads a built file as Apps Script would, with the runner's services.
+ * Loads a built file with the runner's services.
  *
  * @param {string} text - The file
  * @returns {Object} Its context

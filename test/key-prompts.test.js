@@ -9,8 +9,8 @@
  * functions the tests give, or CoinGecko's own, asking a stand-in fetch
  * (`helpers/stand-in-web.js`), so nothing outside the computer is asked.
  *
- * Every key is encrypted at 600,000 rounds of PBKDF2, a few tenths of a
- * second each, so the tests save and open no more keys than they check.
+ * Every key is encrypted at 600,000 rounds of PBKDF2, so the tests save and
+ * open no more keys than they check.
  */
 
 import { after, beforeEach, describe, it } from "node:test";

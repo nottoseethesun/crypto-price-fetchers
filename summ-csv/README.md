@@ -24,14 +24,14 @@ the repo's [glossary](../docs/glossary.md).
 
 ## The file it writes
 
-Summ reads a file by its header, which names sixteen columns: Summ's
-fifteen standard ones and `Contract Address (Optional)`, which tells Summ
-which token a row's currency is. The owner keeps that header in a template,
+The file's header names sixteen columns: Summ's
+fifteen standard ones and `Contract Address (Optional)`.
+The owner keeps that header in a template,
 a file of one line; the utility reads the
 template's first line and writes it as it is, padding included, since two
 of its names start with a space. It refuses a template whose header lacks
-one of the sixteen columns, names one twice, or names one Summ's import
-does not have.
+one of the sixteen columns, names one twice, or names one that is not
+among the sixteen.
 
 A line per row follows the header, with each line ended by a line feed, as
 the template's is. Each value is written at the file's edge, from the form
@@ -49,7 +49,7 @@ a program holds it in:
 
 ## The rules
 
-Each rule refuses a row Summ would read wrongly, or one that breaks the
+Each rule refuses a row that breaks the
 owner's rules for his files. A row breaks a rule when:
 
 1. It is not an object, it holds a key that is no column's, or a column
@@ -58,7 +58,7 @@ owner's rules for his files. A row breaks a rule when:
 2. Its type is not in the utility's own list of types, `SUMM_TYPES`
    (`summ-csv/rules.js`).
 3. It leaves empty a column every row fills: Timestamp, Type, Base
-   Currency, Base Amount, From or To. Summ needs the first four; the
+   Currency, Base Amount, From or To. The
    owner's files name both sides of every movement.
 4. It fills Quote Currency or Quote Amount. A row carries one token, since
    Contract Address names one: a trade is a `sell` row and a `buy` row.

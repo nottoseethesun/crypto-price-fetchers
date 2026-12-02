@@ -50,22 +50,16 @@
  *   message or an error keeps its formula, for another run.
  * - Help: shows this page.
  *
- * The first time you choose an item, Google asks you to approve what the
- * script may do. Approve once; it asks again only when a new version of
- * the script needs more.
+ * The first time you choose an item, you are asked to approve what the
+ * script may do: approve once.
  *
  * ### Why a cell shows #ERROR! and how it clears
  *
- * Google stops a custom function that runs longer than 30 seconds, and its
- * cell shows `#ERROR!`. Sheets runs that cell again only when its formula
- * is edited or a cell named in it changes, so the error stays until then.
- * Clean up errors and Refresh make that edit for you: each adds a `!` to
- * the end of the formula, which Sheets saves as a formula it cannot read,
- * and a second later puts back the formula as you typed it, which Sheets
- * runs as a new one. They work on 20 cells at a time, and wait for those
- * results before the next 20, since Google runs at most 30 calls of one
- * person at the same time. A cell whose formula changes while they run,
- * for example because you sort the tab, is left alone and named in the
+ * Clean up errors and Refresh run a cell again by editing its formula: each
+ * adds a `!` to the end of the formula, and a second later puts back the
+ * formula as you typed it. They work on 20 cells at a time, and wait for
+ * those results before the next 20. A cell whose formula changes while they
+ * run, for example because you sort the tab, is left alone and named in the
  * message.
  * <!-- HELP END -->
  *
@@ -75,7 +69,7 @@
  *     (`getFormulas`), and, for Clean up errors, the displayed values of
  *     the tabs that hold calls (`getDisplayValues`). A formula counts when
  *     it calls one of `PRICE_CALLS`' functions, whatever the case of its
- *     name, since Sheets ignores the case of a custom function's name.
+ *     name.
  *   - Clean up errors takes the cells that show `#ERROR!` or a busy
  *     message. The busy messages are the other scripts' own constants,
  *     `DEXTOOLS_BUSY_MESSAGE` and `EXCHANGE_BUSY_MESSAGE`, which the built
@@ -97,9 +91,8 @@
  *     functions that a stopped run left with a `!` at its end
  *     (`restoreLeftovers_`), on the tabs it runs on: every tab, but for
  *     the freeze, which runs on the tab that is open.
- *   - No item starts a new block after `MENU_CONFIG.RUN_BUDGET_MS`, inside
- *     Google's six minutes for one run; the message counts the cells left,
- *     for another run.
+ *   - No item starts a new block after `MENU_CONFIG.RUN_BUDGET_MS`; the
+ *     message counts the cells left, for another run.
  *
  * WHY THIS FILE HOLDS onOpen
  *
@@ -132,12 +125,12 @@
 
 /**
  * @typedef {Object} MenuConfig
- * @property {number} BLOCK_SIZE     Cells run again together; Google runs at most 30 calls of one person at once
+ * @property {number} BLOCK_SIZE     Cells run again together
  * @property {number} PAUSE_MS       How long a formula stays broken, so Sheets saves the edit
- * @property {number} BLOCK_WAIT_MS  The longest wait for a block's cells to finish; Google stops a call after 30 s
+ * @property {number} BLOCK_WAIT_MS  The longest wait for a block's cells to finish
  * @property {number} POLL_MS        How often a block's cells are looked at while they run
- * @property {number} RUN_BUDGET_MS  No new block starts after this long, inside Google's 6 minutes for one run
- * @property {string} LOADING_TEXT   What Sheets shows in a cell whose custom function is still running, in the spreadsheet's language
+ * @property {number} RUN_BUDGET_MS  No new block starts after this long
+ * @property {string} LOADING_TEXT   The text the menu takes for a cell whose custom function is still running, in the spreadsheet's language
  */
 const MENU_CONFIG = {
   BLOCK_SIZE: 20,
@@ -186,7 +179,7 @@ const PRICE_CALLS = Object.freeze({
   }),
 });
 
-/** What Sheets shows in a cell whose custom function failed. */
+/** The text the menu takes for a cell whose custom function failed. */
 const ERROR_DISPLAY = "#ERROR!";
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -389,9 +382,7 @@ function findCalls_(sheets, pattern, shownAs) {
 
 /**
  * Puts back each formula that calls one of the price functions and ends
- * with the `!` a stopped run left, wherever that formula now is. A formula
- * Sheets can read never ends with `!`, so no formula typed by hand is
- * touched.
+ * with the `!` a stopped run left, wherever that formula now is.
  *
  * @param {Object[]} sheets - The tabs to look in
  * @return {number} How many formulas it put back

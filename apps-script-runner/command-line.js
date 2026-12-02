@@ -52,7 +52,7 @@ Exit codes:
  * and closes the script.
  *
  * @param {Object} call - The call
- * @param {string|URL|Array<string|URL>} call.scriptPath - The `.gs` file, or a script's files in the order Apps Script loads them
+ * @param {string|URL|Array<string|URL>} call.scriptPath - The `.gs` file, or a script's files in the order they are loaded
  * @param {string} call.name - The script function's name
  * @param {Array} call.args - Its arguments
  * @param {Command} call.command - The parsed command, for `--config` and `--verbose`
@@ -107,7 +107,7 @@ async function printCall({
  *
  * @param {Object} spec - The command line
  * @param {string[]} spec.argv - The arguments, shaped as `process.argv`: node, the file, then the arguments
- * @param {string|URL|Array<string|URL>} spec.scriptPath - The `.gs` file, or a script's files in the order Apps Script loads them
+ * @param {string|URL|Array<string|URL>} spec.scriptPath - The `.gs` file, or a script's files in the order they are loaded
  * @param {string} spec.defaultConfigFile - The config file used when `--config` names none
  * @param {Object<string, Object>} [spec.configSchemas] - Each of the script's config objects' JSON Schema, by its name, which the config file is checked against before the script opens
  * @param {function(Command, function(string, Array, Command): Promise<void>): void} spec.describe - Gives the program its name, description, arguments or commands; each action calls the function it is handed with the script function's name, its arguments, and the action's command

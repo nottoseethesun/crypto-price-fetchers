@@ -6,8 +6,7 @@
  * books unless something refuses it first. These rules refuse a row that
  * Summ would read wrongly, or that breaks one of the owner's rules for
  * his files: one token per row, so a trade is a sell row and a buy row; a
- * contract address on every token row on a blockchain, so Summ knows which
- * token it is;
+ * contract address on every token row on a blockchain;
  * and the gas of a transaction on one of its rows only, so it is not
  * counted twice. `rowProblems` gives every problem of one row, and
  * `gasProblems` every transaction whose gas is on more than one row.
@@ -116,7 +115,7 @@ const TEXT_KEYS = Object.freeze([
 
 /**
  * The columns every row fills: the four Summ's import needs, and From and
- * To, since the owner's files name both sides of every movement.
+ * To.
  */
 const REQUIRED_KEYS = Object.freeze([
   "timestamp",

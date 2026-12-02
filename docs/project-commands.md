@@ -7,8 +7,7 @@ its tool that fills a CSV's price columns, which has a package of its own.
 The rest run with `node`, or `source`, at a terminal
 ([Commands Run Without npm](#commands-run-without-npm)).
 
-Each command runs on both major versions of Node the repo supports: the newest LTS version, today 26, and the version two
-majors before it, today 24.
+Each command runs on both major versions of Node the repo supports: 26 and 24.
 
 Companion to [`docs/engineering.md`](engineering.md), which covers how the
 gates work. This file covers how to drive them. The tools and terms it
@@ -113,7 +112,7 @@ and `format` and `lint:fix` make the fixes the tools can make.
 | ------- | ----- | ----------- | ------- |
 | `format` | — | The write pass of Prettier over every JavaScript, Sheets script, JSON and YAML file but those `.prettierignore` names. | `npm run format` |
 | `knip:files` | — | The dead-code check: fails on any file nothing reaches. `lint` runs it. | `npm run knip:files` |
-| `lint` | — | The linters: ESLint, with LP Ranger's rules and `no-or-default`, this repo's rule against a default made with `\|\|`; markdownlint; Prettier in check mode; actionlint, on the GitHub Actions workflow files, run from its official release by this repo's bin `run-actionlint`, which checks the release's SHA-256; and knip's check for files nothing uses. husky runs it before each commit. | `npm run lint` |
+| `lint` | — | The linters: ESLint, with its rules and `no-or-default`, this repo's rule against a default made with `\|\|`; markdownlint; Prettier in check mode; actionlint, on the GitHub Actions workflow files, run from its official release by this repo's bin `run-actionlint`, which checks the release's SHA-256; and knip's check for files nothing uses. husky runs it before each commit. | `npm run lint` |
 | `lint:fix` | — | ESLint and markdownlint with their fixes, then `format`. | `npm run lint:fix` |
 
 ---
@@ -203,13 +202,10 @@ password script and the runner of actionlint.
 ## See Also
 
 This repo's bin, `github-project-deps`, the versions tool, is no command
-of this repo: the projects that install this repo (pulsechain-analytics,
-pulsechain-validator-analytics and x1-validator-analytics) run it, as
+of this repo: the projects that install this repo run it, as
 `npm run github-project-deps -- main` or `-- release`. Its bin `summ-csv`
 is the command above, for a project that installs this repo, and its bin
-`run-actionlint` is the actionlint of `lint` above, which each of those
-projects' lint runs on its workflow files.
-The gates are those of LP Ranger, whose merge protocol the last link below gives.
+`run-actionlint` is the actionlint of `lint` above.
 
 - [Which version they install](architecture.md#which-version-they-install)
   — what that bin does.

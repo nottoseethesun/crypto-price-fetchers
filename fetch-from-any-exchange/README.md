@@ -29,11 +29,11 @@ This directory contains two tools for different uses; the first has a
 Node version, in `bin/end-user/` at the repo's top. The first runs in Google Sheets, as Apps Script (the repo's
 [glossary](../docs/glossary.md) introduces both):
 
-| Tool | Use | Limits |
-| ---- | --- | ------ |
-| **The Sheets script**, `src/getCryptoPriceFromCentralizedExchange.gs`, in this folder | A price in a spreadsheet's cell | Google stops a cell's call after 30 seconds, and runs at most 30 calls of one person at once. |
-| **crypto-price-filler**, `crypto-price-filler/`, started by `bin/end-user/crypto-price-filler.js` at the repo's top | Every row of a CSV file, in one run | None of Apps Script's. |
-| **The Sheets script's Node version**, `bin/end-user/getCryptoPriceFromCentralizedExchange.js`, at the repo's top | One price, from the command line or a Node program | None of Apps Script's; a call keeps to the 25 seconds the script allows a cell. |
+| Tool | Use |
+| ---- | --- |
+| **The Sheets script**, `src/getCryptoPriceFromCentralizedExchange.gs`, in this folder | A price in a spreadsheet's cell |
+| **crypto-price-filler**, `crypto-price-filler/`, started by `bin/end-user/crypto-price-filler.js` at the repo's top | Every row of a CSV file, in one run |
+| **The Sheets script's Node version**, `bin/end-user/getCryptoPriceFromCentralizedExchange.js`, at the repo's top | One price, from the command line or a Node program; a call keeps to the 25 seconds the script allows a cell |
 
 ---
 
@@ -47,8 +47,7 @@ gives. It caches
 each price, and a lack of one for a shorter time, and its lock makes the calls of many cells take turns.
 
 The script is in three files, in this folder's `src/`, which work as
-one, since Apps Script runs every script file of a project in one global
-scope:
+one:
 
 - [`getCryptoPriceFromCentralizedExchange.gs`](src/getCryptoPriceFromCentralizedExchange.gs):
   `=getCryptoPrice()`, its settings, the cache, and the requests the price
@@ -175,7 +174,7 @@ node bin/end-user/crypto-price-filler.js --token=xtm --input=fetch-from-any-exch
 ```
 
 With no CoinPaprika key saved, it first asks whether to go on without
-CoinPaprika's prices, since CoinPaprika gives no high without one: y goes
+CoinPaprika's prices: y goes
 on.
 
 Gridcoin's close at each row's time, then, for each row no service

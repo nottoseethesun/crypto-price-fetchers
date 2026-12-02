@@ -2,8 +2,8 @@
 
 An api key must not be committed, and should not sit on disk in plain
 text. This module, part of crypto-price-fetchers, the owner's repo of code
-his projects share, keeps a project's api keys in a JSON file that git ignores, each encrypted with one password the owner types. It is the way LP Ranger keeps its api
-keys, as a module any project on Node can use. The tools and terms this README
+his projects share, keeps a project's api keys in a JSON file that git ignores, each encrypted with one password the owner types. It is
+a module any project on Node can use. The tools and terms this README
 names without introducing them are in the repo's
 [glossary](../docs/glossary.md).
 
@@ -35,8 +35,7 @@ each key, and saves it encrypted once its service takes it:
   with the type the service takes it as, and lists that type beside it, as
   `saved, a paid plan's key`. A program then sends the key where its type
   says.
-- Where more than one service can do one job, as CoinGecko and
-  CoinPaprika can each give a past price, a program asks them in the
+- Where more than one service can do one job, a program asks them in the
   order of priority the owner ranked them in. The manager lists the
   services numbered in that order, and, while the key file holds no order
   that ranks exactly the services `config.json` lists, asks for one,

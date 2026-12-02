@@ -96,7 +96,7 @@ describe("columnKeysOf", () => {
     );
   });
 
-  it("refuses a quoted name, which Summ's header never has", () => {
+  it("refuses a quoted name", () => {
     assert.throws(
       () => columnKeysOf(summHeader().replace("Type", '"Type"')),
       /quotes a column name/,

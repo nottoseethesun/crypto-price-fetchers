@@ -24,8 +24,8 @@
  *   `devDependencies` or `optionalDependencies` whose spec starts with
  *   `github:` gets the mode's ref in place of its own. A package.json is
  *   written again only when one of its specs changes.
- * - Each such folder's lockfile is then made again, as LP Ranger makes one
- *   for a change of dependency: its package-lock.json is deleted first,
+ * - Each such folder's lockfile is then made again:
+ *   its package-lock.json is deleted first,
  *   then its node_modules, and then `npm install` runs there.
  * - When an install fails, as one does for a release whose top folder has
  *   no package.json, every package.json and package-lock.json goes back to
@@ -283,8 +283,8 @@ function writeSpecs(packages, mode, run) {
 }
 
 /**
- * Makes a folder's lockfile again, as LP Ranger makes one for a change of
- * dependency: deletes its package-lock.json, then its node_modules, then
+ * Makes a folder's lockfile again:
+ * deletes its package-lock.json, then its node_modules, then
  * runs npm install.
  *
  * @param {ProjectPackage} pkg - The folder

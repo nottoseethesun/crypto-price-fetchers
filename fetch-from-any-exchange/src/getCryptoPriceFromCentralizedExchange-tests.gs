@@ -65,11 +65,10 @@ function test() {
 }
 
 /**
- * Prices GRC, which MEXC does not list, so getCryptoPrice's lookup goes on
+ * Prices GRC, for which the script asks MEXC nothing, so getCryptoPrice's lookup goes on
  * to CoinGecko while getCryptoPrice holds the script lock. CoinGecko's
- * step takes no lock of its own: Apps Script's lock keeps no count, so a
- * second tryLock has no effect, and a second releaseLock would end the
- * caller's hold. The test passes when the call gives a price, or the
+ * step takes no lock of its own. The test passes when the call gives a
+ * price, or the
  * message for no data.
  *
  * @returns {boolean} Whether it passed

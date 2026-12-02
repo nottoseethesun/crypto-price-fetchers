@@ -21,8 +21,8 @@
  * - The command line, `node bin/end-user/crypto-price-fetchers.js price <chain> <token>`
  *   or `fdv <chain> <token>`, with `--pool <address>` for a pool, prints the
  *   number (`--help` gives the rest). A run on x1 with no `--pool` is
- *   refused before anything is asked, since x1.ninja answers only for a
- *   pool (`checkPoolForX1`). Before it asks for a price, it opens
+ *   refused before anything is asked
+ *   (`checkPoolForX1`). Before it asks for a price, it opens
  *   the key the call sends, from the project's encrypted key file: x1.ninja's
  *   for x1, DexTools' for any other chain (`api-key-store/`). It opens it
  *   with the password in `API_KEYS_PASSWORD`, which `bin/unlock-api-keys.sh`
@@ -81,9 +81,9 @@ const PROJECT_TOP = fileURLToPath(new URL("../..", import.meta.url));
 const FUNCTION_NAMES = ["dexToolsGetTokenPrice", "dexToolsGetTokenFDV"];
 
 /**
- * The longest `DEXTOOLS_CONFIG.LOCK_WAIT_MS` may be. Google stops a cell's
- * call after 30 seconds; a call that gets the script lock then waits out
- * `MIN_SECONDS_BETWEEN_CALLS` and sends its request, which the other 10
+ * The longest `DEXTOOLS_CONFIG.LOCK_WAIT_MS` may be.
+ * A call that gets the script lock then waits out
+ * `MIN_SECONDS_BETWEEN_CALLS` and sends its request, which 10
  * seconds are kept for.
  */
 const LONGEST_LOCK_WAIT_MS = 20000;

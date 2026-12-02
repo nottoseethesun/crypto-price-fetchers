@@ -32,7 +32,7 @@ import {
 /**
  * Opens a Sheets script and returns the named functions as async calls.
  *
- * @param {string|URL|Array<string|URL>} scriptPath - The `.gs` file, or a script's files in the order Apps Script loads them
+ * @param {string|URL|Array<string|URL>} scriptPath - The `.gs` file, or a script's files in the order they are loaded
  * @param {string[]} names - The script's functions to return
  * @param {Object} options - How to open it
  * @param {string} options.defaultConfigFile - The Node version's config file, used when neither `config` nor `configFile` is given; it may be missing

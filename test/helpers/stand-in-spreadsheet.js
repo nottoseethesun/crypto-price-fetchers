@@ -16,8 +16,8 @@
  *   yet; an object `{ formula, value, display }` holds a formula that has
  *   run, as a sheet opened with it does; any other value is a plain value.
  * - A formula written with `setFormula` waits for the next
- *   `SpreadsheetApp.flush()`, as Sheets' recalculation does; a formula
- *   ending in `!`, which Sheets cannot read, shows `#ERROR!` at once. At
+ *   `SpreadsheetApp.flush()`; a formula
+ *   ending in `!` shows `#ERROR!` at once. At
  *   the flush, each waiting formula runs: the test's `evaluate` gives its
  *   value, and the run is counted for its cell (`runsOf`). After a run, a
  *   cell shows `Loading...`, or the test's `loadingText`, for the number of

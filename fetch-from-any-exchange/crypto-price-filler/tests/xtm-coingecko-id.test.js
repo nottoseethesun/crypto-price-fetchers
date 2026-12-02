@@ -2,7 +2,7 @@
  * Regression tests: XTM is priced from CoinGecko under the id `minotari`.
  * @module tests/xtm-coingecko-id.test
  *
- * When MEXC has no XTM candle for a row, the Node tool in this folder and
+ * When the stand-in MEXC gives no XTM candle for a row, the Node tool in this folder and
  * the Sheets script in `../../src/` both fall back to CoinGecko, which they ask for a coin by its CoinGecko id. Each names
  * `minotari` for XTM. Under any other id the stand-in CoinGecko
  * gives no price, and the row stays unpriced.
@@ -76,7 +76,7 @@ describe("XTM priced from CoinGecko under the id minotari", () => {
     await closeExchangeSources();
   });
 
-  it("the Node tool prices an XTM row from CoinGecko when MEXC has no candle", async () => {
+  it("the Node tool prices an XTM row from CoinGecko when the stand-in MEXC gives no candle", async () => {
     answerWith(answerWithoutMexcCandle);
     const price = await getCryptoPrice(
       "xtm",
@@ -96,7 +96,7 @@ describe("XTM priced from CoinGecko under the id minotari", () => {
     expect(price).toBe(MINOTARI_PRICE);
   });
 
-  it("the Sheets script prices an XTM row from CoinGecko when MEXC has no candle", () => {
+  it("the Sheets script prices an XTM row from CoinGecko when the stand-in MEXC gives no candle", () => {
     const asked = [];
     const sheets = loadSheetsScript(SHEETS_SCRIPT_PATH, (url) => {
       asked.push(url);

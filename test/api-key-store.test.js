@@ -10,8 +10,8 @@
  * written by hand hold what the store refuses to read. The flows that open
  * and save keys are tested in `key-prompts.test.js`.
  *
- * Every key is encrypted at 600,000 rounds of PBKDF2, a few tenths of a
- * second each, so the tests save and open no more keys than they check.
+ * Every key is encrypted at 600,000 rounds of PBKDF2, so the tests save and
+ * open no more keys than they check.
  */
 
 import { after, before, beforeEach, describe, it } from "node:test";
@@ -70,7 +70,7 @@ describe("encryptKey and decryptKey", () => {
     entry = await encryptKey("the-key", "a password");
   });
 
-  it("writes LP Ranger's entry: AES-256-GCM, with a key from PBKDF2-SHA512 at 600,000 rounds", () => {
+  it("writes an entry: AES-256-GCM, with a key from PBKDF2-SHA512 at 600,000 rounds", () => {
     assert.equal(entry.version, 1);
     assert.deepEqual(Object.keys(entry.kdfParams), [
       "digest",
@@ -156,7 +156,7 @@ describe("the key file", () => {
     file = path.join(folder, "api-keys.json");
   });
 
-  it("opens a key LP Ranger saved", async () => {
+  it("opens a key from the fixture file", async () => {
     assert.equal(
       await loadEncryptedKey(LP_RANGER_FILE, "moralis", LP_RANGER_PASSWORD),
       LP_RANGER_KEY,
@@ -220,7 +220,7 @@ describe("the key file", () => {
     assert.throws(() => savedServices(file), /holds no JSON object/);
   });
 
-  it("refuses to save a CoinGecko key with no type, or with a type CoinGecko does not give, writing nothing", async () => {
+  it("refuses to save a CoinGecko key with no type, or with a type the store does not know, writing nothing", async () => {
     await assert.rejects(
       saveEncryptedKey(file, "coingecko", "gecko-key", "pw"),
       (error) =>

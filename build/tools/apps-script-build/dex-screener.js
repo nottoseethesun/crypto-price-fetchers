@@ -34,10 +34,9 @@
  *   whose prototype is the real global object, so code that reads the
  *   global object through `global`, as lodash does, finds what the real
  *   one holds. DEX Screener's `onOpen`, which would replace the Crypto
- *   Price Fetchers menu, stays on that object, and Sheets never calls it.
+ *   Price Fetchers menu, stays on that object.
  * - Each custom function then gets a top-level function of the same name,
- *   as Sheets needs, which hands its arguments to DEX Screener's, with the
- *   comment Sheets shows when the function is typed in a cell.
+ *   which hands its arguments to DEX Screener's, with its comment.
  * - A failed download, a file whose checksum differs or a failed compile
  *   stops the build with a message that ends by saying the step is
  *   optional, and to run the build again without it (`RETRY_ADVICE`).
@@ -145,7 +144,7 @@ async function compiledBundle(version, sources, projectTop) {
 
 /**
  * Writes the top-level function that hands its arguments to one of DEX
- * Screener's, with the comment Sheets shows.
+ * Screener's, with its comment.
  *
  * @param {import('./dex-screener-files.js').DexScreenerFunction} fn - The function
  * @returns {string} Its code

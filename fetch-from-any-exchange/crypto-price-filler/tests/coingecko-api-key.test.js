@@ -151,7 +151,7 @@ describe("the command line and the saved CoinGecko api key", () => {
   );
 
   it(
-    "stops before pricing, with exit code 1, when CoinGecko refuses the key",
+    "stops before pricing, with exit code 1, when the stand-in CoinGecko refuses the key",
     () => {
       const run = runReading(refusedKeyFile, `${PASSWORD}\n`);
       expect(run.status).toBe(1);

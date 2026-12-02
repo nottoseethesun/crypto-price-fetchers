@@ -1,5 +1,5 @@
 /**
- * Tests of what CoinPaprika gives without a key:
+ * Tests of what the tools do without a CoinPaprika key:
  * the exchange script's CoinPaprika
  * source, which then gives no average, high or low, and asks nothing for
  * one, and the cell, which says CoinPaprika needs a key, the script run

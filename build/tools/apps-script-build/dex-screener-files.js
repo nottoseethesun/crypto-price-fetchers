@@ -50,7 +50,7 @@ export const DOWNLOAD_LIMIT_MS = 30_000;
  *
  * @typedef {Object} DexScreenerFunction
  * @property {string} name - Its name, as a cell calls it
- * @property {string} summary - The line Sheets shows for it
+ * @property {string} summary - Its summary line
  * @property {string[]} params - Its JSDoc `@param` lines, without the leading ` * `
  */
 

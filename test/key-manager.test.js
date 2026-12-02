@@ -135,7 +135,7 @@ describe("runKeyManager, with CoinGecko's two types of key", () => {
   });
 
   /**
-   * Answers as CoinGecko does: its public api's ping takes the Demo key,
+   * Answers for the stand-in CoinGecko: its public api's ping takes the Demo key,
    * in the Demo key's header, and refuses any other with status 400,
    * error 10010, which asks for the Pro api's root; its Pro api's ping
    * takes the paid plan's key, in the paid key's header, and refuses any

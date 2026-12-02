@@ -56,7 +56,7 @@ const MINUTE_OPEN = Math.floor(TIME_MS / 1000) - 30;
 const HOUR_OPEN = MINUTE_OPEN;
 
 /**
- * A pool as GeckoTerminal lists it.
+ * A pool as the stand-in GeckoTerminal lists it.
  *
  * @param {string} address - The pool's address
  * @param {number} liquidity - Its value, in USD
@@ -172,7 +172,7 @@ describe("getPriceFromGeckoTerminal", () => {
     expect(await getPriceFromGeckoTerminal(PHEX, TIME_MS, "close")).toBeNull();
   });
 
-  it("gives null, asking for no hour, when GeckoTerminal refuses the candle request with a 401", async () => {
+  it("gives null, asking for no hour, when the stand-in GeckoTerminal refuses the candle request with a 401", async () => {
     answerWith((url) =>
       url.includes("/ohlcv/")
         ? reply(401, { errors: [{ title: "only the past 180 days" }] })
@@ -195,7 +195,7 @@ describe("getPriceFromGeckoTerminal", () => {
     expect(requests).toHaveLength(1);
   });
 
-  it("gives null, and says why when verbose, when GeckoTerminal answers with an error", async () => {
+  it("gives null, and says why when verbose, when the stand-in GeckoTerminal answers with an error", async () => {
     answerWith(() => reply(500, {}));
     const printed = logLines();
     expect(

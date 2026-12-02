@@ -9,15 +9,12 @@
  * joins it with
  * getCryptoPriceFromCentralizedExchange.gs into the one file pasted into a
  * spreadsheet's project in Apps Script, Google's platform for scripts that
- * run inside its apps, such as Google Sheets, its spreadsheet app. Apps
- * Script loads every
- * script file of a project into one global scope, so these functions read
+ * run inside its apps, such as Google Sheets, its spreadsheet app. These
+ * functions read
  * CONFIG and the cache declared there, and send their requests through the
  * requests declared there (fetchWithRetries), and getCryptoPrice calls
  * them. The
- * script is in three files to keep each under the 500 lines of code that
- * LP Ranger's rules allow (LP Ranger, the owner's bot that manages his 9mm
- * V3 liquidity positions, sets the repo's coding standards); its header,
+ * script is in three files to keep each under the 500 lines of code; its header,
  * in getCryptoPriceFromCentralizedExchange.gs, says what it does.
  *
  * Each source takes the time as UTC milliseconds and a target, "average",
@@ -87,13 +84,13 @@ const MEXC_CANDLE_FIELD = Object.freeze({
 /** A day, in ms */
 const MEXC_DAY_MS = 86400000;
 
-/** Monday 1970-01-05, 00:00 UTC, in ms: MEXC's weeks start on a Monday */
+/** Monday 1970-01-05, 00:00 UTC, in ms: the script's weeks start on a Monday */
 const MEXC_FIRST_MONDAY_MS = 4 * MEXC_DAY_MS;
 
 /**
  * The windows the script asks MEXC for, from the minute up to the year,
  * each a period of UTC time: the interval of MEXC's candles that make it,
- * how many of them it takes, since MEXC serves no 2-hour or yearly candle,
+ * how many of them it takes,
  * and where the window that holds a time starts and ends.
  */
 const MEXC_WINDOWS = Object.freeze([
@@ -116,7 +113,7 @@ const MEXC_WINDOWS = Object.freeze([
  * @param {string} token - The token's symbol, such as "btc"
  * @param {number} utcMs - The time, in ms since 1970 UTC
  * @param {string} target - The price to give: "average", "high", "low" or "close"
- * @returns {?number} The price in USD, or null when MEXC lists no pair for the token, keeps no candle that can price the time (as before it listed the pair), the window that would price it is not over, or nothing traded in the year that holds the time
+ * @returns {?number} The price in USD, or null when MEXC lists no pair for the token, keeps no candle that can price the time, the window that would price it is not over, or nothing traded in the year that holds the time
  */
 function getPriceFromMEXC(token, utcMs, target) {
   Logger.log(`Trying MEXC for ${token}`);
@@ -154,8 +151,7 @@ function getPriceFromMEXC(token, utcMs, target) {
 }
 
 /**
- * Whether the script asks MEXC nothing for a token: GridCoin, which MEXC
- * does not list.
+ * Whether the script asks MEXC nothing for a token: GridCoin.
  *
  * @param {string} token - The token's symbol, such as "btc"
  * @returns {boolean} Whether MEXC is skipped for it
@@ -199,28 +195,25 @@ function findMEXCTradingPair(token, symbols) {
 
 /**
  * A pair's price at a time from MEXC's candles. The window that holds the
- * time comes first: its minute, or, for a time older than the minute
- * candles MEXC keeps, about the last 30 days, its hour. When something
+ * time comes first: its minute, or, for a time older than about 30 days,
+ * its hour. When something
  * traded in it, it gives the target's price: the average of its high and
  * low, its high, its low or its close. When nothing traded in it, the
  * script goes up one window at a time, to the year, and the first in which
  * something traded gives the average of its high and low, whatever the
- * target. MEXC gives a candle for every period it keeps, one in which
- * nothing traded with volume 0. A window not yet over holds only the
+ * target. A candle of volume 0 is read as one in which nothing traded. A
+ * window not yet over holds only the
  * trades made so far, so its prices can still change: the script asks for
  * none (mexcWindowOver), and MEXC gives no price.
  * The larger windows may hold only trades from after the time when the
- * time comes before the pair's first trade, which happens only on the day
- * MEXC listed the pair, or before it; a candle of the day before shows the
+ * time comes before the pair's first trade; a candle of the day before shows the
  * pair traded before that day. So for a recent time whose minute MEXC
- * gives no candle of, as for a minute before the first trade, a minute it
- * let go at the start of the days it keeps minute candles, or a failed
+ * gives no candle of, as for a minute before the first trade or a failed
  * request, the script asks for the day before: with a candle, it asks for
  * the hour; with none, the time comes before the first trade, and MEXC
  * gives no price. When MEXC gives no candle of the hour, the day before
- * decides the same way: with a candle, the hour is older than the hour
- * candles MEXC keeps, or its request failed, and the script goes up from
- * the 2 hours; with none, MEXC gives no price. When the request for the
+ * decides the same way: with a candle, the script goes up from the 2
+ * hours; with none, MEXC gives no price. When the request for the
  * day before fails, the script cannot tell whether the time comes before
  * the first trade, and MEXC gives no price. A failed request for a larger
  * window, in which something traded before the time, leaves the script to
@@ -287,12 +280,12 @@ function mexcPairPrice(symbol, utcMs, target) {
   return null;
 }
 
-/** How long MEXC keeps a pair's minute candles: about 30 days, and a day more. */
+/** The age of a time, about 30 days and a day more, within which a minute with no candle sends the script to the day before. */
 const MEXC_MINUTES_KEPT_MS = 31 * MEXC_DAY_MS;
 
 /**
  * Whether MEXC keeps a candle of a pair for the day before the one that
- * holds a time, as it does once the pair traded before that day.
+ * holds a time.
  *
  * @param {string} symbol - The MEXC pair
  * @param {number} utcMs - The time, in ms since 1970 UTC
@@ -311,11 +304,9 @@ function priceOf(candle, target) {
 }
 
 /**
- * The candle of a window that holds a time. MEXC's candles open on their
- * period's boundaries, and MEXC gives the candles that open in the window
- * asked, oldest first, as many as the request's limit, so asked for the
- * window from its first millisecond to its last, it gives the window's
- * own candles. The 2 hours join their two hour candles, and the year its
+ * The candle of a window that holds a time. The script asks for the window
+ * from its first millisecond to its last, for the window's own candles.
+ * The 2 hours join their two hour candles, and the year its
  * twelve month candles: the highest high, the lowest low, the last close
  * and the volumes summed.
  *
@@ -424,8 +415,8 @@ function yearHolding(utcMs) {
 /**
  * A token's price at a time from CoinGecko: from its market chart over a
  * window centred on the time, or else, for close alone, from its single
- * price of the next day, at 00:00 UTC, which ends the time's UTC day, once
- * CoinGecko serves it (coinGeckoServesDayEnd). Each answer is cached, and
+ * price of the next day, at 00:00 UTC, which ends the time's UTC day, asked
+ * from 00:50 UTC that day (coinGeckoServesDayEnd). Each answer is cached, and
  * so is the lack of one, unless
  * the request was cut short (CALL.cutRequests): a request with no answer,
  * or one not sent, is no sign that CoinGecko has none. While the window
@@ -435,7 +426,7 @@ function yearHolding(utcMs) {
  * @param {string} id - The token's CoinGecko id, such as "bitcoin"
  * @param {number} utcMs - The time, in ms since 1970 UTC
  * @param {string} target - The price to give: "average", "high", "low" or "close"
- * @returns {?number} The price in USD, or null when CoinGecko has none for the time and target, the window around the time is not over yet, or, for close from the next day's price, CoinGecko does not serve that price yet
+ * @returns {?number} The price in USD, or null when CoinGecko has none for the time and target, the window around the time is not over yet, or, for close from the next day's price, it is not yet 00:50 UTC that day
  */
 function getPriceFromCoinGecko(id, utcMs, target) {
   Logger.log(`Trying CoinGecko for ${id} at ${new Date(utcMs).toISOString()}`);
@@ -615,7 +606,7 @@ function pickFromPoints(points, utcMs, target) {
   return nearest[1];
 }
 
-/** The day's price from CoinGecko's history, which names it market_data.current_price: the price on the date asked, not today's */
+/** The day's price from CoinGecko's history, read from market_data.current_price as the price on the date asked, not today's */
 function tryCoinGeckoHistory(id, dateStr) {
   const access = coinGeckoAccess();
   const url = CONFIG.COINGECKO_HISTORY_TEMPLATE.replace("{base}", access.base)
@@ -666,8 +657,7 @@ function coinGeckoAccess() {
  * ========================================================================== */
 
 /**
- * Whether the script asks CoinPaprika nothing for a token: GridCoin, which
- * CoinPaprika lists as inactive (`is_active` false), with no price.
+ * Whether the script asks CoinPaprika nothing for a token: GridCoin.
  *
  * @param {string} id - The token's CoinPaprika id, such as "btc-bitcoin"
  * @returns {boolean} Whether CoinPaprika is skipped for it
@@ -727,10 +717,7 @@ function getPriceFromCoinPaprika(id, utcMs, target) {
   /*-
    *  A day's close is its price at its end, 24:00 UTC, which is 00:00 UTC
    *  of the next day, so the date asked here is the day after the time's,
-   *  on purpose. CoinPaprika's free server, asked without a key, keeps a
-   *  candle only for the 24 hours after the candle begins, so it holds no
-   *  candle of a day already over, but it keeps each day's price at 00:00
-   *  UTC for 365 days: the next day's gives a past day's close without a
+   *  on purpose: the next day's price gives a past day's close without a
    *  key, and, beyond a paid plan's candles, with one.
    */
   const nextDay = Utilities.formatDate(

@@ -29,8 +29,8 @@
  * file whose write fails part way is removed too, so no half-written
  * file is left.
  *
- * Fit: other repos install this one from GitHub and import
- * `crypto-price-fetchers/summ-csv` to write such a file from their own
+ * Fit: a project that installs this one from GitHub imports
+ * `crypto-price-fetchers/summ-csv` to write such a file from its own
  * code, and its `decimalFromRaw` to write an amount held in a token's
  * smallest units as decimal text, for decimals from 0 to 255. `summ-csv/command-line.js` runs it for
  * `npm run summ-csv`, and for the bin `summ-csv` of a project that
@@ -244,8 +244,7 @@ function csvLine(cells, keys) {
 
 /**
  * The text of a csv file for Summ's import: the header, then a line per
- * row, each line ended by a line feed, as the owner's template ends its
- * line.
+ * row, each line ended by a line feed.
  *
  * @param {object[]} rows - The rows, one token each; `summ-csv/README.md`
  *   gives their keys and forms

@@ -25,10 +25,10 @@ import { standInFetch } from "./helpers/stand-in-web.js";
 import { API, standIn } from "./helpers/gecko-terminal-stand-in.js";
 
 /**
- * A pool as GeckoTerminal lists it for a token.
+ * A pool the stand-in lists for a token.
  *
  * @param {Object} pool - Its facts
- * @returns {Object} The pool, as GeckoTerminal sends it
+ * @returns {Object} The pool, as the stand-in sends it
  */
 function listedPool({ address, liquidity, volume, base, quote }) {
   return {
@@ -132,7 +132,7 @@ describe("tokenInfo", () => {
     );
   });
 
-  it("throws when GeckoTerminal does not know the token", async () => {
+  it("throws when GeckoTerminal answers 404", async () => {
     const { settings } = standIn(() => null);
     await assert.rejects(
       tokenInfo({ network: "pulsechain", token: "0xnone" }, settings),

@@ -40,7 +40,7 @@ function loadFixture(script = RUNNER_CHECK) {
 }
 
 describe("loadAppsScript", () => {
-  it("runs a script's files in one scope, in order, as Apps Script loads a project's files", () => {
+  it("runs a script's files in one scope, in order", () => {
     const context = loadFixture([
       new URL("./fixtures/split-script-first.gs", import.meta.url),
       new URL("./fixtures/split-script-second.gs", import.meta.url),
@@ -168,7 +168,7 @@ describe("applyConfig", () => {
 });
 
 describe("callScriptFunction", () => {
-  it("remakes a Date in the script's realm, as Sheets passes a date cell", () => {
+  it("remakes a Date in the script's realm", () => {
     const date = new Date(Date.UTC(2025, 5, 15, 12, 30, 0));
     assert.equal(
       callScriptFunction(loadFixture(), "describeDate", [date]),
@@ -176,7 +176,7 @@ describe("callScriptFunction", () => {
     );
   });
 
-  it("remakes arrays in the script's realm, as Sheets passes a range", () => {
+  it("remakes arrays in the script's realm", () => {
     assert.equal(
       callScriptFunction(loadFixture(), "firstCell", [[["0xPool", 0]]]),
       "0xPool",

@@ -4,8 +4,8 @@
  * @module test/get-crypto-price-from-centralized-exchange.test
  *
  * The real `.gs` runs under the real runner. Its requests go to a stand-in
- * fetch (`helpers/stand-in-web.js`) that answers as MEXC, CoinGecko and
- * CoinPaprika answer (`helpers/stand-in-exchanges.js`), so the tests ask
+ * fetch (`helpers/stand-in-web.js`) that answers for MEXC, CoinGecko and
+ * CoinPaprika (`helpers/stand-in-exchanges.js`), so the tests ask
  * nothing outside the computer. The script waits
  * its 200 milliseconds before each lookup, as in the sheet.
  *
@@ -151,7 +151,7 @@ describe("openCentralizedExchangePrices", () => {
     );
   });
 
-  it("gives the cell an error naming CONFIG.COINGECKO_API_KEY_TYPE when it holds a type CoinGecko does not give", async () => {
+  it("gives the cell an error naming CONFIG.COINGECKO_API_KEY_TYPE when it holds a type the script does not know", async () => {
     await withPrices(
       answerCoinGeckoRange,
       async (prices, fetch) => {

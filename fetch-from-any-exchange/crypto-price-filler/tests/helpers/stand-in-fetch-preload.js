@@ -9,7 +9,7 @@
  * XTMUSDT pair and
  * answers every candle request with the candle of the period asked
  * (`test/helpers/stand-in-mexc.js`): open 1.00, high 1.50, low 0.80, close
- * 1.10. CoinGecko's ping, which checks a saved api key, takes the key of
+ * 1.10. The stand-in CoinGecko's ping, which checks a saved api key, takes the key of
  * `stand-in-coingecko-key.js` alone, sent in its header, and refuses any
  * other. Each url the tool asks for is recorded,
  * and written as json, when the process exits, to the file named by the

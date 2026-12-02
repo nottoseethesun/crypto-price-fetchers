@@ -21,7 +21,7 @@
  *   `config.json` lists; else the order `config.json` lists them in. Where
  *   more than one service can do one job, a program asks them in it.
  *
- * Fit: each project's programs call `unlockProjectKeys`; its
+ * Fit: a project's programs call `unlockProjectKeys`; its
  * `bin/end-user/manage-api-keys.js` runs the manager (`key-manager.js`),
  * which reads the same `config.json`.
  */
