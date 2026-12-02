@@ -523,6 +523,7 @@ from the test, so no run reads the terminal.
 | `exchange.test.js` | `sources/exchange.js`: the exchange script's price sources, opened once per run with the run's keys and order of priority, and closed at its end. |
 | `geckoterminal-source.test.js` | `sources/geckoterminal.js`: a token that trades in pools, priced from the GeckoTerminal candle that holds a row's time. |
 | `index.test.js` | The command line's helpers, the time zones and the reading of a date, and the command line, `bin/end-user/crypto-price-filler.js`, run as a program. |
+| `known-bugs.test.js` | The known bugs, each declared with `it.fails`. |
 | `mexc-windows.test.js` | The windows the exchange script asks MEXC for: the minute, or for an older time the hour, and, when nothing traded in it, each window up to the year, whose average of high and low then answers; and, when MEXC keeps no candle of the hour, the climb when it keeps one of the day before, or no price when it does not. |
 | `moralis-source.test.js` | `sources/moralis.js`: a token that trades in pools, priced by Moralis at the block its chain had at a row's time. |
 | `price.test.js` | `sources/price.js`: the sources asked in the order the Sheets script's rule gives, each skipped when the token names no id for it, and the cache. |

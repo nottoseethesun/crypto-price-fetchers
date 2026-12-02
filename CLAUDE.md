@@ -181,9 +181,9 @@ A new clone installs both packages, by the two `npm ci` lines of
 
 ## Known Bugs
 
-None is known. A bug found in committed code gets a test in
+A bug found in committed code gets a test in
 crypto-price-filler's `tests/known-bugs.test.js`, declared with `it.fails`,
-so it passes while the bug is present, and a row here, in a table of the
+so it passes while the bug is present, and a row in the table below, of the
 bug and its test's name. The test goes in a commit of its own, before the
 fix's ([Significant and Minor Findings](docs/claude/CLAUDE-DOC-AUDIT.md#6-significant-and-minor-findings)).
 Its fix makes that test fail; the same change
@@ -193,3 +193,10 @@ declares the test with `it`, moves it to the regression tests of its area
 removes the row. The known-bug file and the table go with the last test
 and row, since vitest fails a test file that holds no test. A bug found in
 work not yet committed is fixed in that work, with an ordinary test.
+
+| Bug | Test in `tests/known-bugs.test.js` |
+| --- | --- |
+| The key manager (`api-key-store/key-manager.js`) goes on to ask for the services' order of priority after the password is refused. | asks for no order of priority once the password is refused |
+| `fetchWithinTimeLimit` (`lib/time-limited-fetch.js`) renames a time limit of the caller's own signal as its own, so the error names a limit that did not run out. | fetchWithinTimeLimit passes on a caller's own time limit as the caller's error, not as its own limit |
+| `tokenInfo` and `tokenPools` (`dex-prices/geckoterminal.js`) take a 401 from GeckoTerminal as no facts and no pools, where their doc blocks say they throw on an error. | tokenInfo and tokenPools throw on a 401, which only a request for candles takes as none |
+| `summCsvText` (`summ-csv/index.js`) lists the gas rule's problems only when no row breaks another rule, where its texts say every problem is listed. | summCsvText lists the gas of one transaction on a second row with the other rules' problems, in one run |
