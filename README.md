@@ -336,8 +336,10 @@ any Node project can use: see [its README](./api-key-store/README.md).
 
 ### 4. Install in Google Sheets
 
-A spreadsheet runs its scripts from its Apps Script project, the code
-Google keeps with the spreadsheet. This repo's build step,
+This step installs the Google Sheets version of the tools. Technically it
+is a Google Apps Script script, a `.gs` file: a spreadsheet runs its
+scripts from its Apps Script project, the code Google keeps with the
+spreadsheet. This repo's build step,
 `build/tools/build.js` with `build/tools/apps-script-build/`, joins them
 into one file, `crypto-price-fetchers.gs`, with the
 saved keys set at its end, which goes in with one paste. From the repo's
@@ -379,9 +381,27 @@ the script does not take or a value of the wrong kind
    functions went in, DEX Screener's own file. Each declares names the
    pasted file declares too.
 6. **Clear the clipboard.** Back in the terminal, press Enter.
-7. **Reload the spreadsheet.** The Crypto Price Fetchers menu appears, and
-   its User Manual item says how to use each function. The first item you choose
-   asks you to approve what the script may do.
+7. **Reload the spreadsheet.** The Crypto Price Fetchers menu appears. The
+   first time, the script shows its How To Get Started page by itself;
+   where it cannot yet, a message at the bottom right names the menu's
+   item that shows it.
+8. **Approve what the script may do.** Choose any item of the menu, such
+   as How To Get Started. Google then asks you to approve what the script
+   may do: approve it, and choose the item again if nothing shows. Google
+   asks only when you choose an item, and until you approve, the items of
+   the menu do not work, so do this now. One line of what Google lists
+   says the script may run when you are not present. The timer of the
+   next step needs that, and it cannot be left out while the script has
+   the timer.
+9. **See that busy cells run again by themselves.** The first time an item
+   runs, the script turns on the timer of Retry busy cells by itself: every
+   5 minutes, each cell that shows a busy message or `#ERROR!` runs again.
+   The menu's item says whether the timer is on: "Retry busy cells by
+   itself is ON (turn off)" or "Retry busy cells by itself is OFF (turn
+   on)". Choose the item to change it; once you turn it off, it stays off.
+
+The menu's User Manual item says how to use each function, and its Help
+item answers common questions.
 
 To have DEX Screener's
 functions under the Crypto Price Fetchers menu, build with them included.
