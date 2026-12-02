@@ -9,9 +9,11 @@
  * gathers what the Node versions use:
  *
  * - `openAppsScript` loads a script in a worker thread and returns its
- *   functions as async calls, each request within the time limit of
- *   `readRunnerDefaults`, the runner's shipped defaults, unless the caller
- *   gives another (`run-apps-script.js`), and
+ *   functions as async calls, each request within the time limit of the
+ *   runner's shipped defaults unless the caller gives another
+ *   (`run-apps-script.js`); `readRunnerDefaults` reads those defaults,
+ *   which also say how long the script's cache keeps a value it puts there
+ *   without a time of its own (`runner-defaults.js`); and
  *   `openScriptFunctions` returns the named ones under their Sheets names,
  *   with the config read from the Node version's shipped defaults and its
  *   config file (`open-script-functions.js`). Either can open the script
@@ -54,4 +56,5 @@ export {
   loadAppsScript,
 } from "./load-apps-script.js";
 export { openScriptFunctions } from "./open-script-functions.js";
-export { openAppsScript, readRunnerDefaults } from "./run-apps-script.js";
+export { openAppsScript } from "./run-apps-script.js";
+export { readRunnerDefaults } from "./runner-defaults.js";

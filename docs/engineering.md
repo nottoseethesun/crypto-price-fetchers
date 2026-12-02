@@ -85,7 +85,7 @@ that hold no key and none of the owner's own settings.
 | ---- | ------ | ------------- |
 | `config.json` | no | The owner's list of the services whose keys the programs send, under `apiKeys`, in place of the shipped one, when the file is there. Never a key. |
 | `config-example.json` | yes | The project's shipped settings: the services whose keys the programs send, under `apiKeys`, in the order of priority the programs use until the owner ranks them. Never a key. |
-| `apps-script-runner/config-example.json` | yes | The runner's shipped default: `requestTimeoutMs`, how long a script's request may take, unless the caller gives another time. |
+| `apps-script-runner/config-example.json` | yes | The runner's shipped defaults: `requestTimeoutMs`, how long a script's request may take, unless the caller gives another time, and `cacheSecondsWhenNoneGiven`, how long Apps Script's cache keeps a value a script puts in it without a time of its own, with a comment beside it that says why it holds Google's own default. |
 | `api-keys.json` | no | The keys, each encrypted with the owner's password (see [the key store](architecture.md#the-key-store)). `api-keys.json.tmp` is the file it is written through. `API_KEYS_FILE_PATH` names another, as the tests do. |
 | `crypto-price-fetchers/config.json` | no | The fields of `DEXTOOLS_CONFIG`, `CACHE_SECONDS` and `LOCK_WAIT_MS`, that `bin/end-user/crypto-price-fetchers.js`, the Node version of `crypto-price-fetchers/src/crypto-price-fetchers.gs`, lays over its shipped defaults, held to its schemas (`CONFIG_SCHEMAS`), when the file is there. |
 | `crypto-price-fetchers/config-example.json` | yes | The Node version's shipped defaults: those two fields, with the values written in the script. |

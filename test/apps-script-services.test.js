@@ -8,8 +8,8 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readRunnerDefaults } from "../apps-script-runner/runner-defaults.js";
 import {
-  DEFAULT_CACHE_SECONDS,
   MAX_CACHE_SECONDS,
   createAppsScriptServices,
   sleepSync,
@@ -145,14 +145,16 @@ describe("CacheService", () => {
     assert.equal(cache.get("k"), null);
   });
 
-  it("forgets a value once its time is up: 600 seconds when the script gives none", () => {
+  it("forgets a value once its time is up: the runner's shipped default, Google's 600 seconds, when the script gives none", () => {
+    const { cacheSecondsWhenNoneGiven } = readRunnerDefaults();
+    assert.equal(cacheSecondsWhenNoneGiven, 600);
     let nowMs = 0;
     const { services } = servicesAnswering(OK, { now: () => nowMs });
     const cache = services.CacheService.getScriptCache();
     cache.put("k", "v");
-    nowMs = DEFAULT_CACHE_SECONDS * 1000 - 1;
+    nowMs = cacheSecondsWhenNoneGiven * 1000 - 1;
     assert.equal(cache.get("k"), "v");
-    nowMs = DEFAULT_CACHE_SECONDS * 1000;
+    nowMs = cacheSecondsWhenNoneGiven * 1000;
     assert.equal(cache.get("k"), null);
   });
 
@@ -185,7 +187,7 @@ describe("CacheService", () => {
     });
     nowMs = 30 * 1000;
     assert.deepEqual(cache.getAll(["a", "c"]), { a: "1" });
-    nowMs = DEFAULT_CACHE_SECONDS * 1000;
+    nowMs = readRunnerDefaults().cacheSecondsWhenNoneGiven * 1000;
     assert.deepEqual(cache.getAll(["a", "b"]), {});
     cache.putAll({ a: "1", b: "2", c: "3" }, 86400);
     cache.removeAll(["a", "c", "missing"]);

@@ -14,10 +14,8 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import {
-  openAppsScript,
-  readRunnerDefaults,
-} from "../apps-script-runner/run-apps-script.js";
+import { openAppsScript } from "../apps-script-runner/run-apps-script.js";
+import { readRunnerDefaults } from "../apps-script-runner/runner-defaults.js";
 import { childEnvironment } from "./helpers/child-environment.js";
 import { standInFetch, startStandInWeb } from "./helpers/stand-in-web.js";
 import { makeTempFolder, removeTempFolders } from "./helpers/temp-folders.js";
@@ -316,21 +314,32 @@ describe("openAppsScript, refusing to open", () => {
 });
 
 describe("the runner's shipped defaults", () => {
-  it("give a request a minute unless the caller sets another time limit, from the config-example.json beside the runner", () => {
-    assert.deepEqual(readRunnerDefaults(), { requestTimeoutMs: 60000 });
+  it("give a request a minute unless the caller sets another time limit, and a cached value Google's 600 seconds unless the script sets another, from the config-example.json beside the runner, with a comment beside the cache's time", () => {
+    const defaults = readRunnerDefaults();
+    assert.equal(defaults.requestTimeoutMs, 60000);
+    assert.equal(defaults.cacheSecondsWhenNoneGiven, 600);
+    assert.match(
+      defaults._cacheSecondsWhenNoneGiven_comment,
+      /Google's own default.*Not recommended to change\.$/,
+    );
   });
 
-  it("are refused when they leave the time limit out or give one Node's timers cannot keep, naming the setting", () => {
+  it("are refused when they leave a value out or give a time limit Node's timers cannot keep, naming the setting", () => {
     const folder = makeTempFolder("runner-defaults");
     try {
       const leftOut = path.join(folder, "left-out.json");
       fs.writeFileSync(leftOut, "{}");
       assert.throws(() => readRunnerDefaults(leftOut), {
-        message:
+        message: [
           "apps-script-runner/config-example.json → requestTimeoutMs is missing",
+          "apps-script-runner/config-example.json → cacheSecondsWhenNoneGiven is missing",
+        ].join("\n"),
       });
       const tooLong = path.join(folder, "too-long.json");
-      fs.writeFileSync(tooLong, '{ "requestTimeoutMs": 2147483648 }');
+      fs.writeFileSync(
+        tooLong,
+        '{ "requestTimeoutMs": 2147483648, "cacheSecondsWhenNoneGiven": 600 }',
+      );
       assert.throws(
         () => readRunnerDefaults(tooLong),
         /apps-script-runner\/config-example\.json → requestTimeoutMs must be a whole number of milliseconds from 1 to 2147483647/,

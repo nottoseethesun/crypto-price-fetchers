@@ -1,3 +1,5 @@
 {
-  "requestTimeoutMs": 60000
+  "requestTimeoutMs": 60000,
+  "cacheSecondsWhenNoneGiven": 600,
+  "_cacheSecondsWhenNoneGiven_comment": "How long Apps Script's cache keeps a value a script puts in it without a time of its own, in seconds. 600 is Google's own default, which the runner copies so a script keeps a cached value under Node as long as it does in a spreadsheet. Not recommended to change."
 }

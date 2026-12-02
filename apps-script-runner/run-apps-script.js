@@ -26,10 +26,9 @@
  *
  * The request is done on the caller's thread, so the caller can hand in a
  * fetch of its own, as the tests do. A request has a time limit: the
- * caller's `requestTimeoutMs`, or else the runner's shipped default,
- * `requestTimeoutMs` in the `config-example.json` beside this file, which
- * `readSettingsFile` reads and checks when a script opens
- * (`lib/settings-file.js`), so no default is written in this code.
+ * caller's `requestTimeoutMs`, or else the runner's shipped default
+ * (`readRunnerDefaults`, `runner-defaults.js`), read when a script opens,
+ * so no default is written in this code.
  *
  * Fit: the Node versions of the Sheets scripts use this, in this repo.
  */
@@ -37,45 +36,12 @@
 import { fileURLToPath } from "node:url";
 import { MessageChannel, Worker } from "node:worker_threads";
 import { messageOf } from "../lib/message-of.js";
-import { readSettingsFile } from "../lib/settings-file.js";
-import { KINDS } from "../lib/settings-schema.js";
 import { LONGEST_TIME_LIMIT_MS } from "../lib/time-limited-fetch.js";
 import { fetchWithinTimeLimit } from "../lib/time-limited-fetch.js";
+import { readRunnerDefaults } from "./runner-defaults.js";
 
 /** The worker thread's entry point. */
 const SCRIPT_WORKER = new URL("./script-worker.js", import.meta.url);
-
-/** The runner's shipped defaults, beside this file. */
-const SHIPPED_FILE = fileURLToPath(
-  new URL("./config-example.json", import.meta.url),
-);
-
-/**
- * The JSON Schema of the runner's shipped defaults: `requestTimeoutMs`,
- * how long a request may take before it counts as having no response,
- * and no other key.
- */
-const SHIPPED_SCHEMA = Object.freeze({
-  type: "object",
-  additionalProperties: false,
-  required: ["requestTimeoutMs"],
-  properties: { requestTimeoutMs: KINDS.timeLimitMs },
-});
-
-/**
- * Reads the runner's shipped defaults, checked against their schema.
- *
- * @param {string} [file] - The file: `config-example.json` beside this file, unless a test names another
- * @returns {{requestTimeoutMs: number}} The defaults
- * @throws {Error} When the file is missing, cannot be read, is not JSON, or has a problem the schema finds, every problem listed
- */
-export function readRunnerDefaults(file = SHIPPED_FILE) {
-  return readSettingsFile(file, {
-    required: true,
-    schema: SHIPPED_SCHEMA,
-    name: "apps-script-runner/config-example.json",
-  });
-}
 
 /**
  * Does one request with the caller's fetch, and returns the answer the
