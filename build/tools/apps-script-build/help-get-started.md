@@ -12,9 +12,12 @@ Do these once for this spreadsheet.
 
 ### 1. Approve what the script may do
 
-Choose Crypto Price Fetchers > Refresh. Google then asks you to approve
-what the script may do. Approve it. Refresh then says at the bottom right
-what it did; if it says nothing, choose Refresh again.
+Normally Google asks you to approve what the script may do as this page
+first opens, with no other item of the menu to choose. Approve it.
+
+If Google has not asked, choose Crypto Price Fetchers > Refresh, and it
+will. Refresh then says at the bottom right what it did; if it says
+nothing, choose Refresh again.
 
 Until you approve, the items of the menu do not work. One line of what
 Google lists says the script may run when you are not present: Retry busy

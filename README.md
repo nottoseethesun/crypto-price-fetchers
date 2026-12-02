@@ -392,15 +392,15 @@ the script does not take or a value of the wrong kind
    bottom right says to choose its How To Get Started item, or the script
    shows that page itself. Either shows at each opening until the page
    has been shown once.
-10. **Approve what the script may do.** Choose Refresh in the menu.
-    Google then asks you to approve what the script may do: approve it.
-    Refresh then says at the bottom right what it did; if it says nothing,
-    choose Refresh again. Google
-    asks only when you choose an item, and until you approve, the items of
-    the menu do not work, so do this now. One line of what Google lists
-    says the script may run when you are not present. The timer of the
-    next step needs that, and it cannot be left out while the script has
-    the timer.
+10. **Approve what the script may do.** Normally Google asks you to approve
+    what the script may do as the How To Get Started page first opens,
+    with no other item of the menu to choose: approve it. If Google has
+    not asked, choose Refresh in the menu, and it will. Refresh then says
+    at the bottom right what it did; if it says nothing, choose Refresh
+    again. Until you approve, the items of the menu do not work, so do
+    this now. One line of what Google lists says the script may run when
+    you are not present. The timer of the next step needs that, and it
+    cannot be left out while the script has the timer.
 11. **See that busy cells run again by themselves.** The first time an item
     runs, the script turns on the timer of Retry busy cells by itself: every
     5 minutes, each cell that shows a busy message or `#ERROR!` runs again.
