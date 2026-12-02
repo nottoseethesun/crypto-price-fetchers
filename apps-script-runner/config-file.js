@@ -1,28 +1,38 @@
 /**
- * Reads the config file of a Node version of a Sheets script, and lays
- * more values over it.
+ * Reads the config files of a Node version of a Sheets script: its shipped
+ * defaults, and the values laid over them.
  * @module apps-script-runner/config-file
  *
- * What: a Node version may set fields of its script's config objects from
- * a JSON file, the `config.json` it names as its default, shaped as the
- * script's config objects by name, each with the fields to set:
- * `{ "CONFIG": { "CACHE_SECONDS": 60 } }` (`applyConfig`). No api key is
- * kept there: a Node version opens its keys from the project's encrypted
- * key file (`api-key-store/`) and lays them over the file's values with
+ * What: a Node version sets fields of its script's config objects from
+ * JSON files shaped as the script's config objects by name, each with the
+ * fields to set: `{ "CONFIG": { "CACHE_SECONDS": 60 } }` (`applyConfig`).
+ * Its shipped defaults are the `config-example.json` git keeps in its
+ * tool's folder, which sets every field its schemas name. The
+ * `config.json` it names as its default, which git ignores, or a file
+ * named in its place, may set any of those fields, and its values are
+ * laid over the shipped defaults (`layConfig`). No api key is kept in
+ * either file: a Node version opens its keys from the project's encrypted
+ * key file (`api-key-store/`) and lays them over the files' values with
  * `layConfig`.
  *
- * How: `readConfigFile` reads and parses the file with `readSettingsFile`
- * (`lib/settings-file.js`). A missing file reads as no values when it is
- * optional, as the default file is, so the script runs on the values
- * written in it. A file named on purpose is required. Given the Node
- * version's schemas of its script's config objects, it checks the file
- * against them first (`configFileSchema`): each object a schema of the
- * Node version's own names, each field of the kind of value it takes, and
- * no other, an api key among the fields refused, since no key is a
- * setting; every problem is listed at once.
+ * How: `readShippedConfig` reads the shipped defaults with
+ * `readSettingsFile` (`lib/settings-file.js`). The file must exist and
+ * must set every config object and field the schemas name
+ * (`shippedConfigSchema`), so no field takes its default from anywhere
+ * else. `readConfigFile` reads the file of values laid over them. A
+ * missing file reads as no values when it is optional, as the default
+ * file is, so the script runs on the shipped defaults. A file named on
+ * purpose is required. `readLaidConfig` reads both and lays the one over
+ * the other. Given the Node version's schemas of its script's
+ * config objects, each file is checked against them first
+ * (`configFileSchema`): each object a schema of the Node version's own
+ * names, each field of the kind of value it takes, and no other, an api
+ * key among the fields refused, since no key is a setting; every problem
+ * is listed at once.
  *
- * Fit: the command lines read their `--config` file with this
- * (`command-line.js`), and a program that imports a Node version can too.
+ * Fit: the command lines (`command-line.js`), the open functions
+ * (`open-script-functions.js`) and the build step read their files with
+ * this, and a program that imports a Node version can too.
  */
 
 import { readSettingsFile } from "../lib/settings-file.js";
@@ -56,6 +66,48 @@ export function configFileSchema(schemas) {
 }
 
 /**
+ * The JSON Schema of a Node version's shipped defaults: its config file's
+ * schema, with each config object the schemas name required, and each
+ * field each of them names.
+ *
+ * @param {Object<string, Object>} schemas - Each config object's JSON Schema, by its name in the script
+ * @returns {Object} The shipped defaults' schema
+ */
+export function shippedConfigSchema(schemas) {
+  return {
+    ...configFileSchema(schemas),
+    required: Object.keys(schemas),
+    properties: Object.fromEntries(
+      Object.entries(schemas).map(([name, schema]) => [
+        name,
+        schema.properties === undefined
+          ? schema
+          : { ...schema, required: Object.keys(schema.properties) },
+      ]),
+    ),
+  };
+}
+
+/**
+ * Reads a Node version's shipped defaults, its `config-example.json`,
+ * checked against its schemas, with every config object and field they
+ * name required, when it gives them.
+ *
+ * @param {string} file - The file's path
+ * @param {Object<string, Object>} [schemas] - Each config object's JSON Schema, by its name in the script (`shippedConfigSchema`)
+ * @returns {Object<string, Object>} The values, by config object
+ * @throws {Error} When the file is missing or cannot be read, is not JSON, holds no JSON object, or has a problem the schemas find, a field they name left out among them, every problem listed
+ */
+export function readShippedConfig(file, schemas) {
+  return {
+    ...readSettingsFile(file, {
+      required: true,
+      schema: schemas === undefined ? undefined : shippedConfigSchema(schemas),
+    }),
+  };
+}
+
+/**
  * Reads a config file, checked against the Node version's schemas when it
  * gives them.
  *
@@ -73,6 +125,29 @@ export function readConfigFile(file, { required = false, schemas } = {}) {
       schema: schemas === undefined ? undefined : configFileSchema(schemas),
     }),
   };
+}
+
+/**
+ * Reads a Node version's settings: its shipped defaults, with a config
+ * file's values laid over them, each file checked against the Node
+ * version's schemas when it gives them.
+ *
+ * @param {string} shippedFile - The shipped defaults, the Node version's `config-example.json` (`readShippedConfig`)
+ * @param {string} file - The config file laid over them (`readConfigFile`)
+ * @param {Object} [options] - How to read the config file
+ * @param {boolean} [options.required=false] - Whether a missing config file is an error, rather than no values
+ * @param {Object<string, Object>} [options.schemas] - Each config object's JSON Schema, by its name in the script
+ * @returns {Object<string, Object>} The values, by config object
+ * @throws {Error} When either file has a problem `readShippedConfig` or `readConfigFile` refuses, every problem listed
+ */
+export function readLaidConfig(
+  shippedFile,
+  file,
+  { required = false, schemas } = {},
+) {
+  const shipped = readShippedConfig(shippedFile, schemas);
+  const own = readConfigFile(file, { required, schemas });
+  return layConfig(shipped, own);
 }
 
 /**

@@ -108,10 +108,11 @@ The repo's `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js` runs
 unchanged, under Node, so it answers as `=getCryptoPrice()` does, from a Node program or the
 command line, run from the repo's top folder ([Run](#run)). It sends the CoinGecko and CoinPaprika keys saved, encrypted, in the
 repo's key file ([The api keys](../README.md#3-the-api-keys)), opened with
-its password, from `API_KEYS_PASSWORD` or asked for. Its settings are `config.json`, in this folder, which git ignores and which may set fields of the
-script's `CONFIG`; without
-it, the script runs on the values written in it, which
-`config-example.json`, beside it, shows for each field. The rest is in the
+its password, from `API_KEYS_PASSWORD` or asked for. Its settings are
+fields of the script's `CONFIG`. Their shipped defaults are in
+`config-example.json`, in this folder, which git keeps. `config.json`,
+beside it, which git ignores, may set any of them in place of its default;
+without it, the Node version runs on the shipped defaults. The rest is in the
 [repo's README](../README.md#node-versions-of-the-sheets-scripts), and the
 file header in
 [`getPriceOfAnyCryptoAtAnyTime.js`](../bin/end-user/getPriceOfAnyCryptoAtAnyTime.js)

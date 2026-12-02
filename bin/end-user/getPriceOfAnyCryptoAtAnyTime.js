@@ -44,18 +44,19 @@
  *   one, and CoinPaprika gives a close alone: for an average, a high or a
  *   low no other source prices, the script's message says CoinPaprika needs
  *   a key. `npm run api-keys`, in the repo's top folder, saves a key.
- * - `fetch-from-any-exchange/config.json`, which git ignores, may
- *   set other fields of the script's `CONFIG`; without it, the script runs
- *   on the values written in it, which `config-example.json`, beside it,
- *   shows for each field. `CONFIG_SCHEMAS` names each field it may set,
- *   with its kind of value, and the runner checks the file against it
- *   before the script opens: a field the script lacks, a value of the
- *   wrong kind, or an api key, which is no setting, stops the run, with
- *   every problem listed. A field that holds an object or a list is set
- *   whole, so the schema asks for the whole of it.
- *   `readCentralizedExchangeConfig` reads and checks the file the same
- *   way, for a program that opens the script only later: crypto-price-filler
- *   checks it before its first row.
+ * - `fetch-from-any-exchange/config-example.json`, which git keeps, holds
+ *   the shipped defaults of the fields of the script's `CONFIG` that
+ *   `CONFIG_SCHEMAS` names, each with its kind of value.
+ *   `config.json`, beside it, which git ignores, may set any of them,
+ *   laid over the shipped defaults; without it, the script runs on the
+ *   shipped defaults. The runner checks both files against the schemas
+ *   before the script opens: a field the shipped defaults leave out, a
+ *   field the script lacks, a value of the wrong kind, or an api key,
+ *   which is no setting, stops the run, with every problem listed. A
+ *   field that holds an object or a list is set whole, so the schema asks
+ *   for the whole of it. `readCentralizedExchangeConfig` reads and checks
+ *   the files the same way, for a program that opens the script only
+ *   later: crypto-price-filler checks them before its first row.
  *
  * What differs from the sheet: it runs on this computer, so there is no
  * daily cap on requests, though the script keeps the budget of 25 seconds
@@ -85,7 +86,7 @@ import {
   isEntryPoint,
   loadAppsScript,
   openScriptFunctions,
-  readConfigFile,
+  readLaidConfig,
   runScriptCommandLine,
 } from "../../apps-script-runner/index.js";
 import { unlockProjectKeys } from "../../api-key-store/index.js";
@@ -107,7 +108,12 @@ export const SHEETS_SCRIPT = [
   ),
 ];
 
-/** The config file read when none is named. */
+/** The shipped defaults, which git keeps: every field `CONFIG_SCHEMAS` names. */
+export const SHIPPED_CONFIG_FILE = fileURLToPath(
+  new URL("../../fetch-from-any-exchange/config-example.json", import.meta.url),
+);
+
+/** The config file read when none is named, laid over the shipped defaults. */
 export const DEFAULT_CONFIG_FILE = fileURLToPath(
   new URL("../../fetch-from-any-exchange/config.json", import.meta.url),
 );
@@ -145,7 +151,8 @@ const WAITS_MS = Object.freeze({
 });
 
 /**
- * The JSON Schema of each config object `config.json` may set, by its name
+ * The JSON Schema of each config object `config-example.json` sets and
+ * `config.json` may set, by its name
  * in the script: each field of `CONFIG` but those the key store sets
  * (`keyConfig`), its two api keys, the CoinGecko key's type and the order
  * of priority, each of its kind of value, and no other. A field that
@@ -279,6 +286,7 @@ export const APPS_SCRIPT_BUILD = Object.freeze({
   ]),
   services: Object.freeze(["coingecko", "coinpaprika"]),
   keyConfig,
+  shippedConfigFile: SHIPPED_CONFIG_FILE,
   defaultConfigFile: DEFAULT_CONFIG_FILE,
   configSchemas: CONFIG_SCHEMAS,
 });
@@ -305,6 +313,7 @@ function openWith(names, options) {
   const { apiKeys = {}, ...rest } = options;
   return openScriptFunctions(SHEETS_SCRIPT, names, {
     ...rest,
+    shippedConfigFile: SHIPPED_CONFIG_FILE,
     defaultConfigFile: DEFAULT_CONFIG_FILE,
     configSchemas: CONFIG_SCHEMAS,
     configOverlay: keyConfig(apiKeys),
@@ -312,18 +321,19 @@ function openWith(names, options) {
 }
 
 /**
- * Reads `fetch-from-any-exchange/config.json`, or the file named, and checks it
- * against `CONFIG_SCHEMAS`, as the runner does when the script opens: for
- * a program that opens the script only later, as crypto-price-filler does
- * at its first price, so a file the schemas refuse stops it before it
- * starts.
+ * Reads the shipped defaults, `fetch-from-any-exchange/config-example.json`,
+ * with `fetch-from-any-exchange/config.json`, or the file named, laid over
+ * them, and checks both against `CONFIG_SCHEMAS`, as the runner does when
+ * the script opens: for a program that opens the script only later, as
+ * crypto-price-filler does at its first price, so a file the schemas
+ * refuse stops it before it starts.
  *
  * @param {string} [file] - The config file: `fetch-from-any-exchange/config.json`, unless another is named
- * @returns {Object<string, Object>} The values it sets, by config object
- * @throws {Error} When the file cannot be read, is not JSON, or has a problem the schemas find, every problem listed
+ * @returns {Object<string, Object>} The values, by config object
+ * @throws {Error} When a file cannot be read, is not JSON, or has a problem the schemas find, a field the shipped defaults leave out among them, every problem listed
  */
 export function readCentralizedExchangeConfig(file = DEFAULT_CONFIG_FILE) {
-  return readConfigFile(file, { schemas: CONFIG_SCHEMAS });
+  return readLaidConfig(SHIPPED_CONFIG_FILE, file, { schemas: CONFIG_SCHEMAS });
 }
 
 /**
@@ -465,7 +475,8 @@ function scriptForChecks(config) {
 
 /**
  * Checks the call's time zone and date as the script reads them, with the
- * config file's zones, before the keys are opened, so a mistake is named
+ * zones of the shipped defaults, or the config file's laid over them,
+ * before the keys are opened, so a mistake is named
  * as the option or argument it is in, as commander names one, before
  * anything is asked.
  *
@@ -475,7 +486,7 @@ function scriptForChecks(config) {
 function checkTimeArguments(command) {
   const options = command.optsWithGlobals();
   const [, date] = command.processedArgs;
-  const config = readConfigFile(options.config, {
+  const config = readLaidConfig(SHIPPED_CONFIG_FILE, options.config, {
     required: command.getOptionValueSourceWithGlobals("config") !== "default",
     schemas: CONFIG_SCHEMAS,
   });
@@ -529,6 +540,7 @@ export function runCommandLine(argv, deps = {}) {
     {
       argv,
       scriptPath: SHEETS_SCRIPT,
+      shippedConfigFile: SHIPPED_CONFIG_FILE,
       defaultConfigFile: DEFAULT_CONFIG_FILE,
       configSchemas: CONFIG_SCHEMAS,
       describe: describeCommandLine,

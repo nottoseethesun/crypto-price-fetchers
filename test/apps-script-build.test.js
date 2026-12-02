@@ -2,14 +2,11 @@
  * Tests for build/tools/apps-script-build/, the build step: `npm run build apps-script`.
  * @module test/apps-script-build.test
  *
- * The build runs in process with stand-ins for what reaches outside it: the
- * clipboard (`copy`), the install command, the questions, DEX Screener's
- * part, whose download and compile `dex-screener.test.js` tests, and the
- * web, where the services check the keys (`helpers/stand-in-web.js`). Its
- * project top is a temp folder, removed afterwards, whose config.json
- * lists the four services the scripts send keys to, and whose key file the
- * test saves; the scripts themselves are the repo's. No test opens the
- * owner's key file, and none passes a password it did not set.
+ * The build runs in process on a stand-in project, with stand-ins for what
+ * reaches outside it (`helpers/apps-script-build-run.js`): DEX Screener's
+ * part among them, whose download and compile `dex-screener.test.js`
+ * tests. The scripts themselves are the repo's. No test opens the owner's
+ * key file, and none passes a password it did not set.
  */
 
 import { after, before, describe, it } from "node:test";
@@ -17,31 +14,22 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import { saveEncryptedKey } from "../api-key-store/index.js";
 import { createAppsScriptServices } from "../apps-script-runner/apps-script-services.js";
 import { loadAppsScript } from "../apps-script-runner/load-apps-script.js";
 import {
   APPS_SCRIPTS,
   BUILD_FOLDER,
-  runBuild,
 } from "../build/tools/apps-script-build/index.js";
 import { BUILT_FILE_NAME } from "../build/tools/apps-script-build/built-script.js";
 import { RETRY_ADVICE } from "../build/tools/apps-script-build/dex-screener.js";
 import { DEX_SCREENER } from "../build/tools/apps-script-build/dex-screener-files.js";
-import { capturedOutput } from "./helpers/captured-output.js";
-import { standInFetch } from "./helpers/stand-in-web.js";
-import { makeTempFolder, removeTempFolders } from "./helpers/temp-folders.js";
-
-/** The keys the test saves, none of which any output may show. */
-const KEYS = Object.freeze({
-  coingecko: "gecko-key-1",
-  coinpaprika: "paprika-key-2",
-  dextools: "dex-key-3",
-  x1ninja: "x1-key-4",
-});
-
-/** The types the test saves its keys with: the CoinGecko key as a paid plan's. */
-const KEY_TYPES = Object.freeze({ coingecko: "paid" });
+import {
+  assertNoKey,
+  makeBuildProject,
+  runTestBuild,
+  STAND_IN_DEX_SCREENER,
+} from "./helpers/apps-script-build-run.js";
+import { removeTempFolders } from "./helpers/temp-folders.js";
 
 /** The menu, the built file's first part. */
 const MENU_SOURCE = fs.readFileSync(
@@ -54,137 +42,24 @@ const COMMITTED = APPS_SCRIPTS.flatMap((spec) => spec.files).map((file) =>
   fs.readFileSync(file.path, "utf8"),
 );
 
-/** A stand-in for DEX Screener's part: one function, held as the real part holds them. */
-const STAND_IN_DEX_SCREENER = Object.freeze({
-  text: [
-    "const DEX_SCREENER_FUNCTIONS = { DEX_SCREENER_PAIR_PROP: () => 7 };",
-    "function DEX_SCREENER_PAIR_PROP(...args) {",
-    "  return DEX_SCREENER_FUNCTIONS.DEX_SCREENER_PAIR_PROP(...args);",
-    "}",
-  ].join("\n"),
-  required: [
-    "DEX_SCREENER_PAIR_PROP",
-    "DEX_SCREENER_FUNCTIONS.DEX_SCREENER_PAIR_PROP",
-  ],
-});
-
-/** The scripts, each reading a config.json that does not exist, whatever the owner's hold. */
-let scripts;
-
-/**
- * Answers the services' key checks as each takes a key: 200 for every one.
- *
- * @returns {Object} An empty json body, with status 200
- */
-function takeEveryKey() {
-  return {};
-}
-
-let top;
-let keyFile;
+/** The stand-in project the tests build (`makeBuildProject`). */
+let project;
 
 before(async () => {
-  top = makeTempFolder("apps-script-build");
-  fs.writeFileSync(
-    path.join(top, "config.json"),
-    JSON.stringify({ apiKeys: Object.keys(KEYS) }),
-  );
-  keyFile = path.join(top, "api-keys.json");
-  for (const [service, key] of Object.entries(KEYS)) {
-    await saveEncryptedKey(keyFile, service, key, "pw", KEY_TYPES[service]);
-  }
-  scripts = APPS_SCRIPTS.map((spec) => ({
-    ...spec,
-    defaultConfigFile: path.join(top, `${spec.name}-config.json`),
-  }));
+  project = await makeBuildProject();
 });
 
 after(removeTempFolders);
 
 /**
- * Runs the build with stand-ins, recording what it copied and asked.
+ * Runs the build on the stand-in project (`runTestBuild`).
  *
  * @param {string[]} args - The arguments after `build`
- * @param {Object} [options] - What differs from a desktop with xclip and saved keys
- * @param {Object<string, string>} [options.env] - More environment
- * @param {string[]} [options.installed=['xclip']] - The commands installed
- * @param {function(string): ?string} [options.answer] - Answers each question; Enter when absent
- * @param {function(Object): *} [options.web=takeEveryKey] - The services' answers
- * @param {function(Object): number} [options.install] - Runs an install, giving its exit code
- * @param {function(Object): Promise<Object>} [options.dexScreener] - Gives DEX Screener's part; the stand-in when absent
- * @returns {Promise<Object>} The exit code, the output, the copies, the questions, the installs, the web's requests and DEX Screener's calls
+ * @param {Object} [options] - What differs from a desktop with xclip and saved keys (`runTestBuild`)
+ * @returns {Promise<Object>} What the run did (`runTestBuild`)
  */
-async function build(args, options = {}) {
-  const installed = new Set(options.installed ?? ["xclip"]);
-  const copies = [];
-  const questions = [];
-  const installs = [];
-  const dexScreenerCalls = [];
-  const web = standInFetch(options.web ?? takeEveryKey);
-  const stdout = capturedOutput();
-  const stderr = capturedOutput();
-  const exitCode = await runBuild(
-    ["node", "build/tools/build.js", ...args],
-    { projectTop: top, scripts },
-    {
-      env: {
-        API_KEYS_FILE_PATH: keyFile,
-        API_KEYS_PASSWORD: "pw",
-        DISPLAY: ":0",
-        ...options.env,
-      },
-      platform: "linux",
-      onPath: (command) => installed.has(command),
-      ask: async (prompt) => {
-        questions.push(prompt);
-        return options.answer === undefined ? "" : options.answer(prompt);
-      },
-      askSecret: async () => assert.fail("asked for a password"),
-      checkOptions: { fetch: web, sleep: async () => {} },
-      dexScreener: async (request) => {
-        dexScreenerCalls.push(request);
-        request.say("The audit's line.");
-        return options.dexScreener === undefined
-          ? STAND_IN_DEX_SCREENER
-          : options.dexScreener(request);
-      },
-      now: () => Date.UTC(2026, 10, 20, 12),
-      copy: async (tool, text) => copies.push({ tool: tool.command, text }),
-      runCommand: async (install) => {
-        installs.push([install.command, ...install.args]);
-        const code = options.install === undefined ? 0 : options.install();
-        if (code === 0)
-          installed.add(install.args.includes("xclip") ? "xclip" : "wl-copy");
-        return code;
-      },
-      stdout,
-      stderr,
-    },
-  );
-  const output = stdout.text + stderr.text;
-  return {
-    exitCode,
-    output,
-    stdout: stdout.text,
-    stderr: stderr.text,
-    copies,
-    questions,
-    installs,
-    webRequests: web.requests,
-    dexScreenerCalls,
-  };
-}
-
-/**
- * Asserts that a text shows no character run of any saved key.
- *
- * @param {string} text - The text
- * @returns {void}
- */
-function assertNoKey(text) {
-  for (const key of Object.values(KEYS)) {
-    assert.ok(!text.includes(key), "a key was shown");
-  }
+function build(args, options) {
+  return runTestBuild(project, args, options);
 }
 
 /**
@@ -237,7 +112,7 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     assert.match(question, /\(Y\/n\) $/);
     const [call] = result.dexScreenerCalls;
     assert.equal(result.dexScreenerCalls.length, 1);
-    assert.equal(call.projectTop, top);
+    assert.equal(call.projectTop, project.top);
     assert.equal(call.fetch, globalThis.fetch);
     assert.equal(call.version, DEX_SCREENER);
     assert.match(result.stdout, /^The audit's line\.$/m);
@@ -363,8 +238,8 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     assert.deepEqual(result.copies, []);
   });
 
-  it("sets the values of the config.json each Node version reads, with the keys laid over them", async () => {
-    const configFile = scripts[1].defaultConfigFile;
+  it("sets the shipped defaults each Node version reads, with its config.json's values and then the keys laid over them", async () => {
+    const configFile = project.scripts[1].defaultConfigFile;
     fs.writeFileSync(
       configFile,
       JSON.stringify({
@@ -373,9 +248,18 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     );
     try {
       const result = await build(["apps-script"]);
+      const text = result.copies[0].text;
       assert.match(
-        result.copies[0].text,
-        /\nCONFIG\.GENERAL_DELAY_MS = 500;\nCONFIG\.COINGECKO_API_KEY = "gecko-key-1";\nCONFIG\.COINGECKO_API_KEY_TYPE = "paid";\nCONFIG\.COINPAPRIKA_API_KEY = "paprika-key-2";\n/,
+        text,
+        /\nDEXTOOLS_CONFIG\.CACHE_SECONDS = 300;\nDEXTOOLS_CONFIG\.LOCK_WAIT_MS = 20000;\n/,
+      );
+      assert.match(
+        text,
+        /\nCONFIG\.LOCK_WAIT_MS = 2000;\nCONFIG\.GENERAL_DELAY_MS = 500;\nCONFIG\.MAX_LOCK_RETRIES = 3;\n/,
+      );
+      assert.match(
+        text,
+        /\nCONFIG\.LOCK_RETRY_BACKOFF = \[5000,10000,20000\];\nCONFIG\.COINGECKO_API_KEY = "gecko-key-1";\nCONFIG\.COINGECKO_API_KEY_TYPE = "paid";\nCONFIG\.COINPAPRIKA_API_KEY = "paprika-key-2";\n/,
       );
     } finally {
       fs.rmSync(configFile);
@@ -383,7 +267,7 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
   });
 
   it("refuses a config.json its Node version's schemas refuse, listing every problem, before it asks anything or opens a key", async () => {
-    const configFile = scripts[0].defaultConfigFile;
+    const configFile = project.scripts[0].defaultConfigFile;
     fs.writeFileSync(
       configFile,
       JSON.stringify({
@@ -411,7 +295,7 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
   });
 
   it("refuses a LOCK_WAIT_MS above 20000, which would leave a sheet's call less than 10 seconds for its request", async () => {
-    const configFile = scripts[0].defaultConfigFile;
+    const configFile = project.scripts[0].defaultConfigFile;
     fs.writeFileSync(
       configFile,
       JSON.stringify({ DEXTOOLS_CONFIG: { LOCK_WAIT_MS: 20001 } }),
@@ -437,18 +321,31 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     assert.deepEqual(result.copies, []);
   });
 
-  it("gives the scripts as committed, with only the order of priority and the Help page set, when no key is saved", async () => {
+  it("gives the scripts as committed, with only the shipped defaults, the order of priority and the Help page set, when no key is saved", async () => {
     const result = await build(["apps-script"], {
-      env: { API_KEYS_FILE_PATH: path.join(top, "no-such-keys.json") },
+      env: { API_KEYS_FILE_PATH: path.join(project.top, "no-such-keys.json") },
     });
     assert.equal(result.exitCode, 0, result.output);
     const file = result.copies[0].text;
     assertInOrder(file, [MENU_SOURCE, ...COMMITTED]);
     const block = file.slice(file.lastIndexOf("// ---"));
     const set = block.split("\n").filter((line) => / = /.test(line));
+    const shipped = APPS_SCRIPTS.flatMap((spec) =>
+      Object.entries(
+        JSON.parse(fs.readFileSync(spec.shippedConfigFile, "utf8")),
+      ).flatMap(([name, fields]) =>
+        Object.keys(fields).map((field) => `${name}.${field}`),
+      ),
+    );
     assert.equal(
       set.map((line) => line.split(" = ")[0]).join(", "),
-      "CONFIG.API_KEY_PRIORITY, USER_MANUAL_PAGE.HTML, GET_STARTED_PAGE.HTML, HELP_PAGE.HTML",
+      [
+        ...shipped,
+        "CONFIG.API_KEY_PRIORITY",
+        "USER_MANUAL_PAGE.HTML",
+        "GET_STARTED_PAGE.HTML",
+        "HELP_PAGE.HTML",
+      ].join(", "),
     );
   });
 
@@ -470,7 +367,7 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     assert.match(result.stdout, /DEX Screener's Google Sheets functions/);
     assert.match(
       result.stdout,
-      /Exit codes: 0 once the file is on the clipboard or written; 1 when a\nconfig\.json is refused, DEX/,
+      /Exit codes: 0 once the file is on the clipboard or written; 1 when a\nsettings file is refused, DEX/,
     );
     assert.deepEqual(result.questions, []);
   });
@@ -538,7 +435,7 @@ describe("npm run build apps-script, with no clipboard tool installed", () => {
     assert.deepEqual(result.copies, []);
     assert.deepEqual(result.installs, []);
     const warning = result.stdout.indexOf("written to disk in the clear");
-    const folder = path.join(top, BUILD_FOLDER);
+    const folder = path.join(project.top, BUILD_FOLDER);
     assert.ok(warning >= 0 && warning < result.stdout.indexOf(folder));
     assert.equal(fs.statSync(folder).mode & 0o777, 0o700);
     const file = path.join(folder, BUILT_FILE_NAME);
@@ -582,13 +479,16 @@ describe("npm run build apps-script, with no clipboard tool installed", () => {
   it("writes the file without saying keys go to disk in the clear when no key is saved, though it sets the order of priority", async () => {
     const result = await build(["apps-script"], {
       installed: [],
-      env: { API_KEYS_FILE_PATH: path.join(top, "no-such-keys.json") },
+      env: { API_KEYS_FILE_PATH: path.join(project.top, "no-such-keys.json") },
     });
     assert.equal(result.exitCode, 0, result.output);
     assert.match(result.stdout, /Install xclip yourself/);
     assert.doesNotMatch(result.output, /in the clear/);
     assert.match(
-      fs.readFileSync(path.join(top, BUILD_FOLDER, BUILT_FILE_NAME), "utf8"),
+      fs.readFileSync(
+        path.join(project.top, BUILD_FOLDER, BUILT_FILE_NAME),
+        "utf8",
+      ),
       /\nCONFIG\.API_KEY_PRIORITY = \["coingecko","coinpaprika","dextools","x1ninja"\];\n/,
     );
   });

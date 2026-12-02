@@ -7,10 +7,9 @@ api-keys.json
 api-keys.json.tmp
 
 # The local settings of the two Sheets scripts' Node versions and of
-# crypto-price-filler: the values each lays over the ones written in its
-# code or in its committed config-example.json. Beside each, a
-# config-example.json, which git keeps, shows the settings with those
-# values. The top config.json is committed: it lists the services whose
+# crypto-price-filler: the values each lays over its shipped defaults,
+# the config-example.json beside it, which git keeps and which holds
+# every setting with its default. The top config.json is committed: it lists the services whose
 # keys the project keeps, in the order of priority the programs use until
 # the owner ranks them, and holds no key.
 /crypto-price-fetchers/config.json

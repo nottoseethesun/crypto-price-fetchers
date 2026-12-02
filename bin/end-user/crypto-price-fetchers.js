@@ -29,12 +29,14 @@
  *   keeps for a terminal, or asks for the password; with no key saved, the
  *   script sends the placeholder written in it, which the service refuses.
  *   `npm run api-keys` saves the keys.
- * - `crypto-price-fetchers/config.json`, which git ignores, may set the
- *   fields of `DEXTOOLS_CONFIG` the script reads each time it is called,
- *   which `CONFIG_SCHEMAS` names, each with its kind of value: the runner
- *   checks the file against it before the script opens, and a missing file
- *   leaves the values written in the script. `config-example.json`, beside
- *   it, shows each field with that value. A field the script reads as it loads, to
+ * - `crypto-price-fetchers/config-example.json`, which git keeps, holds
+ *   the shipped defaults of the fields of `DEXTOOLS_CONFIG` the script
+ *   reads each time it is called, which `CONFIG_SCHEMAS` names, each with
+ *   its kind of value. `config.json`, beside it, which git ignores, may
+ *   set any of them, laid over the shipped defaults. The runner checks
+ *   both files against the schemas before the script opens: the shipped
+ *   defaults must set every field, and a missing config.json leaves them
+ *   as they are. A field the script reads as it loads, to
  *   build its urls (`SUBSCRIPTION_PLAN`, `API_HOST` and `API_VERSION`, and
  *   `X1_CONFIG`'s two) or its spacing of requests
  *   (`MIN_SECONDS_BETWEEN_CALLS`), would keep the value written in the
@@ -69,7 +71,12 @@ export const SHEETS_SCRIPT = new URL(
   import.meta.url,
 );
 
-/** The config file read when none is named. */
+/** The shipped defaults, which git keeps: every field `CONFIG_SCHEMAS` names. */
+export const SHIPPED_CONFIG_FILE = fileURLToPath(
+  new URL("../../crypto-price-fetchers/config-example.json", import.meta.url),
+);
+
+/** The config file read when none is named, laid over the shipped defaults. */
 export const DEFAULT_CONFIG_FILE = fileURLToPath(
   new URL("../../crypto-price-fetchers/config.json", import.meta.url),
 );
@@ -93,7 +100,8 @@ const FUNCTION_NAMES = [
 const LONGEST_LOCK_WAIT_MS = 20000;
 
 /**
- * The JSON Schema of each config object `config.json` may set, by its name
+ * The JSON Schema of each config object `config-example.json` sets and
+ * `config.json` may set, by its name
  * in the script: the fields the script reads each time it is called, each
  * of its kind of value, and no other.
  */
@@ -142,6 +150,7 @@ export const APPS_SCRIPT_BUILD = Object.freeze({
   ]),
   services: Object.freeze(["dextools", "x1ninja"]),
   keyConfig,
+  shippedConfigFile: SHIPPED_CONFIG_FILE,
   defaultConfigFile: DEFAULT_CONFIG_FILE,
   configSchemas: CONFIG_SCHEMAS,
 });
@@ -161,6 +170,7 @@ export function openCryptoPriceFetchers(options = {}) {
   const { apiKeys = {}, ...rest } = options;
   return openScriptFunctions(SHEETS_SCRIPT, FUNCTION_NAMES, {
     ...rest,
+    shippedConfigFile: SHIPPED_CONFIG_FILE,
     defaultConfigFile: DEFAULT_CONFIG_FILE,
     configSchemas: CONFIG_SCHEMAS,
     configOverlay: keyConfig(apiKeys),
@@ -383,6 +393,7 @@ export function runCommandLine(argv, deps = {}) {
     {
       argv,
       scriptPath: SHEETS_SCRIPT,
+      shippedConfigFile: SHIPPED_CONFIG_FILE,
       defaultConfigFile: DEFAULT_CONFIG_FILE,
       configSchemas: CONFIG_SCHEMAS,
       describe: describeCommandLine,

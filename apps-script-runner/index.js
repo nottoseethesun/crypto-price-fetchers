@@ -11,13 +11,17 @@
  * - `openAppsScript` loads a script in a worker thread and returns its
  *   functions as async calls (`run-apps-script.js`), and
  *   `openScriptFunctions` returns the named ones under their Sheets names,
- *   with the config read from the Node version's config file
- *   (`open-script-functions.js`). Either can open the script with Script
- *   Properties set, such as an api key the script reads from them.
- * - `readConfigFile` reads a Node version's `config.json`, the values it
- *   sets in the script's config objects, checked against the Node
- *   version's schemas of them, and `CACHE_SECONDS_KIND` is the kind of a
- *   field that holds a cache's seconds (`config-file.js`).
+ *   with the config read from the Node version's shipped defaults and its
+ *   config file (`open-script-functions.js`). Either can open the script
+ *   with Script Properties set, such as an api key the script reads from
+ *   them.
+ * - `readLaidConfig` reads a Node version's settings: its
+ *   `config-example.json`, the shipped defaults of every field its
+ *   schemas name, with the values of its `config.json` laid over them,
+ *   which `readConfigFile` reads alone, each file checked against the
+ *   Node version's schemas of the script's config objects;
+ *   `CACHE_SECONDS_KIND` is the kind of a field that holds a cache's
+ *   seconds (`config-file.js`).
  * - `runScriptCommandLine` and `isEntryPoint` make a Node version a
  *   command line (`command-line.js`); `InvalidArgumentError` and `Option`
  *   are commander's, for checking an argument as it is parsed and for an
@@ -36,7 +40,11 @@
 export { InvalidArgumentError, Option } from "commander";
 export { createAppsScriptServices } from "./apps-script-services.js";
 export { isEntryPoint, runScriptCommandLine } from "./command-line.js";
-export { CACHE_SECONDS_KIND, readConfigFile } from "./config-file.js";
+export {
+  CACHE_SECONDS_KIND,
+  readConfigFile,
+  readLaidConfig,
+} from "./config-file.js";
 export { configSchemaProblems } from "./config-schema-check.js";
 export {
   applyConfig,

@@ -9,7 +9,8 @@
  * spreadsheet's Apps Script project. The text ends with a block of
  * assignments, written by `configBlock`, that set the values each
  * script's Node version would set as it opens the script: the fields of
- * the config.json that version reads, with the api keys laid over them,
+ * its shipped defaults, config-example.json, with those of the
+ * config.json that version reads, and the api keys, laid over them,
  * and the pages the menu's User Manual and Help items show
  * (`USER_MANUAL_PAGE.HTML`, `HELP_PAGE.HTML`).
  *
@@ -60,8 +61,9 @@ const BLOCK_HEAD = Object.freeze([
   "",
   "// ---------------------------------------------------------------------------",
   "// Set by `npm run build apps-script`, in the crypto-price-fetchers repo,",
-  "// from the api keys saved there (npm run api-keys), the config.json each",
-  "// script's Node version reads, and the help sections of the scripts'",
+  "// from the api keys saved there (npm run api-keys), the settings each",
+  "// script's Node version reads (its config-example.json, with its",
+  "// config.json laid over it), and the help sections of the scripts'",
   "// headers. A copy with api keys here is for pasting into Apps Script:",
   "// never commit or share it.",
   "// ---------------------------------------------------------------------------",

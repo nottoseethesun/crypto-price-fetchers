@@ -3,10 +3,10 @@
  * before the tool takes them.
  * @file tests/settings-files.test.js
  *
- * `config.js` reads `config-example.json`, with the owner's `config.json`
- * laid over it, and `supported-tokens.js` reads `supported-tokens.json`;
- * each file is held to its JSON Schema (`SETTINGS_SCHEMA`,
- * `SUPPORTED_TOKENS_SCHEMA`). The tests hold the committed files to the
+ * `config.js` reads `config-example.json`, which must hold every setting,
+ * with the owner's `config.json` laid over it, and `supported-tokens.js`
+ * reads `supported-tokens.json`; each file is held to its JSON Schema
+ * (`SETTINGS_SCHEMA`, `SUPPORTED_TOKENS_SCHEMA`). The tests hold the committed files to the
  * schemas, and write files of their own in a temp folder for the cases a
  * schema refuses, so the owner's `config.json` is never read.
  */
@@ -116,6 +116,19 @@ describe("config.js's settings", () => {
     const ownFile = writeFile("config.json", "{ BACKFILL_HIGHEST: true }");
     expect(() => loadConfig({ ownFile })).toThrow(
       `${ownFile} is not valid JSON: `,
+    );
+  });
+
+  it("stop when the committed settings leave a setting out, naming it, so none takes its default from the code", () => {
+    const { BACKFILL_LOWEST, ...committed } = JSON.parse(
+      fs.readFileSync(COMMITTED, "utf8"),
+    );
+    expect(BACKFILL_LOWEST).toBe(false);
+    const committedFile = writeFile("config-example.json", committed);
+    expect(() =>
+      loadConfig({ committedFile, ownFile: path.join(folder, "config.json") }),
+    ).toThrow(
+      "crypto-price-filler/config-example.json → BACKFILL_LOWEST is missing",
     );
   });
 

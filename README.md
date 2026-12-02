@@ -349,12 +349,14 @@ top folder:
 npm run build apps-script
 ```
 
-Before its first question, the build reads the config.json each script's
-Node version reads, `crypto-price-fetchers/config.json` and
-`fetch-from-any-exchange/config.json`, and checks it as that Node
-version does: it stops, listing every problem, when a file sets a field
-the script does not take or a value of the wrong kind
-([Configure](#configure)).
+Before its first question, the build reads the settings each script's
+Node version reads: the shipped defaults in
+`crypto-price-fetchers/config-example.json` and
+`fetch-from-any-exchange/config-example.json`, with the `config.json`
+beside each laid over them. It checks them as that Node version does: it
+stops, listing every problem, when a file sets a field the script does not
+take or a value of the wrong kind, or the shipped defaults leave a field
+out ([Configure](#configure)).
 
 1. **DEX Screener's functions.** The build first asks whether to include
    DEX Screener's Google Sheets functions, such as
@@ -1007,10 +1009,13 @@ stops the run, with every problem listed, one line each; the top
 | `summ-csv/settings.json` | the Summ CSV writer | each chain's facts: its own coin and the forms of its hashes and addresses |
 
 Beside each `config.json` is a `config-example.json`, which git keeps,
-holding the same settings with their default values: copy it to
-`config.json`, beside it, and change what you need. The build writes the
-values of the two Node versions' files into the Sheets file, so a
-spreadsheet runs on the settings the Node versions run on. The header of
+holding the same settings with their default values. The two Node versions
+and crypto-price-filler read their example as their shipped defaults, and
+each setting in their `config.json` takes the place of the same one there,
+so that file needs only the settings you change. The build writes the two
+Node versions' settings, the shipped defaults with `config.json` laid over
+them, into the Sheets file, so a spreadsheet runs on the settings the Node
+versions run on. The header of
 each script describes its settings, and
 [Settings Files](docs/architecture.md#settings-files) explains the
 schemas.
@@ -1110,15 +1115,16 @@ What differs from the sheet:
 - The cache lasts while the script is open: for the command line, one run.
 - The sheet's menu is not there.
 
-Each Node version reads its `config.json` when it is there, in its
-tool's folder: `crypto-price-fetchers/config.json` for
-`bin/end-user/crypto-price-fetchers.js` and
-`fetch-from-any-exchange/config.json` for
-`bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`, and sets its values in the
-script's config objects, as the build sets them for the sheet
-([Configure](#configure)). The file may set only the fields its Node
+Each Node version reads its shipped defaults, the `config-example.json`
+in its tool's folder, with the `config.json` beside it laid over them when
+it is there: `crypto-price-fetchers/` for
+`bin/end-user/crypto-price-fetchers.js` and `fetch-from-any-exchange/` for
+`bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`. It sets those values in
+the script's config objects, as the build sets them for the sheet
+([Configure](#configure)). The files may set only the fields its Node
 version's `CONFIG_SCHEMAS` names: those the script reads each time it is
-called, each of its kind of value, which leaves out the api keys.
+called, each of its kind of value, which leaves out the api keys. The
+shipped defaults must set every one of them.
 
 #### From Node
 

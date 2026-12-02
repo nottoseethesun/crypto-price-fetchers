@@ -74,7 +74,8 @@ See [Install](../../README.md#install) in the repo's README.
 
 ## Configuration
 
-`config-example.json` holds the tool's settings as committed. Your own
+`config-example.json` holds the tool's settings as committed, its
+shipped defaults: every setting it reads, each with its default. Your own
 settings go in `config.json` beside it, which git ignores: each setting there
 takes the place of the same one in `config-example.json`, so it needs only
 those that differ. The file header in `./index.js` describes every setting.
@@ -83,10 +84,10 @@ Schemas (`SETTINGS_SCHEMA` in `config.js`, `SUPPORTED_TOKENS_SCHEMA` in
 `supported-tokens.js`) before the tool takes them: a setting the tool does
 not read, such as a misspelled one, or a value of the wrong kind stops the
 run, with every problem listed. The exchange sources run on the Sheets
-script's own settings, its `CONFIG`, with the values of the
-`config.json` in the folder above, which git ignores and beside which
-`config-example.json` shows each field with its default, laid over it; that
-file is checked against the script's Node version's schemas
+script's settings, its `CONFIG`, as its Node version reads them: the
+shipped defaults in the folder above's `config-example.json`, with the
+values of the `config.json` beside it, which git ignores, laid over them.
+Both files are checked against the script's Node version's schemas
 (`CONFIG_SCHEMAS` in the repo's `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`)
 before the first row, and a problem stops the run the same way.
 

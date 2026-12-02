@@ -249,9 +249,12 @@ compiled first, so one that does not compile stops the load before any
 runs, then each runs, in order, in one scope (`load-apps-script.js`).
 
 The runner also lays a config over the script's config objects, such as an
-api key the script reads from `CONFIG`, once it has checked a config file
-against the Node version's schemas of those objects (`config-file.js`),
-and holds every config it lays to a schema built from the objects
+api key the script reads from `CONFIG`. A Node version's settings are its
+shipped defaults, the `config-example.json` in its tool's folder, which
+must set every field its schemas name, with its config file laid over
+them; the runner checks both files against the Node version's schemas of
+those objects before the script opens (`config-file.js`). It holds every
+config it lays to a schema built from the objects
 themselves: each field an object has, of the JSON type of the value
 the script gives it, or of any type where the script leaves it null
 (`load-apps-script.js`). It sets Script
@@ -321,10 +324,11 @@ file that holds them all, with the keys written in, for one paste.
   audit, runs the same audit on its own.
 - **The values.** The build opens the keys as the programs do
   (`unlockProjectKeys`), and sets, as the file's last statements, the
-  values each Node version would set: those of the config.json it reads,
-  with the keys laid over them. It reads each config.json before its first
-  question and checks it against the Node version's schemas, so a file
-  they refuse stops the build before it asks anything or opens a key. Code
+  values each Node version would set: its shipped defaults, with the
+  values of the config.json it reads and then the keys laid over them. It
+  reads each Node version's two files before its first question and
+  checks them against the Node version's schemas, so a file they refuse
+  stops the build before it asks anything or opens a key. Code
   a script runs as it loads has run by the last statements, so a field it
   reads there keeps the value written in the script, as under Node, and
   the schemas refuse such a field. The last two values are the pages the menu's User Manual and Help items show; the User Manual is the page
@@ -588,20 +592,24 @@ The settings files of this repo, and the schemas they are held to:
 | --- | --- | --- |
 | `config.json`, its `apiKeys` | `apiKeysSchema` in `api-key-store/project-keys.js`: a list of services the key store knows, each once; it reads no other key, since every other key of the file is the project's | The key store, for any project |
 | `api-keys.json`, the key file | `KEY_FILE_SCHEMA` in `api-key-store/key-file.js`: each key's entry an object; for each service whose keys come in types, CoinGecko's, the type of its key, `"demo"` or `"paid"`, with the key and only with it; the order of priority, `priority`, a list of services' names, each once; and no other entry. It is checked as the file is read and before it is written | The key store, for any project |
-| A Node version's `config.json`, in its tool's folder: `crypto-price-fetchers/config.json`, `fetch-from-any-exchange/config.json` | `CONFIG_SCHEMAS` in the Node version (`bin/end-user/crypto-price-fetchers.js`, `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`), which it passes to the runner and the build as `configSchemas`: for each config object it names, every field the script reads each time it is called, of its kind of value. An api key, a key's type or the order of priority, which the key store sets, and a field the script reads as it loads, which a value laid after the load does not reach, are refused. The runner's `configSchemaProblems` (`apps-script-runner/config-schema-check.js`) holds each schema to its script: it loads the script with each config object watched, and names a field a schema names that the script reads as it loads, that the key store sets or that the object lacks, a field read only when called that no schema names, and a value of the script's own that its schema refuses; `test/config-schemas.test.js` runs it on each Node version | The runner, before the script opens (`apps-script-runner/config-file.js`), and the build step, before its first question |
+| A Node version's `config-example.json`, its shipped defaults, and its `config.json`, in its tool's folder: `crypto-price-fetchers/`, `fetch-from-any-exchange/` | `CONFIG_SCHEMAS` in the Node version (`bin/end-user/crypto-price-fetchers.js`, `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`), which it passes to the runner and the build as `configSchemas`: for each config object it names, every field the script reads each time it is called, of its kind of value. An api key, a key's type or the order of priority, which the key store sets, and a field the script reads as it loads, which a value laid after the load does not reach, are refused. The runner's `configSchemaProblems` (`apps-script-runner/config-schema-check.js`) holds each schema to its script: it loads the script with each config object watched, and names a field a schema names that the script reads as it loads, that the key store sets or that the object lacks, a field read only when called that no schema names, and a value of the script's own that its schema refuses; `test/config-schemas.test.js` runs it on each Node version | The runner, before the script opens (`apps-script-runner/config-file.js`), and the build step, before its first question |
 | `crypto-price-filler/config-example.json`, `crypto-price-filler/config.json` | `SETTINGS_SCHEMA` in `config.js` | crypto-price-filler |
 | `crypto-price-filler/supported-tokens.json` | `SUPPORTED_TOKENS_SCHEMA` in `supported-tokens.js` | crypto-price-filler |
 | `summ-csv/settings.json` | `SUMM_CSV_SETTINGS_SCHEMA` in `summ-csv/index.js` | The Summ CSV writer |
 
 Each kind of `config.json` ships with a `config-example.json` beside it,
 which git keeps and never ignores: the file's settings, each with its
-default value, so the owner sees every setting a file may hold and copies
-the example to make his own. Where the code holds the defaults, the
-example repeats them, and the code stays as it is for now: the Node
-versions' scripts hold theirs, and `test/config-schemas.test.js` holds
-each example to its schemas and to the values written in its script.
-crypto-price-filler is the one tool that reads its example, as its
-committed settings. A `config.json` git keeps holds the repo's defaults,
+default value, so the owner sees every setting a file may hold. No
+setting's default is written in a tool's code. The two Node versions and
+crypto-price-filler read their example as their shipped defaults, which
+must hold every setting they read, and lay their `config.json` over it,
+so that file needs only the settings that differ (`readLaidConfig` in
+`apps-script-runner/config-file.js`, `loadConfig` in crypto-price-filler's
+`config.js`). A Sheets script runs in a spreadsheet and reads no file, so
+the values are written in it too, and the build sets the Node version's
+settings at the end of the built file; `test/config-schemas.test.js`
+holds each Node version's example to its schemas and to the values
+written in its script. A `config.json` git keeps holds the repo's defaults,
 so its example holds the same settings: the top `config-example.json`
 holds what the top `config.json` holds. `configExampleProblems`
 (`lib/repo-checks.js`)

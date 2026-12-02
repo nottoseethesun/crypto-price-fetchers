@@ -3,18 +3,20 @@
  * before the tool takes it.
  * @module config
  *
- * `config-example.json` holds the settings as committed. `config.json`,
- * beside it, is the owner's own copy, which git ignores. Each setting in
- * `config.json` takes the place of the same setting in
- * `config-example.json`, so `config.json` needs only the settings that
- * differ, and without it the tool runs on the committed settings. No api
- * key is a setting: the keys are kept in the repo's key store
- * (`api-key-store/`).
+ * `config-example.json` holds the settings as committed, the tool's
+ * shipped defaults: every setting it reads. `config.json`, beside it, is
+ * the owner's own copy, which git ignores. Each setting in `config.json`
+ * takes the place of the same setting in `config-example.json`, so
+ * `config.json` needs only the settings that differ, and without it the
+ * tool runs on the committed settings. No api key is a setting: the keys
+ * are kept in the repo's key store (`api-key-store/`).
  *
  * Both files are read with `readSettingsFile` (`lib/settings-file.js`) and
  * held to `SETTINGS_SCHEMA`, which names each setting the tool reads and
  * refuses any other, so a misspelled setting or a value of the wrong kind
- * stops the run, with every problem listed, before a price is asked.
+ * stops the run, with every problem listed, before a price is asked. The
+ * committed file must also hold every setting (`COMMITTED_SCHEMA`), so no
+ * setting takes its default from anywhere else.
  *
  * Nothing is read as this module loads: the entry point, `index.js`, and
  * the pool source, when it first needs a setting, call `loadConfig`.
@@ -77,6 +79,15 @@ export const SETTINGS_SCHEMA = Object.freeze({
 });
 
 /**
+ * The JSON Schema of the committed settings: `SETTINGS_SCHEMA`, with each
+ * setting it names required.
+ */
+const COMMITTED_SCHEMA = Object.freeze({
+  ...SETTINGS_SCHEMA,
+  required: Object.keys(SETTINGS_SCHEMA.properties),
+});
+
+/**
  * A settings file's name in a problem, such as
  * 'crypto-price-filler/config.json'.
  *
@@ -90,13 +101,13 @@ function nameOf(file) {
 /**
  * Reads the settings: the committed ones, with the owner's own laid over
  * them when `config.json` exists, each file checked against
- * `SETTINGS_SCHEMA`.
+ * `SETTINGS_SCHEMA`, and the committed one held to hold every setting.
  *
  * @param {Object} [files] - The files to read, which a test names
  * @param {string} [files.committedFile] - The committed settings, `config-example.json` beside this file
  * @param {string} [files.ownFile] - The owner's own settings, `config.json` beside this file
  * @returns {Object} The settings
- * @throws {Error} When a file cannot be read or is not JSON, the committed one is missing, or the schema finds a problem in either, every problem listed
+ * @throws {Error} When a file cannot be read or is not JSON, the committed one is missing or leaves a setting out, or the schema finds a problem in either, every problem listed
  */
 export function loadConfig({
   committedFile = COMMITTED_SETTINGS,
@@ -104,7 +115,7 @@ export function loadConfig({
 } = {}) {
   const committed = readSettingsFile(committedFile, {
     required: true,
-    schema: SETTINGS_SCHEMA,
+    schema: COMMITTED_SCHEMA,
     name: nameOf(committedFile),
   });
   const own = readSettingsFile(ownFile, {

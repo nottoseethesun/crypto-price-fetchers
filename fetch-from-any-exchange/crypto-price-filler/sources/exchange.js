@@ -13,9 +13,10 @@
  * "high", "low" or "close", and gives the price in USD, or null when it
  * has none.
  * `closeExchangeSources` closes them once the run is done.
- * `checkExchangeSettings` checks the script's `config.json`, which the
- * script reads only when it opens, at the first price, so a run checks it
- * before its first row.
+ * `checkExchangeSettings` checks the script's shipped defaults,
+ * `config-example.json`, and its `config.json`, which the script reads
+ * only when it opens, at the first price, so a run checks them before its
+ * first row.
  *
  * How: the script runs unchanged in a worker thread, through the repo's
  * runner, opened by its Node version (`openCentralizedExchangeSources` in
@@ -57,12 +58,13 @@ function printScriptLine({ text }) {
 }
 
 /**
- * Checks the any-time script's `config.json` against its schemas, as the
- * script's opening does: a run calls it before its first row, since the
- * script opens only at the first price, and when it cannot open no
- * source is asked, so every row gets no price.
+ * Checks the any-time script's shipped defaults, `config-example.json`,
+ * and its `config.json` against its schemas, as the script's opening
+ * does: a run calls it before its first row, since the script opens only
+ * at the first price, and when it cannot open no source is asked, so
+ * every row gets no price.
  *
- * @throws {Error} When the file cannot be read, is not JSON, or has a problem the schemas find, every problem listed
+ * @throws {Error} When a file cannot be read, is not JSON, or has a problem the schemas find, a field the shipped defaults leave out among them, every problem listed
  */
 export function checkExchangeSettings() {
   readCentralizedExchangeConfig();

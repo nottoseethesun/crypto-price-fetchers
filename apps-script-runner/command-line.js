@@ -24,9 +24,11 @@
  * How: commander's `exitOverride` and `configureOutput` keep the parse in
  * the process and its output on the streams given, so a test runs a
  * command line as a function call. The program is built afresh for each
- * run. The config file is the default one unless `--config` names
- * another; the default may be missing, and then the script runs on its own
- * values, but a file named on purpose must exist (`readConfigFile`).
+ * run. The config file's values are laid over the Node version's shipped
+ * defaults, its `config-example.json` (`readLaidConfig`). The config file
+ * is the default one unless `--config` names another; the default may be
+ * missing, and then the script runs on the shipped defaults, but a file
+ * named on purpose must exist.
  *
  * Fit: the Node versions of the Sheets scripts call these from their own
  * `runCommandLine`.
@@ -37,7 +39,7 @@ import { pathToFileURL } from "node:url";
 import { Command, CommanderError } from "commander";
 import { fileToReadArgument } from "../lib/file-to-read.js";
 import { messageOf } from "../lib/message-of.js";
-import { layConfig, readConfigFile } from "./config-file.js";
+import { layConfig, readLaidConfig } from "./config-file.js";
 import { openAppsScript } from "./run-apps-script.js";
 
 /** What the help says about exit codes. */
@@ -57,7 +59,8 @@ Exit codes:
  * @param {string} call.name - The script function's name
  * @param {Array} call.args - Its arguments
  * @param {Command} call.command - The parsed command, for `--config` and `--verbose`
- * @param {Object<string, Object>|undefined} call.configSchemas - Each config object's JSON Schema, which the config file is checked against (`runScriptCommandLine`)
+ * @param {string} call.shippedConfigFile - The Node version's shipped defaults, which the config file's values are laid over (`runScriptCommandLine`)
+ * @param {Object<string, Object>|undefined} call.configSchemas - Each config object's JSON Schema, which both files are checked against (`runScriptCommandLine`)
  * @param {function|undefined} call.fetch - The fetch to do the script's requests, or undefined for Node's own
  * @param {function(Object): Promise<{config: (Object|undefined), scriptProperties: (Object|undefined)}>} call.apiKeys - Opens the api keys the call sends (`runScriptCommandLine`)
  * @param {string[]} call.textAnswers - The script functions whose answer is text, printed on stdout as a number is
@@ -69,6 +72,7 @@ async function printCall({
   name,
   args,
   command,
+  shippedConfigFile,
   configSchemas,
   fetch,
   apiKeys,
@@ -78,7 +82,7 @@ async function printCall({
   const options = command.optsWithGlobals();
   const required =
     command.getOptionValueSourceWithGlobals("config") !== "default";
-  const config = readConfigFile(options.config, {
+  const config = readLaidConfig(shippedConfigFile, options.config, {
     required,
     schemas: configSchemas,
   });
@@ -114,8 +118,9 @@ async function printCall({
  * @param {Object} spec - The command line
  * @param {string[]} spec.argv - The arguments, shaped as `process.argv`: node, the file, then the arguments
  * @param {string|URL|Array<string|URL>} spec.scriptPath - The `.gs` file, or a script's files in the order they are loaded
+ * @param {string} spec.shippedConfigFile - The Node version's shipped defaults, its `config-example.json`, which sets every field the schemas name, and which the config file's values are laid over
  * @param {string} spec.defaultConfigFile - The config file used when `--config` names none
- * @param {Object<string, Object>} [spec.configSchemas] - Each of the script's config objects' JSON Schema, by its name, which the config file is checked against before the script opens
+ * @param {Object<string, Object>} [spec.configSchemas] - Each of the script's config objects' JSON Schema, by its name, which both files are checked against before the script opens
  * @param {function(Command, function(string, Array, Command): Promise<void>): void} spec.describe - Gives the program its name, description, arguments or commands; each action calls the function it is handed with the script function's name, its arguments, and the action's command
  * @param {function({name: string, args: Array, io: Object}): Promise<{config: (Object|undefined), scriptProperties: (Object|undefined)}>} [spec.apiKeys] - Opens the api keys the call sends, once the arguments are parsed and before the script opens, handed the call and where output goes; gives config values laid over the config file's, Script Properties, or both. None when absent
  * @param {string[]} [spec.textAnswers=[]] - The script functions whose answer is text, printed on stdout with exit code 0
@@ -129,6 +134,7 @@ export async function runScriptCommandLine(
   {
     argv,
     scriptPath,
+    shippedConfigFile,
     defaultConfigFile,
     configSchemas,
     describe,
@@ -164,6 +170,7 @@ export async function runScriptCommandLine(
       name,
       args,
       command,
+      shippedConfigFile,
       configSchemas,
       fetch: deps.fetch,
       apiKeys: apiKeys ?? (async () => ({})),

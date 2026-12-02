@@ -40,15 +40,14 @@ The repo's `bin/end-user/crypto-price-fetchers.js` runs
 Node, so it answers as the spreadsheet's functions do, from a Node program
 or the command line, run from the repo's top folder ([Run](#run)). It sends DexTools' key, or x1.ninja's for X1, saved, encrypted, in the
 repo's key file ([The Api Keys](../README.md#3-the-api-keys)), opened with
-its password, from `API_KEYS_PASSWORD` or asked for. Its settings are `config.json`, in this folder, which git ignores and which may set the fields of
-the script's
-`DEXTOOLS_CONFIG` it reads each time it is called: `CACHE_SECONDS`, how
-long a price above 0 is kept, and `LOCK_WAIT_MS`, how long a call waits
-for the script's lock, at most 20000 milliseconds.
-Without the file,
-the script runs on the values
-written in it, which `config-example.json`, beside it, shows. The rest is
-in the repo's README, under
+its password, from `API_KEYS_PASSWORD` or asked for. Its settings are the
+fields of the script's `DEXTOOLS_CONFIG` it reads each time it is called:
+`CACHE_SECONDS`, how long a price above 0 is kept, and `LOCK_WAIT_MS`, how
+long a call waits for the script's lock, at most 20000 milliseconds. Their
+shipped defaults are in `config-example.json`, in this folder, which git
+keeps. `config.json`, beside it, which git ignores, may set any of them in
+place of its default; without it, the Node version runs on the shipped
+defaults. The rest is in the repo's README, under
 [crypto-price-fetchers.js](../README.md#crypto-price-fetchersjs-1).
 
 ## Run
