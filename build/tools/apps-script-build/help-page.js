@@ -1,13 +1,16 @@
 /**
- * The page the Help item of the Crypto Price Fetchers menu shows, made
- * from the help sections of the Sheets scripts' headers.
+ * The pages the User Manual and Help items of the Crypto Price Fetchers
+ * menu show: the User Manual, made from the help sections of the Sheets
+ * scripts' headers, and Help, made from `help-faq.md`.
  * @module apps-script-build/help-page
  *
  * What: how to use the pasted script is written once, in a section of the
  * header of each Sheets script file that a person at the sheet needs.
  * `helpSection` takes one file's section, and `helpPage` turns the
- * sections into one HTML page, which the build sets as `HELP_PAGE.HTML` in the
- * file it gives, for the menu's Help item to show.
+ * sections into one HTML page, which the build sets as
+ * `USER_MANUAL_PAGE.HTML` in the file it gives, for the menu's User Manual
+ * item to show. The build makes `HELP_PAGE.HTML` the same way, from the
+ * section of `help-faq.md`, for the Help item.
  *
  * How:
  *

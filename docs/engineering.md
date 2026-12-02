@@ -478,7 +478,7 @@ that this file, or `CLAUDE.md`, names every one.
 | `get-price-of-any-crypto-at-any-time.test.js` | The any-time script's Node version, and its command line. |
 | `github-project-deps.test.js` | The versions tool, part one: the refs it sets and its runs. |
 | `github-project-deps-files.test.js` | The versions tool, part two: the package.json files a run reads, and what the package ships for the bin. |
-| `help-page.test.js` | The page the menu's Help item shows. |
+| `help-page.test.js` | The pages the menu's User Manual and Help items show. |
 | `http-url.test.js` | `lib/http-url.js`: an http or https url taken, anything else refused. |
 | `key-manager.test.js` | A project's key list, the key manager, which saves a CoinGecko key with the type CoinGecko takes it as, gives a typed password three tries and one in `API_KEYS_PASSWORD` a single one, and names a key file its schema refuses rather than blame the password, and this repo's `bin/end-user/manage-api-keys.js`. |
 | `key-prompts.test.js` | The flows that open the saved keys with one password, a saved CoinGecko key checked as its saved type alone, and save a key once its service takes it, with a password typed in three tries at most. |

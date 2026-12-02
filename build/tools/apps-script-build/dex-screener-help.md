@@ -15,9 +15,9 @@ the page.
 
 These functions are DEX Screener's, downloaded and compiled into this
 script by the build step. The first two each ask DEX Screener for one
-pair, a pool of a decentralized exchange, by the chain's id on DEX Screener and the pair's
-address. The id is the one in the pair's url on dexscreener.com, such as
-`pulsechain`, `ethereum` or `bsc`.
+pair, a pool of a decentralized exchange, by the chain's id on DEX Screener
+and the pair's address. The id is the one in the pair's url on
+dexscreener.com, such as `pulsechain`, `ethereum` or `bsc`.
 
 - `DEX_SCREENER_PAIR_PROP(chainId, pairAddress, prop, [refreshTime])`
   gives one field of the pair, such as `priceUsd`, `fdv` or
@@ -40,8 +40,8 @@ address. The id is the one in the pair's url on dexscreener.com, such as
 
 A cell that holds `DEX_SCREENER_REFRESH_INTERVAL()` can be named as the
 last argument, `refreshTime`, of the other two functions. Their value does
-not use it. The
-Refresh item of the Crypto Price Fetchers menu runs every cell that calls
-a `DEX_SCREENER_` function again, that cell included. DEX Screener's own
-menu is not in this script: the one menu is Crypto Price Fetchers.
+not use it. The Refresh item of the Crypto Price Fetchers menu runs
+every cell that calls a `DEX_SCREENER_` function again, that cell
+included. DEX Screener's own menu is not in this script: the one menu is
+Crypto Price Fetchers.
 <!-- HELP END -->

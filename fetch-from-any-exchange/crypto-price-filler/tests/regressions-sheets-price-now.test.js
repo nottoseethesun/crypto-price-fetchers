@@ -234,7 +234,7 @@ describe("the current-price script, while other cells hold the script lock", () 
       });
       expect(
         script[name]("pulse", "0xF84b84dAAce6Ac00DbBAed26CA32Ff3570Aaf66C"),
-      ).toBe("⌛ Rate limit / busy – retry soon");
+      ).toBe("⌛ Busy: Clean up errors");
       expect(waits.length).toBeGreaterThan(0);
       expect(Math.max(...waits)).toBeLessThanOrEqual(
         CUSTOM_FUNCTION_LIMIT_MS - 10000,

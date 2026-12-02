@@ -5,8 +5,8 @@
  * What: gives the one file to paste into a spreadsheet's Apps Script
  * project: every Sheets script of the repo, joined, with the api keys
  * saved in the repo (`npm run api-keys`), the values of the config.json
- * each script's Node version reads, and the page the menu's Help item
- * shows, all set at its end, so no key is typed into a script by hand.
+ * each script's Node version reads, and the pages the menu's User Manual
+ * and Help items show, all set at its end, so no key is typed into a script by hand.
  * DEX Screener's Google Sheets functions go in too when the person
  * building says so. The file goes to the clipboard, with how to paste it.
  *
@@ -127,6 +127,9 @@ const MENU_FILE = Object.freeze({
 const DEX_SCREENER_HELP = fileURLToPath(
   new URL("./dex-screener-help.md", import.meta.url),
 );
+
+/** The page of the menu's Help item: questions and their answers. */
+const HELP_FAQ = fileURLToPath(new URL("./help-faq.md", import.meta.url));
 
 /** Where the file goes when there is no clipboard, from the repo's top. */
 export const BUILD_FOLDER = path.join("dist", "apps-script");
@@ -260,7 +263,7 @@ function preambleOf(run, parts) {
     ` *   over the text of the script file ${APPS_SCRIPT_FILE}, save, and`,
     " *   delete the files it replaces; the README's Install section, at the",
     " *   url above, lists them. Then reload the spreadsheet: the Crypto Price",
-    " *   Fetchers menu appears, and its Help item says how to use each",
+    " *   Fetchers menu appears, and its User Manual item says how to use each",
     " *   function.",
     " *",
     " * THE PARTS, in the order they run, each after a comment naming it",
@@ -327,7 +330,14 @@ async function buildText(run) {
       ),
     );
   }
-  values = layConfig(values, { HELP_PAGE: { HTML: helpPage(sections) } });
+  const faq = helpSection(
+    fs.readFileSync(HELP_FAQ, "utf8"),
+    "build/tools/apps-script-build/help-faq.md",
+  );
+  values = layConfig(values, {
+    USER_MANUAL_PAGE: { HTML: helpPage(sections) },
+    HELP_PAGE: { HTML: helpPage([faq]) },
+  });
   const text = combinedScript({
     preamble: preambleOf(run, parts),
     parts,
@@ -389,7 +399,7 @@ function pasteSteps(withDexScreener) {
     );
   }
   lines.push(
-    "  3. Reload the spreadsheet: the Crypto Price Fetchers menu appears, and its Help item says how to use each function.",
+    "  3. Reload the spreadsheet: the Crypto Price Fetchers menu appears, and its User Manual item says how to use each function.",
   );
   return lines.join("\n");
 }

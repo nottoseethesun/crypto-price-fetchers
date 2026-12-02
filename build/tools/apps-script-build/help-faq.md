@@ -1,0 +1,70 @@
+# The Help page of the Crypto Price Fetchers menu
+
+This file holds the page that the Help item of the Crypto Price Fetchers
+menu shows, in the file that the build step of this repo,
+`npm run build apps-script`, gives. `help-page.js`, beside this file, turns
+the section between the two markers below into the page. The menu's User
+Manual item shows the other page, made from the help sections of the
+scripts' headers.
+
+<!-- HELP START -->
+## Help
+
+Read the User Manual first: choose Crypto Price Fetchers > User Manual. It
+says what each function gives, what each of its messages means, and what
+each item of the menu does. The questions below are the ones it leaves.
+
+## Questions and answers
+
+### A cell shows `⌛ Busy: Clean up errors`. What do I do?
+
+Choose Crypto Price Fetchers > Clean up errors. The cell got no price this
+time, because other cells kept the script busy or a request got no answer
+in time, and it does not run again by itself. Clean up errors runs it again.
+
+### Can the busy cells run again by themselves?
+
+Yes. Choose Crypto Price Fetchers > Retry busy cells by itself: on/off. A
+message at the bottom right says "On". From then on, every 5 minutes, each
+cell that shows a busy message or `#ERROR!` runs again, with no one
+choosing anything. Choose the item again to turn it off; the message then
+says "Off".
+
+### A cell shows `⌛ Busy: retrying by itself`. What do I do?
+
+Nothing. Retry busy cells by itself is on, so the cell runs again within 5
+minutes. To run it sooner, choose Clean up errors.
+
+### A cell shows `⌛ Rate limit / busy – retry soon` or `Rate limit busy - retry later`
+
+Those are the busy messages of an earlier version of the script. Choose
+Clean up errors: it runs those cells again too.
+
+### A cell shows `#ERROR!`
+
+Choose Crypto Price Fetchers > Clean up errors. A cell that shows `#ERROR!`
+only because it reads another such cell clears once that cell has run again.
+
+### A cell shows `⚠️ API error – check logs`
+
+The request for a price now got no answer, or an answer the script could
+not read. The cell asks again the next time it runs: choose Refresh. To see
+what the service answered, open Extensions > Apps Script, choose
+`testDexToolsVerbose` in the list of functions at the top, and click Run:
+the log shows each request and its answer.
+
+### A price now shows 0
+
+The service had no data for the token or pool, or refused the request. A 0
+keeps the sums of the sheet working, and you can type a number over it.
+
+### How do I keep a past price from changing?
+
+Go to the tab that holds it and choose Crypto Price Fetchers > Refresh &
+freeze historical prices (this tab). It runs every `getCryptoPrice` cell of
+the tab again, then replaces each formula that gave a number with that number.
+
+### The Crypto Price Fetchers menu is missing
+
+Reload the spreadsheet. The menu is built each time the spreadsheet opens.
+<!-- HELP END -->

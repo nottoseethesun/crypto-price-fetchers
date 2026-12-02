@@ -94,7 +94,7 @@ describe("the any-time script, for a time less than 12 hours ago", () => {
     );
     expect(
       script.getCryptoPrice("xtm", "2026-11-23 23:00:00", "UTC", "close"),
-    ).toBe("Rate limit busy - retry later");
+    ).toBe("⌛ Busy: ask again later");
     expect(asked.some((url) => url.includes("coinpaprika"))).toBe(false);
   });
 
@@ -109,7 +109,7 @@ describe("the any-time script, for a time less than 12 hours ago", () => {
     });
     expect(
       script.getCryptoPrice("btc", cellTime(Date.now() - 3600000), "UTC"),
-    ).toBe("Rate limit busy - retry later");
+    ).toBe("⌛ Busy: ask again later");
     expect(asked.filter((url) => url.includes("coingecko"))).toEqual([]);
   });
 });
@@ -170,7 +170,7 @@ describe("CoinPaprika's UTC day of a time, while it is not over", () => {
     );
     expect(
       script.getCryptoPrice("xtm", "2026-11-24 00:30:00", "UTC", "close"),
-    ).toBe("Rate limit busy - retry later");
+    ).toBe("⌛ Busy: ask again later");
   });
 });
 

@@ -97,8 +97,9 @@ saved api keys set at its end, for one paste into a spreadsheet
 - `src/crypto-price-fetchers-menu.gs` adds the Crypto Price Fetchers menu
   to the spreadsheet. Its items run the price cells again, clear cells
   stuck on `#ERROR!` or on a busy message, replace past prices' formulas
-  with their numbers, and show Help: how to use each function, made from
-  the help section of each script's header.
+  with their numbers, run busy cells again on a timer, and show the User Manual, how to use
+  each function, made from the help section of each script's header, and
+  Help, a page of questions and answers.
 
 The build can add the Google Sheets functions of DEX Screener, such as `DEX_SCREENER_PAIR_PROP`, downloaded from DEX Screener's repo; this
 repo holds none of their code.
@@ -379,7 +380,7 @@ the script does not take or a value of the wrong kind
    pasted file declares too.
 6. **Clear the clipboard.** Back in the terminal, press Enter.
 7. **Reload the spreadsheet.** The Crypto Price Fetchers menu appears, and
-   its Help item says how to use each function. The first item you choose
+   its User Manual item says how to use each function. The first item you choose
    asks you to approve what the script may do.
 
 To have DEX Screener's
@@ -552,7 +553,7 @@ Wrapped XNT's price on X1, in its pool with USDC.X, kept for 10 minutes:
 
 A cell shows 0 when the service has no data for the token or pool, or
 refused the request, with a status below 500, so that the sheet's sums
-keep working; `⌛ Rate limit / busy – retry soon` when other cells kept
+keep working; `⌛ Busy: Clean up errors` when other cells kept
 the script busy for longer than it waits for them;
 `⚠️ API error – check logs` when the request got no answer, as when
 the network fails,
@@ -664,7 +665,12 @@ price cells again:
   choice among them, so keep a cell that waits for its week, month or
   year to be over in a tab apart from the cells to freeze within about
   30 days of their times.
-- Help shows how to use each function.
+- Retry busy cells by itself: on/off turns a timer on, or off when it is
+  on. While it is on, every 5 minutes each cell that shows a busy message
+  or `#ERROR!` runs again, and a busy cell shows
+  `⌛ Busy: retrying by itself`.
+- User Manual shows how to use each function.
+- Help shows questions and their answers.
 
 ##### DEX Screener's Functions
 

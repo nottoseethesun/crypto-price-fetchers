@@ -309,9 +309,34 @@ export function standInSpreadsheet({
     },
   };
 
+  /** The project's timers: each one's function and how often it runs. */
+  record.triggers = [];
+  const ScriptApp = {
+    getProjectTriggers: () => [...record.triggers],
+    deleteTrigger: (trigger) => {
+      record.triggers.splice(record.triggers.indexOf(trigger), 1);
+    },
+    newTrigger: (functionName) => ({
+      timeBased: () => ({
+        everyMinutes: (minutes) => ({
+          create: () => {
+            const trigger = {
+              functionName,
+              minutes,
+              getHandlerFunction: () => functionName,
+            };
+            record.triggers.push(trigger);
+            return trigger;
+          },
+        }),
+      }),
+    }),
+  };
+
   return {
     SpreadsheetApp,
     HtmlService,
+    ScriptApp,
     record,
     /** How many times a cell's formula ran, by `Tab!A1`. */
     runsOf: (key) => runs.get(key) ?? 0,
