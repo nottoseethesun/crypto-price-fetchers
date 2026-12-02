@@ -7,7 +7,6 @@
  * purpose for the rows that hold no data (a "Total" row, a row with no
  * date, the rows after the last date), so a blank price is never filled,
  * and those rows stay out of the grand total.
- * @version 1.0.0
  * @author Christopher M. Balz with Claude.ai
  */
 
@@ -240,14 +239,3 @@ export function backfillPrices(rows, options) {
 
   return stats;
 }
-
-/**
- * Default column names used in the CSV files.
- * @type {Object}
- */
-export const DEFAULT_COLUMNS = {
-  price: "$usd price",
-  amount: "amount",
-  usdAmount: "$usd amount",
-  grandTotal: "grand total ($usd)",
-};

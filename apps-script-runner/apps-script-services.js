@@ -12,18 +12,18 @@
  * How, service by service:
  *
  * - `UrlFetchApp.fetch` makes a web request and returns the response
- *   synchronously, as Apps Script does. It builds the request from its
+ *   synchronously. It builds the request from its
  *   options (`toRequest`) and hands it to the `fetchSync` function the
  *   services were built with, which does the request and returns the
- *   status, headers and text. `run-apps-script.js` gives one that blocks
+ *   status, headers and text. `script-worker.js` gives one that blocks
  *   the script's worker thread while the caller's thread does the request;
  *   a test can give one that answers at once. As in Apps Script, a status
  *   of 400 or more throws unless `muteHttpExceptions` is true, and a
  *   request that gets no response at all throws.
  * - `CacheService`'s caches keep each value in memory until it expires:
- *   600 seconds unless the script asks otherwise, and at most Apps
- *   Script's limit of 21,600 seconds (six hours). They have each method of
- *   Apps Script's cache: `get`, `put` and `remove` for one key, and
+ *   600 seconds unless the script asks otherwise, and at most
+ *   21,600 seconds (six hours). They have the methods
+ *   `get`, `put` and `remove` for one key, and
  *   `getAll`, `putAll` and `removeAll` for several, `getAll` giving an
  *   object that holds only the keys found.
  * - `LockService`'s locks are always free, since one script answers one
@@ -41,8 +41,8 @@
  * Caches and properties last as long as the services do: for the Node
  * versions, as long as the script stays open.
  *
- * Of the other services, only the methods the scripts in these repos call
- * are here. A script that calls another gets "is not a function", which
+ * The other services have only the methods this file gives them.
+ * A script that calls another gets "is not a function", which
  * names the method.
  *
  * Fit: `script-worker.js` builds these for each script it runs; tests build
@@ -52,13 +52,13 @@
 import util from "node:util";
 import { formatDate } from "./format-date.js";
 
-/** Apps Script's cache expiry when the script gives none, in seconds. */
+/** The cache expiry when the script gives none, in seconds. */
 export const DEFAULT_CACHE_SECONDS = 600;
 
-/** Apps Script's longest cache expiry, in seconds. */
+/** The longest cache expiry, in seconds. */
 export const MAX_CACHE_SECONDS = 21600;
 
-/** How much of the response an http error's message quotes, as Apps Script's does. */
+/** How much of the response an http error's message quotes. */
 const QUOTED_RESPONSE_CHARACTERS = 200;
 
 /**
@@ -85,7 +85,7 @@ export function sleepSync(milliseconds) {
  * Builds the request `fetchSync` is handed from `UrlFetchApp.fetch`'s
  * arguments: the method upper-cased (GET when none is given), the headers
  * with the content type added, and the payload as the body. A payload that
- * is an object is sent as a form, as Apps Script sends it.
+ * is an object is sent as a form.
  *
  * @param {string} url - The url asked for
  * @param {Object} params - `UrlFetchApp.fetch`'s options
@@ -114,7 +114,7 @@ export function toRequest(url, params) {
 
 /**
  * Turns what `fetchSync` answered into what `UrlFetchApp.fetch` returns,
- * or throws, as Apps Script does.
+ * or throws.
  *
  * @param {string} url - The url asked for
  * @param {Object} params - `UrlFetchApp.fetch`'s options
@@ -160,7 +160,7 @@ function createUrlFetchApp(fetchSync) {
 
 /**
  * The seconds a cached value lasts, from the expiry a script gives: at most
- * Apps Script's six hours.
+ * six hours.
  *
  * @param {string} method - The cache method asked, for the message
  * @param {*} expirationInSeconds - The expiry the script gave
@@ -181,8 +181,7 @@ function cacheSeconds(method, expirationInSeconds) {
 }
 
 /**
- * Builds a cache that keeps each value until it expires, with each method
- * of Apps Script's cache.
+ * Builds a cache that keeps each value until it expires.
  *
  * @param {function(): number} now - The time now, in milliseconds
  * @returns {{get: function(string): ?string, getAll: function(string[]): Object<string, string>, put: function(string, *, number=): void, putAll: function(Object<string, *>, number=): void, remove: function(string): void, removeAll: function(string[]): void}} The cache

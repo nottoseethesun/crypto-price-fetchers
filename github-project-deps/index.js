@@ -24,8 +24,8 @@
  *   `devDependencies` or `optionalDependencies` whose spec starts with
  *   `github:` gets the mode's ref in place of its own. A package.json is
  *   written again only when one of its specs changes.
- * - Each such folder's lockfile is then made again, as LP Ranger makes one
- *   for a change of dependency: its package-lock.json is deleted first,
+ * - Each such folder's lockfile is then made again:
+ *   its package-lock.json is deleted first,
  *   then its node_modules, and then `npm install` runs there.
  * - When an install fails, as one does for a release whose top folder has
  *   no package.json, every package.json and package-lock.json goes back to
@@ -55,7 +55,7 @@ const MODE_NAMES = Object.freeze({
   release: "its project's latest release",
 });
 
-/** The groups of a package.json whose packages npm installs. */
+/** The groups of a package.json this tool reads. */
 const DEPENDENCY_GROUPS = Object.freeze([
   "dependencies",
   "devDependencies",
@@ -103,7 +103,7 @@ release, or when a word follows the mode.`;
  *
  * @param {*} spec - The dependency's spec, as package.json gives it
  * @param {string} mode - 'main' or 'release'
- * @returns {(string|null)} The spec, or null for a dependency not installed from GitHub
+ * @returns {(string|null)} The spec, or null for a spec that does not start with `github:`
  */
 export function specInMode(spec, mode) {
   if (typeof spec !== "string" || !spec.startsWith(GITHUB_PREFIX)) return null;
@@ -283,8 +283,8 @@ function writeSpecs(packages, mode, run) {
 }
 
 /**
- * Makes a folder's lockfile again, as LP Ranger makes one for a change of
- * dependency: deletes its package-lock.json, then its node_modules, then
+ * Makes a folder's lockfile again:
+ * deletes its package-lock.json, then its node_modules, then
  * runs npm install.
  *
  * @param {ProjectPackage} pkg - The folder

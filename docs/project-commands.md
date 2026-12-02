@@ -7,8 +7,7 @@ its tool that fills a CSV's price columns, which has a package of its own.
 The rest run with `node`, or `source`, at a terminal
 ([Commands Run Without npm](#commands-run-without-npm)).
 
-Each command runs on both major versions of Node the repo supports: the newest LTS version, today 26, and the version two
-majors before it, today 24.
+Each command runs on both major versions of Node the repo supports: 26 and 24.
 
 Companion to [`docs/engineering.md`](engineering.md), which covers how the
 gates work. This file covers how to drive them. The tools and terms it
@@ -72,7 +71,7 @@ manager.
 
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
-| `api-keys` | `set <service>`, `rank`, `check-password`, `--help` | The key manager. Lists each key the top `config.json` names, numbered in the services' order of priority, saved or not, never showing a key's characters, and asks for each one not saved: the key, then the password. Each key is saved, encrypted, once its service takes it. While no order of priority is saved, it then asks for one, typed as the services' numbers, highest priority first; where more than one service can do one job, the programs ask them in that order. `set <service>` replaces one key. `rank` shows the order of priority and saves a new one. `check-password` says, by its exit code, whether the password in `API_KEYS_PASSWORD` opens every key saved; `bin/unlock-api-keys.sh`, the script that keeps the password for a terminal, runs it. | `npm run api-keys` · `npm run api-keys -- set coingecko` · `npm run api-keys -- rank` |
+| `api-keys` | `set <service>`, `rank`, `check-password`, `--help` | The key manager. Lists each key the top `config.json` names, numbered in the services' order of priority, saved or not, never showing a key's characters, and asks for each one not saved, and, after the first key typed in a run, for the password, which gets three tries when typed; a password refused ends the run. Each key is saved, encrypted, once its service takes it. While no order of priority is saved, it then asks for one, typed as the services' numbers, highest priority first; where more than one service can do one job, the programs ask them in that order. `set <service>` replaces one key. `rank` shows the order of priority and saves a new one. `check-password` says, by its exit code, whether the password in `API_KEYS_PASSWORD` opens every key saved; `bin/unlock-api-keys.sh`, the script that keeps the password for a terminal, runs it. | `npm run api-keys` · `npm run api-keys -- set coingecko` · `npm run api-keys -- rank` |
 
 `source ./bin/unlock-api-keys.sh`, a script in the repo's `bin/` folder,
 keeps the password for a terminal ([Commands Run Without npm](#commands-run-without-npm));
@@ -111,9 +110,9 @@ and `format` and `lint:fix` make the fixes the tools can make.
 
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
-| `format` | — | The write pass of Prettier over every JavaScript, Sheets script, JSON and YAML file. | `npm run format` |
+| `format` | — | The write pass of Prettier over every JavaScript, Sheets script, JSON and YAML file but those `.prettierignore` names. | `npm run format` |
 | `knip:files` | — | The dead-code check: fails on any file nothing reaches. `lint` runs it. | `npm run knip:files` |
-| `lint` | — | The linters: ESLint, with LP Ranger's rules and `no-or-default`, this repo's rule against a default made with `\|\|`; markdownlint; Prettier in check mode; actionlint, on the GitHub Actions workflow files, run from its official release by this repo's bin `run-actionlint`, which checks the release's SHA-256; and knip's check for files nothing uses. husky runs it before each commit. | `npm run lint` |
+| `lint` | — | The linters: ESLint, with its rules and `no-or-default`, this repo's rule against a default made with `\|\|`; markdownlint; Prettier in check mode; actionlint, on the GitHub Actions workflow files, run from its official release by this repo's bin `run-actionlint`, which checks the release's SHA-256; and knip's check for files nothing uses. husky runs it before each commit. | `npm run lint` |
 | `lint:fix` | — | ESLint and markdownlint with their fixes, then `format`. | `npm run lint:fix` |
 
 ---
@@ -128,11 +127,11 @@ them, after the lint, and must pass before a commit and a push.
 | `audit:actionlint` | `--help` | Runs `run-actionlint --check`: downloads every archive of the release of actionlint that `lint` runs, and fails when one cannot be downloaded, or its SHA-256 or its program's differs from the one `actionlint/release.js` pins; npm audit does not cover actionlint, which is no npm package. `audit:deps` runs it. | `npm run audit:actionlint` |
 | `audit:deps` | — | `npm audit` at the `high` threshold over the packages that ship (`--omit=dev`), the repo's and crypto-price-filler's, then `audit:dex-screener` and `audit:actionlint`. | `npm run audit:deps` |
 | `audit:dex-screener` | `--help` | Downloads each file of DEX Screener's Google Sheets functions at the commit the build step uses, and fails when one cannot be downloaded or its SHA-256 differs from the one the build checks; npm audit does not cover that code. `audit:deps` runs it. | `npm run audit:dex-screener` |
-| `audit:secrets` | — | Every file of the repo checked for keys and credentials, by secretlint. | `npm run audit:secrets` |
+| `audit:secrets` | — | Every file of the repo but those `.secretlintignore` names, checked for keys and credentials by secretlint. | `npm run audit:secrets` |
 | `audit:security` | — | The security lint, ESLint with `eslint-security.config.js`: the rules of eslint-plugin-security, against code open to attack, of eslint-plugin-no-secrets, against strings that look like keys, and `no-secret-logging`, this repo's rule against printing a name that may hold a secret. | `npm run audit:security` |
 | `check` | — | The full gate: `lint`, `test:coverage`, `test:filler`, `audit:deps` (with `audit:dex-screener` and `audit:actionlint`), `audit:security` and `audit:secrets`, in that order, stopping at the first that fails. | `npm run check` |
 | `format:check` | — | Prettier in check mode; fails rather than rewriting. | `npm run format:check` |
-| `test` | — | The tests of the runner, which runs a Sheets script under Node; the Node versions; the build step; the menu the built file adds to a spreadsheet; the price clients of the services that price pools; the key store; the two lint rules; the versions tool; the Summ CSV writer; the actionlint runner; the shared helpers; every command line's help, and its help into a closed pipe; the package's exports; and the repo's tracked files, held to the checks of `lib/repo-checks.js`; on Node's test runner. Node reads a flag of its test runner only before the file pattern, and npm puts the arguments after `--` after it, so the tests whose names hold some words run as `node --test --test-timeout=60000 --test-name-pattern="openAppsScript" "test/*.test.js"`. | `npm test` |
+| `test` | — | The tests of the runner, which runs a Sheets script under Node; the Node versions; the build step; the menu the built file adds to a spreadsheet; the price clients of the services that price pools; the key store; the two lint rules; the versions tool; the Summ CSV writer; the actionlint runner; the shared helpers; every command line's help, and its help into a closed pipe; the package's exports; and the repo's tracked files, held to the checks of `lib/repo-checks.js`; on Node's test runner. The tests whose names hold some words run as `node --test --test-timeout=60000 --test-name-pattern="openAppsScript" "test/*.test.js"`. | `npm test` |
 | `test:coverage` | — | The same tests with coverage, failing below 80% of lines covered. | `npm run test:coverage` |
 | `test:filler` | — | crypto-price-filler's `test:strict`, from the top folder. | `npm run test:filler` |
 
@@ -150,7 +149,7 @@ npm runs this command itself, before another one.
 
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
-| `prelint` | — | Runs before `lint`; installs the husky hooks, so the pre-commit hook is in place once `lint` or `check` has run. It is here rather than in `prepare` because npm runs a git dependency's `prepare`, after installing its development packages, in every project that installs this repo from GitHub. | automatic |
+| `prelint` | — | Runs before `lint`; installs the husky hooks, so the pre-commit hook is in place once `lint` or `check` has run. It is here rather than in `prepare` ([What Installing It Runs](architecture.md#what-installing-it-runs)). | automatic |
 
 ---
 
@@ -193,8 +192,8 @@ password script and the runner of actionlint.
 | ------- | ----- | ----------- | ------- |
 | `node bin/end-user/crypto-price-fetchers.js` | `price <chain> <token>`, `fdv <chain> <token>`, `--pool <address>` (after `price` or `fdv`), `--config <file>`, `--verbose`, `--help` | The Node version of `crypto-price-fetchers/src/crypto-price-fetchers.gs`: a token's price, or fully diluted value (FDV), in USD now, from DexTools, or from x1.ninja for X1, which needs `--pool`. `--config` names a settings file in place of `crypto-price-fetchers/config.json`. | `node bin/end-user/crypto-price-fetchers.js price ether 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48` |
 | `node bin/end-user/getCryptoPriceFromCentralizedExchange.js` | `<token> <date>`, `--tz <abbreviation>`, `--mode <mode>`, `--config <file>`, `--verbose`, `--help` | The Node version of the exchange script: a coin's USD price at a past time, from MEXC, CoinGecko and CoinPaprika, in [their order](price-determination-rules.md#the-order-of-the-sheets-sources). `--config` names a settings file in place of `fetch-from-any-exchange/config.json`. | `node bin/end-user/getCryptoPriceFromCentralizedExchange.js btc "2026-01-15 14:30:00"` |
-| `node bin/end-user/crypto-price-filler.js` | `--token <symbol>`, `--input <path>`, `--output <path>`, `--mode <mode>`, `--tz <zone>`, `--list-valid-timezones`, `--backfill-highest`, `--backfill-lowest`, `--verbose`, `--version`, `--help` | crypto-price-filler's command line: fills the price columns of a CSV file of dated rows with the token's USD price at each row's time, from the pools a token trades in and from MEXC, CoinGecko and CoinPaprika, in [their order](price-determination-rules.md#the-order-of-the-fillers-sources); a row no service priced gets `Error`. It loads the package in `fetch-from-any-exchange/crypto-price-filler/`, whose `npm start` runs it too; `--input` and `--output` are read from the folder it runs in, and with no `--output` it writes `output.csv` in its package's `output/csv/`. Your files go in its package's `input/`; git keeps nothing in either folder but the folder. | `node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv` |
-| `node bin/end-user/backfill.js` | `--input <path>`, `--output <path>`, `--backfill-highest`, `--backfill-lowest`, `--verbose`, `--version`, `--help` | crypto-price-filler's backfill: fills each price the filler marked `Error`, in a CSV it wrote, with the price of the nearest priced row before or after it, the higher of the two or the lower, asking no service. `--input` and `--output` are read from the folder it runs in, and with no `--output` it writes over the input. | `node bin/end-user/backfill.js --input=fetch-from-any-exchange/crypto-price-filler/output/csv/output.csv --backfill-highest` |
+| `node bin/end-user/crypto-price-filler.js` | `--token <symbol>`, `--input <path>`, `--output <path>`, `--mode <mode>`, `--tz <zone>`, `--list-valid-timezones`, `--backfill-highest`, `--backfill-lowest`, `--verbose`, `--version`, `--help` | crypto-price-filler's command line: fills the price columns of a CSV file of dated rows with the token's USD price at each row's time, from the pools a token trades in and from MEXC, CoinGecko and CoinPaprika, in [their order](price-determination-rules.md#the-order-of-the-fillers-sources); a row no service priced gets `Error`. A file that lacks its column of dates or of amounts stops the run before a price is asked for ([Usage of crypto-price-filler.js](../README.md#usage-of-crypto-price-fillerjs)). It loads the package in `fetch-from-any-exchange/crypto-price-filler/`, whose `npm start` runs it too; `--input` and `--output` are read from the folder it runs in, and with no `--output` it writes `output.csv` in its package's `output/csv/`. Your files go in its package's `input/`; git keeps nothing in either folder but the folder. | `node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv` |
+| `node bin/end-user/backfill.js` | `--input <path>`, `--output <path>`, `--backfill-highest`, `--backfill-lowest`, `--verbose`, `--version`, `--help` | crypto-price-filler's backfill: fills each price the filler marked `Error`, in a CSV it wrote, with the price of the nearest priced row before or after it, the higher of the two or the lower, asking no service. `--input` and `--output` are read from the folder it runs in, and with no `--output` it writes over the input. A file that lacks a column backfill needs stops the run and is left as it was ([Usage of backfill.js](../README.md#usage-of-backfilljs)). | `node bin/end-user/backfill.js --input=fetch-from-any-exchange/crypto-price-filler/output/csv/output.csv --backfill-highest` |
 | `node bin/run-actionlint.js` | `[files...]`, `--check`, `--help` | Runs actionlint from its official release: on its first run it downloads the archive for this system, refuses it unless its SHA-256, and its program's, are those `actionlint/release.js` pins, keeps the program in `node_modules/.cache/actionlint/`, and runs it on the files named; later runs check the kept program's SHA-256 again. `--check` downloads every archive of the release and checks each, and its program, running nothing. `lint` runs it on `.github/workflows/*.yml`, and `audit:actionlint` with `--check`. | `node bin/run-actionlint.js .github/workflows/*.yml` |
 | `source ./bin/unlock-api-keys.sh` | `--help` | Asks for the key store's password, showing nothing typed, checks that it opens every key saved, which any password does while no key is saved, and keeps it in `API_KEYS_PASSWORD` for the terminal, so the programs open their keys without asking. Runs in bash or zsh, and returns 0 when it keeps the password, 1 when it keeps none. `--help`, or `-h`, prints its help, asks nothing and returns 0. | `source ./bin/unlock-api-keys.sh` |
 
@@ -203,13 +202,10 @@ password script and the runner of actionlint.
 ## See Also
 
 This repo's bin, `github-project-deps`, the versions tool, is no command
-of this repo: the projects that install this repo (pulsechain-analytics,
-pulsechain-validator-analytics and x1-validator-analytics) run it, as
+of this repo: the projects that install this repo run it, as
 `npm run github-project-deps -- main` or `-- release`. Its bin `summ-csv`
 is the command above, for a project that installs this repo, and its bin
-`run-actionlint` is the actionlint of `lint` above, which each of those
-projects' lint runs on its workflow files.
-The gates are those of LP Ranger, whose merge protocol the last link below gives.
+`run-actionlint` is the actionlint of `lint` above.
 
 - [Which version they install](architecture.md#which-version-they-install)
   — what that bin does.

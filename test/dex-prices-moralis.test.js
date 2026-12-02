@@ -160,13 +160,13 @@ describe("tokenPairs and pairListingFirst", () => {
   const PAIR_3 = "0x0000000000000000000000000000000000000003";
 
   /**
-   * A pair as Moralis lists it.
+   * A pair as the stand-in lists it.
    *
    * @param {string} address - The pair's address
    * @param {string} base - The token it lists first
    * @param {string} quote - Its other token
    * @param {number} liquidity - The value it holds, in USD
-   * @param {boolean} [inactive=false] - Whether nothing traded in it over the last day
+   * @param {boolean} [inactive=false] - Whether it is marked inactive
    * @returns {Object} The pair
    */
   function listed(address, base, quote, liquidity, inactive = false) {
@@ -312,7 +312,7 @@ describe("tokenPairs and pairListingFirst", () => {
     );
   });
 
-  it("picks none when no active pair lists the token first", () => {
+  it("picks none from no pairs", () => {
     assert.equal(
       pairListingFirst([], "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39"),
       null,
@@ -326,7 +326,7 @@ describe("pairCandles", () => {
   const HEX = "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39";
 
   /**
-   * A day's candle as Moralis writes it.
+   * A day's candle as the stand-in writes it.
    *
    * @param {string} day - The day, YYYY-MM-DD
    * @param {number} close - Its close
@@ -354,7 +354,7 @@ describe("pairCandles", () => {
   };
 
   it("reads every page, by its cursor, and gives the candles oldest first, with the token Moralis priced", async () => {
-    // Moralis's pages, newest first, the second named by the first's cursor
+    // The stand-in's pages, newest first, the second named by the first's cursor
     const { settings, fetch } = standIn(({ url }) =>
       new URL(url).searchParams.get("cursor") === "page-2"
         ? {

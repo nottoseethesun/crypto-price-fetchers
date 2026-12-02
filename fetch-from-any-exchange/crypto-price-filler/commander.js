@@ -122,8 +122,9 @@ export function setupCommander() {
     )
     .requiredOption(
       "--input <path>",
-      "Path to input CSV file, with a column of dates written yyyy-MM-dd HH:mm:ss and read in --tz: " +
-        'the first whose name holds "date", in any letter case, and "UTC", or else the first whose name holds "date" (required)',
+      "Path to input CSV file (required), with a column of dates written yyyy-MM-dd HH:mm:ss and read in --tz, " +
+        'the first whose name holds "date", in any letter case, and "UTC", or else the first whose name holds "date", ' +
+        'and a column of amounts, the first whose name holds "amount"',
     )
 
     // Optional options with defaults
@@ -191,6 +192,10 @@ Settings and tokens:
   GeckoTerminal lists for a pool token are weighed when the tool picks the
   one it reads. A --backfill flag typed against the other's setting, the
   two flags typed together, or the two settings both true stop the run.
+  INPUT_COLUMNS names the two columns the input file needs, each by the
+  text its name holds: a file that lacks one stops the run before a price
+  is asked for, with the columns it lacks, and the repo's README.md lists
+  them under "Usage of crypto-price-filler.js".
   supported-tokens.json, in the same folder, lists each symbol --token
   takes; a token is added there.
 
@@ -199,11 +204,11 @@ Api keys:
   paid plan's, and a CoinPaprika api key when each is saved
   (npm run api-keys, in the repo's top folder). It opens them with the password in API_KEYS_PASSWORD, which
   source ./bin/unlock-api-keys.sh keeps for a terminal, or else asks for
-  the password on stderr. Without a Moralis key it prices pool tokens
-  from GeckoTerminal alone; without the others it asks CoinGecko and
+  the password on stderr. Without a Moralis key it does not ask
+  Moralis; without the others it asks CoinGecko and
   CoinPaprika without one. Without a CoinPaprika key, CoinPaprika gives no
   high or low, so a run with --mode high or --mode low, for a token
-  CoinPaprika lists, says so and asks whether to go on without its
+  with a CoinPaprika id, says so and asks whether to go on without its
   prices: y goes on; Enter, n or an input that ends stops the run, with
   exit code 1, before any price is asked for.
 
@@ -227,8 +232,9 @@ Exit codes:
   0  the output file was written; a row no service priced gets Error in
      its $usd price, unless a --backfill flag or config.json filled it
   1  it was not: an option was wrong or missing, a word it does not take
-     was given, the input file was not found, or has no rows or no date
-     column, the api keys could not be opened, the run was not to go on
+     was given, the input file was not found, has no rows, or lacks its
+     column of dates or of amounts, the api keys could not be opened, the
+     run was not to go on
      without CoinPaprika's prices, a step failed, or the program reading
      the log stopped reading before the file was written
 `,

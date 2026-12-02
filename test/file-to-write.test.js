@@ -17,7 +17,7 @@ import { makeTempFolder, removeTempFolders } from "./helpers/temp-folders.js";
 after(removeTempFolders);
 
 describe("fileToWriteArgument", () => {
-  it("gives back a path in a folder that takes a new file, and writes nothing there", () => {
+  it("gives back a path in a folder that takes a new file, and leaves the folder as it was", () => {
     const folder = makeTempFolder("file-to-write");
     const file = path.join(folder, "out.csv");
     assert.equal(fileToWriteArgument(file), file);

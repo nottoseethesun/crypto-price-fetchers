@@ -56,7 +56,7 @@ describe("specInMode", () => {
     );
   });
 
-  it("gives null for a dependency not installed from GitHub", () => {
+  it("gives null for a spec that does not start with github:", () => {
     assert.equal(specInMode("^12.1.0", "main"), null);
     assert.equal(
       specInMode("git+https://github.com/owner/repo.git", "main"),

@@ -14,7 +14,7 @@ price, by default as `output.csv` in this folder's `output/csv/`.
 It prices two kinds of token, each where it trades:
 
 - A coin that trades on centralized exchanges rather than in pools, such
-  as Bitcoin and Monero, has no pool for a pool's price service to read.
+  as Bitcoin and Tezos, has no pool for a pool's price service to read.
   The tool asks MEXC, CoinGecko and CoinPaprika through the price sources of the repo's script for Google Sheets, written in Apps Script:
   `fetch-from-any-exchange/src/getCryptoPriceFromCentralizedExchange-sources.gs`,
   which it runs unchanged under Node (`sources/exchange.js`), so the sheet
@@ -59,9 +59,10 @@ NodeJS 24+
 
 ## Installation
 
-The tool uses two parts of crypto-price-fetchers, the repo this folder is
-in: the runner, which runs a Sheets script under Node, and the key store,
-which keeps the api keys encrypted. Both come from the repo's top folder,
+The tool uses four parts of crypto-price-fetchers, the repo this folder is
+in: the runner, which runs a Sheets script under Node, the key store,
+which keeps the api keys encrypted, the price clients (`dex-prices/`) and
+the shared helpers (`lib/`). All come from the repo's top folder,
 so the tool needs the packages of both folders, which npm installs. From the repo's top folder:
 
 ```bash
@@ -101,11 +102,11 @@ npm run api-keys
 Each run then opens them before it prices anything, with the password,
 from the environment variable `API_KEYS_PASSWORD` when it holds one, or
 else asked for, and asks each service once whether it takes its key. Without a saved
-key, the tool asks CoinGecko without one, at its lower rate limits, asks
-CoinPaprika's free server, and does not ask Moralis. The free server keeps
-no candle of a day already over, so it gives a past day's close, but no
+key, the tool asks CoinGecko without one, asks
+CoinPaprika's free server, and does not ask Moralis. From the free server
+it takes a past day's close, but no
 high or low: a run with `--mode high` or `--mode low`, for a token
-CoinPaprika lists, says so and asks whether to go on without CoinPaprika's
+with a CoinPaprika id, says so and asks whether to go on without CoinPaprika's
 prices. y goes on, and a row no other source prices gets `Error`; Enter or
 n stops the run, with exit code 1, before any price is asked for. See
 [The api keys](../../README.md#3-the-api-keys) in the repo's README.
@@ -173,8 +174,8 @@ node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exch
 
 ### Lint
 
-The repo's lint, run from its top folder, covers this tool too, with LP
-Ranger's rules: no function above cyclomatic complexity 17, no file above
+The repo's lint, run from its top folder, covers this tool too:
+no function above cyclomatic complexity 17, no file above
 500 lines of code, the formatting of Prettier, and the rest that
 [`docs/engineering.md`](../../docs/engineering.md) lists.
 
@@ -189,12 +190,9 @@ this one's with at least 80% of lines covered, and the security audits.
 
 ### Test
 
-The tests run on vitest, which loads each file through its
-own module loader, which finds imports
-that Node itself does not. So the tests can pass while `index.js` fails to
-start under Node, for example after a wrong `import`. `test:strict` first
-starts the real command line with `--help`, then runs the tests, so such
-an import fails the run.
+The tests run on vitest. `test:strict` first
+starts the real command line with `--help`, then runs the tests, so an
+`import` that keeps `index.js` from starting under Node fails the run.
 
 From this folder, `fetch-from-any-exchange/crypto-price-filler/`,
 whose `package.json` names these commands, or from the repo's top folder

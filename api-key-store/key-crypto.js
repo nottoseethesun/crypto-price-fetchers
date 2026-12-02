@@ -1,15 +1,13 @@
 /**
- * Encrypts an api key with a password, and decrypts it again, as LP Ranger
- * encrypts the api keys it keeps.
+ * Encrypts an api key with a password, and decrypts it again.
  * @module api-key-store/key-crypto
  *
  * What: `encryptKey` turns an api key and a password into an entry that
  * holds the key encrypted, and `decryptKey` gives the key back from the
  * entry and the same password. Without the password, the entry tells
- * nothing of the key.
+ * nothing of the key but its length.
  *
- * How, as LP Ranger's `src/lib/key-store.js` and `src/lib/api-key-store.js`
- * do it:
+ * How:
  *
  * - The password is made into a 256-bit encryption key by PBKDF2-SHA512 at
  *   600,000 rounds, with a random 16-byte salt, so a password cannot be
@@ -20,9 +18,9 @@
  * - A new salt and IV are drawn for every encryption, so the same key and
  *   password never give the same entry twice.
  *
- * The entry is LP Ranger's: `{ version: 1, kdfParams: { digest, iterations,
- * saltHex }, ivHex, authTagHex, ciphertextHex }`, so each reads an entry
- * the other wrote. An entry that names another version, digest or number
+ * The entry is `{ version: 1, kdfParams: { digest, iterations, saltHex },
+ * ivHex, authTagHex, ciphertextHex }`. An entry that names another version,
+ * digest or number
  * of rounds is refused with a message saying so, rather than read as one
  * the password does not open.
  *
@@ -34,7 +32,7 @@ import crypto from "node:crypto";
 /** The entry format's version. */
 export const ENTRY_VERSION = 1;
 
-/** PBKDF2 rounds: OWASP's figure for SHA-512, which LP Ranger uses. */
+/** PBKDF2 rounds. */
 export const PBKDF2_ITERATIONS = 600_000;
 
 /** PBKDF2's digest. */
@@ -173,7 +171,7 @@ export async function encryptKey(apiKey, password) {
 /**
  * Decrypts an api key with the password it was encrypted with.
  *
- * @param {Object} entry - The entry (`encryptKey`, or LP Ranger's)
+ * @param {Object} entry - The entry (as `encryptKey` gives it)
  * @param {string} password - The password
  * @returns {Promise<string>} The api key
  * @throws {Error} When the entry is not one this reads, or the password does not open it

@@ -102,7 +102,7 @@ import { helpPage, helpSection } from "./help-page.js";
  *
  * @typedef {Object} BuildSpec
  * @property {string} name - The script's name
- * @property {ScriptFile[]} files - Its files, in the order Apps Script runs them
+ * @property {ScriptFile[]} files - Its files, in the order they run
  * @property {string[]} services - The services whose keys it sends, as the top config.json names them
  * @property {function(Object<string, ?string>): Object<string, Object>} keyConfig - The config values that hand it the keys given, as its Node version hands them
  * @property {string} defaultConfigFile - The config.json its Node version reads, which may be missing
@@ -191,7 +191,7 @@ command is named, the command is not one of these, or it fails.`;
  * @returns {Promise<boolean>} Whether to include them
  */
 async function askDexScreener(run) {
-  const { repo, commit, date, functions } = run.dexScreenerVersion;
+  const { repo, commit, functions } = run.dexScreenerVersion;
   const names = functions.map((fn) => fn.name);
   const listed =
     names.length > 1
@@ -199,7 +199,7 @@ async function askDexScreener(run) {
       : names.join("");
   const question =
     `DEX Screener's Google Sheets functions (${listed}) can go in the file,\n` +
-    `downloaded from https://github.com/${repo} at commit ${commit} (${date}) and compiled here.\n` +
+    `downloaded from https://github.com/${repo} at commit ${commit} and compiled here.\n` +
     "This step is optional: if the build fails, run it again and answer n.\n" +
     "Include DEX Screener's functions? (Y/n) ";
   for (;;) {

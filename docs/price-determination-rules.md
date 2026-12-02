@@ -18,8 +18,8 @@ joins the repo's Sheets scripts into the one file pasted into a spreadsheet. The
 introducing them are in [`docs/glossary.md`](glossary.md). The Node version of each Sheets script, in
 `bin/end-user/`, runs the same script on Node, and so follows the same
 rules, save that what it keeps lasts
-only for its run, and Google's own limits, such as its daily quota of
-requests, do not apply. The build step can also add the functions of DEX Screener, such as `DEX_SCREENER_PAIR_PROP`; their code is DEX
+only for its run.
+The build step can also add the functions of DEX Screener, such as `DEX_SCREENER_PAIR_PROP`; their code is DEX
 Screener's own, which decides their prices, and this page does not cover
 them.
 
@@ -92,9 +92,7 @@ a price only from a period already over. Every period on this page is one of UTC
 
 ### When a Cell Runs
 
-Sheets runs a cell's function when the cell's formula is entered or
-edited, or when a cell the formula names changes, and at no other time.
-A cell keeps showing the answer of its last run until then. The script
+The script
 adds a menu to the spreadsheet, Crypto Price Fetchers, whose items run
 cells again:
 
@@ -107,7 +105,7 @@ cells again:
   gave in place of its formula
   ([When a Past Price Stops Changing](#when-a-past-price-stops-changing)).
 
-So a price now is as old as its cell's last run, which can be far longer
+A price now is as old as its cell's last run, which can be far longer
 ago than the times this page gives for keeping an answer; and a cell
 that shows a message keeps it until its formula changes or a menu item
 runs it again.
@@ -126,10 +124,9 @@ The script asks one of two services that price tokens from the pools of
 decentralized exchanges ([glossary](glossary.md#terms)),
 chosen by the chain the first argument names:
 
-- DexTools, for each chain it lists, named as DexTools
+- DexTools, for each chain, named as DexTools
   names it, such as `ether` for Ethereum or `pulse` for PulseChain.
-- x1.ninja, for X1, named `x1`, which DexTools does not
-  list.
+- x1.ninja, for X1, named `x1`.
 
 ### The Pool Priced
 
@@ -141,13 +138,11 @@ The third argument can name one pool:
   the pool's two tokens, as the service picks it, whatever token the
   cell names: the token's address only shows a reader of the sheet what
   the cell is meant to price.
-- Without a pool, DexTools gives the token's price from the pools it
-  picks. x1.ninja answers only for a pool, so on X1 both functions need
+- Without a pool, DexTools gives the token's price. On X1 both functions need
   one.
 - An FDV belongs to the token, so `dexToolsGetTokenFDV` sends DexTools no
   pool, whatever pool the cell names. On X1, it gives x1.ninja's FDV for
-  the pool named, which x1.ninja gives as 0 for a pool whose base token is
-  Wrapped XNT, the token form of XNT, X1's own coin.
+  the pool named.
 
 ### What a Price-Now Cell Shows
 
@@ -164,7 +159,7 @@ The third argument can name one pool:
 
 The script keeps a number above 0 for 5 minutes, as the script is
 written, or for the seconds the fourth argument gives, from 1 to 21600
-(6 hours, the longest Apps Script's cache keeps a value). A cell that
+(6 hours). A cell that
 asks the same within that time, of the same service, chain, pool (or
 token, when it names no pool) and seconds, gets the kept number, and no
 request is sent. The script keeps no 0 and no message, so a cell that
@@ -173,12 +168,11 @@ gave one asks again the next time it runs
 
 ### Taking Turns for a Price Now
 
-Sheets runs each cell's function as a call of its own, up to 30 at once.
-Each call that asks a service takes the script's lock, which one call
+Each call of a cell's function that asks a service takes the script's lock, which one call
 holds at a time; waits until 0.7 seconds have passed since the script's
 last request; sends its request; and gives the lock back. A call that
-gets no lock within 20 seconds shows the busy message, so that it ends
-within the 30 seconds Google gives a call. After the build step, this
+gets no lock within 20 seconds shows the busy message.
+After the build step, this
 script and the exchange script of section 3 are one Apps Script
 project, and so share one lock: a price-now call waits behind a
 `getCryptoPrice` call, which holds the lock for as long as it asks its
@@ -230,7 +224,7 @@ The script takes these steps, in order, before it asks any source:
 
 #### Answers the Script Keeps
 
-- A price, for 6 hours, the longest Apps Script's cache keeps a value.
+- A price, for 6 hours.
 - "No data", for 5 minutes, shown as `No data available (cached)`.
 - The message that CoinPaprika needs a key, for 5 minutes
   ([With a Key and Without One](#with-a-key-and-without-one)).
@@ -258,8 +252,7 @@ no lock shows `Rate limit busy - retry later`.
 
 #### The Time a Cell Has
 
-Google stops a cell's call after 30 seconds, and the cell then shows
-`#ERROR!`. So the script allows each call 25 seconds, its waits included:
+The script allows each call 25 seconds, its waits included:
 a call does not start a wait, for the lock or for a source that refused
 a request as one too many, that would take it past 25 seconds, and sends
 no request once they are used.
@@ -277,11 +270,13 @@ price one of them gives:
    script as `CONFIG.API_KEY_PRIORITY`. Until the owner ranks them, and in
    the script as committed, CoinGecko comes first.
 
-So a time's price comes from the highest-ranked source that has one: a
-source ranked higher whose period for the time is not over makes the
-cell say when to ask again rather than let a source ranked lower answer
+So a time's price comes from the highest-ranked source that has one:
+CoinGecko or CoinPaprika, when its period for the time is not over, makes
+the cell say when to ask again rather than let a source ranked lower answer
 ([When CoinGecko's 24 Hours Are Not Over](#when-coingeckos-24-hours-are-not-over),
-[The Day That Holds the Time](#the-day-that-holds-the-time)). A source
+[The Day That Holds the Time](#the-day-that-holds-the-time)), while MEXC,
+when its hour or a larger period is not over, lets the next source answer
+([When MEXC's Period Is Not Over](#when-mexcs-period-is-not-over)). A source
 that needs a key no one saved for the price asked is passed over
 ([With a Key and Without One](#with-a-key-and-without-one)).
 
@@ -299,8 +294,7 @@ name most coins by ids other than their tickers, so a coin missing from
 that list gets a price from them only where its ticker is an id they
 use.
 
-The script passes over GridCoin at two sources by name: MEXC, which does
-not list it, and CoinPaprika, which lists it as inactive, with no price.
+The script passes over GridCoin at two sources by name: MEXC and CoinPaprika.
 So no message about MEXC's or CoinPaprika's periods, or about
 CoinPaprika's key, ever comes for GridCoin.
 
@@ -323,8 +317,8 @@ coin traded at in USD. A coin with neither pair gets no price from MEXC.
 #### The First Period: the Minute, or the Hour
 
 The script asks first for the candle of the minute that holds the time.
-MEXC keeps minute candles for about the last 30 days, so for an older
-time it gives none, and the script asks for the hour that holds the time
+For a time older than about 30 days the script asks MEXC for no minute
+candle, and asks for the hour that holds the time
 instead ([When MEXC Has No Candle](#when-mexc-has-no-candle) gives the
 step between the two for a recent time). When something traded in that
 minute or hour, its candle gives the mode's price: the average of its
@@ -332,11 +326,11 @@ high and low, its high, its low or its close.
 
 #### When Nothing Traded: Larger Periods
 
-MEXC gives a candle for every period it keeps, and the candle of a
+The candle of a
 period in which nothing traded has a volume of 0. Then the script goes
 up one period at a time, through the hour, 2 hours, 4 hours, day, week
-(from Monday 00:00), month and year that hold the time. MEXC serves no
-2-hour or yearly candle, so the script makes the 2 hours from their two
+(from Monday 00:00), month and year that hold the time. The script makes
+the 2 hours from their two
 hour candles, and the year from its twelve month candles. The first of
 these periods in which something traded gives the average of its high
 and low, whatever the mode. When nothing traded in the year either, MEXC gives no
@@ -344,9 +338,7 @@ price.
 
 #### When MEXC Has No Candle
 
-MEXC gives no candle at all of a period before the pair's first trade,
-which comes on the day MEXC listed the pair, nor of a period older than
-the candles of its length that MEXC keeps. A larger period that holds a
+A larger period that holds a
 time before the pair's first trade can hold only trades made after the
 time, whose prices are not the coin's price at the time. So:
 
@@ -355,12 +347,12 @@ time, whose prices are not the coin's price at the time. So:
   for the candle of the day before the time's day. A candle of the day
   before shows the pair traded before that day: the script goes on, from
   the minute to the hour, or from the hour up to the 2 hours. With none,
-  as on the day MEXC listed the pair or before it, or when that request
+  or when that request
   fails too, MEXC gives no price.
 - Higher up, the script passes over a period MEXC gives no candle of, or
   whose request fails, and goes on up, since the pair traded before the
-  time. So a time older than the hour candles MEXC keeps gets the average
-  of the first larger period MEXC keeps a candle of, with a trade in it,
+  time. So a time MEXC gives no hour candle of gets the average
+  of the first larger period MEXC gives a candle of, with a trade in it,
   such as the 4 hours or the day, whatever the mode.
 - But when MEXC answers that it keeps no candle at all of the day that
   holds the time, MEXC gives no price.
@@ -387,11 +379,10 @@ price for up to two days after its date, as later data settles.
 #### CoinGecko's Close From the Next Day
 
 When CoinGecko gives no price from those 24 hours, the script asks it,
-for close only, for its price of the next day. CoinGecko records one
-price a day, at 00:00 UTC, so the next day's is the price at the end of
-the time's UTC day. CoinGecko serves it from 00:50 UTC that day, and the
-script does not ask before then. One price is not a range, so for an
-average, a high or a low the script goes on to CoinPaprika.
+for close only, for its price of the next day, which is the price at the
+end of the time's UTC day. The script does not ask before 00:50 UTC that
+day. One price is not a range, so for an
+average, a high or a low the script goes on to the next source.
 
 #### When CoinGecko's 24 Hours Are Not Over
 
@@ -412,12 +403,10 @@ the busy message instead, and the script asks nothing more.
 
 #### With a Key and Without One
 
-CoinPaprika keeps a candle of each day. Its free server, which the script
-asks when no CoinPaprika key is saved, keeps a day's candle only for the
-24 hours after the candle begins, and so none of a day already over. Its
-paid server, which the script asks with the key of one of CoinPaprika's
-paid plans, keeps them as far back as the plan reaches. So without a
-key, the script asks CoinPaprika for close only, which it gets another
+CoinPaprika's free server is the one the script asks when no CoinPaprika
+key is saved. Its paid server is the one the script asks with the key of
+one of CoinPaprika's paid plans. Without a key, the script asks
+CoinPaprika for close only, which it gets another
 way ([CoinPaprika's Close From the Next Day](#coinpaprikas-close-from-the-next-day));
 for an average, a high or a low, it passes CoinPaprika over and asks
 the next source, and when no source gives a price, the cell says
@@ -436,11 +425,11 @@ the coin.
 
 #### CoinPaprika's Close From the Next Day
 
-When the plan does not reach the day's candle, as the free server's
-never does for a day already over, or CoinPaprika gives no candle of the
+When the plan does not reach the day's candle,
+or CoinPaprika gives no candle of the
 day with that price, the script asks, for close only, for CoinPaprika's
 price at 00:00 UTC of the next day, which is the price at the end of the
-time's day. The free server keeps those prices for the last 365 days.
+time's day.
 Any other answer, such as one for an id CoinPaprika does not know, gives
 no price.
 
@@ -462,14 +451,13 @@ after 5 seconds, and again after 5 more, three tries in all, while the
 call has time for the wait. A request is cut short when it is refused as
 one too many on its last try, or when the call has no time left to wait;
 when it is answered with a server error (a status of 500 or above) or a
-request timeout (408); when it gets no answer, as on a timeout or once
-Apps Script's daily quota of requests is used up; or when the call has
+request timeout (408); when it gets no answer, as on a timeout; or when the call has
 no time left to send it. Such a request says nothing of whether the
 source has a price. So when no source gives one, the cell shows the busy
 message in place of `No data available from any source`, the "too
 recent" messages of CoinGecko and CoinPaprika, and the message that
-CoinPaprika needs a key; and the script keeps nothing, so the next run
-asks again. Clean up errors, in the Crypto Price Fetchers menu, runs
+CoinPaprika needs a key; and the script keeps no answer for the cell, so
+the next run asks again. Clean up errors, in the Crypto Price Fetchers menu, runs
 again every cell that shows a busy message or `#ERROR!`
 ([When a Cell Runs](#when-a-cell-runs)).
 
@@ -482,9 +470,7 @@ number no longer changes. A cell that gave a message keeps its formula.
 A price comes from a period already over, but a later run can still
 give another in these cases, which set when to freeze:
 
-- CoinGecko may revise a price for up to two days after its date, and a
-  close can come from CoinGecko's price of the next UTC day, which can
-  then change until the fourth day after the time's UTC day begins. A
+- A close can come from CoinGecko's price of the next UTC day. A
   cell may hold a price the script asked of CoinGecko up to 12 hours
   earlier, since the script keeps a cell's price for up to 6 hours and
   the prices CoinGecko gave it for up to 6 more. So freeze a cell only
@@ -497,19 +483,15 @@ give another in these cases, which set when to freeze:
   cover this case too.
 - A coin that traded nothing on MEXC in the UTC day that holds the time
   takes the next source's price until MEXC can give the average of a
-  larger period that holds the time, each in UTC: the week, which MEXC
-  counts from Monday 00:00, once it is over; or, when nothing traded in
+  larger period that holds the time, each in UTC: the week, from
+  Monday 00:00, once it is over; or, when nothing traded in
   the week either, the month, once it and the week are over, since a week
   from Monday can end after its month or its year; or, when nothing
   traded in the month either, the year, once it and the week are over. A
   cell keeps the price it gave for up to 6 hours, so freeze such a cell
   only once that period and the week have been over 6 hours.
-- Each source keeps the data a price comes from for a limited time: MEXC
-  its minute candles for about 30 days, and its hour candles for longer;
-  CoinPaprika's free server its daily prices for 365 days; and
-  CoinGecko's and CoinPaprika's plans each reach back only so far.
-  Refresh & freeze runs each cell again before it freezes it, so once a
-  source no longer keeps a cell's data, the freeze keeps whatever that
+- Refresh & freeze runs each cell again before it freezes it, so once a
+  source no longer gives a cell's data, the freeze keeps whatever that
   run gives:
   - for a price from MEXC's minute, the hour's
     ([The First Period: the Minute, or the Hour](#the-first-period-the-minute-or-the-hour));
@@ -521,7 +503,7 @@ give another in these cases, which set when to freeze:
     ([The First Period: the Minute, or the Hour](#the-first-period-the-minute-or-the-hour));
   - for a price from MEXC's hour, or from its 2 hours, which the script
     makes from two hour candles, the average of the first larger period
-    MEXC keeps a candle of, with a trade in it
+    MEXC gives a candle of, with a trade in it
     ([When MEXC Has No Candle](#when-mexc-has-no-candle));
   - for a close from a CoinPaprika candle its plan no longer reaches,
     CoinPaprika's price at 00:00 UTC of the next day
@@ -529,7 +511,7 @@ give another in these cases, which set when to freeze:
   - for a price from CoinGecko, CoinPaprika's, when it has one;
   - and, when no source has a price, no number, so the formula stays.
 
-  So, to keep a price MEXC gave while it kept the candle of the time's
+  So, to keep a price MEXC gave from the candle of the time's
   minute, freeze the cell within about 30 days of its time. Refresh &
   freeze historical prices takes every `getCryptoPrice` cell of the open
   tab, with no choice among them, so keep a cell that waits for its week,
@@ -628,7 +610,7 @@ hour:
 - The pool: of the first pools GeckoTerminal lists for the token, 10 by
   default (`GECKOTERMINAL_TOP_POOLS_CONSIDERED`), the filler takes the
   one that holds the most value in USD among those that traded in the
-  last 24 hours and hold the token, as LP Ranger picks a pool. It picks the pool once a
+  last 24 hours and hold the token. It picks the pool once a
   run, from the pools as they stand when it runs, and prices every row
   from that pool.
 - The candle: that of the minute that holds the row's time, or, when
@@ -638,10 +620,9 @@ hour:
   gives no price.
 - While the minute, or the hour the filler would ask for, is not over,
   GeckoTerminal gives no price.
-- GeckoTerminal's public api answers a request only when the time it
-  asks back from is within about the last 180 days, and the filler asks
-  back from the end of the row's minute or hour, so a row older than
-  that gets no price from it.
+- The filler asks GeckoTerminal's public api back from the end of the
+  row's minute or hour, and a row older than about 180 days gets no price
+  from it.
 
 #### MEXC, CoinGecko and CoinPaprika in the Filler
 
@@ -668,8 +649,9 @@ with these differences:
 ### What a Row Gets
 
 - A row with a price gets it in `$usd price`. When the row has an amount,
-  in the first column whose name holds "amount", it gets that amount
-  times the price in `$usd amount`, to eight decimal places, and the running
+  in the file's column of amounts
+  ([Usage of crypto-price-filler.js](../README.md#usage-of-crypto-price-fillerjs)),
+  it gets that amount times the price in `$usd amount`, to eight decimal places, and the running
   total of those in `grand total ($usd)`, to six.
 - A row that no source priced, or whose time is after now or cannot be
   read, gets `Error` as its price.

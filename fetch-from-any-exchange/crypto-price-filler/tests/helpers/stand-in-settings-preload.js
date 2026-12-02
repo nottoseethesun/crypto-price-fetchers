@@ -7,8 +7,9 @@
  *
  * The tool reads `config.json`, the owner's own settings, and
  * `supported-tokens.json` beside its own files, and the exchange script's
- * Node version reads the `config.json` beside its own, whichever folder it
- * runs in, so a test cannot hand any of them by writing a file. A test
+ * Node version reads the `config.json` in the script's tool folder,
+ * `fetch-from-any-exchange/`, whichever folder it runs in, so a test
+ * cannot hand any of them by writing a file. A test
  * starts `node --import <this file> bin/end-user/crypto-price-filler.js ...`, with
  * the text of a file in the environment variable `STAND_IN_FILLER_CONFIG`,
  * `STAND_IN_FILLER_TOKENS` or `STAND_IN_EXCHANGE_CONFIG`; this file makes
@@ -41,8 +42,8 @@ const readFileSync = fs.readFileSync;
 
 /*-
  *  TEST-ONLY global swap: the tool and the exchange script's Node version
- *  read these files with `fs.readFileSync`, at paths fixed beside their
- *  own files, and offer no seam for them. This file runs only in a child
+ *  read these files with `fs.readFileSync`, at fixed paths, and offer no
+ *  seam for them. This file runs only in a child
  *  process a test starts for one run of the command line, so the swap is
  *  never seen outside that process, and it ends with the process.
  */

@@ -48,9 +48,12 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
   the Summ CSV writer, the lint rules and `github-project-deps`, save
   `bin/unlock-api-keys.sh`, of which each keeps a copy that its tests hold
   to this one ([Projects That Use This One](docs/architecture.md#projects-that-use-this-one)).
-- The programs a reader runs from a terminal are in `bin/`, and those
-  only an end user normally runs are in `bin/end-user/` (the owner's
-  rule). A tool reads the owner's own files from its `input/` folder and
+- `bin/`, with its subfolders, is the place for the app-level programs
+  that are run from a terminal, not for tools. `bin/end-user/` is for the
+  app-level programs the app's end user runs, who is usually not its
+  developer: typically a person at the keyboard, typing in a terminal (the
+  owner's rule; [The Parts](docs/architecture.md#the-parts)). A program
+  reads the owner's own files from its `input/` folder and
   writes its results in its `output/` folder, a folder for each kind of
   file; a test names its own files, in temp folders, and never writes in
   those folders ([Files on Disk](docs/engineering.md#files-on-disk)).

@@ -9,10 +9,11 @@
  * child process, from the repo's top folder, with no way to the owner's
  * keys; a help is printed before anything is opened or asked.
  * `COMMAND_LINES` lists every command line, each subcommand on its own. A
- * second test holds the list to the repo: every npm target and bin that
+ * second test sends each help into a closed pipe. A third holds the list
+ * to the repo: every npm target and bin that
  * runs a JavaScript file, and every file that declares a command with
  * commander, must be in it, so a command line added later is held to the
- * rule as well. A third checks that the checks find what a help lacks.
+ * rule as well. A fourth checks that the checks find what a help lacks.
  */
 
 import { after, describe, it } from "node:test";

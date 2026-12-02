@@ -15,7 +15,7 @@ describe("dayStartSeconds", () => {
     assert.equal(dayStartSeconds("1970-01-01"), 0);
   });
 
-  it("refuses a day the calendar does not have, which Date reads as a later one", () => {
+  it("refuses a day the calendar does not have, which Date reads as a later one, or as none", () => {
     for (const day of ["2026-02-30", "2025-02-29", "2026-04-31", "2026-13-01"])
       assert.equal(dayStartSeconds(day), null, day);
   });

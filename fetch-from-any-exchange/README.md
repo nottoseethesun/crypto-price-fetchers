@@ -25,15 +25,15 @@ and [The Order of the Filler's Sources](../docs/price-determination-rules.md#the
 
 ## Tools
 
-This directory contains two tools for different uses, and a Node
-version of the first. The first runs in Google Sheets, as Apps Script (the repo's
+This directory contains two tools for different uses; the first has a
+Node version, in `bin/end-user/` at the repo's top. The first runs in Google Sheets, as Apps Script (the repo's
 [glossary](../docs/glossary.md) introduces both):
 
-| Tool | Use | Limits |
-| ---- | --- | ------ |
-| **The Sheets script**, `src/getCryptoPriceFromCentralizedExchange.gs`, in this folder | A price in a spreadsheet's cell | Google stops a cell's call after 30 seconds, and runs at most 30 calls of one person at once. |
-| **crypto-price-filler**, `crypto-price-filler/`, started by `bin/end-user/crypto-price-filler.js` at the repo's top | Every row of a CSV file, in one run | None of Apps Script's. |
-| **The Sheets script's Node version**, `bin/end-user/getCryptoPriceFromCentralizedExchange.js`, at the repo's top | One price, from the command line or a Node program | None of Apps Script's; a call keeps to the 25 seconds the script allows a cell. |
+| Tool | Use |
+| ---- | --- |
+| **The Sheets script**, `src/getCryptoPriceFromCentralizedExchange.gs`, in this folder | A price in a spreadsheet's cell |
+| **crypto-price-filler**, `crypto-price-filler/`, started by `bin/end-user/crypto-price-filler.js` at the repo's top | Every row of a CSV file, in one run |
+| **The Sheets script's Node version**, `bin/end-user/getCryptoPriceFromCentralizedExchange.js`, at the repo's top | One price, from the command line or a Node program; a call keeps to the 25 seconds the script allows a cell |
 
 ---
 
@@ -44,12 +44,10 @@ the average of the high and the low, by default, or the high, the low or
 the close, of the period around a time. It asks MEXC, CoinGecko and CoinPaprika for the price, in the order
 [The Order of the Sheet's Sources](../docs/price-determination-rules.md#the-order-of-the-sheets-sources)
 gives. It caches
-each answer, and its lock makes the calls of many cells take turns,
-so a sheet stays within each service's rate limit.
+each price, and a lack of one for a shorter time, and its lock makes the calls of many cells take turns.
 
 The script is in three files, in this folder's `src/`, which work as
-one, since Apps Script runs every script file of a project in one global
-scope:
+one:
 
 - [`getCryptoPriceFromCentralizedExchange.gs`](src/getCryptoPriceFromCentralizedExchange.gs):
   `=getCryptoPrice()`, its settings, the cache, and the requests the price
@@ -80,7 +78,7 @@ data sources.
 
 A command-line tool for batch processing CSV files with thousands of
 timestamps. For a token that trades in pools, it asks Moralis and
-GeckoTerminal; for every token, it asks MEXC, CoinGecko and CoinPaprika, in the order
+GeckoTerminal; for every token, it asks those of MEXC, CoinGecko and CoinPaprika that its list of supported tokens names an id for, in the order
 [The Order of the Filler's Sources](../docs/price-determination-rules.md#the-order-of-the-fillers-sources)
 gives, the last three through the Apps Script's own price sources, run unchanged
 under Node, so the sheet and the tool take a price from the same sources,
@@ -109,8 +107,8 @@ The repo's `bin/end-user/getCryptoPriceFromCentralizedExchange.js` runs
 `src/getCryptoPriceFromCentralizedExchange.gs`, in this folder, itself,
 unchanged, under Node, so it answers as `=getCryptoPrice()` does, from a Node program or the
 command line, run from the repo's top folder ([Run](#run)). It sends the CoinGecko and CoinPaprika keys saved, encrypted, in the
-repo's key file ([The api keys](../README.md#3-the-api-keys)), asking for
-its password first. Its settings are `config.json`, in this folder, which git ignores and which may set fields of the
+repo's key file ([The api keys](../README.md#3-the-api-keys)), opened with
+its password, from `API_KEYS_PASSWORD` or asked for. Its settings are `config.json`, in this folder, which git ignores and which may set fields of the
 script's `CONFIG`; without
 it, the script runs on the values written in it, which
 `config-example.json`, beside it, shows for each field. The rest is in the
@@ -176,7 +174,7 @@ node bin/end-user/crypto-price-filler.js --token=xtm --input=fetch-from-any-exch
 ```
 
 With no CoinPaprika key saved, it first asks whether to go on without
-CoinPaprika's prices, since CoinPaprika gives no high without one: y goes
+CoinPaprika's prices: y goes
 on.
 
 Gridcoin's close at each row's time, then, for each row no service

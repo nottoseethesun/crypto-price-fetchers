@@ -4,7 +4,7 @@
  * @module moralis
  *
  * What: `getPriceFromMoralis` gives a token's USD price at the block its
- * chain had at the row's time. Moralis gives one price for a block, with
+ * chain had at the row's time. A block's price is one figure, with
  * no high or low, so it answers the close only; for a high or a low it
  * gives null, and the provider chain asks GeckoTerminal, whose candles
  * have them.
@@ -15,12 +15,11 @@
  * Without a saved key, Moralis is not asked. An error, a refused key among
  * them, is logged when verbose and answered with null.
  *
- * Fit: `sources/price.js` asks it first for a token that names its
- * contract and Moralis's id for its chain in `supported-tokens.json`, as
- * LP Ranger asks Moralis first for a past price when a key exists, then
+ * Fit: `sources/price.js` asks it first, until the keys are ranked
+ * otherwise, for a token that names its contract and Moralis's id for its
+ * chain in `supported-tokens.json`, then
  * GeckoTerminal (`sources/geckoterminal.js`) for what it does not answer.
  *
- * @version 1.0.0
  * @author Christopher M. Balz with Claude
  */
 

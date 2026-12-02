@@ -1,4 +1,4 @@
-// markdownlint's settings: LP Ranger's. `npm run lint` checks every
+// markdownlint's settings. `npm run lint` checks every
 // Markdown file in the repo but those in node_modules and coverage.
 {
   "config": {

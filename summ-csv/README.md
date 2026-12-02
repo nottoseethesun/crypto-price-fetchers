@@ -24,14 +24,14 @@ the repo's [glossary](../docs/glossary.md).
 
 ## The file it writes
 
-Summ reads a file by its header, which names sixteen columns: Summ's
-fifteen standard ones and `Contract Address (Optional)`, which tells Summ
-which token a row's currency is. The owner keeps that header in a template,
-a file of one line, `advanced-template-reference.csv`; the utility reads the
+The file's header names sixteen columns: Summ's
+fifteen standard ones and `Contract Address (Optional)`.
+The owner keeps that header in a template,
+a file of one line; the utility reads the
 template's first line and writes it as it is, padding included, since two
 of its names start with a space. It refuses a template whose header lacks
-one of the sixteen columns, names one twice, or names one Summ's import
-does not have.
+one of the sixteen columns, names one twice, or names one that is not
+among the sixteen.
 
 A line per row follows the header, with each line ended by a line feed, as
 the template's is. Each value is written at the file's edge, from the form
@@ -42,23 +42,23 @@ a program holds it in:
 - A time given in seconds since 1970 as Summ's `YYYY-MM-DD HH:MM:SS`, in
   UTC.
 - On a chain whose hashes and addresses are hex, such as PulseChain, each
-  hash and address in lower case, as the files Summ has already taken from
-  the owner are written. A chain written in base58 keeps its case, since
+  hash and address in lower case. A chain written in base58 keeps its case, since
   base58's `a` and `A` are different characters.
 - A cell holding a comma, a quote or a line break in quotes, with each quote
   doubled, as csv files quote.
 
 ## The rules
 
-Each rule refuses a row Summ would read wrongly, or one that breaks the
+Each rule refuses a row that breaks the
 owner's rules for his files. A row breaks a rule when:
 
 1. It is not an object, it holds a key that is no column's, or a column
-   that holds text holds something else.
-2. Its type is not one of the types Summ's custom import takes, as Summ's
-   help article "Custom CSV import" lists them.
+   that holds text holds something else. Such a row gets these problems
+   alone, since the other rules read its values.
+2. Its type is not in the utility's own list of types, `SUMM_TYPES`
+   (`summ-csv/rules.js`).
 3. It leaves empty a column every row fills: Timestamp, Type, Base
-   Currency, Base Amount, From or To. Summ needs the first four; the
+   Currency, Base Amount, From or To. The
    owner's files name both sides of every movement.
 4. It fills Quote Currency or Quote Amount. A row carries one token, since
    Contract Address names one: a trade is a `sell` row and a `buy` row.
@@ -80,11 +80,10 @@ owner's rules for his files. A row breaks a rule when:
     coin, PLS on PulseChain, which has no contract, has one.
 11. Its reference price is not a number or plain decimal above zero, it
     names a reference price currency without a price, or the currency is
-    not one of the fiat currencies the settings list. Summ ignores a
-    reference price in anything but fiat.
+    not one of the fiat currencies the settings list.
 12. It carries a transaction's gas when an earlier row of the same
     transaction, on the same blockchain, already does, so the gas would be
-    counted twice.
+    counted twice. This rule is checked among the rows that pass the others.
 
 ## Run
 
@@ -148,13 +147,14 @@ which a script in its `package.json` runs, such as
 ## The rows
 
 A row is an object keyed by column. The command line reads a JSON array
-of them; JSON has no BigInt, so an amount in the file is text.
+of them; JSON has no BigInt, so an amount in the file is decimal text, or
+`{raw, decimals}` with `raw` as digits in text.
 
 | Key | Column | What it holds |
 | --- | ------ | ------------- |
 | `timestamp` | Timestamp (UTC) | Whole seconds since 1970, or Summ's `YYYY-MM-DD HH:MM:SS`, in UTC. |
 | `type` | Type | One of Summ's types, such as `income`, `sell` or `remove-liquidity`. |
-| `baseCurrency` | Base Currency | The row's token, by the symbol Summ knows it by. |
+| `baseCurrency` | Base Currency | The row's token, by its symbol. |
 | `baseAmount` | Base Amount | Decimal text, such as `"12.5"`, or `{raw, decimals}`: the amount in the token's smallest units, as a BigInt or as digits, and the token's decimals. |
 | `quoteCurrency`, `quoteAmount` | Quote Currency, Quote Amount | Left empty: a row carries one token. |
 | `feeCurrency`, `feeAmount` | Fee Currency, Fee Amount | The gas, on one row of a transaction, in the chain's own coin. An amount, as `baseAmount`. |
@@ -163,7 +163,7 @@ of them; JSON has no BigInt, so an amount in the file is text.
 | `id` | ID | On a blockchain, the transaction's hash. |
 | `description` | Description | Free text. |
 | `referencePrice` | Reference Price Per Unit | A number, or decimal text, above zero. |
-| `referencePriceCurrency` | Reference Price Currency | A fiat currency the settings list; Summ takes USD when it is empty. |
+| `referencePriceCurrency` | Reference Price Currency | A fiat currency the settings list. |
 | `contractAddress` | Contract Address | The token's contract; empty for the chain's own coin. |
 
 An empty value, `null` or `""` leaves its cell empty.
@@ -202,14 +202,14 @@ the alphabet and the lengths its hashes and addresses take:
       "transactionHash": {
         "prefix": "",
         "alphabet": "base58",
-        "minLength": 86,
-        "maxLength": 88
+        "minLength": "<its hashes' least length>",
+        "maxLength": "<its hashes' most length>"
       },
       "address": {
         "prefix": "",
         "alphabet": "base58",
-        "minLength": 32,
-        "maxLength": 44
+        "minLength": "<its addresses' least length>",
+        "maxLength": "<its addresses' most length>"
       }
     }
   }

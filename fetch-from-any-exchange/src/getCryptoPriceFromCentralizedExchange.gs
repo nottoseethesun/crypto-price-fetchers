@@ -7,8 +7,7 @@
  *   high, low or close, for use directly in Google Sheets, Google's
  *   spreadsheet app.
  * @author Christopher M. Balz, with Grok and Claude
- * @version 2.19.1
- * @lastModified November 25, 2026
+ * @lastModified December 2, 2026
  *
  * OVERVIEW
  * --------
@@ -26,15 +25,12 @@
  *
  * INSTALLATION
  * ------------
- * The script is in three files, to keep each under the 500 lines of code
- * that LP Ranger's rules allow (LP Ranger, the owner's bot that manages his
- * 9mm V3 liquidity positions, sets the coding standards the repo follows):
+ * The script is in three files, to keep each under the 500 lines of code:
  * this one, which holds the call's budget and the requests the sources
  * send within it; getCryptoPriceFromCentralizedExchange-sources.gs, the
  * price sources, MEXC, CoinGecko and CoinPaprika; and
  * getCryptoPriceFromCentralizedExchange-tests.gs, the tests run from the
- * Apps Script editor. Apps Script runs every script file of a project in
- * one global scope, so the three work as one. The build step of the
+ * Apps Script editor. The build step of the
  * crypto-price-fetchers repo, `npm run build apps-script` (npm, Node's
  * package manager, runs the repo's commands), joins them with
  * the repo's other Sheets scripts into the one file to paste into a
@@ -57,12 +53,11 @@
  *                         of its paid plans, sent to its Pro api
  *                         (COINGECKO_PRO_BASE) in the x-cg-pro-api-key
  *                         header. Without a key, the script asks the public
- *                         api, which answers at a lower rate.
+ *                         api.
  *   COINPAPRIKA_API_KEY - A key for one of CoinPaprika's paid plans, sent
  *                         to CoinPaprika's paid server as the whole
  *                         Authorization header. Without it, the script
- *                         asks CoinPaprika's free server, for close alone:
- *                         it keeps no candle of a day already over.
+ *                         asks CoinPaprika's free server, for close alone.
  *
  * A key goes only in a header, never in a url, so no url the log quotes
  * holds it.
@@ -92,8 +87,8 @@
  * ```
  *
  * As the script is written (the CACHE_EXPIRY_SECONDS setting), a price for
- * a time is kept for up to 6 hours, the longest Apps Script's cache keeps
- * a value, and "no data" for up to 5 minutes, so a cell that runs again
+ * a time is kept for up to 6 hours
+ * and "no data" for up to 5 minutes, so a cell that runs again
  * within that time gives the answer it gave before; Refresh & freeze,
  * below, says when a cell's price stops changing.
  *
@@ -112,8 +107,8 @@
  * the source that answers:
  *
  * - MEXC, an exchange, asked first: the minute that holds the time, when
- *   the time falls in about the last 30 days, for which MEXC keeps minute
- *   candles; for an older time, the hour that holds it. When nothing
+ *   the time falls in about the last 30 days;
+ *   for an older time, the hour that holds it. When nothing
  *   traded in that minute or hour, the script goes up one period at a
  *   time, through the hour, 2 hours, 4 hours, day, week (from Monday),
  *   month and year, in UTC, that hold the time, and the first in which
@@ -123,22 +118,24 @@
  *   periods may hold only trades from after the time when it comes before
  *   the coin's first trade, and a candle of the day before shows the coin
  *   traded before that day: with one, the script goes on, from the minute
- *   to the hour, or from the hour up; with none, as on the day MEXC listed
- *   the coin or before, or when that request fails too, the next source
+ *   to the hour, or from the hour up; with none,
+ *   or when that request fails too, the next source
  *   answers. When nothing traded in the year, the next source answers. A
  *   request MEXC fails for a larger period is never taken for a period
  *   with no candle: the script goes on up. For a time in the minute not
  *   yet over, the cell says when to ask again (below); when the next
  *   period up is not over, the script stops going up, and the next source
  *   answers.
- * - CoinGecko, a service that gathers the exchanges' prices, asked next:
+ * - CoinGecko, a service that gathers the exchanges' prices, asked next
+ *   unless the keys are ranked otherwise:
  *   24 hours of hourly prices, from 12 hours before the time to 12 hours
  *   after, whose price the script takes only once those hours are over;
  *   for `"close"` only, when they hold no price, its price at 00:00 UTC
- *   the next day, which ends the time's UTC day, and which CoinGecko
- *   serves from 00:50 UTC that day: asked before then, CoinGecko gives no
- *   price.
- * - CoinPaprika, a service like CoinGecko, asked last: the day, from 00:00
+ *   the next day, which ends the time's UTC day, and which the script
+ *   asks for from 00:50 UTC that day: before then, it asks nothing and
+ *   CoinGecko gives no price.
+ * - CoinPaprika, a service like CoinGecko, asked last unless the keys are
+ *   ranked otherwise: the day, from 00:00
  *   to 23:59:59 UTC, that holds the time, whose price the script takes
  *   only once the day is over; for `"close"` only, when the day is older
  *   than the plan's candles reach, its price at 00:00 UTC the next day,
@@ -148,11 +145,9 @@
  *
  * A past price does not change, so Refresh & freeze historical prices, in
  * the Crypto Price Fetchers menu, can replace a tab's `getCryptoPrice`
- * formulas with their numbers, with these exceptions. CoinGecko says it may revise a price for
- * up to 2 days after its date, as later data settles, and a price for a
- * time can come from CoinGecko's prices of the next UTC day, which can
- * change until the end of the second day after that one, when the fourth
- * day after the time's UTC day begins. Refresh & freeze keeps the price
+ * formulas with their numbers, with these exceptions. A price for a time
+ * can come from CoinGecko's prices of the next UTC day. Refresh & freeze
+ * keeps the price
  * the cell kept, which may have been asked of CoinGecko up to 12 hours
  * earlier, since the script keeps a cell's price for up to 6 hours and
  * the prices CoinGecko gave it for up to 6 more. So freeze a cell only
@@ -160,17 +155,17 @@
  * day began at least a day before. And a coin that traded nothing on MEXC
  * in the UTC day that holds the time takes the next source's price until
  * MEXC can give the average of a larger period that holds the time, each
- * in UTC: the week, which MEXC counts from Monday 00:00, once it is over;
+ * in UTC: the week, from Monday 00:00, once it is over;
  * or, when nothing traded in the week either, the month, once it and the
  * week are over, since a week from Monday can end after its month or its
  * year; or, when nothing traded in the month either, the year, once it
  * and the week are over. A cell keeps the price it gave for up to
  * 6 hours, so freeze such a cell only once that period and the week have
  * been over 6 hours.
- * MEXC keeps its minute candles for about 30 days. A price it gave from
- * them, or as the hour's average because nothing traded in the minute,
- * can change once MEXC lets them go, so freeze such a cell within about
- * 30 days of its time. Refresh & freeze takes every `getCryptoPrice` cell
+ * A price the script gave from a minute's candle, or as the hour's
+ * average because nothing traded in the minute, can change once the time
+ * is more than about 30 days old, so freeze such a cell within about 30
+ * days of its time. Refresh & freeze takes every `getCryptoPrice` cell
  * of the open tab, with no choice among them, so keep a cell that waits
  * for its week, month or year to be over in a tab apart from the cells
  * to freeze within about 30 days of their times.
@@ -189,10 +184,8 @@
  *   while the script keeps "no data" (above).
  * - `No data available from any source; CoinPaprika gives average, high
  *   and low only with an api key`: no source had a price for an
- *   average, a high or a low, and CoinPaprika, passed over for them
- *   without a key, gives those only from a day's candle, which its free server, asked without a key,
- *   keeps only for the 24 hours after the candle begins, and so never once
- *   the day is over. A CoinPaprika key, saved with `npm run api-keys`
+ *   average, a high or a low, and the script passes CoinPaprika over for
+ *   them without a key. A CoinPaprika key, saved with `npm run api-keys`
  *   before the build, has the script ask its paid server.
  * - `No data available for future dates`: the time is after now.
  * - `Too recent for a final price: ask again after …`: the time is in the
@@ -208,22 +201,22 @@
  *   not CoinPaprika has the coin, save for GridCoin, which the script never
  *   asks CoinPaprika about. A
  *   price from part of a period could still change, so the script gives
- *   none, asks no later source, and keeps nothing, until the time named,
- *   the period's end. When CoinGecko has none, as for a ticker no coin
- *   has, the script goes on to CoinPaprika.
+ *   none, asks no later source, and keeps nothing for the cell, until the
+ *   time named, the period's end. When CoinGecko has none, as for a ticker
+ *   no coin has, the script goes on to the next source.
  * - `Rate limit busy - retry later`: other cells kept the script busy, or
  *   no source gave a price and a request got no answer: refused as too
  *   many on its last try, or when the call had no more of the 25 seconds
- *   the script allows a cell, within the 30 Google gives one, to wait;
+ *   the script allows a cell to wait;
  *   answered with a server error or a request timeout (408); or given no
- *   response, as on a timeout
- *   or when Apps Script's daily quota of requests is spent; choose Clean
+ *   response, as on a timeout; choose Clean
  *   up errors in the Crypto Price Fetchers menu, which runs the cell
  *   again.
  * - `Invalid token: …`: give `token` as text, the coin's symbol, such
  *   as "btc".
  * - `Unknown time zone`, or `Invalid` with a part of the date: check
  *   `tz` or `dateStr`.
+ * - `Error: …`: the script itself failed; the message says why.
  * - `#ERROR!`: choose Clean up errors in the Crypto Price Fetchers menu.
  * <!-- HELP END -->
  *
@@ -237,15 +230,12 @@
  *     says when to ask again (fetchPriceFromProviders), since a candle of
  *     a period not over holds only the trades made so far, and the script
  *     goes up to no window that is not over (mexcWindowOver): MEXC then
- *     gives no price. MEXC gives a candle for every period it keeps:
- *     one in which nothing traded has volume 0, and open, high, low and
- *     close all at the last trade's price. It keeps 1-minute candles for
- *     about the last 30 days and gives none for an older minute, nor for a
- *     period before the pair's first trade, which comes on the day MEXC
- *     listed the pair; the larger windows that hold such a time may hold
- *     only trades from after it. A candle of the day before shows the pair
- *     traded before that day, so the day before decides. Within those 30
- *     days, when MEXC gives no candle of the minute, or the request for it
+ *     gives no price. The larger windows that hold a time before the pair's
+ *     first trade may hold only trades from after it. A candle of the day
+ *     before shows the pair
+ *     traded before that day, so the day before decides. For a time in
+ *     the last 31 days (MEXC_MINUTES_KEPT_MS), when MEXC gives no candle of
+ *     the minute, or the request for it
  *     fails, the script asks for the candle of the day before: with one,
  *     it asks for the 60-minute candle of the hour containing the
  *     timestamp, as it does for an older time; with none, or when that
@@ -257,7 +247,7 @@
  *     mode's price from it. When it is 0, the script asks for the candles
  *     of the next window up, in MEXC_WINDOWS (-sources.gs): the hour, 2
  *     hours, 4 hours, day, week, month and year containing the timestamp.
- *     MEXC serves no 2-hour or yearly candle, so the 2 hours join their
+ *     The 2 hours join their
  *     two hour candles and the year its twelve month candles. The first
  *     window whose volume is above 0 gives the average of its high and
  *     low, whatever the mode. A failed request for a larger window leaves
@@ -277,10 +267,10 @@
  *
  *   CoinGecko history: A day's single price, recorded at 00:00 UTC. The
  *     script asks for the day after the time's, whose price at 00:00 UTC
- *     ends the time's day, as CoinPaprika's close does, once CoinGecko
- *     serves it, from 00:50 UTC that day (coinGeckoServesDayEnd). One
+ *     ends the time's day, as CoinPaprika's close does,
+ *     from 00:50 UTC that day (coinGeckoServesDayEnd). One
  *     price is not a range, so it answers close only; average, high and
- *     low go on to CoinPaprika.
+ *     low go on to the next source.
  *
  *   CoinPaprika: The day's OHLCV candle (00:00 to 23:59:59 UTC) holding
  *     the requested time, once the day is over, so the price it gives
@@ -289,9 +279,8 @@
  *     plan, the last 24 hours, which hold no day already over, since a
  *     day's candle begins 24 hours before the day ends. For
  *     an older day, close takes instead the price at 00:00 UTC of the next
- *     day, which is the price at the day's end, 24:00 UTC: the free plan
- *     keeps those prices for the last 365 days, though its candles only 24
- *     hours, so the script asks for the date after the time's on purpose;
+ *     day, which is the price at the day's end, 24:00 UTC, so the script
+ *     asks for the date after the time's on purpose;
  *     that one price answers close only.
  *
  * DATA SOURCES (PROVIDER CHAIN)
@@ -304,8 +293,8 @@
  * past date. A request a provider refuses as one too many (status 429) is
  * sent again after each wait in RETRY_DELAYS_MS, while the wait fits in
  * the call's budget, CALL_BUDGET_MS, below; a request that gets no
- * response at all, as on a timeout, a refused connection or Apps Script's
- * own quota of requests, is a failed one, as a refusal is, and the next
+ * response at all, as on a timeout or a refused connection,
+ * is a failed one, as a refusal is, and the next
  * provider answers. Such a request, an answer with a server error (5xx)
  * or a request timeout (408), a refusal the call cannot wait out and a
  * request it has no time to send are cut short (CALL, below): when no provider then gives a price, the
@@ -316,7 +305,7 @@
  *                   last 30 days, else 1-hour; up to the year when
  *                   nothing traded), of periods already over. Queries
  *                   exchangeInfo to verify the trading pair exists. Skip
- *                   list: grc (not listed on MEXC).
+ *                   list: grc.
  *
  *   2. CoinGecko  - Tries two sub-endpoints in order, both dated:
  *                   a) market_chart/range (24h window, hourly data points)
@@ -329,9 +318,8 @@
  *   3. CoinPaprika - The day's candle, then, for close, the price at 00:00
  *                   UTC of the next day, which ends the day (see above).
  *                   With a key in CONFIG.COINPAPRIKA_API_KEY, both are
- *                   asked of the paid server with the key, and
- *                   reach as far back as the plan does.
- *                   Skip list: grc-gridcoin (is_active is false).
+ *                   asked of the paid server with the key.
+ *                   Skip list: grc-gridcoin.
  *
  * TOKEN MAPPINGS (TOKEN_TO_ID):
  *   Tokens not listed in TOKEN_TO_ID use the raw ticker as the CoinGecko /
@@ -349,26 +337,13 @@
  *   QUOTE_CURRENCY       - Quote side of the token's MEXC pair, and of the
  *                          BTC pair a BTC-quoted price goes through:
  *                          "USDT" or "USDC" ("USDT"). It is a USD
- *                          stablecoin, since CoinGecko and CoinPaprika
- *                          answer in USD, and one of the two MEXC quotes
- *                          the most pairs in: on 2026-11-21, 1,366 pairs
- *                          in USDT and 222 in USDC; then 77 in USD1, 20
- *                          in BTC, 16 in EUR, 7 each in ETH and BRL, 6 in
- *                          USDE and 4 in USDF. DAI and USDS, the
- *                          stablecoin Sky (formerly MakerDAO) upgraded DAI
- *                          to, are left out: MEXC quotes no pair in
- *                          either, so with either set MEXC would give no
- *                          price, finding at most a coin's BTC pair and no
- *                          BTC pair in DAI or USDS to convert it through,
- *                          and CoinGecko or CoinPaprika would give every
- *                          price.
+ *                          stablecoin. DAI and USDS are left out.
  *
  *   TIMEZONE_OFFSETS     - Map of abbreviation to UTC offset in hours
  *                          (see Time zones, in the help section above)
  *
  *   CACHE_EXPIRY_SECONDS
- *     DAILY_PRICE        - TTL for successful price lookups (21600 = 6h,
- *                          the longest Apps Script's cache keeps a value)
+ *     DAILY_PRICE        - TTL for successful price lookups (21600 = 6h)
  *     NEGATIVE_CACHE     - TTL for "no data" results (300 = 5min)
  *
  *   COINGECKO_BASE       - CoinGecko's public api, v3, asked with no key
@@ -379,15 +354,16 @@
  *                          committed (see API KEYS)
  *   COINGECKO_API_KEY_TYPE
  *                        - The key's type, "demo" or "paid" (see API
- *                          KEYS); any other value stops the script at
- *                          CoinGecko with an error that names it
+ *                          KEYS); with a key set, any other value stops
+ *                          the script at CoinGecko with an error that
+ *                          names it
  *   COINGECKO_API_KEY_HEADER
  *                        - The header a Demo key is sent in
  *                          ("x-cg-demo-api-key")
  *   COINGECKO_PRO_API_KEY_HEADER
  *                        - The header a paid plan's key is sent in
  *                          ("x-cg-pro-api-key")
- *   API_KEY_PRIORITY     - The services whose keys the script sends, by
+ *   API_KEY_PRIORITY     - The project's services, by
  *                          name, in the order of priority the owner ranked
  *                          them in: CoinGecko and CoinPaprika are asked in
  *                          this order. The build step and the Node version
@@ -405,7 +381,7 @@
  *   Endpoint templates (use {base}, {id}, {date}, {from}, {to}, {start},
  *   {end} placeholders). config.json may change one only so that it still
  *   asks for USD: vs_currency=usd for CoinGecko's range, quote=usd for
- *   CoinPaprika's two; CoinGecko's history gives every currency, and the
+ *   CoinPaprika's two; for CoinGecko's history, the
  *   script reads its USD price:
  *     COINGECKO_HISTORY_TEMPLATE
  *     COINGECKO_MARKET_CHART_RANGE_TEMPLATE
@@ -420,8 +396,8 @@
  *     LOCK_WAIT_MS         - Lock acquisition timeout (2000ms)
  *     GENERAL_DELAY_MS     - The wait once the lock is taken, before a lookup
  *                            (200ms). A call that passes 0 as getCryptoPrice's
- *                            fifth argument, as the in-sheet tests do, takes
- *                            no lock at all, so config.json may set only a
+ *                            fifth argument, as the in-sheet test of prices
+ *                            does (testGetCryptoPrice), takes no lock at all, so config.json may set only a
  *                            whole number above 0
  *     MAX_LOCK_RETRIES     - Tries of the lock, the first one included (3)
  *     LOCK_RETRY_BACKOFF   - Exponential backoff array [5000, 10000, 20000]:
@@ -429,8 +405,10 @@
  *
  *   The build step also sets, at the end of the file it gives, the fields
  *   of CONFIG that fetch-from-any-exchange/config.json sets, which
- *   git ignores. The file may set any field above but the two keys, each
- *   with a value of its kind, as the Node version's CONFIG_SCHEMAS says;
+ *   git ignores. The file may set any field above but the two keys, the
+ *   CoinGecko key's type and the order of priority (COINGECKO_API_KEY_TYPE,
+ *   API_KEY_PRIORITY), each with a value of its kind, as the Node version's
+ *   CONFIG_SCHEMAS says;
  *   the build refuses a file that sets another field or a value of another
  *   kind. A field that holds an object or a list is set whole.
  *
@@ -442,7 +420,6 @@
  *
  * LIMITATIONS
  * -----------
- * Google Apps Script execution limits cap each run at roughly 100 API calls.
  * For larger batch jobs, use the Node.js CLI in crypto-price-filler/.
  */
 
@@ -469,7 +446,7 @@ const CONFIG = {
     PDT: -7,
   },
   CACHE_EXPIRY_SECONDS: {
-    DAILY_PRICE: 21600, // 6 hours, the longest Apps Script's cache keeps a value
+    DAILY_PRICE: 21600, // 6 hours
     NEGATIVE_CACHE: 300, // 5 min for failures
   },
 
@@ -528,12 +505,13 @@ const CONFIG = {
 const API_LOCK = LockService.getScriptLock();
 
 /**
- * The time a call of getCryptoPrice may use, its waits included: Google
- * stops a custom function after 30 seconds. A call waits for the lock or
+ * The time a call of getCryptoPrice may use, its waits included.
+ * A call waits for the lock or
  * for a request refused as one too many only while the wait fits in it,
  * and sends no request once it is used; when no source then gave a price,
- * the cell shows the busy message, and nothing is cached (CALL, below).
- * Not a setting: it follows Google's limit.
+ * the cell shows the busy message, and the cell's answer is not cached
+ * (CALL, below).
+ * Not a setting.
  */
 const CALL_BUDGET_MS = 25000;
 
@@ -594,8 +572,8 @@ function waitInCall(milliseconds) {
  * while the provider refuses it as one too many (status 429), within the
  * time the call has left (callHasTimeFor). Returns the last response,
  * whatever its status; or null when the request got no response at all,
- * for which UrlFetchApp.fetch throws, as on a timeout, a refused
- * connection or Apps Script's own quota of requests, or the call had no
+ * for which UrlFetchApp.fetch throws, as on a timeout or a refused
+ * connection, or the call had no
  * time left to send it. A refusal as one too many still there after the
  * last try, or one the call has no time left to wait out, an answer with a
  * server error (5xx) or a request timeout (408), a request with no
@@ -688,7 +666,7 @@ const INVALID_TOKEN_MESSAGE =
   'Invalid token: give the coin\'s symbol as text, such as "btc"';
 
 /**
- * What a cell shows when no earlier source has a price and CoinPaprika,
+ * What a cell shows when no other source has a price and CoinPaprika,
  * without a key, can give no average, high or low (`coinPaprikaCanGive`).
  *
  * @type {string}
@@ -855,7 +833,7 @@ function cryptoPriceInCall(token, dateStr, tz, mode, apiDelayMs) {
     if (typeof price === "string") return price;
     if (price === null && CALL.cutRequests > 0) {
       Logger.log(
-        "No source gave a price, and the call was cut short, so nothing is cached",
+        "No source gave a price, and the call was cut short, so the cell's answer is not cached",
       );
       return EXCHANGE_BUSY_MESSAGE;
     }
@@ -886,9 +864,8 @@ function cellTimeZone() {
 }
 
 /**
- * The time a cell gives, as "YYYY-MM-DD HH:MM:SS" text. Sheets hands a date
- * cell as the moment the cell shows in the spreadsheet's time zone, so the
- * time the cell shows is that moment written in that zone.
+ * The time a cell gives, as "YYYY-MM-DD HH:MM:SS" text: for a date cell's
+ * Date, that moment written in the spreadsheet's time zone.
  *
  * @param {string|Date} dateStr - The time, as text or a date cell's Date
  * @return {string|{error: string}} The text, or an error when it is neither
@@ -914,7 +891,7 @@ function priceTarget(mode) {
  * does not fit in it is not made.
  *
  * @param {number} apiDelayMs - The wait once the lock is taken; 0 takes none
- * @return {boolean} Whether the lock was taken
+ * @return {boolean} Whether the call may go on: the lock was taken, or, for a wait of 0 or less, none is needed
  */
 function acquireLockWithRetry(apiDelayMs) {
   if (apiDelayMs <= 0) return true;
@@ -979,10 +956,10 @@ const SHEET_SOURCES = Object.freeze([
  * Without a CoinPaprika key, CoinPaprika can give no average, high or low
  * (`coinPaprikaCanGive`), so for those it is not asked, the script goes on
  * to the next source, and, when none gives a price, the message says
- * CoinPaprika needs a key, save for a token CoinPaprika lists as inactive
+ * CoinPaprika needs a key, save for a token in the skip list
  * (`coinPaprikaSkips`), or the caller shows busy when a request of the
  * call was cut short.
- * For a token CoinPaprika lists as inactive (`coinPaprikaSkips`), the
+ * For a token in the skip list (`coinPaprikaSkips`), the
  * script asks CoinPaprika nothing, and the cell says no source has a
  * price.
  *
@@ -1134,12 +1111,12 @@ function coinGeckoWindowEndMs(utcMs) {
 }
 
 /**
- * Whether CoinGecko serves the price that ends a time's UTC day, its daily
- * price for the next day, recorded at 00:00 UTC: it does from 00:50 UTC
- * that day, as CoinGecko's documentation of its history says.
+ * Whether it is time to ask CoinGecko for the price that ends a time's UTC
+ * day, its daily price for the next day, recorded at 00:00 UTC: it is from
+ * 00:50 UTC that day.
  *
  * @param {number} utcMs - The time, in ms since 1970 UTC
- * @returns {boolean} Whether it serves it yet
+ * @returns {boolean} Whether it is time yet
  */
 function coinGeckoServesDayEnd(utcMs) {
   if (Date.now() >= coinPaprikaDayEndMs(utcMs) + 3000000) return true;
@@ -1161,10 +1138,8 @@ function coinPaprikaDayEndMs(utcMs) {
 
 /**
  * Whether CoinPaprika can give a target: any with a key, which asks a paid
- * server, whose plans reach past days' candles; close alone without one,
- * from a day's price at 00:00 UTC, since the free server keeps a candle
- * only for the 24 hours after it begins, and so none of a day already
- * over.
+ * server; close alone without one,
+ * from a day's price at 00:00 UTC.
  *
  * @param {string} target - The price to give: "average", "high", "low" or "close"
  * @returns {boolean} Whether it can

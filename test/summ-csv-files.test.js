@@ -23,6 +23,7 @@ import {
 import { formText } from "../summ-csv/values.js";
 import { runSummCsv } from "../summ-csv/command-line.js";
 import { capturedOutput } from "./helpers/captured-output.js";
+import { childEnvironment } from "./helpers/child-environment.js";
 import { makeTempFolder, removeTempFolders } from "./helpers/temp-folders.js";
 import {
   OTHER_HASH,
@@ -37,7 +38,8 @@ after(removeTempFolders);
 const REPO_TOP = path.resolve(import.meta.dirname, "..");
 
 /**
- * Two rows as the rows file holds them: JSON, whose amounts are text.
+ * Two rows as the rows file holds them: JSON, whose amounts are decimal
+ * text, or `{raw, decimals}` with `raw` as digits in text.
  *
  * @returns {object[]} The rows
  */
@@ -397,6 +399,7 @@ describe("the package", () => {
     const help = execFileSync(process.execPath, ["bin/summ-csv.js", "--help"], {
       cwd: REPO_TOP,
       encoding: "utf8",
+      env: childEnvironment(),
     });
 
     assert.match(help, /Usage: summ-csv/);

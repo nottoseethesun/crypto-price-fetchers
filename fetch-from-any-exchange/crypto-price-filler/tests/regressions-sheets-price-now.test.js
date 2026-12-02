@@ -226,7 +226,7 @@ describe("the current-price script's pool argument", () => {
 
 describe("the current-price script, while other cells hold the script lock", () => {
   it.each(["dexToolsGetTokenPrice", "dexToolsGetTokenFDV"])(
-    "%s waits for it at most 20 seconds, keeping 10 of Google's 30 for the request, then gives the busy message",
+    "%s waits for it at most 20 seconds, keeping 10 seconds for the request, then gives the busy message",
     (name) => {
       const waits = [];
       const script = loadSheetsScript(MENU_AND_DEXTOOLS_SCRIPTS, () => null, {

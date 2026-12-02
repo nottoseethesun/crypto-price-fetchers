@@ -266,7 +266,7 @@ describe("fetchCandles", () => {
     assert.ok(result.candles[0][0] > firstOpen);
   });
 
-  it("gives no candles when the whole range is older than the public api serves", async () => {
+  it("gives no candles when the api answers 401 for the whole range", async () => {
     const { settings } = standIn(() => ({ status: 401, text: "{}" }));
     const result = await fetchCandles(
       { network: "pulsechain", pool: "0xp", timeframe: "hour" },

@@ -143,7 +143,7 @@ describe("configSchemaProblems, on a script whose object has a field read as it 
       }),
       [
         "SETTINGS.HOST is read as the script loads, so a value laid after the load does not reach it, and its schema names it",
-        "SETTINGS.API_KEY is set by the key store, as an api key or a key's type, and its schema names it",
+        "SETTINGS.API_KEY is set by the key store, as an api key, a key's type or the order of priority, and its schema names it",
         "SETTINGS.RETRIES is named in its schema, and the script's SETTINGS has no such field",
         "SETTINGS.WAIT_MS is not read as the script loads, so a config may set it, and no schema names it",
       ],

@@ -7,11 +7,12 @@
  * of the candle that holds the row's time: the minute's candle, or the
  * hour's when nothing traded in that minute. It gives null while the
  * minute, or the hour it would ask for, is not over by the clock of the
- * client's settings, since that candle's prices can still change. GeckoTerminal's public api serves the last 180
- * days only, so an older time gets null, and the provider chain asks
- * CoinGecko.
+ * client's settings, since that candle's prices can still change. A time
+ * whose request for a candle GeckoTerminal refuses with a 401 gets null,
+ * and the provider chain asks
+ * the next source.
  *
- * How: the pool is the one LP Ranger would read the token's price from:
+ * How: the pool is,
  * of the first `GECKOTERMINAL_TOP_POOLS_CONSIDERED` pools GeckoTerminal
  * ranks for the token (`config-example.json`), the deepest that traded
  * over the last day and holds the token on one of its sides. The pool and
@@ -19,17 +20,17 @@
  * cache (`utils/cache.js`), under a key that leads with the chain. A
  * period's candle is asked as the newest candle of that side that opened
  * before the period ended, and taken only if it opened when the period
- * began, since GeckoTerminal makes no candle for a period with no trade.
+ * began.
  * Every request goes through the shared GeckoTerminal client
  * (`dex-prices/geckoterminal.js`, at the repo's top), which keeps the
  * process within GeckoTerminal's budget of requests. An error is logged
  * when verbose and answered with null.
  *
- * Fit: `sources/price.js` asks it after Moralis (`sources/moralis.js`) for
- * a token that names its contract and GeckoTerminal's id for its chain in
- * `supported-tokens.json`, and before the exchange sources.
+ * Fit: `sources/price.js` asks it right after Moralis
+ * (`sources/moralis.js`) for a token that names its contract and
+ * GeckoTerminal's id for its chain in `supported-tokens.json`, and before
+ * the exchange sources until the keys are ranked otherwise.
  *
- * @version 1.0.0
  * @author Christopher M. Balz with Claude
  */
 
@@ -117,7 +118,7 @@ export async function getPriceFromGeckoTerminal(
         settings,
       );
       if (page.outOfReach) {
-        logv(verbose, 1, "GeckoTerminal serves the last 180 days only");
+        logv(verbose, 1, "GeckoTerminal refused the candle request (401)");
         return null;
       }
       const candle = candleAt(page.candles, seconds, timeframe);

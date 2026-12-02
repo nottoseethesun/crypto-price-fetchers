@@ -1,7 +1,7 @@
 /**
  * Runs actionlint, the checker of GitHub Actions workflow files, from its
  * official release, checked against the SHA-256 this repo pins: the bin
- * `run-actionlint`, which each repo's lint runs on its workflows.
+ * `run-actionlint`.
  * @module actionlint
  *
  * What: actionlint (rhysd/actionlint) reads a repo's workflow files in
@@ -31,7 +31,7 @@
  * - The program is written beside its final name and then renamed, so a
  *   run that stops halfway leaves nothing a later run would take.
  *
- * Fit: `bin/run-actionlint.js` is the bin. Each repo's
+ * Fit: `bin/run-actionlint.js` is the bin. This repo's
  * `npm run lint` runs it on `.github/workflows/*.yml`, and its
  * `npm run audit:deps` runs it with `--check`.
  */
@@ -75,11 +75,10 @@ Examples:
   check its workflow files, as its npm run lint does:
     $ node_modules/.bin/run-actionlint .github/workflows/*.yml
 
-Exit codes: actionlint's own: 0 when it finds no problem, 1 when it finds
-one or more, 2 when its arguments are wrong, 3 when it fails. 1 also when
-an archive cannot be downloaded, its SHA-256 or its program's differs, or
-the release has no archive for this system; 0 for --check when every
-archive and program matches.`;
+Exit codes: actionlint's own. 1 also when an option run-actionlint does
+not take is typed, an archive cannot be downloaded, its SHA-256 or its
+program's differs, or the release has no archive for this system; 0 for
+--check when every archive and program matches.`;
 
 /**
  * The SHA-256 of some bytes.

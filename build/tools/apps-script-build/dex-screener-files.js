@@ -50,7 +50,7 @@ export const DOWNLOAD_LIMIT_MS = 30_000;
  *
  * @typedef {Object} DexScreenerFunction
  * @property {string} name - Its name, as a cell calls it
- * @property {string} summary - The line Sheets shows for it
+ * @property {string} summary - Its summary line
  * @property {string[]} params - Its JSDoc `@param` lines, without the leading ` * `
  */
 
@@ -60,17 +60,15 @@ export const DOWNLOAD_LIMIT_MS = 30_000;
  * @typedef {Object} DexScreenerVersion
  * @property {string} repo - The GitHub repo, as owner/name
  * @property {string} commit - The commit's full hash
- * @property {string} date - The commit's date, YYYY-MM-DD
  * @property {string} entry - The file the code starts from, by its path in the repo
  * @property {Object<string, string>} files - The SHA-256 of each file the build takes, by its path in the repo
  * @property {DexScreenerFunction[]} functions - The custom functions it offers
  */
 
-/** @type {DexScreenerVersion} The version the build downloads: the repo's last commit. */
+/** @type {DexScreenerVersion} The version the build downloads. */
 export const DEX_SCREENER = Object.freeze({
   repo: "dexscreener/google-sheets",
   commit: "89138b2fbe2bb9ab9c4fd516e9121cf3b0b4abae",
-  date: "2022-05-02",
   entry: "src/index.ts",
   files: Object.freeze({
     "src/index.ts":
@@ -108,7 +106,7 @@ export const DEX_SCREENER = Object.freeze({
         "@param {string} pairAddress The pair's address",
         '@param {string} [props="all"] The fields, separated by commas, or "all"',
         '@param {string} [direction="horizontal"] "horizontal" for a row, "vertical" for a column',
-        "@param {boolean} [includePropName=true] Whether each field's name comes before its value",
+        "@param {boolean} [includePropName=true] Whether each field's name is given too: above its value in a row, before it in a column",
         "@param {Date} [refreshTime] A cell holding DEX_SCREENER_REFRESH_INTERVAL(), so this cell runs again when that one does; its value is not used",
       ]),
     }),

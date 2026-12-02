@@ -2,9 +2,9 @@
  * Reads a number in a service's answer.
  * @module dex-prices/answer-number
  *
- * What: the services write each number of an answer as a JSON number, or
- * as text, which keeps every digit of a price. `answerNumber` reads
- * either, and gives NaN for anything else, so a field that is missing,
+ * What: `answerNumber` reads a number of an answer written as a JSON
+ * number, or as text, which keeps every digit of a price, and gives NaN
+ * for anything else, so a field that is missing,
  * null, empty or of another kind fails the check after it, where
  * `Number` reads null, "" and false as 0, and true as 1, which pass it.
  *

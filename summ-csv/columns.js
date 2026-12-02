@@ -15,8 +15,8 @@
  * written in.
  *
  * How: a header is split at its commas, and each name, with the spaces
- * around it trimmed, is looked up among the sixteen. The owner's template
- * pads two names, ` ID (Optional)` and ` Contract Address (Optional)`,
+ * around it trimmed, is looked up among the sixteen. A template
+ * may pad names, such as ` ID (Optional)` and ` Contract Address (Optional)`,
  * which the trim matches; the file keeps the header exactly as the
  * template writes it. A header that names a column Summ's import does not
  * have, lacks one of the sixteen, or names one twice is refused, since a
@@ -94,7 +94,7 @@ export function labelOf(key) {
  * The key of each column a header names, in the header's order.
  *
  * Each name is trimmed of the spaces around it before it is looked up, so
- * the padded names of the owner's template are matched.
+ * a padded name is matched.
  *
  * @param {string} header - The template's first line
  * @returns {string[]} The key of each column, in the header's order

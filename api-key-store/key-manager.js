@@ -1,5 +1,5 @@
 /**
- * The api key manager each project runs from its top folder:
+ * The api key manager, run from a project's top folder:
  * `npm run api-keys`.
  * @module api-key-store/key-manager
  *
@@ -33,12 +33,15 @@
  *   whose keys come in types, such as CoinGecko's Demo keys and its paid
  *   plans' keys, once the service takes it as one type, which is saved
  *   with it (`key-prompts.js`). A key not saved is reported and the next
- *   one is asked; a password that does not open the keys saved stops the
- *   run.
+ *   one is asked. A typed password gets three tries, each one refused
+ *   said with the tries left; a password refused, at a third try or in
+ *   `API_KEYS_PASSWORD`, stops the run, which asks nothing more.
  * - The order of priority is no secret, so its question shows what is
  *   typed (`lib/ask-line.js`), asked once the prompt for keys has closed.
- * - Help goes to stdout with exit code 0. The list goes to stdout and the
- *   prompts and messages to stderr. A key not saved, a password that opens
+ * - Help goes to stdout with exit code 0. So do the list, the lines that
+ *   say nothing is left to ask, and `check-password`'s answer unless the
+ *   password fails; the prompts and the other messages go to stderr. A
+ *   key not saved, a password that opens
  *   nothing, an input that ends before an order of priority is typed, or a
  *   mistake in the arguments ends with exit code 1.
  *
@@ -77,7 +80,9 @@ const HELP_AFTER = `
 Keys and the password are typed at a prompt that shows nothing of what is
 typed, and no line shows a key's characters. Every key is saved with one
 password: the one in ${UNLOCK_VARIABLE} when it is set (${UNLOCK_COMMAND}
-sets it for a terminal), else one typed.
+sets it for a terminal), else one typed. A typed password gets three
+tries; one refused at the third, or in ${UNLOCK_VARIABLE}, ends the run,
+which asks nothing more.
 
 A key is saved once its service takes it. CoinGecko gives two types of
 key in one form, a Demo key and a paid plan's key, each taken at an api of
@@ -103,7 +108,7 @@ Examples:
     $ npm run api-keys -- check-password
 
 Exit codes:
-  0  every key asked for is saved or skipped, and an order of priority is saved; check-password: the password opens the keys
+  0  every key asked for is saved or skipped, and an order of priority is saved, unless the project lists fewer than two services; check-password: the password opens the keys
   1  a key was not saved, the input ended before an order of priority was typed, the password does not open the keys, or the arguments were wrong`;
 
 /** What the help of `set` says after its arguments. */
@@ -117,7 +122,8 @@ Examples:
 
 Exit codes:
   0  the key is saved, or Enter alone was typed, which saves nothing and
-     leaves a key already saved as it was; and an order of priority is saved
+     leaves a key already saved as it was; and an order of priority is saved,
+     unless the project lists fewer than two services
   1  the key was not saved, as when its service refuses it, the input ended
      before an order of priority was typed, or the project names no such service`;
 
@@ -157,8 +163,8 @@ Exit codes:
  * for every question of the run, closed after them.
  *
  * @param {Object} run - The run (`runKeyManager`)
- * @param {function(function(string): Promise<string>): Promise<number>} use - Asks its questions with the function it is given
- * @returns {Promise<number>} What `use` returns
+ * @param {function(function(string): Promise<string>): Promise<*>} use - Asks its questions with the function it is given
+ * @returns {Promise<*>} What `use` returns
  */
 async function withPrompt(run, use) {
   if (run.ask !== undefined) return use(run.ask);
@@ -171,11 +177,12 @@ async function withPrompt(run, use) {
 }
 
 /**
- * Asks for each key given, in turn, and saves each its service takes.
+ * Asks for each key given, in turn, and saves each its service takes,
+ * until the password is refused, after which it asks for no more.
  *
  * @param {Object} run - The run (`runKeyManager`)
  * @param {Array<import('./services.js').Service>} services - The services whose keys to ask for
- * @returns {Promise<number>} The exit code: 1 when a key was not saved
+ * @returns {Promise<{exitCode: number, passwordRefused: boolean}>} The exit code, 1 when a key was not saved; and whether the password was refused
  * @throws {Error} When the key file cannot be read
  */
 function enterKeys(run, services) {
@@ -189,10 +196,11 @@ function enterKeys(run, services) {
         if (error.keyRefused !== true) throw error;
         run.io.stderr.write(`${error.message}\n`);
         exitCode = 1;
-        if (error.passwordRefused === true) break;
+        if (error.passwordRefused === true)
+          return { exitCode, passwordRefused: true };
       }
     }
-    return exitCode;
+    return { exitCode, passwordRefused: false };
   });
 }
 
@@ -246,6 +254,22 @@ async function rankWhenUnranked(run) {
 }
 
 /**
+ * Asks for the keys given, then for an order of priority when none is
+ * saved. A password refused stops the run there, with no further
+ * question.
+ *
+ * @param {Object} run - The run (`runKeyManager`)
+ * @param {Array<import('./services.js').Service>} services - The services whose keys to ask for; none asks for the order alone
+ * @returns {Promise<number>} The exit code: 1 when a key was not saved, the password was refused, or the input ended before an order was typed
+ */
+async function enterKeysThenRank(run, services) {
+  if (services.length === 0) return rankWhenUnranked(run);
+  const keys = await enterKeys(run, services);
+  if (keys.passwordRefused) return 1;
+  return Math.max(keys.exitCode, await rankWhenUnranked(run));
+}
+
+/**
  * Lists the services the project uses, numbered in their order of
  * priority, each with its key saved or not, asks for each key not saved,
  * and then for an order of priority when none is saved.
@@ -285,8 +309,7 @@ async function listAndAsk(run) {
     );
     return 0;
   }
-  const keysExit = missing.length === 0 ? 0 : await enterKeys(run, missing);
-  return Math.max(keysExit, await rankWhenUnranked(run));
+  return enterKeysThenRank(run, missing);
 }
 
 /**
@@ -297,9 +320,8 @@ async function listAndAsk(run) {
  * @param {Object} service - The service, as `config.json` lists it
  * @returns {Promise<number>} The exit code
  */
-async function setOne(run, service) {
-  const keysExit = await enterKeys(run, [service]);
-  return Math.max(keysExit, await rankWhenUnranked(run));
+function setOne(run, service) {
+  return enterKeysThenRank(run, [service]);
 }
 
 /**

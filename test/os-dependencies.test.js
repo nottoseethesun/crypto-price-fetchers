@@ -80,6 +80,12 @@ describe("installOsDependencies", () => {
     const result = await install({ platform: "darwin", env: {} });
     assert.equal(result.code, 1);
     assert.match(result.said, /pbcopy, comes with macOS, but is not on PATH/);
+    const onWindows = await install({ platform: "win32", env: {} });
+    assert.equal(onWindows.code, 1);
+    assert.match(
+      onWindows.said,
+      /clip, comes with Windows, but is not on PATH/,
+    );
   });
 
   it("installs nothing with no desktop session open, as over ssh, and ends with 0", async () => {

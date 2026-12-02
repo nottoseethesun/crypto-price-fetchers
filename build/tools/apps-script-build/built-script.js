@@ -15,15 +15,14 @@
  * How:
  *
  * - Each part follows a comment that names where it came from.
- * - Apps Script runs every file of a project in one global scope, so the
- *   parts must not declare one name twice. A name declared twice with
+ * - The parts must not declare one name twice. A name declared twice with
  *   `const`, `let` or `class` stops the script from loading; a function
  *   declared twice loads, and the later one replaces the earlier without
  *   a word. So each part is loaded alone, with the runner's services, and
  *   the names it puts on the global object (its functions and `var`s) are
  *   compared with every other part's: a name two parts declare stops the
  *   build.
- * - The whole text is then loaded, as Apps Script loads it, and the values
+ * - The whole text is then loaded, and the values
  *   are applied to it as the runner applies them under Node (`applyConfig`
  *   in `apps-script-runner/load-apps-script.js`): each field replaced by
  *   the value given, written as JSON. So a text that does not load, or a
@@ -49,7 +48,7 @@ import { messageOf } from "../../../lib/message-of.js";
 /** A name that can follow a dot, as each part of a dotted name must be. */
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 
-/** The name of the built file, as the messages and Apps Script name it. */
+/** The name of the built file, as the messages name it. */
 export const BUILT_FILE_NAME = "crypto-price-fetchers.gs";
 
 /** The rule of `=` signs around the comment that names a part. */
@@ -200,7 +199,7 @@ function joinParts(preamble, parts) {
  *
  * @param {Object} options - What goes in
  * @param {string} options.preamble - The comment that opens the file
- * @param {ScriptPart[]} options.parts - The parts, in the order Apps Script runs them
+ * @param {ScriptPart[]} options.parts - The parts, in the order they run
  * @param {Object<string, Object>} options.values - Fields to set, by object: the config's, the keys laid over them, and `HELP_PAGE.HTML`
  * @param {string[]} [options.required=[]] - Functions the loaded file must hold, by dotted name
  * @returns {string} The file's text, ready to paste

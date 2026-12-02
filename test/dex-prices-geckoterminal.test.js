@@ -25,10 +25,10 @@ import { standInFetch } from "./helpers/stand-in-web.js";
 import { API, standIn } from "./helpers/gecko-terminal-stand-in.js";
 
 /**
- * A pool as GeckoTerminal lists it for a token.
+ * A pool the stand-in lists for a token.
  *
  * @param {Object} pool - Its facts
- * @returns {Object} The pool, as GeckoTerminal sends it
+ * @returns {Object} The pool, as the stand-in sends it
  */
 function listedPool({ address, liquidity, volume, base, quote }) {
   return {
@@ -132,11 +132,19 @@ describe("tokenInfo", () => {
     );
   });
 
-  it("throws when GeckoTerminal does not know the token", async () => {
+  it("throws when GeckoTerminal answers 404", async () => {
     const { settings } = standIn(() => null);
     await assert.rejects(
       tokenInfo({ network: "pulsechain", token: "0xnone" }, settings),
       /GeckoTerminal answered 404/,
+    );
+  });
+
+  it("throws when GeckoTerminal refuses the lookup with 401, which only a request for candles takes as no candles", async () => {
+    const { settings } = standIn(() => ({ status: 401, text: "{}" }));
+    await assert.rejects(
+      tokenInfo({ network: "pulsechain", token: "0xt" }, settings),
+      /GeckoTerminal answered 401/,
     );
   });
 });
@@ -208,6 +216,14 @@ describe("tokenPools", () => {
     assert.deepEqual(
       await tokenPools({ network: "pulsechain", token: "0xt" }, settings),
       [],
+    );
+  });
+
+  it("throws when GeckoTerminal refuses the lookup with 401, never giving that as no pools", async () => {
+    const { settings } = standIn(() => ({ status: 401, text: "{}" }));
+    await assert.rejects(
+      tokenPools({ network: "pulsechain", token: "0xt" }, settings),
+      /GeckoTerminal answered 401/,
     );
   });
 });

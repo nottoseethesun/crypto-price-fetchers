@@ -9,9 +9,8 @@
  *
  * - `loadAppsScript` runs the text of the script's files, in order, in one
  *   fresh `vm` context whose globals are the Apps Script services
- *   (`apps-script-services.js`), as Apps Script loads every script file of
- *   a project into one global scope. A script too long for one file, by LP
- *   Ranger's 500 lines of code, is so split into several. Every file is
+ *   (`apps-script-services.js`). A script too long for one file, by LP
+ *   Ranger's 500 lines of code, is split into several. Every file is
  *   compiled before any runs. Their top-level function declarations become
  *   properties of the context, and their top-level `const` and `let` values
  *   stay reachable by code run later in the same context, a later file's
@@ -33,7 +32,7 @@
  * - `callScriptFunction` calls one of the script's functions by name. A
  *   Date or an array among the arguments is remade in the script's realm
  *   first, so the script's `instanceof Date` and `instanceof Array` hold
- *   for them, as they do for what Sheets passes from a cell.
+ *   for them.
  *
  * Fit: `script-worker.js` runs these in its worker thread; tests run them
  * directly.
@@ -70,7 +69,7 @@ function compileFile({ source, filename }) {
  * Runs a Sheets script's files, in order, in one fresh context whose
  * globals are the services.
  *
- * @param {Array<{source: string, filename: string}>} files - The script's files, in the order Apps Script loads them: each one's text, and its path for error messages
+ * @param {Array<{source: string, filename: string}>} files - The script's files, in the order they are loaded: each one's text, and its path for error messages
  * @param {Object} services - The Apps Script services, by name (`createAppsScriptServices`)
  * @returns {Object} The context, holding the script's top-level functions
  * @throws {Error} When a file does not compile, naming it, before any file runs; or what the script throws as it loads

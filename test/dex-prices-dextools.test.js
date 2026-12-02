@@ -82,7 +82,7 @@ describe("currentUsdPrice", () => {
     assert.equal(request.url.includes(STAND_IN_KEY), false);
   });
 
-  it("reads a price DexTools writes as text", async () => {
+  it("reads a price written as text", async () => {
     const { settings } = standIn(() => ({ data: { price: "2.5" } }));
     assert.equal(await currentUsdPrice(QUERY, STAND_IN_KEY, settings), 2.5);
   });

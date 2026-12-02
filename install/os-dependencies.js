@@ -189,7 +189,8 @@ const HELP_AFTER = `
 Today the one such program is the clipboard tool that npm run build
 apps-script puts its file on the clipboard with. macOS and Windows come
 with theirs, pbcopy and clip; a Linux desktop needs wl-clipboard in a
-Wayland session or xclip in an X11 one. It installs the tool with
+Wayland session or xclip in an X11 one, unless a tool for the session,
+such as xsel, is installed. It installs the tool with
 Homebrew, the package manager for macOS and Linux, when brew is installed.
 Without Homebrew, it recommends installing it, as ${HOMEBREW_PAGE} says,
 then running this again, and, where apt is installed, asks whether to

@@ -20,7 +20,10 @@
  * command line in a child process with the stand-in fetch preload, and a
  * key file and password of the test's own. The test of the manager's check
  * of a CoinGecko key runs the manager in the test's thread, with a project
- * folder and key file of its own and a stand-in CoinGecko.
+ * folder and key file of its own and a stand-in CoinGecko. The tests of the
+ * GeckoTerminal client's lookups and of the Summ csv utility's problems use
+ * the stand-in of `test/helpers/gecko-terminal-stand-in.js` and the rows of
+ * `test/helpers/summ-csv-rows.js`, at the repo's top.
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -58,12 +61,21 @@ import {
 import {
   geckoTerminalSettings,
   tokenInfo,
+  tokenPools,
 } from "../../../dex-prices/geckoterminal.js";
 import { requestSettings } from "../../../dex-prices/web-request.js";
 import { summCsvText, writeSummCsv } from "../../../summ-csv/index.js";
+import { standIn } from "../../../test/helpers/gecko-terminal-stand-in.js";
+import {
+  HASH,
+  OTHER_HASH,
+  summHeader,
+  testSettings,
+  tokenRow,
+} from "../../../test/helpers/summ-csv-rows.js";
 
 describe("the runner's Apps Script services", () => {
-  it("the runner's cache has getAll, putAll and removeAll, as Apps Script's has", () => {
+  it("the runner's cache has getAll, putAll and removeAll", () => {
     const source = [
       "function rememberAndForget() {",
       "  const cache = CacheService.getScriptCache();",
@@ -86,7 +98,7 @@ describe("the runner's Apps Script services", () => {
 });
 
 describe("the Summ csv utility's times", () => {
-  it("refuses a time past 9999-12-31, as a time in milliseconds given for seconds is, rather than write a timestamp Summ cannot read", () => {
+  it("refuses a time past 9999-12-31, as a time in milliseconds given for seconds is", () => {
     const header = fs.readFileSync(SUMM_TEMPLATE, "utf8").split(/\r?\n/)[0];
     const row = (timestamp) => ({ ...SUMM_ROW, timestamp });
     expect(summCsvText([row(1763800000)], header)).toContain(
@@ -153,8 +165,33 @@ describe("the Summ csv utility's new file", () => {
   });
 });
 
+describe("the Summ csv utility's problems", () => {
+  it("summCsvText lists the gas of one transaction on a second row with the other rules' problems, in one run", () => {
+    const gas = { feeCurrency: "PLS", feeAmount: "1.5" };
+    let problems = [];
+    try {
+      summCsvText(
+        [
+          tokenRow({ id: OTHER_HASH, type: "recieve" }),
+          tokenRow(gas),
+          tokenRow(gas),
+        ],
+        summHeader(),
+        testSettings(),
+      );
+    } catch (thrown) {
+      problems = thrown.problems;
+    }
+    expect(problems).toHaveLength(2);
+    expect(problems[0]).toMatch(/^row 1: type "recieve"/);
+    expect(problems[1]).toBe(
+      `row 3: transaction ${HASH} already carries its gas on row 2, and gas goes on one row of a transaction`,
+    );
+  });
+});
+
 describe("Moralis's candles", () => {
-  it("drops a candle with a field Moralis gives as null, rather than read it as 0", async () => {
+  it("drops a candle with a field the stand-in Moralis gives as null, rather than read it as 0", async () => {
     const settings = moralisSettings({
       fetch: async () =>
         new Response(
@@ -373,6 +410,19 @@ describe("GeckoTerminal's budget", () => {
   });
 });
 
+describe("the GeckoTerminal client's lookups", () => {
+  it("tokenInfo and tokenPools throw on a 401, which only a request for candles takes as none", async () => {
+    const query = { network: "pulsechain", token: "0xt" };
+    const refused = () => standIn(() => ({ status: 401, text: "{}" }));
+    await expect(tokenInfo(query, refused().settings)).rejects.toThrow(
+      /GeckoTerminal answered 401/,
+    );
+    await expect(tokenPools(query, refused().settings)).rejects.toThrow(
+      /GeckoTerminal answered 401/,
+    );
+  });
+});
+
 describe("crypto-price-filler's question without a CoinPaprika key", () => {
   it(
     "takes an answer piped in after the key store's password",
@@ -432,9 +482,9 @@ describe("the key manager's check of a CoinGecko key", () => {
   const PAID_KEY = "CG-a-paid-plans-key-of-the-test";
 
   /**
-   * Answers as CoinGecko does for a key of one of its paid plans: its Pro
+   * Answers as a stand-in CoinGecko for a key of one of its paid plans: its Pro
    * api's ping takes the key in its header; its public api refuses it,
-   * with status 400 and error 10010, which asks for the Pro api's root.
+   * with status 400 and error 10010.
    *
    * @param {string} url - The url
    * @param {Object} init - The request's options
@@ -454,7 +504,7 @@ describe("the key manager's check of a CoinGecko key", () => {
     return new Response('{"status":{"error_code":10002}}', { status: 401 });
   }
 
-  it("saves a paid plan's key, which CoinGecko's Pro api takes", async () => {
+  it("saves a paid plan's key, which the stand-in CoinGecko's Pro api takes", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "paid-gecko-key-"));
     try {
       fs.writeFileSync(

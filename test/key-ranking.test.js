@@ -203,6 +203,18 @@ describe("the key manager's order of priority", () => {
     );
   }
 
+  it("is not asked for once the password is refused, which stops the run", async () => {
+    await saveEncryptedKey(file, "gamma", "g-key", "another password");
+    const askLine = typing([]);
+    const result = await manage([], { ask: typing(["a-key"]), askLine });
+    assert.deepEqual(askLine.asked, []);
+    assert.equal(result.exitCode, 1);
+    assert.equal(
+      result.stderr,
+      `The password in API_KEYS_PASSWORD does not open the api keys saved in ${file}, and every key there is saved with one password, so no key was saved.\n`,
+    );
+  });
+
   it("asks for an order once the keys are asked for, when none is saved, and saves it", async () => {
     const askLine = typing(["3 1 2"]);
     const result = await manage([], { ask: typing(["", "", ""]), askLine });

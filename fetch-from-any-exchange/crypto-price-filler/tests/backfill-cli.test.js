@@ -2,40 +2,41 @@
  * Unit tests for backfill.js CLI entry point
  * @module tests/backfill-cli.test
  *
- * `fs` and csv-writer are stand-ins, so no file is read or written, and so
- * is config.js's `loadConfig`, whose settings each test sets.
+ * What `fs` reads and writes with are stand-ins, so no file is read or
+ * written, and so is config.js's `loadConfig`, whose settings each test
+ * sets. `backfill-file.test.js` covers the file as it is written.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import fs from "fs";
+import os from "os";
+import path from "path";
 import { runBackfill, setupBackfillCommander } from "../backfill.js";
 import { loadConfig } from "../config.js";
 import { logLines } from "./helpers/log-lines.js";
 
-// Mock fs module
+// Mock fs module: what backfill.js reads its input and writes its file with
 vi.mock("fs", async (importOriginal) => {
   const actual = await importOriginal();
-  return {
-    ...actual,
-    default: {
-      ...actual.default,
-      existsSync: vi.fn(),
-      readFileSync: vi.fn(),
-    },
+  const standIns = {
     existsSync: vi.fn(),
     readFileSync: vi.fn(),
+    realpathSync: vi.fn((file) => file),
+    statSync: vi.fn(() => ({ mode: 0o644 })),
+    chmodSync: vi.fn(),
+    writeFileSync: vi.fn(),
+    renameSync: vi.fn(),
+    rmSync: vi.fn(),
+  };
+  return {
+    ...actual,
+    default: { ...actual.default, ...standIns },
+    ...standIns,
   };
 });
 
 // The settings, which each test sets
 vi.mock("../config.js", () => ({ loadConfig: vi.fn() }));
-
-// Mock csv-writer
-vi.mock("csv-writer", () => ({
-  createObjectCsvWriter: vi.fn(() => ({
-    writeRecords: vi.fn().mockResolvedValue(undefined),
-  })),
-}));
 
 const mockExistsSync = vi.mocked(fs.existsSync);
 const mockReadFileSync = vi.mocked(fs.readFileSync);
@@ -47,9 +48,16 @@ const sampleCsvContent = `"date (UTC)","amount","$usd price","$usd amount","gran
 "2024-01-02 12:00:00","20","Error","","1000"
 "2024-01-03 12:00:00","15","200","3000","4000"`;
 
+/** The columns a file needs, as the committed settings name them. */
+const INPUT_COLUMNS = {
+  DATES: { NAME_HOLDS: "date", PREFERRED_NAME_HOLDS: "UTC" },
+  AMOUNTS: { NAME_HOLDS: "amount" },
+};
+
 const sampleConfig = {
   BACKFILL_HIGHEST: false,
   BACKFILL_LOWEST: false,
+  INPUT_COLUMNS,
 };
 
 beforeEach(() => {
@@ -82,7 +90,7 @@ describe("backfill.js CLI", () => {
 
       const inputOption = options.find((o) => o.long === "--input");
       expect(inputOption).toBeDefined();
-      expect(inputOption.required).toBe(true);
+      expect(inputOption.mandatory).toBe(true);
     });
 
     it("has backfill-highest and backfill-lowest options", () => {
@@ -157,7 +165,7 @@ describe("backfill.js CLI", () => {
     });
 
     it("takes its mode from the settings config.js reads when no flag is given", async () => {
-      mockLoadConfig.mockReturnValue({ BACKFILL_HIGHEST: true });
+      mockLoadConfig.mockReturnValue({ BACKFILL_HIGHEST: true, INPUT_COLUMNS });
 
       logLines();
 
@@ -178,7 +186,9 @@ describe("backfill.js CLI", () => {
         backfillHighest: true,
       });
 
-      // Should not throw - the path expansion happens internally
+      const expanded = path.join(os.homedir(), "test.csv");
+      expect(mockExistsSync).toHaveBeenCalledWith(expanded);
+      expect(mockReadFileSync).toHaveBeenCalledWith(expanded, "utf8");
     });
 
     it("defaults output to input file", async () => {
@@ -239,7 +249,29 @@ describe("backfill.js CLI", () => {
       ).rejects.toThrow("Unexpected token");
     });
 
-    it("detects column names from CSV headers", async () => {
+    it("takes the file's column of amounts by the text its name holds, in any letter case", async () => {
+      const customCsv = `"date","Token Amount","$usd price","$usd amount","grand total ($usd)"
+"2024-01-01","10","100","1000","1000"
+"2024-01-02","20","Error","","1000"
+"2024-01-03","15","200","3000","4000"`;
+
+      mockReadFileSync.mockReturnValue(customCsv);
+
+      const printed = logLines();
+
+      const stats = await runBackfill({
+        input: "test.csv",
+        backfillHighest: true,
+        verbose: true,
+      });
+
+      expect(stats.emptyRowsFilled).toBe(1);
+      expect(printed.mock.calls.map((call) => call[0])).toContain(
+        "[VERBOSE:1] Amount column: Token Amount",
+      );
+    });
+
+    it("refuses a file with no column of amounts, before it writes anything, never taking $usd amount for one", async () => {
       const customCsv = `"date","qty","$usd price","$usd amount","grand total ($usd)"
 "2024-01-01","10","100","1000","1000"
 "2024-01-02","20","Error","","1000"
@@ -247,14 +279,15 @@ describe("backfill.js CLI", () => {
 
       mockReadFileSync.mockReturnValue(customCsv);
 
-      logLines();
-
-      const stats = await runBackfill({
-        input: "test.csv",
-        backfillHighest: true,
-      });
-
-      expect(stats.emptyRowsFilled).toBe(1);
+      await expect(
+        runBackfill({
+          input: "test.csv",
+          backfillHighest: true,
+        }),
+      ).rejects.toThrow(
+        'test.csv lacks a column it needs:\n  - a column of amounts, one whose name holds "amount"',
+      );
+      expect(vi.mocked(fs.writeFileSync)).not.toHaveBeenCalled();
     });
   });
 });

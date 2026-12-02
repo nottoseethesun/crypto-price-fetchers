@@ -147,9 +147,8 @@ describe("fixed bugs", () => {
       const minuteAsked = Date.UTC(2025, 5, 15, 12, 30, 0);
       const hourAsked = Date.UTC(2025, 5, 15, 12, 0, 0);
       // Each candle's high is 1.5 when it holds the time asked, else 9.9.
-      // MEXC keeps no candle of the minute of 12:00, as for a time older
-      // than the 30 days or so of minute candles it keeps, so its hour
-      // answers
+      // The stand-in MEXC gives no candle of the minute of 12:00, so its
+      // hour answers
       const answer = (url) => {
         if (!url.includes("/klines")) return answerMexcCandle(url);
         const open = mexcCandleOpen(url);
@@ -193,7 +192,7 @@ describe("fixed bugs", () => {
       ).toBe(DATED_PRICE);
     });
 
-    it("the Sheets script gives the day's price once CoinGecko's hourly range is empty", () => {
+    it("the Sheets script gives the day's price once the stand-in CoinGecko's hourly range is empty", () => {
       const script = loadSheetsScript(
         SHEETS_SCRIPT_PATH,
         answerCoinGeckoForPastDay,
@@ -230,7 +229,7 @@ describe("fixed bugs", () => {
   describe("a date cell is read as the time it shows, in the spreadsheet's time zone", () => {
     /**
      * Calls getCryptoPrice with a date cell from a spreadsheet in a time
-     * zone, the Date remade in the script's realm as Sheets hands it, and
+     * zone, the Date remade in the script's realm, and
      * gives the minute asked of MEXC.
      *
      * @param {?string} spreadsheetZone - The spreadsheet's time zone, or null for no spreadsheet
@@ -371,7 +370,7 @@ describe("fixed bugs", () => {
       );
     });
 
-    it("git ignores the files that hold keys: the encrypted key file, and the config.json files", () => {
+    it("git ignores the encrypted key file, the temp file it is written through, and the config.json files", () => {
       expect(gitIgnores("../../api-keys.json")).toBe(true);
       expect(gitIgnores("../../api-keys.json.tmp")).toBe(true);
       expect(gitIgnores("config.json")).toBe(true);
@@ -417,7 +416,7 @@ describe("fixed bugs", () => {
     });
   });
 
-  describe("CoinPaprika's close of a day older than its plan's candles reach", () => {
+  describe("CoinPaprika's close of a day older than the candles the stand-in's plan reaches", () => {
     it("is its price at 00:00 UTC the next day, which ends the day", () => {
       const script = loadSheetsScript(
         SHEETS_SCRIPT_PATH,
@@ -509,7 +508,7 @@ describe("crypto-price-filler's GeckoTerminal source", () => {
 
   /**
    * The source's price at a time, at the test's present, from the one
-   * trading pool GeckoTerminal lists for the token, whose candles of each
+   * trading pool the stand-in GeckoTerminal lists for the token, whose candles of each
    * timeframe `candles` gives.
    *
    * @param {number} utcMs - The time, in UTC milliseconds

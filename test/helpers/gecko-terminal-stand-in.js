@@ -5,7 +5,7 @@
  * `standIn` gives the client's settings with a stand-in fetch
  * (`stand-in-web.js`) that answers as the test says, a budget record of
  * their own, and waits recorded rather than waited. `answerCandles`
- * answers a candle request as GeckoTerminal does, from candles a test
+ * answers a candle request from candles a test
  * builds with `hourlyCandles`, and `paramsOf` reads a request's query.
  * Nothing outside the computer is asked.
  */
@@ -55,7 +55,7 @@ export function paramsOf(request) {
 }
 
 /**
- * A pool's candles as GeckoTerminal sends them, one an hour from a time,
+ * A pool's candles as the stand-in sends them, one an hour from a time,
  * each priced at its index plus one.
  *
  * @param {number} firstOpen - The first candle's open time, in unix seconds
@@ -77,9 +77,9 @@ export function hourlyCandles(firstOpen, count) {
 }
 
 /**
- * Answers a candle request the way GeckoTerminal does: the newest `limit`
+ * Answers a candle request: the newest `limit`
  * candles that opened before `before_timestamp`, newest first, and 401
- * for a before-time older than the public api's 180 days.
+ * for a before-time older than 180 days.
  *
  * @param {Array<Array<number>>} candles - The pool's candles, oldest first
  * @param {Object} request - The request

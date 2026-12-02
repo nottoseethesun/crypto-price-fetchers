@@ -1,6 +1,6 @@
 /**
- * An ESLint rule that refuses a default made with `||`, as LP Ranger's
- * rules ask: `x || fallback` takes the fallback for every falsy value, so
+ * An ESLint rule that refuses a default made with `||`:
+ * `x || fallback` takes the fallback for every falsy value, so
  * it hides a 0, a 0n, an empty string or a false that `x` holds on
  * purpose. A default for a missing value is written with `??`, which takes
  * it for undefined and null alone, or with an explicit check.
@@ -12,7 +12,8 @@
  * `false`, a call of a function or method whose name says it answers yes
  * or no (`has`, `includes`, `test`, `some`, `every`, `startsWith`,
  * `endsWith`, `canParse`, or a name that starts with `is`, `has`, `can`,
- * `should`, `was` or `does`), or an `&&` or `||` of booleans. Such an `||` is
+ * `should`, `was` or `does` and then a capital letter or `_`, as `isReady`
+ * does), or an `&&` or `||` of booleans. Such an `||` is
  * boolean logic, not a default. An `||` whose value only decides a
  * branch, as the test of an `if`, a loop or a `? :`, under a `!`, or
  * inside another `&&` or `||` that does, is passed too: no value of it is

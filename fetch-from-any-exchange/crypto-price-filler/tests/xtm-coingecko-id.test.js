@@ -1,12 +1,11 @@
 /**
- * Regression tests: XTM is priced from CoinGecko under Minotari's CoinGecko id.
+ * Regression tests: XTM is priced from CoinGecko under the id `minotari`.
  * @module tests/xtm-coingecko-id.test
  *
- * When MEXC has no XTM candle for a row, both tools in this folder fall back
- * to CoinGecko, which they ask for a coin by its CoinGecko id. Minotari's id
- * is `minotari`, the "API ID" on its CoinGecko page; the page's own address,
- * `/en/coins/minotari-tari`, is not the id. Under any other id CoinGecko
- * gives no Minotari price, and the row stays unpriced.
+ * When the stand-in MEXC gives no XTM candle for a row, the Node tool in this folder and
+ * the Sheets script in `../../src/` both fall back to CoinGecko, which they ask for a coin by its CoinGecko id. Each names
+ * `minotari` for XTM. Under any other id the stand-in CoinGecko
+ * gives no price, and the row stays unpriced.
  *
  * The Node tool takes the id from the shipped `supported-tokens.json` and
  * asks the Sheets script's CoinGecko source with it, so the first test
@@ -34,7 +33,7 @@ vi.mock(
   },
 );
 
-/** The Sheets script's files its function needs, in the order Apps Script loads them. */
+/** The Sheets script's files its function needs. */
 const SHEETS_SCRIPT_PATH = [
   "../../src/getCryptoPriceFromCentralizedExchange.gs",
   "../../src/getCryptoPriceFromCentralizedExchange-sources.gs",
@@ -43,9 +42,9 @@ const ROW_UTC_MS = Date.UTC(2025, 5, 15, 12, 30, 0);
 const MINOTARI_PRICE = 0.0123;
 
 /**
- * Says what the price services answer for one url on a day MEXC has no XTM
+ * Says what the stand-in price services answer for one url on a day MEXC has no XTM
  * candle. MEXC lists the XTMUSDT pair but returns no candles. CoinGecko gives
- * Minotari's prices only under the id `minotari`. Any other url gets no
+ * prices only under the id `minotari`. Any other url gets no
  * answer, as a 404 gives none.
  *
  * @param {string} url - The requested url
@@ -72,12 +71,12 @@ function answerWithoutMexcCandle(url) {
   return null;
 }
 
-describe("XTM priced from CoinGecko under Minotari's id", () => {
+describe("XTM priced from CoinGecko under the id minotari", () => {
   afterEach(async () => {
     await closeExchangeSources();
   });
 
-  it("the Node tool prices an XTM row from CoinGecko when MEXC has no candle", async () => {
+  it("the Node tool prices an XTM row from CoinGecko when the stand-in MEXC gives no candle", async () => {
     answerWith(answerWithoutMexcCandle);
     const price = await getCryptoPrice(
       "xtm",
@@ -97,7 +96,7 @@ describe("XTM priced from CoinGecko under Minotari's id", () => {
     expect(price).toBe(MINOTARI_PRICE);
   });
 
-  it("the Sheets script prices an XTM row from CoinGecko when MEXC has no candle", () => {
+  it("the Sheets script prices an XTM row from CoinGecko when the stand-in MEXC gives no candle", () => {
     const asked = [];
     const sheets = loadSheetsScript(SHEETS_SCRIPT_PATH, (url) => {
       asked.push(url);

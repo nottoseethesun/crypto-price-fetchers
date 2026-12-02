@@ -1,10 +1,9 @@
 /**
  * An ESLint rule that refuses output given a name that may hold a secret:
  * an api key, a password, a private key, a mnemonic or seed phrase, a
- * secret or a signing key. LP Ranger's rule of the same name, with api
- * keys added, and with every way the four repos print: `console` and
- * Apps Script's `Logger`, a stream's `write`, and `say`, `tell` and
- * `logv`, whether called alone or as a method.
+ * secret or a signing key. It covers `console` and Apps Script's `Logger`,
+ * a stream's `write`, and `say`, `tell` and `logv`, whether called alone
+ * or as a method.
  * @module eslint-rules/no-secret-logging
  *
  * A string literal passes, since it holds no secret's value. The rule
@@ -22,8 +21,7 @@
  * a sequence, which is the sequence's value. The security pass,
  * `eslint-security.config.js`, runs it.
  *
- * pulsechain-analytics, pulsechain-validator-analytics and
- * x1-validator-analytics run it too, from this repo:
+ * The package exports it as
  * `crypto-price-fetchers/eslint-rules/no-secret-logging`.
  */
 

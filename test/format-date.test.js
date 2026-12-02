@@ -19,7 +19,7 @@ describe("formatDate", () => {
     );
   });
 
-  it("writes the day first, as the CoinGecko script asks", () => {
+  it("writes the day first, as the exchange script asks for CoinGecko's history", () => {
     assert.equal(formatDate(MOMENT, "UTC", "dd-MM-yyyy"), "15-03-2025");
   });
 

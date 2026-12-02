@@ -188,7 +188,7 @@ describe("Price Fetching Orchestration", () => {
         );
       });
 
-      it("falls back to CoinPaprika, under its id, when MEXC and CoinGecko have none", async () => {
+      it("falls back to CoinPaprika, under its id, when CoinGecko has none", async () => {
         sources.getPriceFromCoinPaprika.mockResolvedValueOnce(0.006);
         expect(await priceOf("grc")).toBe(0.006);
         expect(sources.getPriceFromCoinPaprika).toHaveBeenCalledWith(

@@ -59,7 +59,7 @@
  *
  * What differs from the sheet: it runs on this computer, so there is no
  * daily cap on requests, though the script keeps the budget of 25 seconds
- * a call it keeps for Google's 30-second limit (CALL_BUDGET_MS). The cache lasts
+ * a call (CALL_BUDGET_MS). The cache lasts
  * while the script is open: one run of the command line. The sheet's menu,
  * which the build step adds from `crypto-price-fetchers-menu.gs`, is not
  * here. The script waits its 200 milliseconds before each lookup, as in
@@ -93,8 +93,8 @@ import { endQuietlyWhenOutputCloses } from "../../lib/closed-output.js";
 import { KINDS } from "../../lib/settings-schema.js";
 
 /**
- * The Sheets script this runs: its two files the function needs, in the
- * order Apps Script loads them. The third, its in-sheet tests, is left out.
+ * The Sheets script this runs: its two files the function needs.
+ * The third, its in-sheet tests, is left out.
  */
 export const SHEETS_SCRIPT = [
   new URL(
@@ -500,7 +500,7 @@ function checkTimeArguments(command) {
  *
  * @param {Object} deps - What a test replaces (`runCommandLine`)
  * @param {{io: {stderr: {write: function(string): void}}}} call - Where messages go
- * @returns {Promise<{config: Object<string, Object>}>} The config values: one field for each key saved
+ * @returns {Promise<{config: Object<string, Object>}>} The config values: one field for each key saved, one for a saved CoinGecko key's type, and the order of priority (`keyConfig`)
  * @throws {Error} With `keyRefused` set, when the keys cannot be opened or a service refuses its key
  */
 async function openCallKey(deps, { io }) {

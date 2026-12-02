@@ -4,8 +4,8 @@
  * @module apps-script-runner/config-file
  *
  * What: a Node version may set fields of its script's config objects from
- * a JSON file, `config.json` beside it, shaped as the script's config
- * objects by name, each with the fields to set:
+ * a JSON file, the `config.json` it names as its default, shaped as the
+ * script's config objects by name, each with the fields to set:
  * `{ "CONFIG": { "CACHE_SECONDS": 60 } }` (`applyConfig`). No api key is
  * kept there: a Node version opens its keys from the project's encrypted
  * key file (`api-key-store/`) and lays them over the file's values with
@@ -31,7 +31,7 @@ import { MAX_CACHE_SECONDS } from "./apps-script-services.js";
 /**
  * The kind of value of a config field a script hands Apps Script's cache
  * as the seconds to keep a value: a whole number from 1 to 21600, the
- * longest Apps Script's cache keeps one, for a Node version's schemas.
+ * longest the runner's cache keeps one, for a Node version's schemas.
  */
 export const CACHE_SECONDS_KIND = Object.freeze({
   type: "integer",

@@ -9,8 +9,8 @@
  * @module tests/regressions-sheets.test
  *
  * The exchange script runs unchanged in the test's thread, through
- * `tests/helpers/sheets-script.js`, against a stand-in MEXC, which answers
- * as MEXC does (`test/helpers/stand-in-mexc.js`), a stand-in CoinGecko
+ * `tests/helpers/sheets-script.js`, against a stand-in MEXC
+ * (`test/helpers/stand-in-mexc.js`), a stand-in CoinGecko
  * and, for the waits, a script lock that is never free.
  */
 
@@ -61,8 +61,8 @@ describe("the exchange script's quote currency", () => {
   });
 });
 
-describe("the exchange script before MEXC lists a pair", () => {
-  it("getCryptoPrice asks CoinGecko for a time before MEXC listed the pair, rather than pricing it from MEXC's later candles", () => {
+describe("the exchange script before the stand-in MEXC lists a pair", () => {
+  it("getCryptoPrice asks CoinGecko for a time before the stand-in MEXC listed the pair, rather than pricing it from MEXC's later candles", () => {
     const listed = Date.UTC(2025, 8, 1);
     const script = loadSheetsScript(SHEETS_SCRIPT_PATH, (url) => {
       if (url.includes("/exchangeInfo"))
@@ -111,7 +111,7 @@ describe("the exchange script before MEXC lists a pair", () => {
   });
 });
 
-describe("the exchange script on the day MEXC lists a pair", () => {
+describe("the exchange script on the day the stand-in MEXC lists a pair", () => {
   it("getCryptoPrice asks CoinGecko for a time before the first trade on the listing day, rather than pricing it from the later trades of the 4 hours that hold it", () => {
     const firstTrade = Date.UTC(2025, 8, 1, 14, 0);
     const script = loadSheetsScript(SHEETS_SCRIPT_PATH, (url) => {
@@ -133,7 +133,7 @@ describe("the exchange script on the day MEXC lists a pair", () => {
   });
 });
 
-describe("the exchange script in the hour MEXC lists a pair", () => {
+describe("the exchange script in the hour the stand-in MEXC lists a pair", () => {
   it("getCryptoPrice asks CoinGecko for a recent time in the listing hour before the first trade, rather than pricing it from the hour's later trades", () => {
     const hour = Math.floor((Date.now() - 2 * 86400000) / 3600000) * 3600000;
     const firstTrade = hour + 20 * 60000;
@@ -202,7 +202,7 @@ describe("MEXC's minute candles", () => {
     expect(script.getCryptoPrice("xtm", time, "UTC", "close")).toBe(1.6);
   });
 
-  it("getCryptoPrice prices a time in the hour MEXC's minute candles begin in from MEXC's hour, rather than taking the minutes MEXC let go for minutes before the pair's first trade", () => {
+  it("getCryptoPrice prices a time in the hour the stand-in MEXC's minute candles begin in from MEXC's hour, rather than taking the minutes the stand-in MEXC no longer gives for minutes before the pair's first trade", () => {
     const hour = Math.floor((Date.now() - 30 * 86400000) / 3600000) * 3600000;
     const keptFrom = hour + 30 * 60000;
     const script = exchangeScriptWith((url) =>
@@ -276,7 +276,7 @@ describe("MEXC's requests that fail", () => {
     );
   });
 
-  it("getCryptoPrice asks the next source when MEXC gives no response at all, as a timeout or a refused connection gives, rather than show the error", () => {
+  it("getCryptoPrice asks the next source when the stand-in MEXC gives no response at all, as a timeout or a refused connection gives, rather than show the error", () => {
     const script = exchangeScriptWith(() =>
       noResponse("The operation was aborted due to timeout"),
     );
@@ -284,7 +284,7 @@ describe("MEXC's requests that fail", () => {
     expect(script.getCryptoPrice("xtm", time, "UTC", "close")).toBe(1.23);
   });
 
-  it("getCryptoPrice gives no MEXC price for a time on the day MEXC listed the pair when the request for the day before fails, rather than price it from the day's later trades", () => {
+  it("getCryptoPrice gives no MEXC price for a time on the day the stand-in MEXC listed the pair when the request for the day before fails, rather than price it from the day's later trades", () => {
     const listingDay = Math.floor((Date.now() - 60 * DAY_MS) / DAY_MS) * DAY_MS;
     const firstTrade = listingDay + 12 * 3600000;
     const script = exchangeScriptWith((url) =>
@@ -303,7 +303,7 @@ describe("MEXC's requests that fail", () => {
 const BUSY = "Rate limit busy - retry later";
 
 describe("waits inside a custom function", () => {
-  it("getCryptoPrice waits for the script lock, in all, no longer than Google lets a custom function run", () => {
+  it("getCryptoPrice waits for the script lock, in all, no longer than CUSTOM_FUNCTION_LIMIT_MS", () => {
     const waits = [];
     const sleeps = [];
     const script = loadSheetsScript(SHEETS_SCRIPT_PATH, () => null, {
@@ -316,7 +316,7 @@ describe("waits inside a custom function", () => {
     expect(waited).toBeLessThanOrEqual(CUSTOM_FUNCTION_LIMIT_MS);
   });
 
-  it("getCryptoPrice waits, in all, no longer than Google lets a custom function run when every source refuses every request as one too many, and shows the busy message, keeping nothing", () => {
+  it("getCryptoPrice waits, in all, no longer than CUSTOM_FUNCTION_LIMIT_MS when every source refuses every request as one too many, and shows the busy message, keeping nothing", () => {
     const sleeps = [];
     let asked = 0;
     const script = loadSheetsScript(
@@ -342,7 +342,7 @@ describe("waits inside a custom function", () => {
     expect(asked).toBeGreaterThan(askedFirst);
   });
 
-  it("getCryptoPrice gives the next source's price when MEXC refuses every request as one too many", () => {
+  it("getCryptoPrice gives the next source's price when the stand-in MEXC refuses every request as one too many", () => {
     const script = exchangeScriptWith(() => reply(429, {}));
     const time = cellTime(Date.now() - 2 * DAY_MS);
     expect(script.getCryptoPrice("xtm", time, "UTC", "close")).toBe(1.23);
@@ -362,7 +362,7 @@ describe("a call cut short", () => {
     expect(script.getCryptoPrice("xtm", time, "UTC", "close")).toBe(1.23);
   });
 
-  it("getCryptoPrice shows the busy message, keeping nothing, when every request gets no response, as when Apps Script's daily quota of web requests is spent", () => {
+  it("getCryptoPrice shows the busy message, keeping nothing, when every request gets no response", () => {
     let spent = true;
     const script = loadSheetsScript(SHEETS_SCRIPT_PATH, (url) =>
       spent

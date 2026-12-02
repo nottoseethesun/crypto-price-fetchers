@@ -8,8 +8,8 @@
  * @module tests/regressions-sheets-periods.test
  *
  * The exchange script runs unchanged in the test's thread, through
- * `tests/helpers/sheets-script.js`, against a stand-in MEXC, which answers
- * as MEXC does (`test/helpers/stand-in-mexc.js`), a stand-in CoinGecko, a
+ * `tests/helpers/sheets-script.js`, against a stand-in MEXC
+ * (`test/helpers/stand-in-mexc.js`), a stand-in CoinGecko, a
  * stand-in CoinPaprika and a stand-in clock.
  */
 
@@ -28,7 +28,7 @@ import { mexcKlines } from "../../../test/helpers/stand-in-mexc.js";
 const NOW_MS = Date.UTC(2026, 10, 24, 13, 30, 20);
 
 describe("the exchange script, for a time less than 12 hours ago", () => {
-  it("gives no CoinGecko price from a window that is not over, saying when to ask again, once CoinGecko shows it prices the coin", () => {
+  it("gives no CoinGecko price from a window that is not over, saying when to ask again, once the stand-in CoinGecko shows it prices the coin", () => {
     const asked = [];
     const script = loadSheetsScript(SHEETS_SCRIPT_PATH, (url) => {
       asked.push(url);
@@ -47,7 +47,7 @@ describe("the exchange script, for a time less than 12 hours ago", () => {
     expect(Math.abs(to - Date.now())).toBeLessThan(60000);
   });
 
-  it("asks CoinPaprika, as for an older time, for a recent time of a coin CoinGecko has no prices of, once the time's UTC day is over", () => {
+  it("asks CoinPaprika, as for an older time, for a recent time of a coin the stand-in CoinGecko gives no prices of, once the time's UTC day is over", () => {
     const asked = [];
     const script = loadSheetsScript(
       SHEETS_SCRIPT_PATH,
@@ -64,7 +64,7 @@ describe("the exchange script, for a time less than 12 hours ago", () => {
     expect(asked.some((url) => url.includes("coinpaprika"))).toBe(true);
   });
 
-  it("gives no data, not when to ask again, for a ticker CoinGecko has no prices of, once the time's UTC day is over", () => {
+  it("gives no data, not when to ask again, for a ticker the stand-in CoinGecko gives no prices of, once the time's UTC day is over", () => {
     const asked = [];
     const script = loadSheetsScript(
       SHEETS_SCRIPT_PATH,
@@ -115,7 +115,7 @@ describe("the exchange script, for a time less than 12 hours ago", () => {
 });
 
 describe("CoinPaprika's UTC day of a time, while it is not over", () => {
-  it("CoinPaprika's source gives no price from the day's candle, which can still change", () => {
+  it("CoinPaprika's source gives no price from the day's candle", () => {
     const asked = [];
     const script = loadSheetsScript(
       SHEETS_SCRIPT_PATH,
@@ -153,7 +153,7 @@ describe("CoinPaprika's UTC day of a time, while it is not over", () => {
     expect(asked.some((url) => url.includes("coinpaprika"))).toBe(false);
   });
 
-  it("the exchange script says no source has a price, not when to ask again, for a token CoinPaprika lists as inactive", () => {
+  it("the exchange script says no source has a price, not when to ask again, for a token it never asks CoinPaprika about", () => {
     const script = loadSheetsScript(SHEETS_SCRIPT_PATH, () => null, {
       services: { Date: dateAt(Date.UTC(2026, 10, 24, 13)) },
     });
@@ -212,7 +212,7 @@ describe("MEXC's candle of a period not yet over", () => {
     expect(script.getPriceFromMEXC("xtm", NOW_MS - 10000, "close")).toBeNull();
   });
 
-  it("getPriceFromMEXC gives no price from the hour not yet over, when MEXC gives no candle of the minute", () => {
+  it("getPriceFromMEXC gives no price from the hour not yet over, when the stand-in MEXC gives no candle of the minute", () => {
     const script = loadSheetsScript(
       SHEETS_SCRIPT_PATH,
       (url) => {
@@ -264,7 +264,7 @@ describe("CoinGecko's price of a day for close", () => {
     ).toBe(110);
   });
 
-  it("asks CoinGecko nothing before 00:50 UTC the next day, when it serves the price that ends the day", () => {
+  it("asks CoinGecko for no day's price before 00:50 UTC the next day", () => {
     const asked = [];
     const script = loadSheetsScript(
       SHEETS_SCRIPT_PATH,

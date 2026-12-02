@@ -246,7 +246,7 @@ describe("Refresh", () => {
     assert.equal(sheet.cellAt("Prices", "B1").formula, "=SUM(1)!");
     assert.equal(
       sheet.record.toasts[0].message,
-      "ran 1 cell again; put back 1 formula an earlier run left broken.",
+      "ran 1 cell again; put back 1 broken formula.",
     );
   });
 
@@ -396,7 +396,7 @@ describe("Refresh & freeze historical prices", () => {
 });
 
 describe("the menu's settings", () => {
-  it("run no more than 20 cells at once, below the 30 calls Google runs at once for one person", () => {
+  it("run no more than 20 cells at once", () => {
     const { script } = loadMenu({ tabs: { Sheet1: [] } });
     const config = vm.runInContext("MENU_CONFIG", script);
     assert.ok(config.BLOCK_SIZE <= 20);

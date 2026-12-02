@@ -14,7 +14,6 @@
  * Handles caching and verbose logging.
  *
  * @module price
- * @version 1.0.0
  * @author Christopher M. Balz with Grok and Claude.ai
  */
 
@@ -235,7 +234,7 @@ async function tryExchangeSource(
  * - Moralis, for a token with a contract and a Moralis chain, when a
  *   Moralis key is saved; it answers the close only
  * - GeckoTerminal, for a token with a contract and a GeckoTerminal
- *   network, within the last 180 days
+ *   network
  * - MEXC, under the token's mexc_symbol
  * - CoinGecko, under its coingecko_id
  * - CoinPaprika, under its coinpaprika_id

@@ -10,7 +10,8 @@
  * code reads keeps the value written in the script, whatever the file
  * says. `configSchemaProblems` finds where the schemas and the script
  * part: a field a schema names that the script reads as it loads, that
- * the key store sets, an api key or a key's type, or that the object lacks; a
+ * the key store sets, an api key, a key's type or the order of priority, or
+ * that the object lacks; a
  * field the script does not read as it loads that no schema names; a value
  * the script gives a field that its schema refuses; and an object the
  * script does not declare.
@@ -21,8 +22,7 @@
  * records each field read until the load ends.
  *
  * Fit: this repo's tests run it on each Node version
- * (`test/config-schemas.test.js`), and pulsechain-analytics' on its own,
- * from `crypto-price-fetchers/apps-script-runner`.
+ * (`test/config-schemas.test.js`).
  */
 
 import fs from "node:fs";
@@ -45,7 +45,7 @@ const DECLARATION_END = "\n};";
  * declares it, and a problem for each it does not declare as the check
  * looks for.
  *
- * @param {string[]} paths - The script's files, in the order Apps Script loads them
+ * @param {string[]} paths - The script's files, in the order they are loaded
  * @param {string[]} names - The config objects
  * @returns {{files: Array<{source: string, filename: string}>, watched: string[], problems: string[]}} The files for `loadAppsScript`, the objects wrapped, and the problems
  */
@@ -123,7 +123,7 @@ function loadWatching(files) {
  * @param {Object} object - The object, as the script made it
  * @param {Set<string>} readAsItLoads - The fields the script read of it as it loaded
  * @param {Object|undefined} schema - Its schema, if the Node version gives one
- * @param {Set<string>} keys - The fields the key store sets: the api keys and their types
+ * @param {Set<string>} keys - The fields the key store sets: the api keys, their types and the order of priority
  * @returns {string[]} The problems
  */
 function objectProblems(name, object, readAsItLoads, schema, keys) {
@@ -136,7 +136,7 @@ function objectProblems(name, object, readAsItLoads, schema, keys) {
       );
     } else if (keys.has(field)) {
       problems.push(
-        `${name}.${field} is set by the key store, as an api key or a key's type, and its schema names it`,
+        `${name}.${field} is set by the key store, as an api key, a key's type or the order of priority, and its schema names it`,
       );
     } else if (readAsItLoads.has(field)) {
       problems.push(
@@ -172,9 +172,9 @@ function objectProblems(name, object, readAsItLoads, schema, keys) {
  * objects, held to the script.
  *
  * @param {Object} spec - The script and its schemas
- * @param {Array<string|URL>} spec.files - The script's files, in the order Apps Script loads them
+ * @param {Array<string|URL>} spec.files - The script's files, in the order they are loaded
  * @param {Object<string, Object>} spec.configSchemas - Each config object's JSON Schema, by its name in the script
- * @param {Object<string, Object>} [spec.keyFields={}] - The fields the key store sets, the api keys and their types, by config object, as the Node version's `keyConfig` gives them
+ * @param {Object<string, Object>} [spec.keyFields={}] - The fields the key store sets, the api keys, their types and the order of priority, by config object, as the Node version's `keyConfig` gives them
  * @returns {string[]} The problems, one line each; none when the schemas fit the script
  * @throws {Error} When a file cannot be read, does not compile, or throws as it loads
  */

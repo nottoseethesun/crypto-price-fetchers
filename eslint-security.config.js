@@ -1,5 +1,5 @@
 /**
- * ESLint's security pass, apart from the main lint: LP Ranger's. It runs
+ * ESLint's security pass, apart from the main lint. It runs
  * eslint-plugin-security, for code patterns open to attack;
  * eslint-plugin-no-secrets, for strings that look like keys; and
  * `no-secret-logging` (`eslint-rules/`), which refuses printing a name
@@ -7,7 +7,7 @@
  * with `--max-warnings 0`, so a warning fails too.
  * @file eslint-security.config.js
  *
- * As in LP Ranger, two rules are off: `detect-non-literal-fs-filename`,
+ * Two rules are off: `detect-non-literal-fs-filename`,
  * since every path here is built from the repo's own folders, a temp
  * folder or a path its owner names, and `detect-object-injection`, which
  * flags every `object[name]`.
@@ -27,7 +27,8 @@ import noSecretLogging from "./eslint-rules/no-secret-logging.js";
 
 /**
  * Public addresses on X1 that the code names: the pool x1.ninja's check
- * of a key asks about, and the pools in the Sheets script's examples.
+ * of a key asks about, which the Sheets script's examples name too, and
+ * the token and the pool of its in-editor test of an FDV on X1.
  */
 const PUBLIC_ADDRESSES = [
   "CAJeVEoSm1QQZccnCqYu9cnNF7TTD2fcUA3E5HQoxRvR",

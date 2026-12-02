@@ -3,9 +3,10 @@
  * the password of the project's api keys in `API_KEYS_PASSWORD`.
  * @module test/unlock-api-keys.test
  *
- * Each test sources the real script in bash, with the password typed on
- * its stdin, then has bash say whether `API_KEYS_PASSWORD` holds it, and
- * end with the status the script returned. The
+ * Each test but the last sources the real script in bash, with the
+ * password typed on its stdin, then has bash say whether
+ * `API_KEYS_PASSWORD` holds it, and end with, or print, the status the
+ * script returned; the last runs the script as a program. The
  * script checks the password with the real `bin/end-user/manage-api-keys.js`, against a
  * key file in a temp folder of the test's own, which `API_KEYS_FILE_PATH`
  * names, removed afterwards. The same tests run in zsh only when the
@@ -183,7 +184,10 @@ for (const shell of ["bash", "zsh"]) {
       });
 
       it("run as a program, says to source it, and stops with exit code 1", () => {
+        const env = { ...process.env, API_KEYS_FILE_PATH: keyFile };
+        delete env.API_KEYS_PASSWORD;
         const run = spawnSync(shell, [SCRIPT], {
+          env,
           input: "right-password\n",
           encoding: "utf8",
           timeout: 30000,

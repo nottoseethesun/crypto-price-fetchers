@@ -27,8 +27,8 @@ is introduced in the doc that is its home, which
   package runs on.
   `package-lock.json`, the lockfile, records the exact version of each
   package npm installed. **npx**, npm's command that runs a package's
-  program and may download it first, is never used here (LP Ranger's
-  rule). **npm audit**: npm's check of the installed packages against the
+  program and may download it first, is never used here.
+  **npm audit**: npm's check of the installed packages against the
   known vulnerabilities the **npm registry**, the service npm installs
   packages from, lists.
 - **git**: an outside party's version-control program. A commit records a

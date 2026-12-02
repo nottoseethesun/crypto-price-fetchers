@@ -65,11 +65,10 @@ function test() {
 }
 
 /**
- * Prices GRC, which MEXC does not list, so getCryptoPrice's lookup goes on
+ * Prices GRC, for which the script asks MEXC nothing, so getCryptoPrice's lookup goes on
  * to CoinGecko while getCryptoPrice holds the script lock. CoinGecko's
- * step takes no lock of its own: Apps Script's lock keeps no count, so a
- * second tryLock has no effect, and a second releaseLock would end the
- * caller's hold. The test passes when the call gives a price, or the
+ * step takes no lock of its own. The test passes when the call gives a
+ * price, or the
  * message for no data.
  *
  * @returns {boolean} Whether it passed
@@ -121,7 +120,7 @@ function testGetCryptoPrice() {
 
   const testCases = [
     {
-      name: "GRC - Recent price (high)",
+      name: "GRC - 2026-02-08 (high)",
       token: "grc",
       dateStr: "2026-02-08 12:00:00",
       tz: "CST",
@@ -129,7 +128,7 @@ function testGetCryptoPrice() {
       expectedRange: [0.001, 0.05],
     },
     {
-      name: "GRC - Recent price (low)",
+      name: "GRC - 2026-02-08 (low)",
       token: "grc",
       dateStr: "2026-02-08 12:00:00",
       tz: "CST",
@@ -137,7 +136,7 @@ function testGetCryptoPrice() {
       expectedRange: [0.001, 0.05],
     },
     {
-      name: "XTM - Recent price (high)",
+      name: "XTM - 2026-02-08 (high)",
       token: "xtm",
       dateStr: "2026-02-08 12:00:00",
       tz: "CST",
@@ -145,7 +144,7 @@ function testGetCryptoPrice() {
       expectedRange: [0.001, 0.1],
     },
     {
-      name: "XTM - Recent price (low)",
+      name: "XTM - 2026-02-08 (low)",
       token: "xtm",
       dateStr: "2026-02-08 12:00:00",
       tz: "CST",

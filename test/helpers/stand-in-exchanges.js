@@ -20,7 +20,7 @@ export const ROW_UTC_MS = Date.UTC(2025, 5, 15, 12, 30, 0);
 export const ROW_TIME = "2025-06-15 12:30:00";
 
 /**
- * Answers as MEXC does for XTM, a pair it lists: the candle of the minute
+ * Answers for XTM, a pair MEXC lists: the candle of the minute
  * asked (`helpers/stand-in-mexc.js`), with open 1.00, high 1.50, low 0.80
  * and close 1.10.
  *

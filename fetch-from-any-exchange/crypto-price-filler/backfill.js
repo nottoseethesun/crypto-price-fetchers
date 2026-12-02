@@ -17,7 +17,6 @@
  *
  * Please refer to the file-header documentation in ./index.js.
  *
- * @version 1.0.0
  * @author Christopher M. Balz with Claude.ai
  * @license See the file, `../../LICENSE`
  *
@@ -79,6 +78,7 @@
  *   1  Error (missing required options, file not found, etc.)
  *
  * @module backfill
+ * @requires crypto
  * @requires fs
  * @requires path
  * @requires os
@@ -87,22 +87,23 @@
  * @requires commander
  */
 
+import { randomUUID } from "crypto";
 import fs from "fs";
 import path from "path";
 import os from "os";
 
 import { Command, Option } from "commander";
 import { parse as csvParse } from "csv-parse/sync";
-import { createObjectCsvWriter } from "csv-writer";
+import { createObjectCsvStringifier } from "csv-writer";
 
 import { loadConfig } from "./config.js";
 import { fileToWriteArgument } from "../../lib/file-to-write.js";
 import {
   backfillChoice,
   backfillPrices,
-  DEFAULT_COLUMNS,
   takeBackfillSettings,
 } from "./utils/backfill.js";
+import { backfillColumns } from "./utils/columns.js";
 import { logv, say } from "./utils/log.js";
 
 /**
@@ -176,47 +177,43 @@ function readCsvFile(filePath) {
   return { rows, headers };
 }
 
-/**
- * Detects column names from CSV headers.
- * @param {Array<string>} headers - CSV headers
- * @returns {Object} Object with detected column names
- * @throws {Error} If required price column is not found
- */
-function detectColumns(headers) {
-  const priceColName =
-    headers.find((h) => h.includes("$usd price")) ?? DEFAULT_COLUMNS.price;
-  const amountColName =
-    headers.find((h) => h.toLowerCase().includes("amount")) ??
-    DEFAULT_COLUMNS.amount;
-  const usdAmountColName =
-    headers.find((h) => h.includes("$usd amount")) ?? DEFAULT_COLUMNS.usdAmount;
-  const grandTotalColName =
-    headers.find((h) => h.includes("grand total")) ??
-    DEFAULT_COLUMNS.grandTotal;
-
-  if (!headers.includes(priceColName)) {
-    throw new Error(`Price column "${priceColName}" not found in CSV`);
-  }
-
-  return { priceColName, amountColName, usdAmountColName, grandTotalColName };
-}
+/** The bits of a file's mode that are its permissions. */
+const PERMISSION_BITS = 0o7777;
 
 /**
- * Writes rows to CSV file.
+ * Writes rows to a CSV file, whole or not at all: to a file beside it,
+ * which then takes its place, so a write that fails leaves the file as it
+ * was, and no file of its own behind. A file already there keeps its
+ * permissions, and one a link leads to is written where the link leads.
  * @param {string} filePath - Output file path
  * @param {Array<string>} headers - CSV headers
  * @param {Array<Object>} rows - Rows to write
- * @returns {Promise<void>}
+ * @returns {void}
+ * @throws {Error} When the file cannot be written, naming it and the error
  */
-async function writeCsvFile(filePath, headers, rows) {
-  const csvWriter = createObjectCsvWriter({
-    path: filePath,
+function writeCsvFile(filePath, headers, rows) {
+  const csv = createObjectCsvStringifier({
     header: headers.map((h) => ({ id: h, title: h })),
     fieldDelimiter: ",",
     quote: '"',
     escape: '"',
   });
-  await csvWriter.writeRecords(rows);
+  const text = csv.getHeaderString() + csv.stringifyRecords(rows);
+  const isThere = fs.existsSync(filePath);
+  const target = isThere ? fs.realpathSync(filePath) : filePath;
+  const besideIt = `${target}.${randomUUID()}.tmp`;
+  try {
+    fs.writeFileSync(besideIt, text, { flag: "wx" });
+    if (isThere)
+      fs.chmodSync(besideIt, fs.statSync(target).mode & PERMISSION_BITS);
+    fs.renameSync(besideIt, target);
+  } catch (error) {
+    throw new Error(`${filePath} could not be written: ${error.message}`, {
+      cause: error,
+    });
+  } finally {
+    fs.rmSync(besideIt, { force: true });
+  }
 }
 
 /**
@@ -266,7 +263,11 @@ Settings:
   BACKFILL_LOWEST, the backfill a run makes when no --backfill flag is
   typed. A --backfill flag typed against the other's setting, the two
   flags typed together, or the two settings both true stop the run, which
-  leaves the file as it was.
+  leaves the file as it was. It also holds INPUT_COLUMNS, which names the
+  file's column of amounts by the text its name holds: a file that lacks
+  it, or one of the three columns crypto-price-filler adds, stops the run
+  the same way, and the repo's README.md lists the columns under
+  "Usage of backfill.js".
 
 The examples run from the repo's top folder, on a file the filler wrote in
 its folder's output/csv/, fetch-from-any-exchange/crypto-price-filler/output/csv/.
@@ -283,8 +284,10 @@ Examples:
 
 Exit codes:
   0  the output file was written
-  1  it was not: an option was wrong or missing, a word it does not take
-     was given, or the input could not be read or filled
+  1  it was not, and is as it was: an option was wrong or missing, a word
+     it does not take was given, the input could not be read, lacks a
+     column it needs or could not be filled, or the output file could not
+     be written
 `,
     )
 
@@ -302,7 +305,11 @@ export function parseBackfillCommandLine() {
 }
 
 /**
- * Main function to run the backfill process.
+ * Main function to run the backfill process. It checks the file's columns
+ * before it changes anything (`utils/columns.js`). It waits on nothing
+ * before its file is written, so a program reading its lines that stops
+ * reading cannot end the run in between: `lib/closed-output.js` ends a
+ * run only where it waits.
  * @param {Object} options - Backfill options
  * @param {string} options.input - Input file path
  * @param {string} [options.output] - Output file path (defaults to input)
@@ -324,8 +331,9 @@ export async function runBackfill(options, config = loadConfig()) {
   logv(verbose, 1, `Read CSV content, ${rows.length} rows`);
   logv(verbose, 1, `Detected headers: ${headers.join(", ")}`);
 
+  // The file's columns are checked first: one that lacks a column stops the run here
   const { priceColName, amountColName, usdAmountColName, grandTotalColName } =
-    detectColumns(headers);
+    backfillColumns(inputFile, headers, config.INPUT_COLUMNS);
   logv(verbose, 1, `Price column: ${priceColName}`);
   logv(verbose, 1, `Amount column: ${amountColName}`);
 
@@ -342,7 +350,7 @@ export async function runBackfill(options, config = loadConfig()) {
 
   logv(verbose, 1, `Backfill stats: ${JSON.stringify(stats)}`);
 
-  await writeCsvFile(outputFile, headers, rows);
+  writeCsvFile(outputFile, headers, rows);
 
   say(
     `Backfill complete: ${stats.emptyRowsFilled} rows filled in ${stats.blocksFound} block(s)`,

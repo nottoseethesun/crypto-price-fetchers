@@ -1,15 +1,16 @@
 /**
  * Tests for the Summ csv utility's text and rules: the columns of a
- * header (`summ-csv/columns.js`), how values become cells
- * (`summ-csv/values.js`), the rules a row must pass (`summ-csv/rules.js`)
- * and the text `summCsvText` gives. Part two, `summ-csv-files.test.js`,
- * covers the files: the template, the settings, writing a file, the
- * command line and what the package ships.
+ * header (`summ-csv/columns.js`), the rules a row must pass
+ * (`summ-csv/rules.js`) and the text `summCsvText` gives.
+ * `summ-csv-values.test.js` covers how values become cells
+ * (`summ-csv/values.js`), and part two, `summ-csv-files.test.js`, the
+ * files: the template, the settings, writing a file, the command line and
+ * what the package ships.
  * @module test/summ-csv.test
  *
- * Each test of a rule changes one value of a row that passes every rule
- * (`helpers/summ-csv-rows.js`), so the problem the test reads is that
- * value's alone.
+ * Each test of a rule changes only the values its rule is about, in a row
+ * that passes every rule (`helpers/summ-csv-rows.js`), so the problems the
+ * test reads are those values' alone.
  */
 
 import { describe, it } from "node:test";
@@ -95,7 +96,7 @@ describe("columnKeysOf", () => {
     );
   });
 
-  it("refuses a quoted name, which Summ's header never has", () => {
+  it("refuses a quoted name", () => {
     assert.throws(
       () => columnKeysOf(summHeader().replace("Type", '"Type"')),
       /quotes a column name/,
@@ -104,7 +105,7 @@ describe("columnKeysOf", () => {
 });
 
 describe("SUMM_TYPES", () => {
-  it("holds the types the owner's files use", () => {
+  it("holds the types the test lists", () => {
     for (const type of [
       "approval",
       "fee",
@@ -215,6 +216,22 @@ describe("summCsvText", () => {
       ]),
       [
         `row 3: transaction ${HASH} already carries its gas on row 1, and gas goes on one row of a transaction`,
+      ],
+    );
+  });
+
+  it("lists the gas of one transaction on a second row with the other rules' problems, in one run, each under its own row's number", () => {
+    const gas = { feeCurrency: "PLS", feeAmount: "1.5" };
+
+    assert.deepEqual(
+      textProblems([
+        tokenRow({ id: OTHER_HASH, type: "recieve" }),
+        tokenRow(gas),
+        tokenRow(gas),
+      ]),
+      [
+        'row 1: type "recieve" is not one Summ\'s csv import takes',
+        `row 3: transaction ${HASH} already carries its gas on row 2, and gas goes on one row of a transaction`,
       ],
     );
   });

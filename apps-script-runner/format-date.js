@@ -2,7 +2,7 @@
  * `Utilities.formatDate` for running a Sheets script under Node.
  * @module apps-script-runner/format-date
  *
- * What: Apps Script's `Utilities.formatDate(date, timeZone, pattern)`
+ * What: `Utilities.formatDate(date, timeZone, pattern)`
  * writes a date as text, in a time zone, from a Java SimpleDateFormat
  * pattern such as `yyyy-MM-dd HH:mm:ss`.
  *
@@ -140,8 +140,7 @@ function writeField(piece, fields) {
 }
 
 /**
- * Writes a date as text in a time zone, as Apps Script's
- * `Utilities.formatDate` does.
+ * Writes a date as text in a time zone.
  *
  * @param {Date} date - The date; a Date from any realm, such as the script's
  * @param {string} timeZone - A time zone `Intl` knows, such as `UTC` or `America/Chicago`

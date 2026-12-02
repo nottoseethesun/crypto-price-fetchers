@@ -15,16 +15,13 @@
  * `savedKeyType` gives a key's type, `savePriority` and `savedPriority`
  * save and give the order of priority, `hasEncryptedKey` says whether a key
  * is saved, `savedServices` lists them, and `checkPasswordOpensKeys` says
- * whether a password opens every one. It is LP Ranger's `api-keys.json`,
- * each key's entry in LP Ranger's format, so each reads a file the other
- * wrote: LP Ranger finds a key's entry by its name and leaves a type's
- * entry, which it never writes, as it was.
+ * whether a password opens every one.
  *
  * How:
  *
  * - Every key in a file is saved with one password, so a run asks for it
  *   once. A new key is saved only with the password that opens the keys
- *   already there; LP Ranger leaves that to whoever types it.
+ *   already there.
  * - The file is held to its JSON Schema (`KEY_FILE_SCHEMA`) as it is read
  *   and before it is written (`lib/settings-file.js`): each key's entry an
  *   object, each type one of its service's types, a key whose service's
@@ -49,7 +46,7 @@ import { checkSettings, readSettingsFile } from "../lib/settings-file.js";
 import { decryptKey, encryptKey } from "./key-crypto.js";
 import { SERVICES } from "./services.js";
 
-/** The ending of each key's entry's name, as LP Ranger names them. */
+/** The ending of each key's entry's name. */
 const ENTRY_SUFFIX = "Encrypted";
 
 /** The ending of the name of the entry that holds a key's type. */
@@ -73,7 +70,8 @@ const TYPED_SERVICES = Object.values(SERVICES).filter(
  * The JSON Schema of the key file: each key's entry, an object in LP
  * Ranger's format, which `key-crypto.js` checks as it opens it; for each
  * service whose keys come in types, the type of its key, one of the
- * service's types; each of the two with the other; and no other entry.
+ * service's types; each of the two with the other; the order of priority,
+ * a list of services' names, each once; and no other entry.
  */
 const KEY_FILE_SCHEMA = Object.freeze({
   type: "object",
@@ -105,7 +103,7 @@ const KEY_FILE_SCHEMA = Object.freeze({
       items: {
         type: "string",
         pattern: SERVICE_NAME.source,
-        description: "a service's name, letters and digits",
+        description: "a service's name: a letter, then letters and digits",
       },
       description:
         "a list of the services' names, each once, highest priority first",
@@ -131,12 +129,12 @@ const KEY_FILE_SCHEMA = Object.freeze({
  *
  * @param {string} service - The service, such as 'coingecko'
  * @returns {string} The service
- * @throws {TypeError} When the service is not a name of letters and digits
+ * @throws {TypeError} When the service is not a name of a letter, then letters and digits
  */
 function checkedService(service) {
   if (typeof service !== "string" || !SERVICE_NAME.test(service)) {
     throw new TypeError(
-      `A service's name is letters and digits, such as coingecko, not ${JSON.stringify(service)}`,
+      `A service's name is a letter, then letters and digits, such as coingecko, not ${JSON.stringify(service)}`,
     );
   }
   return service;
@@ -147,7 +145,7 @@ function checkedService(service) {
  *
  * @param {string} service - The service, such as 'coingecko'
  * @returns {string} The entry's name, such as 'coingeckoEncrypted'
- * @throws {TypeError} When the service is not a name of letters and digits
+ * @throws {TypeError} When the service is not a name of a letter, then letters and digits
  */
 function entryName(service) {
   return `${checkedService(service)}${ENTRY_SUFFIX}`;
@@ -159,7 +157,7 @@ function entryName(service) {
  *
  * @param {string} service - The service, such as 'coingecko'
  * @returns {string} The name, such as 'coingeckoKeyType'
- * @throws {TypeError} When the service is not a name of letters and digits
+ * @throws {TypeError} When the service is not a name of a letter, then letters and digits
  */
 export function typeEntryName(service) {
   return `${checkedService(service)}${TYPE_SUFFIX}`;

@@ -146,7 +146,7 @@ function install(fetch, cacheTop = makeTempFolder("actionlint")) {
   });
 }
 
-describe("fileFromTar", () => {
+describe("fileFromTar and programFromArchive", () => {
   it("gives the bytes of a file among others, past an extended header, and null for a file the archive lacks", () => {
     const tar = tarOf([
       {

@@ -19,7 +19,6 @@
  * Nothing is read as this module loads: the entry point, `index.js`, and
  * the pool source, when it first needs a setting, call `loadConfig`.
  *
- * @version 1.0.0
  * @author Christopher M. Balz with Grok and Claude.ai
  */
 
@@ -37,8 +36,27 @@ const COMMITTED_SETTINGS = fileURLToPath(
 const OWN_SETTINGS = fileURLToPath(new URL("./config.json", import.meta.url));
 
 /**
+ * A column the file given to the tool needs, as `INPUT_COLUMNS` names it:
+ * the text its name holds, in any letter case, and, to choose among
+ * several such columns, a text the one to take also holds, as written.
+ */
+const INPUT_COLUMN = Object.freeze({
+  type: "object",
+  description:
+    "an object with NAME_HOLDS, the text the column's name holds, and, if wanted, PREFERRED_NAME_HOLDS, a text the column to take also holds",
+  additionalProperties: false,
+  required: ["NAME_HOLDS"],
+  properties: {
+    NAME_HOLDS: KINDS.text,
+    PREFERRED_NAME_HOLDS: KINDS.text,
+  },
+});
+
+/**
  * The JSON Schema of both settings files: the settings the tool reads,
- * each of its kind, and no other.
+ * each of its kind, and no other. `INPUT_COLUMNS` is the specification of
+ * the columns the file given to the tool needs (`utils/columns.js`), which
+ * a `config.json` that sets it sets whole.
  */
 export const SETTINGS_SCHEMA = Object.freeze({
   type: "object",
@@ -47,6 +65,14 @@ export const SETTINGS_SCHEMA = Object.freeze({
     GECKOTERMINAL_TOP_POOLS_CONSIDERED: KINDS.wholeAbove0,
     BACKFILL_HIGHEST: KINDS.bool,
     BACKFILL_LOWEST: KINDS.bool,
+    INPUT_COLUMNS: Object.freeze({
+      type: "object",
+      description:
+        "an object with DATES and AMOUNTS, the columns the file given to the tool needs",
+      additionalProperties: false,
+      required: ["DATES", "AMOUNTS"],
+      properties: { DATES: INPUT_COLUMN, AMOUNTS: INPUT_COLUMN },
+    }),
   },
 });
 

@@ -119,6 +119,25 @@ describe("the time-limited fetch", () => {
       ).rejects.toThrow(/a whole number of milliseconds from 1 to 2147483647/);
     }
   });
+
+  it("fetchWithinTimeLimit passes on a caller's own time limit as the caller's error, not as its own limit", async () => {
+    const neverAnswers = (url, { signal }) =>
+      new Promise((resolve, reject) => {
+        signal.addEventListener("abort", () => reject(signal.reason), {
+          once: true,
+        });
+      });
+    const failure = await fetchWithinTimeLimit(
+      "http://localhost/",
+      { signal: AbortSignal.timeout(20) },
+      { timeoutMs: 60000, name: "The service", fetch: neverAnswers },
+    ).then(
+      () => null,
+      (error) => error,
+    );
+    expect(failure.name).toBe("TimeoutError");
+    expect(failure.message).not.toMatch(/gave no answer within/);
+  });
 });
 
 describe("the copy to the clipboard (lib/clipboard.js)", () => {

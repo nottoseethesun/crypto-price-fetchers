@@ -16,30 +16,25 @@
  *
  * How each is asked:
  *
- * - coingecko: CoinGecko's ping, at the api that takes each of its two
- *   types of key, which come in one form, so only CoinGecko's answer tells
- *   them apart (`COINGECKO_KEY_TYPES`): a Demo key, its free one, at its
+ * - coingecko: CoinGecko's ping, at the api of each of its two
+ *   types of key (`COINGECKO_KEY_TYPES`): a Demo key at its
  *   public api, in the `x-cg-demo-api-key` header; a key of one of its
- *   paid plans at its Pro api, in the `x-cg-pro-api-key` header. 200 takes
- *   the key; 400 and 401 refuse it.
+ *   paid plans at its Pro api, in the `x-cg-pro-api-key` header. Each type's
+ *   check reads 200 as the key taken, and 400 and 401 as the key refused.
  * - coinpaprika: the facts CoinPaprika's paid server gives about a key
- *   (`/key/info`), with the key as the whole `Authorization` header, as
- *   its paid plans take it. 200 takes the key; 401 and 403 refuse it.
+ *   (`/key/info`), with the key as the whole `Authorization` header. The
+ *   check reads 200 as the key taken, and 401 and 403 as the key refused.
  * - dextools: DexTools' list of blockchains, with the key in the
  *   `X-API-Key` header, at the api its client asks
- *   (`dex-prices/dextools.js`). DexTools serves each plan at its own path and
- *   answers 403 for a key that plan does not know, so the check asks each
- *   plan in turn, 1.1 seconds apart, since the free plan takes one request
- *   a second: a 200 from any plan takes the key, and 403 from every plan
- *   refuses it.
+ *   (`dex-prices/dextools.js`). The check asks each
+ *   plan in turn, at its own path, 1.1 seconds apart: it reads a 200 from
+ *   any plan as the key taken, and 403 from every plan as the key refused.
  * - moralis: Moralis's api version (`/web3/version`), with the key in the
  *   `X-API-Key` header (`dex-prices/moralis.js`). The request names no
- *   chain, so the check holds for any chain a project prices on, and
- *   Moralis refuses it without a key it knows. 200 takes the key; 401
- *   refuses it.
- * - x1ninja: x1.ninja's XNT / USDC.X pool, the pool x1-validator-analytics
- *   prices XNT in, with the key as a bearer token. 200 takes the key; 401
- *   refuses it.
+ *   chain. The check reads 200 as the key taken, and 401 as the key
+ *   refused.
+ * - x1ninja: x1.ninja's XNT / USDC.X pool, with the key as a bearer token.
+ *   The check reads 200 as the key taken, and 401 as the key refused.
  *
  * A key goes only in a header, never in a url, so no url a log line or an
  * error message quotes holds it.
@@ -86,7 +81,7 @@ export const COINGECKO_KEY_TYPES = Object.freeze({
 /** What CoinPaprika's paid server says of the key it is sent. */
 const COINPAPRIKA_KEY_INFO = "https://api-pro.coinpaprika.com/v1/key/info";
 
-/** DexTools' plans, in the order the check asks them: the one the projects use first. */
+/** DexTools' plans, in the order the check asks them. */
 const DEXTOOLS_PLANS = Object.freeze([
   "standard",
   "trial",
@@ -98,7 +93,7 @@ const DEXTOOLS_PLANS = Object.freeze([
 /** The time between two of the check's requests to DexTools, in milliseconds. */
 const DEXTOOLS_SPACING_MS = 1100;
 
-/** Moralis's api version, which names no chain and which Moralis gives only for a key it knows. */
+/** Moralis's api version, which names no chain. */
 const MORALIS_PROBE = `${MORALIS_API_URL}/web3/version`;
 
 /** x1.ninja's XNT / USDC.X pool, which a key must be able to read. */
