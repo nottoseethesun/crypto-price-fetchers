@@ -119,6 +119,29 @@
  * - To see what the services answered, open Extensions > Apps Script,
  *   choose `testDexToolsVerbose` in the list of functions at the top, and
  *   click Run: the log shows each request and its answer.
+ *
+ * ## Sea creature size: getSeaCreatureSize
+ *
+ * `getSeaCreatureSize(fractionalOwnershipOfFullyDilutedTotal)` gives the
+ * sea creature size of a holding. Its argument is the holding as a
+ * fraction of the token's fully diluted total, such as 0.0005 for 0.05%.
+ *
+ * ```text
+ * =getSeaCreatureSize(Y2)
+ * ```
+ *
+ * - below 0.00000001: `🐚 Silent Shell`
+ * - below 0.0000001: `🦐 Shy Shrimp`
+ * - below 0.000001: `🦀 Cool Crab`
+ * - below 0.00001: `🐢 Tinkering Turtle`
+ * - below 0.0001: `🦑 Swifty Squid`
+ * - below 0.001: `🐬 Dabbing Dolphin`
+ * - below 0.01: `🦈 Super Shark`
+ * - below 0.1: `🐋 Winning Whale`
+ * - below 1: `🔱 Prosperous Poseidon`
+ * - 1 or more: `🌊 Wide Ocean`
+ *
+ * An empty cell counts as 0. A cell that holds text gives a message.
  * <!-- HELP END -->
  *
  * API KEYS AND SETTINGS
@@ -483,6 +506,52 @@ function dexToolsGetTokenFDV(
   }
 
   return fdv;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   SEA CREATURE SIZE
+   ───────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * The sea creature sizes, smallest first: each one's name, and the share
+ * of a token's fully diluted total a holding must be below to have it. A
+ * share of 1 or more has `SEA_CREATURE_OCEAN`.
+ *
+ * @type {Array<{below: number, size: string}>}
+ */
+const SEA_CREATURE_SIZES = Object.freeze([
+  { below: 0.00000001, size: "🐚 Silent Shell" },
+  { below: 0.0000001, size: "🦐 Shy Shrimp" },
+  { below: 0.000001, size: "🦀 Cool Crab" },
+  { below: 0.00001, size: "🐢 Tinkering Turtle" },
+  { below: 0.0001, size: "🦑 Swifty Squid" },
+  { below: 0.001, size: "🐬 Dabbing Dolphin" },
+  { below: 0.01, size: "🦈 Super Shark" },
+  { below: 0.1, size: "🐋 Winning Whale" },
+  { below: 1, size: "🔱 Prosperous Poseidon" },
+]);
+
+/** The sea creature size of a share of 1 or more. */
+const SEA_CREATURE_OCEAN = "🌊 Wide Ocean";
+
+/**
+ * The sea creature size of a holding, from the share of a token's fully
+ * diluted total that the holding is. An empty cell counts as 0.
+ *
+ * @param {number} fractionalOwnershipOfFullyDilutedTotal - The holding as a fraction of the token's fully diluted total, such as 0.0005 for 0.05%
+ * @return {string} The size, such as "🐬 Dabbing Dolphin", or a message when the argument is not a number
+ * @customfunction
+ */
+function getSeaCreatureSize(fractionalOwnershipOfFullyDilutedTotal) {
+  const fraction =
+    fractionalOwnershipOfFullyDilutedTotal === ""
+      ? 0
+      : fractionalOwnershipOfFullyDilutedTotal;
+  if (typeof fraction !== "number" || Number.isNaN(fraction)) {
+    return `The fractional ownership must be a number, not ${JSON.stringify(fraction)}`;
+  }
+  const found = SEA_CREATURE_SIZES.find((entry) => fraction < entry.below);
+  return found === undefined ? SEA_CREATURE_OCEAN : found.size;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────

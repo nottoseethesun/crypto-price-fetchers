@@ -28,6 +28,8 @@ import {
   openCryptoPriceFetchers,
   runCommandLine,
 } from "../bin/end-user/crypto-price-fetchers.js";
+import { createAppsScriptServices } from "../apps-script-runner/apps-script-services.js";
+import { loadAppsScript } from "../apps-script-runner/load-apps-script.js";
 import { capturedOutput } from "./helpers/captured-output.js";
 import { standInFetch } from "./helpers/stand-in-web.js";
 import { childEnvironment } from "./helpers/child-environment.js";
@@ -187,6 +189,48 @@ describe("openCryptoPriceFetchers", () => {
   });
 });
 
+describe("getSeaCreatureSize", () => {
+  it("gives the size of each range of a share of the fully diluted total, an empty cell as 0, and a message for text", () => {
+    const script = loadAppsScript(
+      [
+        {
+          source: fs.readFileSync(
+            new URL(
+              "../crypto-price-fetchers/src/crypto-price-fetchers.gs",
+              import.meta.url,
+            ),
+            "utf8",
+          ),
+          filename: "crypto-price-fetchers/src/crypto-price-fetchers.gs",
+        },
+      ],
+      createAppsScriptServices({ fetchSync: () => ({ failure: "no web" }) }),
+    );
+    const size = (fraction) => script.getSeaCreatureSize(fraction);
+    assert.deepEqual(
+      [0, 1e-8, 1e-7, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 0.1, 1].map(size),
+      [
+        "🐚 Silent Shell",
+        "🦐 Shy Shrimp",
+        "🦀 Cool Crab",
+        "🐢 Tinkering Turtle",
+        "🦑 Swifty Squid",
+        "🐬 Dabbing Dolphin",
+        "🦈 Super Shark",
+        "🐋 Winning Whale",
+        "🔱 Prosperous Poseidon",
+        "🌊 Wide Ocean",
+      ],
+    );
+    assert.equal(size(0.99999), "🔱 Prosperous Poseidon");
+    assert.equal(size(""), "🐚 Silent Shell");
+    assert.equal(
+      size("big"),
+      'The fractional ownership must be a number, not "big"',
+    );
+  });
+});
+
 describe("crypto-price-fetchers.js, the command line", () => {
   let folder;
   let configFile;
@@ -323,6 +367,19 @@ describe("crypto-price-fetchers.js, the command line", () => {
       result.fetch.requests[0].headers["x-api-key"],
       "set_by_the_build_step",
     );
+  });
+
+  it("prints a holding's sea creature size on stdout, with exit code 0, opening no key and asking nothing", async () => {
+    const result = await run(["sea-creature-size", "0.0005"]);
+    assert.equal(result.stdout, "🐬 Dabbing Dolphin\n");
+    assert.equal(result.exitCode, 0);
+    assert.deepEqual(result.fetch.requests, []);
+  });
+
+  it("refuses a sea creature size's fraction that is no number, naming the argument", async () => {
+    const result = await run(["sea-creature-size", "big"]);
+    assert.equal(result.exitCode, 1);
+    assert.match(result.stderr, /argument 'fraction'\. It is not a number\./);
   });
 
   it("prints an X1 pool's FDV, sending x1.ninja's key and opening no DexTools key", async () => {

@@ -705,6 +705,31 @@ price cells again:
 - User Manual shows how to use each function.
 - Help shows questions and their answers.
 
+##### Sea Creature Size
+
+`getSeaCreatureSize` gives the sea creature size of a holding. Its
+argument is the holding as a fraction of the token's fully diluted total,
+such as 0.0005 for 0.05%:
+
+```text
+=getSeaCreatureSize(Y2)
+```
+
+| The fraction is | The size |
+| --- | --- |
+| below 0.00000001 | 🐚 Silent Shell |
+| below 0.0000001 | 🦐 Shy Shrimp |
+| below 0.000001 | 🦀 Cool Crab |
+| below 0.00001 | 🐢 Tinkering Turtle |
+| below 0.0001 | 🦑 Swifty Squid |
+| below 0.001 | 🐬 Dabbing Dolphin |
+| below 0.01 | 🦈 Super Shark |
+| below 0.1 | 🐋 Winning Whale |
+| below 1 | 🔱 Prosperous Poseidon |
+| 1 or more | 🌊 Wide Ocean |
+
+An empty cell counts as 0. A cell that holds text gives a message.
+
 ##### DEX Screener's Functions
 
 When the build included them, DEX Screener's own functions are in the
@@ -754,6 +779,14 @@ shows what DexTools answered, on stderr:
 
 ```bash
 node bin/end-user/crypto-price-fetchers.js fdv pulse 0xF84b84dAAce6Ac00DbBAed26CA32Ff3570Aaf66C --verbose
+```
+
+A holding's sea creature size, from the holding as a fraction of the
+token's fully diluted total, here 0.05%; it prints the size, such as
+`🐬 Dabbing Dolphin`, with exit code 0:
+
+```bash
+node bin/end-user/crypto-price-fetchers.js sea-creature-size 0.0005
 ```
 
 It prints the number, with exit code 0, or the script's message on stderr,
