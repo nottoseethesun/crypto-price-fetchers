@@ -388,12 +388,14 @@ the script does not take or a value of the wrong kind
 8. **Clear the clipboard.** Back in the terminal, press Enter.
 9. **Close Apps Script, then reload the spreadsheet.** Close the browser
    tab of Apps Script. After that, reload the whole spreadsheet in its own
-   tab. The Crypto Price Fetchers menu appears. The first time, the script
-   shows its How To Get Started page by itself; where it cannot yet, a
-   message at the bottom right names the menu's item that shows it.
-10. **Approve what the script may do.** Choose any item of the menu, such
-    as How To Get Started. Google then asks you to approve what the script
-    may do: approve it, and choose the item again if nothing shows. Google
+   tab. The Crypto Price Fetchers menu appears, and a message at the
+   bottom right says to choose its How To Get Started item, or the script
+   shows that page itself. Either shows at each opening until the page
+   has been shown once.
+10. **Approve what the script may do.** Choose Refresh in the menu.
+    Google then asks you to approve what the script may do: approve it.
+    Refresh then says at the bottom right what it did; if it says nothing,
+    choose Refresh again. Google
     asks only when you choose an item, and until you approve, the items of
     the menu do not work, so do this now. One line of what Google lists
     says the script may run when you are not present. The timer of the
@@ -697,8 +699,9 @@ price cells again:
   `#ERROR!` runs again, and a busy cell shows
   `⌛ Busy: retrying by itself`. The timer goes on by itself the first
   time you choose any item.
-- How To Get Started shows what to do once for a spreadsheet; the script
-  shows it by itself the first time the spreadsheet opens.
+- How To Get Started shows what to do once for a spreadsheet. Until it has
+  been shown once, each opening of the spreadsheet shows it, or a message
+  that names it.
 - User Manual shows how to use each function.
 - Help shows questions and their answers.
 

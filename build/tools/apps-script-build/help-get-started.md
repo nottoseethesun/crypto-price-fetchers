@@ -12,9 +12,9 @@ Do these once for this spreadsheet.
 
 ### 1. Approve what the script may do
 
-Choose any item of the Crypto Price Fetchers menu. Google then asks you to
-approve what the script may do. Approve it. If nothing shows after that,
-choose the item again.
+Choose Crypto Price Fetchers > Refresh. Google then asks you to approve
+what the script may do. Approve it. Refresh then says at the bottom right
+what it did; if it says nothing, choose Refresh again.
 
 Until you approve, the items of the menu do not work. One line of what
 Google lists says the script may run when you are not present: Retry busy
@@ -22,7 +22,7 @@ cells by itself needs that, to run cells again on its timer.
 
 ### 2. Know that busy cells run again by themselves
 
-Once you have approved and chosen an item, Retry busy cells by itself is
+Once Refresh has run, Retry busy cells by itself is
 on: every 5 minutes, each cell that shows a busy message or `#ERROR!` runs
 again. The item in the menu says whether it is on: "Retry busy cells by
 itself is ON (turn off)" or "Retry busy cells by itself is OFF (turn on)".

@@ -56,8 +56,9 @@
  *   the first time you choose any item, once you have approved what the
  *   script may do.
  * - User Manual: shows this page.
- * - How To Get Started: shows what to do once for a spreadsheet. The
- *   script shows it by itself the first time the spreadsheet opens.
+ * - How To Get Started: shows what to do once for a spreadsheet. Until it
+ *   has been shown once, each opening of the spreadsheet shows it, or a
+ *   message at the bottom right that names it.
  * - Help: shows questions and their answers.
  *
  * The first time you choose an item, you are asked to approve what the
