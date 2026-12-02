@@ -3,7 +3,7 @@
  * whether it takes a key.
  * @module api-key-store/services
  *
- * What: `SERVICES` holds each service a project's `config.json` may list
+ * What: `SERVICES` holds each service a project's settings may list
  * under `apiKeys`, by the name it is listed under: its name in messages,
  * and `check(key, options)`, which asks the service about a key once. A
  * check answers 'valid' when the service takes the key and 'invalid' when
@@ -41,7 +41,7 @@
  *
  * Fit: the prompts (`key-prompts.js`) and the manager (`key-manager.js`)
  * ask these checks; a project names the services it uses in its
- * `config.json` (`project-keys.js`).
+ * settings' `apiKeys` (`project-keys.js`).
  */
 
 import {
@@ -295,13 +295,13 @@ async function checkX1Ninja(key, options = {}) {
  * A service whose key a project keeps.
  *
  * @typedef {Object} Service
- * @property {string} service - Its name in `config.json` and the key file, such as 'coingecko'
+ * @property {string} service - Its name in `apiKeys` and the key file, such as 'coingecko'
  * @property {string} name - Its name in messages, such as 'CoinGecko'
  * @property {function(string, CheckOptions=): Promise<string>} [check] - Asks it about a key: 'valid' or 'invalid'; throws when it does not answer. A service with `keyTypes` has none
  * @property {Object<string, KeyType>} [keyTypes] - The types its keys come in, by the name the key file keeps the type under, in the order a new key is checked as each
  */
 
-/** The services, by the name `config.json` lists them under. */
+/** The services, by the name `apiKeys` lists them under. */
 export const SERVICES = Object.freeze({
   coingecko: Object.freeze({
     service: "coingecko",
@@ -331,7 +331,7 @@ export const SERVICES = Object.freeze({
 });
 
 /**
- * Finds a service by the name `config.json` lists it under.
+ * Finds a service by the name `apiKeys` lists it under.
  *
  * @param {string} name - The name, such as 'coingecko'
  * @param {Object<string, Service>} [services=SERVICES] - The services known

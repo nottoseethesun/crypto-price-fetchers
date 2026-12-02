@@ -874,9 +874,10 @@ checks bear on a doc:
   `test/repo-checks.test.js`: each inline link in a doc resolves,
   `docs/project-commands.md` names every npm target, the docs name every
   test file and helper, every EVM address in a file git keeps is in its
-  EIP-55 form, save those the project's test excuses, and every
-  `config.json` has beside it a `config-example.json`, the committed
-  example of that settings file. The module's
+  EIP-55 form, save those the project's test excuses, no `config.json`
+  is committed, and every `config.json` has beside it a
+  `config-example.json`, the committed shipped defaults of that settings
+  file. The module's
   header says what each check passes over.
 - The help checks, in the tests, from
   `crypto-price-fetchers/lib/command-line-help`, run by each project's

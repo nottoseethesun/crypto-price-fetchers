@@ -63,7 +63,7 @@ describe("a project's key list and key file", () => {
     );
   });
 
-  it("read the services config.json lists under apiKeys, in order", () => {
+  it("read the services the shipped defaults list under apiKeys, in order", () => {
     const top = makeProject(["x1ninja", "coingecko"]);
     assert.deepEqual(
       readNeededKeys(top).map((service) => service.service),
@@ -71,26 +71,48 @@ describe("a project's key list and key file", () => {
     );
   });
 
-  it("refuse a config.json that is missing, lists no apiKeys, lists one twice, or names an unknown service, as its schema says", () => {
+  it("read the services the owner's config.json lists in place of the shipped ones, when it lists them", () => {
+    const top = makeProject(["x1ninja", "coingecko"]);
+    fs.writeFileSync(
+      path.join(top, "config.json"),
+      JSON.stringify({ apiKeys: ["coingecko"] }),
+    );
+    assert.deepEqual(
+      readNeededKeys(top).map((service) => service.service),
+      ["coingecko"],
+    );
+    fs.writeFileSync(path.join(top, "config.json"), "{}");
+    assert.deepEqual(
+      readNeededKeys(top).map((service) => service.service),
+      ["x1ninja", "coingecko"],
+    );
+  });
+
+  it("refuse shipped defaults that are missing or list no apiKeys, and a list of either file that names a service twice or an unknown one, as their schema says", () => {
     assert.throws(
       () => readNeededKeys(path.join(os.tmpdir(), "no-such-project")),
-      /: Cannot read \S*no-such-project\/config\.json: ENOENT/,
+      /: Cannot read \S*no-such-project\/config-example\.json: ENOENT/,
     );
     assert.throws(
       () => readNeededKeys(makeProject(undefined)),
-      /config\.json → apiKeys is missing$/,
+      /config-example\.json → apiKeys is missing$/,
     );
     assert.throws(
       () => readNeededKeys(makeProject(["dextools", "dextools"])),
-      /config\.json → apiKeys must be a list of the services the project's programs use, each once; it is \["dextools","dextools"\]$/,
+      /config-example\.json → apiKeys must be a list of the services the project's programs use, each once; it is \["dextools","dextools"\]$/,
+    );
+    const top = makeProject(["coingecko"]);
+    fs.writeFileSync(
+      path.join(top, "config.json"),
+      JSON.stringify({ apiKeys: ["dexscreener"] }),
     );
     assert.throws(
-      () => readNeededKeys(makeProject(["dexscreener"])),
+      () => readNeededKeys(top),
       /config\.json → apiKeys\[0\] must be a service the key store knows: coingecko, coinpaprika, dextools, moralis, x1ninja; it is "dexscreener"$/,
     );
   });
 
-  it("refuse to open a key config.json does not list, so the manager offers every key a program uses", async () => {
+  it("refuse to open a key the project's apiKeys does not list, so the manager offers every key a program uses", async () => {
     const top = makeProject(["coingecko"]);
     await assert.rejects(
       unlockProjectKeys({
@@ -98,11 +120,11 @@ describe("a project's key list and key file", () => {
         services: ["dextools"],
         env: { API_KEYS_FILE_PATH: path.join(top, "api-keys.json") },
       }),
-      /config\.json does not list dextools under apiKeys, which a program uses/,
+      /The project's apiKeys, in \S*config-example\.json or the config\.json beside it, does not list dextools, which a program uses/,
     );
   });
 
-  it("list in this project's config.json the services its programs use, in the order of priority they keep until the owner ranks them", () => {
+  it("list in this project's config-example.json the services its programs use, in the order of priority they keep until the owner ranks them", () => {
     assert.deepEqual(
       readNeededKeys(REPO_TOP).map((service) => service.service),
       ["moralis", "coingecko", "coinpaprika", "dextools", "x1ninja"],
@@ -204,7 +226,7 @@ describe("runKeyManager, with CoinGecko's two types of key", () => {
     const listed = await manage([], []);
     assert.equal(
       listed.stdout,
-      `Api keys of the services config.json lists, in their order of priority, kept in ${file}:\n  1. CoinGecko  saved, a paid plan's key\nEvery key is saved. To replace one: npm run api-keys -- set <service>\n`,
+      `Api keys of the services the project's apiKeys lists, in their order of priority, kept in ${file}:\n  1. CoinGecko  saved, a paid plan's key\nEvery key is saved. To replace one: npm run api-keys -- set <service>\n`,
     );
     assert.deepEqual(listed.requests, []);
   });
@@ -286,7 +308,7 @@ describe("runKeyManager", () => {
     assert.equal(result.exitCode, 0);
     assert.equal(
       result.stdout,
-      `Api keys of the services config.json lists, in their order of priority, kept in ${file}:\n  1. Alpha  not saved\n  2. Beta   not saved\n`,
+      `Api keys of the services the project's apiKeys lists, in their order of priority, kept in ${file}:\n  1. Alpha  not saved\n  2. Beta   not saved\n`,
     );
     assert.equal(
       await loadEncryptedKey(file, "alpha", "pw"),
@@ -304,7 +326,7 @@ describe("runKeyManager", () => {
     const result = await manage([], { ask: typing([]) });
     assert.deepEqual(result, {
       exitCode: 0,
-      stdout: `Api keys of the services config.json lists, in their order of priority, kept in ${file}:\n  1. Alpha  saved\n  2. Beta   saved\nEvery key is saved. To replace one: npm run api-keys -- set <service>; to change their order of priority: npm run api-keys -- rank\n`,
+      stdout: `Api keys of the services the project's apiKeys lists, in their order of priority, kept in ${file}:\n  1. Alpha  saved\n  2. Beta   saved\nEvery key is saved. To replace one: npm run api-keys -- set <service>; to change their order of priority: npm run api-keys -- rank\n`,
       stderr: "",
     });
   });
@@ -381,7 +403,7 @@ describe("runKeyManager", () => {
     assert.equal(await loadEncryptedKey(file, "beta", "pw"), "b-key");
   });
 
-  it("set <service> replaces one saved key, and refuses a service config.json does not list", async () => {
+  it("set <service> replaces one saved key, and refuses a service the project's apiKeys does not list", async () => {
     await saveEncryptedKey(file, "alpha", "old-key", "pw");
     assert.equal(
       (await manage(["set", "alpha"], { ask: typing(["new-key", "pw"]) }))
@@ -394,7 +416,7 @@ describe("runKeyManager", () => {
       stdout: "",
       stderr:
         "error: command-argument value 'gamma' is invalid for argument 'service'. " +
-        'The project\'s config.json lists no service "gamma" under apiKeys.\n',
+        'The project\'s apiKeys lists no service "gamma".\n',
     });
   });
 
@@ -426,7 +448,7 @@ describe("runKeyManager", () => {
     );
   });
 
-  it("says so when config.json lists no service", async () => {
+  it("says so when the project's apiKeys lists no service", async () => {
     fs.writeFileSync(
       path.join(top, "config.json"),
       JSON.stringify({ apiKeys: [] }),
@@ -434,7 +456,7 @@ describe("runKeyManager", () => {
     assert.deepEqual(await manage([], { ask: typing([]) }), {
       exitCode: 0,
       stdout:
-        "The project's config.json lists no service, so it keeps no api key.\n",
+        "The project's apiKeys lists no service, so it keeps no api key.\n",
       stderr: "",
     });
   });

@@ -35,7 +35,7 @@ import {
   readSummCsvSettings,
   SUMM_CSV_SETTINGS_SCHEMA,
 } from "../../../summ-csv/index.js";
-import { SETTINGS_SCHEMA } from "../config.js";
+import { SETTINGS_FORMATS, SETTINGS_SCHEMA } from "../config.js";
 
 let folder;
 
@@ -49,8 +49,8 @@ afterAll(() => {
 
 describe("the settings files' checks (lib/settings-schema.js)", () => {
   it("compiles a settings file's schema once, however often a file is read against it", () => {
-    expect(compileSettingsSchema(SETTINGS_SCHEMA)).toBe(
-      compileSettingsSchema(SETTINGS_SCHEMA),
+    expect(compileSettingsSchema(SETTINGS_SCHEMA, SETTINGS_FORMATS)).toBe(
+      compileSettingsSchema(SETTINGS_SCHEMA, SETTINGS_FORMATS),
     );
   });
 

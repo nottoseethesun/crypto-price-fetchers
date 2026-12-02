@@ -34,7 +34,11 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { setupBackfillCommander } from "../backfill.js";
-import { parseTimeZone, setupCommander } from "../commander.js";
+import {
+  parseTimeZone,
+  setupCommander,
+  takeOptionSettings,
+} from "../commander.js";
 import { backfillChoice, backfillPrices } from "../utils/backfill.js";
 import {
   backfillIn,
@@ -239,22 +243,47 @@ describe("the filler's test commands and its input", () => {
 });
 
 describe("the file the tool writes when no --output is given", () => {
-  it("is one git ignores, when the tool runs from the repo's top folder", () => {
+  it("is the shipped OUTPUT_FILE, read from the tool's folder, which git ignores", () => {
     const repoTop = path.resolve(__dirname, "../../..");
-    const { output } = setupCommander()
-      .parse([
-        "node",
-        "crypto-price-filler",
-        "--token=grc",
-        "--input=mining.csv",
-      ])
-      .opts();
+    const { OUTPUT_FILE } = JSON.parse(
+      fs.readFileSync(path.join(FILLER_DIR, "config-example.json"), "utf8"),
+    );
+    const output = path.resolve(FILLER_DIR, OUTPUT_FILE);
+    expect(path.relative(FILLER_DIR, output)).toBe(
+      path.join("output", "csv", "output.csv"),
+    );
     const checked = spawnSync(
       "git",
       ["check-ignore", "-q", path.resolve(repoTop, output)],
       { cwd: repoTop },
     );
     expect(checked.status).toBe(0);
+  });
+});
+
+describe("the settings laid under the options not typed", () => {
+  it("give --output, --mode and --tz their defaults, the zone as the list spells it, and leave a typed option as typed", () => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "filler-options-"));
+    try {
+      const settings = {
+        OUTPUT_FILE: path.join(folder, "filled.csv"),
+        PRICE_TARGET: "high",
+        TIME_ZONE: "america/chicago",
+      };
+      const args = ["node", "crypto-price-filler", "--token=grc", "--input=x"];
+      const untyped = setupCommander().parse(args);
+      takeOptionSettings(untyped, settings);
+      expect(untyped.opts()).toMatchObject({
+        output: path.join(folder, "filled.csv"),
+        mode: "high",
+        tz: "America/Chicago",
+      });
+      const typed = setupCommander().parse([...args, "--mode=low", "--tz=UTC"]);
+      takeOptionSettings(typed, settings);
+      expect(typed.opts()).toMatchObject({ mode: "low", tz: "UTC" });
+    } finally {
+      fs.rmSync(folder, { recursive: true, force: true });
+    }
   });
 });
 

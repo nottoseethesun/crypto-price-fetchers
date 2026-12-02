@@ -4,7 +4,8 @@
  * @module test/helpers/apps-script-build-run
  *
  * `makeBuildProject` makes the project: its top is a temp folder, whose
- * config.json lists the four services the scripts send keys to, and whose
+ * shipped defaults, config-example.json, list the four services the
+ * scripts send keys to, and whose
  * key file it saves with the keys in `KEYS`; the scripts are the repo's,
  * each reading a config.json in that folder, which a test writes when it
  * needs one, laid over the script's shipped defaults. `runTestBuild` runs
@@ -71,7 +72,7 @@ function takeEveryKey() {
 export async function makeBuildProject() {
   const top = makeTempFolder("apps-script-build");
   fs.writeFileSync(
-    path.join(top, "config.json"),
+    path.join(top, "config-example.json"),
     JSON.stringify({ apiKeys: Object.keys(KEYS) }),
   );
   const keyFile = path.join(top, "api-keys.json");

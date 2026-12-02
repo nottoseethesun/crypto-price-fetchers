@@ -28,6 +28,15 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { readSettingsFile } from "../../lib/settings-file.js";
 import { KINDS } from "../../lib/settings-schema.js";
+import { canonicalTimeZone } from "./utils/date.js";
+
+/** The prices a row can take from its candle, as `--mode` and `PRICE_TARGET` name them. */
+export const PRICE_TARGETS = Object.freeze(["high", "low", "close"]);
+
+/** The formats of the settings' schema the tool checks itself: a time zone named in full. */
+export const SETTINGS_FORMATS = Object.freeze({
+  "time-zone": (text) => canonicalTimeZone(text) !== null,
+});
 
 /** The settings as committed. */
 const COMMITTED_SETTINGS = fileURLToPath(
@@ -75,6 +84,16 @@ export const SETTINGS_SCHEMA = Object.freeze({
       required: ["DATES", "AMOUNTS"],
       properties: { DATES: INPUT_COLUMN, AMOUNTS: INPUT_COLUMN },
     }),
+    OUTPUT_FILE: KINDS.text,
+    PRICE_TARGET: Object.freeze({
+      enum: [...PRICE_TARGETS],
+      description: `one of ${PRICE_TARGETS.join(", ")}`,
+    }),
+    TIME_ZONE: Object.freeze({
+      type: "string",
+      format: "time-zone",
+      description: "a time zone named in full, such as America/Chicago, or UTC",
+    }),
   },
 });
 
@@ -116,10 +135,12 @@ export function loadConfig({
   const committed = readSettingsFile(committedFile, {
     required: true,
     schema: COMMITTED_SCHEMA,
+    formats: SETTINGS_FORMATS,
     name: nameOf(committedFile),
   });
   const own = readSettingsFile(ownFile, {
     schema: SETTINGS_SCHEMA,
+    formats: SETTINGS_FORMATS,
     name: nameOf(ownFile),
   });
   return { ...committed, ...own };

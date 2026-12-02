@@ -368,11 +368,12 @@ describe("fixed bugs", () => {
       );
     });
 
-    it("git ignores the encrypted key file, the temp file it is written through, and the config.json files", () => {
+    it("git ignores the encrypted key file, the temp file it is written through, and every config.json, the top one's among them", () => {
       expect(gitIgnores("../../api-keys.json")).toBe(true);
       expect(gitIgnores("../../api-keys.json.tmp")).toBe(true);
       expect(gitIgnores("config.json")).toBe(true);
       expect(gitIgnores("../config.json")).toBe(true);
+      expect(gitIgnores("../../config.json")).toBe(true);
     });
   });
 

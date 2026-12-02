@@ -2,8 +2,9 @@
  * The api key manager of crypto-price-fetchers: `npm run api-keys`.
  * @module bin/end-user/manage-api-keys
  *
- * What: lists the api keys of the services this project's `config.json`
- * names under `apiKeys` (CoinGecko, CoinPaprika, DexTools, Moralis and
+ * What: lists the api keys of the services this project's
+ * `config-example.json`, or the `config.json` beside it, names under
+ * `apiKeys` (CoinGecko, CoinPaprika, DexTools, Moralis and
  * x1.ninja), each saved or not, never showing their characters, and asks
  * for each one not saved, keeping it encrypted in `api-keys.json` at the
  * repo's top,

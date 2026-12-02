@@ -425,16 +425,13 @@ function describeCommandLine(program, runCall) {
     )
     .option(
       "-z, --tz <abbreviation>",
-      "the time zone the date is in, as an abbreviation the script knows, such as UTC or CST",
-      "UTC",
+      "the time zone the date is in, as an abbreviation the script knows, such as UTC or CST; left out, the script reads the date as it reads a cell with no zone, in UTC",
     )
     .addOption(
       new Option(
         "-m, --mode <mode>",
-        "the average of the high and the low of the period the price comes from, or its high, low or close",
-      )
-        .choices(["average", "high", "low", "close"])
-        .default("average"),
+        "the average of the high and the low of the period the price comes from, or its high, low or close; left out, the script gives what a cell with no mode gives, the average",
+      ).choices(["average", "high", "low", "close"]),
     )
     .addHelpText("after", KEY_HELP)
     .addHelpText("after", EXAMPLES_HELP)

@@ -12,9 +12,15 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { openAppsScript } from "../apps-script-runner/run-apps-script.js";
+import fs from "node:fs";
+import path from "node:path";
+import {
+  openAppsScript,
+  readRunnerDefaults,
+} from "../apps-script-runner/run-apps-script.js";
 import { childEnvironment } from "./helpers/child-environment.js";
 import { standInFetch, startStandInWeb } from "./helpers/stand-in-web.js";
+import { makeTempFolder, removeTempFolders } from "./helpers/temp-folders.js";
 
 const RUNNER_CHECK = new URL("./fixtures/runner-check.gs", import.meta.url);
 
@@ -306,5 +312,31 @@ describe("openAppsScript, refusing to open", () => {
       openAppsScript(RUNNER_CHECK, { scriptProperties: { API_KEY: 42 } }),
       /scriptProperties must be an object of strings/,
     );
+  });
+});
+
+describe("the runner's shipped defaults", () => {
+  it("give a request a minute unless the caller sets another time limit, from the config-example.json beside the runner", () => {
+    assert.deepEqual(readRunnerDefaults(), { requestTimeoutMs: 60000 });
+  });
+
+  it("are refused when they leave the time limit out or give one Node's timers cannot keep, naming the setting", () => {
+    const folder = makeTempFolder("runner-defaults");
+    try {
+      const leftOut = path.join(folder, "left-out.json");
+      fs.writeFileSync(leftOut, "{}");
+      assert.throws(() => readRunnerDefaults(leftOut), {
+        message:
+          "apps-script-runner/config-example.json → requestTimeoutMs is missing",
+      });
+      const tooLong = path.join(folder, "too-long.json");
+      fs.writeFileSync(tooLong, '{ "requestTimeoutMs": 2147483648 }');
+      assert.throws(
+        () => readRunnerDefaults(tooLong),
+        /apps-script-runner\/config-example\.json → requestTimeoutMs must be a whole number of milliseconds from 1 to 2147483647/,
+      );
+    } finally {
+      removeTempFolders();
+    }
   });
 });

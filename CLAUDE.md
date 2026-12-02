@@ -97,12 +97,14 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
   ([Settings Files](docs/architecture.md#settings-files)).
 - A key is added to a schema only with the owner's go-ahead.
 - Each kind of `config.json` ships with a `config-example.json` beside
-  it, which git keeps.
-- No setting's default is written in a tool's code (the owner's rule): a
-  tool reads its shipped defaults from its `config-example.json`, which
-  must hold every setting it reads, and lays its `config.json` over them.
-  A Sheets script, which reads no file, holds the same values, held to
-  the example by a test
+  it, which git keeps. No `config.json` is committed (the owner's rule).
+- No setting's default is written in a tool's code, a command line's
+  option among them (the owner's rule): a tool reads its shipped defaults
+  from its `config-example.json`, which must hold every setting it reads,
+  and lays its `config.json` over them. A shell script may keep its
+  defaults in its code, and a program is written in Node rather than as a
+  shell script wherever it can be. A Sheets script, which reads no file,
+  holds the same values, held to the example by a test
   ([Settings Files](docs/architecture.md#settings-files)).
 
 ## DEX Screener's Functions

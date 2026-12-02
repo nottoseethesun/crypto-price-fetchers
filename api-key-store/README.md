@@ -13,7 +13,9 @@ A project names the services whose keys it sends. The key manager asks for
 each key, and saves it encrypted once its service takes it:
 
 - A project lists the services whose keys its programs use in its top
-  folder's `config.json`, under `apiKeys`:
+  folder's `config-example.json`, its shipped settings, under `apiKeys`;
+  a list in the owner's `config.json` beside it, which git ignores, takes
+  its place:
 
   ```json
   { "apiKeys": ["coingecko", "dextools", "x1ninja"] }
@@ -38,10 +40,10 @@ each key, and saves it encrypted once its service takes it:
 - Where more than one service can do one job, a program asks them in the
   order of priority the owner ranked them in. The manager lists the
   services numbered in that order, and, while the key file holds no order
-  that ranks exactly the services `config.json` lists, asks for one,
+  that ranks exactly the services `apiKeys` lists, asks for one,
   typed as those numbers, highest priority first, with Enter alone keeping
   the order shown (`key-ranking.js`). Until one is saved, a program asks
-  them in the order `config.json` lists them in (`projectPriority`).
+  them in the order `apiKeys` lists them in (`projectPriority`).
 - The key and the password are typed at a prompt that shows nothing of what
   is typed. Neither is ever a command-line argument, which shell history
   would keep.
@@ -146,11 +148,10 @@ its own key manager and programs:
    ([github-project-deps.js](../docs/engineering.md#github-project-depsjs)
    says when `-- release` works).
 
-2. List the services in the project's top `config.json`, as above, with
-   a `config-example.json` beside it that holds the same, which the
-   repo checks (`configExampleProblems`, `lib/repo-checks.js`) hold to
-   it, and add `api-keys.json` and `api-keys.json.tmp` to its
-   `.gitignore`. The services known are in `services.js`, each with the
+2. List the services in the project's top `config-example.json`, as
+   above, and add `/config.json`, `api-keys.json` and `api-keys.json.tmp`
+   to its `.gitignore`, since the repo checks (`configExampleProblems`,
+   `lib/repo-checks.js`) refuse a committed `config.json`. The services known are in `services.js`, each with the
    check that asks it whether it takes a key, or, for a service whose keys
    come in types, a check for each type.
 3. Add the key manager, `manage-api-keys.js`, in the project's
@@ -181,7 +182,7 @@ its own key manager and programs:
    A key of a service whose keys come in types comes with its type
    beside it, under the service's name and `KeyType`: with a CoinGecko key
    saved, `keys.coingeckoKeyType` is `"demo"` or `"paid"`. `keys.priority`
-   is the services `config.json` lists, by name, highest priority first:
+   is the services `apiKeys` lists, by name, highest priority first:
    where more than one can do one job, ask them in that order. For the
    rest of the run, `getApiKey(service)` gives the key,
    `getApiKeyType(service)` its type, and `getApiKeyPriority()` the order

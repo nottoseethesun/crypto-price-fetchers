@@ -9,7 +9,9 @@
  * gathers what the Node versions use:
  *
  * - `openAppsScript` loads a script in a worker thread and returns its
- *   functions as async calls (`run-apps-script.js`), and
+ *   functions as async calls, each request within the time limit of
+ *   `readRunnerDefaults`, the runner's shipped defaults, unless the caller
+ *   gives another (`run-apps-script.js`), and
  *   `openScriptFunctions` returns the named ones under their Sheets names,
  *   with the config read from the Node version's shipped defaults and its
  *   config file (`open-script-functions.js`). Either can open the script
@@ -52,7 +54,4 @@ export {
   loadAppsScript,
 } from "./load-apps-script.js";
 export { openScriptFunctions } from "./open-script-functions.js";
-export {
-  DEFAULT_REQUEST_TIMEOUT_MS,
-  openAppsScript,
-} from "./run-apps-script.js";
+export { openAppsScript, readRunnerDefaults } from "./run-apps-script.js";

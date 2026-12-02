@@ -508,7 +508,7 @@ describe("the key manager's check of a CoinGecko key", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "paid-gecko-key-"));
     try {
       fs.writeFileSync(
-        path.join(dir, "config.json"),
+        path.join(dir, "config-example.json"),
         JSON.stringify({ apiKeys: ["coingecko"] }),
       );
       const keyFile = path.join(dir, "api-keys.json");

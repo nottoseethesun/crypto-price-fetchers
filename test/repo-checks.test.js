@@ -243,22 +243,20 @@ describe("the check of the docs' pointers, on a repo made for the test", () => {
 });
 
 describe("the check of the config examples, on a repo made for the test", () => {
-  it("finds each config.json, kept or named in the top .gitignore, with no config-example.json kept beside it, each kept example the ignore rules match, and each example holding other settings than the config.json git keeps beside it", () => {
+  it("finds each config.json git keeps, each config.json, kept or named in the top .gitignore, with no config-example.json kept beside it, and each kept example the ignore rules match", () => {
     const top = repoWith({
       ".gitignore": [
         "# the owner's settings",
+        "/config.json",
         "/tool/config.json",
         "/other/config.json",
         "/ignored-example/config-example.json",
         "*.log",
         "",
       ].join("\n"),
-      "config.json": '{ "apiKeys": ["dextools"] }',
       "config-example.json": '{\n  "apiKeys": ["dextools"]\n}\n',
       "kept/config.json": "{}",
       "tool/config-example.json": "{}",
-      "other-kept/config.json": '{ "rpc": "https://rpc.test" }',
-      "other-kept/config-example.json": '{ "rpc": "https://other.test" }',
     });
     fs.mkdirSync(path.join(top, "ignored-example"));
     fs.writeFileSync(
@@ -267,6 +265,10 @@ describe("the check of the config examples, on a repo made for the test", () => 
     );
     execFileSync("git", ["add", "-f", "ignored-example"], { cwd: top });
     assert.deepEqual(configExampleProblems(top), [
+      {
+        file: "kept/config.json",
+        why: "git keeps it, and a config.json holds the owner's own settings, which git ignores",
+      },
       {
         file: "kept/config.json",
         why: "no config-example.json that git keeps is beside it",
@@ -278,10 +280,6 @@ describe("the check of the config examples, on a repo made for the test", () => 
       {
         file: "ignored-example/config-example.json",
         why: "git's ignore rules match it",
-      },
-      {
-        file: "other-kept/config-example.json",
-        why: "it holds other settings than other-kept/config.json, which git keeps",
       },
     ]);
   });
@@ -319,11 +317,11 @@ describe("this repo", () => {
     assert.deepEqual(localReferencesMissing(REPO_TOP), []);
   });
 
-  it("ships a config-example.json, which git keeps, beside each of its config.json files, the top one holding what the committed config.json holds", () => {
+  it("commits no config.json, and ships a config-example.json, which git keeps, beside each config.json its .gitignore names", () => {
     assert.deepEqual(configExampleProblems(REPO_TOP), []);
   });
 
-  it("lists the services in the README's table of api keys in the order the top config.json gives them, the default order of priority, as the README says", () => {
+  it("lists the services in the README's table of api keys in the order the top config-example.json gives them, the default order of priority, as the README says", () => {
     const readme = fs.readFileSync(path.join(REPO_TOP, "README.md"), "utf8");
     const section = readme.split("### 3. The Api Keys")[1].split("\n### ")[0];
     const serviceOf = Object.fromEntries(
@@ -336,7 +334,7 @@ describe("this repo", () => {
       .map((line) => line.split("|")[1].trim())
       .map((name) => serviceOf[name] ?? `a service named ${name}`);
     const { apiKeys } = JSON.parse(
-      fs.readFileSync(path.join(REPO_TOP, "config.json"), "utf8"),
+      fs.readFileSync(path.join(REPO_TOP, "config-example.json"), "utf8"),
     );
     assert.deepEqual(tableOrder, apiKeys);
   });

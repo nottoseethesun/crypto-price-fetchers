@@ -112,6 +112,19 @@ describe("config.js's settings", () => {
     );
   });
 
+  it("refuse a PRICE_TARGET or a TIME_ZONE the tool does not take, as it refuses them typed", () => {
+    const ownFile = writeFile("config.json", {
+      PRICE_TARGET: "open",
+      TIME_ZONE: "CDT",
+    });
+    expect(() => loadConfig({ ownFile })).toThrow(
+      'crypto-price-filler/config.json → PRICE_TARGET must be one of high, low, close; it is "open"',
+    );
+    expect(() => loadConfig({ ownFile })).toThrow(
+      'crypto-price-filler/config.json → TIME_ZONE must be a time zone named in full, such as America/Chicago, or UTC; it is "CDT"',
+    );
+  });
+
   it("refuse a config.json that is not JSON, naming the file", () => {
     const ownFile = writeFile("config.json", "{ BACKFILL_HIGHEST: true }");
     expect(() => loadConfig({ ownFile })).toThrow(
