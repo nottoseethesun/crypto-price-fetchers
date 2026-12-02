@@ -1,13 +1,13 @@
 /**
- * getCryptoPriceFromCentralizedExchange-sources.gs: the price sources of
- * getCryptoPriceFromCentralizedExchange.gs: MEXC, a centralized exchange,
+ * getPriceOfAnyCryptoAtAnyTime-sources.gs: the price sources of
+ * getPriceOfAnyCryptoAtAnyTime.gs: MEXC, a centralized exchange,
  * and CoinGecko and CoinPaprika, two services that gather the exchanges'
  * prices; and the order sources are asked in (sourcesInPriority).
  *
  * The repo's build step, `npm run build apps-script` (npm is the package
  * manager of Node, the program that runs JavaScript outside a browser),
  * joins it with
- * getCryptoPriceFromCentralizedExchange.gs into the one file pasted into a
+ * getPriceOfAnyCryptoAtAnyTime.gs into the one file pasted into a
  * spreadsheet's project in Apps Script, Google's platform for scripts that
  * run inside its apps, such as Google Sheets, its spreadsheet app. These
  * functions read
@@ -15,18 +15,18 @@
  * requests declared there (fetchWithRetries), and getCryptoPrice calls
  * them. The
  * script is in three files to keep each under the 500 lines of code; its header,
- * in getCryptoPriceFromCentralizedExchange.gs, says what it does.
+ * in getPriceOfAnyCryptoAtAnyTime.gs, says what it does.
  *
  * Each source takes the time as UTC milliseconds and a target, "average",
  * "high", "low" or "close", and returns the price in USD, or null when it has
  * none. crypto-price-filler, the repo's tool for whole CSV files, which
- * runs on Node, calls the three sources itself, through bin/end-user/getCryptoPriceFromCentralizedExchange.js,
+ * runs on Node, calls the three sources itself, through bin/end-user/getPriceOfAnyCryptoAtAnyTime.js,
  * so they are its price sources too.
  *
  * @see https://github.com/nottoseethesun/crypto-price-fetchers
  */
 
-// Declared in getCryptoPriceFromCentralizedExchange.gs, in the same project:
+// Declared in getPriceOfAnyCryptoAtAnyTime.gs, in the same project:
 /* global CONFIG, CALL, getCachedResult, setCachedResult, fetchWithRetries, jsonOf, configuredKey, mexcWindowOver, coinGeckoWindowEndMs, coinGeckoServesDayEnd, coinPaprikaDayEndMs, coinPaprikaCanGive */
 
 /** ============================================================================

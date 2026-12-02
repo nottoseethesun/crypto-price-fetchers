@@ -1,13 +1,13 @@
 /**
  * The Node version of
- * fetch-from-any-exchange/src/getCryptoPriceFromCentralizedExchange.gs:
+ * fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs:
  * a coin's USD price at a past time, from centralized exchanges, for Node
  * programs and the command line.
- * @module bin/end-user/getCryptoPriceFromCentralizedExchange
+ * @module bin/end-user/getPriceOfAnyCryptoAtAnyTime
  *
  * What: the same answer as the Sheets function `getCryptoPrice`, worked out
  * by the same code, because this file runs
- * `fetch-from-any-exchange/src/getCryptoPriceFromCentralizedExchange.gs`
+ * `fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs`
  * itself, unchanged, through the shared runner (`../../apps-script-runner/`). The `.gs` file's header says
  * what the function takes and returns: the average of the high and the
  * low of the period around the time, or its high, low or close, from MEXC,
@@ -31,7 +31,7 @@
  *   api key, and the services' order of priority, and sets each in the
  *   script's `CONFIG` (`keyConfig`), as the repo's build step sets them in
  *   the script it gives for the sheet.
- * - The command line, `node bin/end-user/getCryptoPriceFromCentralizedExchange.js <token>
+ * - The command line, `node bin/end-user/getPriceOfAnyCryptoAtAnyTime.js <token>
  *   "<date>"`, with `--tz` and `--mode`, prints the price (`--help` gives
  *   the rest). It first checks the time zone and the date as the script
  *   reads them, with the script loaded in this thread, which asks nothing,
@@ -66,7 +66,7 @@
  * the sheet.
  *
  * Fit: in `bin/end-user/`, the folder of the programs an end user runs;
- * `fetch-from-any-exchange/src/getCryptoPriceFromCentralizedExchange.gs`
+ * `fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs`
  * stays the one copy of its logic. crypto-price-filler, in
  * `fetch-from-any-exchange/crypto-price-filler/`, is a separate
  * tool that asks the script's price sources through
@@ -98,11 +98,11 @@ import { KINDS } from "../../lib/settings-schema.js";
  */
 export const SHEETS_SCRIPT = [
   new URL(
-    "../../fetch-from-any-exchange/src/getCryptoPriceFromCentralizedExchange.gs",
+    "../../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs",
     import.meta.url,
   ),
   new URL(
-    "../../fetch-from-any-exchange/src/getCryptoPriceFromCentralizedExchange-sources.gs",
+    "../../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-sources.gs",
     import.meta.url,
   ),
 ];
@@ -215,7 +215,7 @@ export const CONFIG_SCHEMAS = Object.freeze({
 
 /** The script's in-editor tests, which the sheet works without. */
 const SHEETS_TESTS = new URL(
-  "../../fetch-from-any-exchange/src/getCryptoPriceFromCentralizedExchange-tests.gs",
+  "../../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-tests.gs",
   import.meta.url,
 );
 
@@ -271,7 +271,7 @@ export function keyConfig(apiKeys) {
  * `keyConfig` sets them here.
  */
 export const APPS_SCRIPT_BUILD = Object.freeze({
-  name: "getCryptoPriceFromCentralizedExchange",
+  name: "getPriceOfAnyCryptoAtAnyTime",
   files: Object.freeze([
     Object.freeze({ path: fileURLToPath(SHEETS_SCRIPT[0]), help: true }),
     Object.freeze({ path: fileURLToPath(SHEETS_SCRIPT[1]) }),
@@ -370,11 +370,11 @@ Api keys:
 const EXAMPLES_HELP = `
 Examples:
   Bitcoin's average price in the period around 14:30 UTC on 15 January 2026:
-    $ node bin/end-user/getCryptoPriceFromCentralizedExchange.js btc "2026-01-15 14:30:00"
+    $ node bin/end-user/getPriceOfAnyCryptoAtAnyTime.js btc "2026-01-15 14:30:00"
   Gridcoin's close at a time given in US Central time:
-    $ node bin/end-user/getCryptoPriceFromCentralizedExchange.js grc "2026-01-15 08:30:00" --tz CST --mode close
+    $ node bin/end-user/getPriceOfAnyCryptoAtAnyTime.js grc "2026-01-15 08:30:00" --tz CST --mode close
   Monero's low, with the script's log on stderr, to see which service answered:
-    $ node bin/end-user/getCryptoPriceFromCentralizedExchange.js xmr "2026-01-15 14:30:00" --mode low --verbose`;
+    $ node bin/end-user/getPriceOfAnyCryptoAtAnyTime.js xmr "2026-01-15 14:30:00" --mode low --verbose`;
 
 /**
  * Checks that an argument is not empty.
@@ -397,11 +397,11 @@ function notEmpty(value) {
  */
 function describeCommandLine(program, runCall) {
   program
-    .name("getCryptoPriceFromCentralizedExchange")
+    .name("getPriceOfAnyCryptoAtAnyTime")
     .description(
       "A coin's USD price at a past time, from centralized exchanges (MEXC, then CoinGecko and CoinPaprika " +
         "in the order of priority their keys are ranked in, npm run api-keys -- rank), " +
-        "worked out by getCryptoPriceFromCentralizedExchange.gs run under Node.",
+        "worked out by getPriceOfAnyCryptoAtAnyTime.gs run under Node.",
     )
     .argument(
       "<token>",

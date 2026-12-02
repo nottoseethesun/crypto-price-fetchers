@@ -57,7 +57,7 @@ const CHECK_TIMEOUT_MS = 15000;
 /**
  * CoinGecko's types of api key, in the order a new key is checked as each:
  * each with its words in messages, the root of the api that takes it, the
- * header the key goes in there, and its check. The exchange script sends a
+ * header the key goes in there, and its check. The any-time script sends a
  * key to the same api in the same header (`CONFIG.COINGECKO_BASE` and
  * `CONFIG.COINGECKO_API_KEY_HEADER` for a Demo key,
  * `CONFIG.COINGECKO_PRO_BASE` and `CONFIG.COINGECKO_PRO_API_KEY_HEADER`

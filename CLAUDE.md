@@ -4,7 +4,7 @@ The rules an agent follows in this repo, each with a link to the doc that
 holds the facts it rests on. This file states no fact a doc holds
 ([One Home for Each Fact](docs/claude/CLAUDE-DOC-AUDIT.md#one-home-for-each-fact)):
 read the doc a rule links before acting on it. The repo's parts this file
-names, such as the runner, the Node versions and the exchange script, are
+names, such as the runner, the Node versions and the any-time script, are
 introduced in [The Parts](docs/architecture.md#the-parts), and the basic
 tools and terms in [docs/glossary.md](docs/glossary.md).
 
@@ -39,7 +39,7 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
   and never copies its logic, so a fix goes in the `.gs`, where it fixes
   both ([The Node Versions](docs/architecture.md#the-node-versions)).
   crypto-price-filler keeps no price source of its own for MEXC,
-  CoinGecko or CoinPaprika, and orders all its sources with the exchange
+  CoinGecko or CoinPaprika, and orders all its sources with the any-time
   script's own rule, `sourcesInPriority`
   ([crypto-price-filler](docs/architecture.md#crypto-price-filler)).
 - Code that more than one part or repo uses lives once, and the projects
@@ -75,7 +75,7 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
   sounds like a secret, but that holds none, is renamed, never excused
   ([Security Audits](docs/engineering.md#security-audits)).
 - Where more than one service with a key can do one job, the code asks
-  them in the owner's order of priority, through the exchange script's
+  them in the owner's order of priority, through the any-time script's
   `sourcesInPriority`, which is written once
   ([The Order of the Sheet's Sources](docs/price-determination-rules.md#the-order-of-the-sheets-sources),
   [The Order of the Filler's Sources](docs/price-determination-rules.md#the-order-of-the-fillers-sources)).

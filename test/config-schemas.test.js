@@ -9,7 +9,7 @@
  * script loaded as the build joins it. Each Node version's
  * config-example.json, beside the config.json it reads, is held to its
  * schemas and to the values written in its script, and the apis and
- * headers the key store checks CoinGecko's keys at to those the exchange
+ * headers the key store checks CoinGecko's keys at to those the any-time
  * script sends them to. A config.json is then checked against the schemas
  * as the runner and the build check it.
  */
@@ -220,9 +220,9 @@ for (const spec of APPS_SCRIPTS) {
   });
 }
 
-it("the key store checks CoinGecko's keys at the apis, and in the headers, the exchange script sends each type of key to", () => {
+it("the key store checks CoinGecko's keys at the apis, and in the headers, the any-time script sends each type of key to", () => {
   const exchange = APPS_SCRIPTS.find(
-    (spec) => spec.name === "getCryptoPriceFromCentralizedExchange",
+    (spec) => spec.name === "getPriceOfAnyCryptoAtAnyTime",
   );
   const written = writtenConfig(loadedScript(exchange), "CONFIG");
   const { demo, paid } = COINGECKO_KEY_TYPES;
@@ -236,9 +236,9 @@ it("the key store checks CoinGecko's keys at the apis, and in the headers, the e
   assert.equal(written.COINGECKO_API_KEY_TYPE, "demo");
 });
 
-it("the exchange script, as committed, asks CoinGecko and CoinPaprika in the order config.json lists them in, the order of priority until the owner ranks them", () => {
+it("the any-time script, as committed, asks CoinGecko and CoinPaprika in the order config.json lists them in, the order of priority until the owner ranks them", () => {
   const exchange = APPS_SCRIPTS.find(
-    (spec) => spec.name === "getCryptoPriceFromCentralizedExchange",
+    (spec) => spec.name === "getPriceOfAnyCryptoAtAnyTime",
   );
   const written = writtenConfig(loadedScript(exchange), "CONFIG");
   const listed = readNeededKeys(REPO_TOP).map((service) => service.service);

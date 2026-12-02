@@ -3,7 +3,7 @@
  * prices, when CoinPaprika can give it none.
  * @module utils/coinpaprika-key
  *
- * What: the exchange script asks CoinPaprika's free server, which a run
+ * What: the any-time script asks CoinPaprika's free server, which a run
  * asks when no CoinPaprika key is saved, for no high or low
  * (`coinPaprikaCanGive`). A run with `--mode high` or
  * `--mode low`, for a token with a CoinPaprika id, and with no CoinPaprika
@@ -11,7 +11,7 @@
  * prices: y goes on, and a row no other source prices then gets `Error`;
  * Enter, n, or an input that ends with no answer stops the run, so that a
  * key can be saved first. For close, which the script asks the free server
- * for (see the exchange script's `-sources.gs`), the
+ * for (see the any-time script's `-sources.gs`), the
  * run asks nothing.
  *
  * Fit: `index.js` asks once the run's keys are open, before any price is

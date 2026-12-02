@@ -1,7 +1,7 @@
 /**
- * Tests for bin/end-user/getCryptoPriceFromCentralizedExchange.js,
- * the Node version of fetch-from-any-exchange/src/getCryptoPriceFromCentralizedExchange.gs.
- * @module test/get-crypto-price-from-centralized-exchange.test
+ * Tests for bin/end-user/getPriceOfAnyCryptoAtAnyTime.js,
+ * the Node version of fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs.
+ * @module test/get-price-of-any-crypto-at-any-time.test
  *
  * The real `.gs` runs under the real runner. Its requests go to a stand-in
  * fetch (`helpers/stand-in-web.js`) that answers for MEXC, CoinGecko and
@@ -27,7 +27,7 @@ import {
   openCentralizedExchangePrices,
   openCentralizedExchangeSources,
   runCommandLine,
-} from "../bin/end-user/getCryptoPriceFromCentralizedExchange.js";
+} from "../bin/end-user/getPriceOfAnyCryptoAtAnyTime.js";
 import { capturedOutput } from "./helpers/captured-output.js";
 import {
   answerCoinGeckoProRange,
@@ -279,7 +279,7 @@ describe("openCentralizedExchangeSources", () => {
   });
 });
 
-describe("getCryptoPriceFromCentralizedExchange.js, the command line", () => {
+describe("getPriceOfAnyCryptoAtAnyTime.js, the command line", () => {
   let folder;
   let configFile;
   let noKeysFile;
@@ -333,7 +333,7 @@ describe("getCryptoPriceFromCentralizedExchange.js, the command line", () => {
     const fetch = standInFetch(answer);
     const argv = [
       "node",
-      "getCryptoPriceFromCentralizedExchange.js",
+      "getPriceOfAnyCryptoAtAnyTime.js",
       ...args,
       "--config",
       configFile,
@@ -525,16 +525,16 @@ describe("getCryptoPriceFromCentralizedExchange.js, the command line", () => {
     assert.equal(result.exitCode, 0);
     assert.match(
       result.stdout,
-      /Usage: getCryptoPriceFromCentralizedExchange \[options\] <token> <date>/,
+      /Usage: getPriceOfAnyCryptoAtAnyTime \[options\] <token> <date>/,
     );
     assert.match(result.stdout, /Api keys:/);
     assert.match(result.stdout, /Exit codes:/);
   });
 
-  it("runs as a program: node bin/end-user/getCryptoPriceFromCentralizedExchange.js --help", () => {
+  it("runs as a program: node bin/end-user/getPriceOfAnyCryptoAtAnyTime.js --help", () => {
     const file = fileURLToPath(
       new URL(
-        "../bin/end-user/getCryptoPriceFromCentralizedExchange.js",
+        "../bin/end-user/getPriceOfAnyCryptoAtAnyTime.js",
         import.meta.url,
       ),
     );
@@ -543,6 +543,6 @@ describe("getCryptoPriceFromCentralizedExchange.js, the command line", () => {
       env: childEnvironment(),
       timeout: 15000,
     });
-    assert.match(output, /Usage: getCryptoPriceFromCentralizedExchange/);
+    assert.match(output, /Usage: getPriceOfAnyCryptoAtAnyTime/);
   });
 });

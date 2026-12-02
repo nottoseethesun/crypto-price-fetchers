@@ -4,7 +4,7 @@
  * Each token is asked of five sources until one gives a price: Moralis
  * (with a saved key) and GeckoTerminal, for a token that trades in pools
  * and names its contract in supported-tokens.json; and MEXC, CoinGecko and
- * CoinPaprika, the Sheets script getCryptoPriceFromCentralizedExchange's
+ * CoinPaprika, the Sheets script getPriceOfAnyCryptoAtAnyTime's
  * own price sources, run through the repo's runner (`exchange.js`). The
  * order is the one the script's rule gives (`sourcesInPriority`): the
  * sources that take a key, Moralis, CoinGecko and CoinPaprika, in the

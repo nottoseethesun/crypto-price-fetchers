@@ -1,6 +1,6 @@
 /**
  * Tests of what the tools do without a CoinPaprika key:
- * the exchange script's CoinPaprika
+ * the any-time script's CoinPaprika
  * source, which then gives no average, high or low, and asks nothing for
  * one, and the cell, which says CoinPaprika needs a key, the script run
  * unchanged in the test's thread (`helpers/sheets-script.js`); and the
@@ -110,7 +110,7 @@ function runForAHigh(answer) {
 }
 
 /**
- * Loads the exchange script, with no CoinPaprika key, its present 13:00
+ * Loads the any-time script, with no CoinPaprika key, its present 13:00
  * UTC on 2026-11-24, recording each url it asks.
  *
  * @returns {{script: Object, asked: string[]}} The script, and the urls asked
@@ -128,7 +128,7 @@ function scriptWithoutKey() {
   return { script, asked };
 }
 
-describe("the exchange script without a CoinPaprika key", () => {
+describe("the any-time script without a CoinPaprika key", () => {
   it("has CoinPaprika's source give no average, high or low, asking nothing", () => {
     const { script, asked } = scriptWithoutKey();
     for (const target of ["average", "high", "low"]) {

@@ -27,9 +27,9 @@
  * ------------
  * The script is in three files, to keep each under the 500 lines of code:
  * this one, which holds the call's budget and the requests the sources
- * send within it; getCryptoPriceFromCentralizedExchange-sources.gs, the
+ * send within it; getPriceOfAnyCryptoAtAnyTime-sources.gs, the
  * price sources, MEXC, CoinGecko and CoinPaprika; and
- * getCryptoPriceFromCentralizedExchange-tests.gs, the tests run from the
+ * getPriceOfAnyCryptoAtAnyTime-tests.gs, the tests run from the
  * Apps Script editor. The build step of the
  * crypto-price-fetchers repo, `npm run build apps-script` (npm, Node's
  * package manager, runs the repo's commands), joins them with
@@ -423,7 +423,7 @@
  * For larger batch jobs, use the Node.js CLI in crypto-price-filler/.
  */
 
-// Declared in getCryptoPriceFromCentralizedExchange-sources.gs, in the same
+// Declared in getPriceOfAnyCryptoAtAnyTime-sources.gs, in the same
 // project:
 /* global getPriceFromMEXC, getPriceFromCoinGecko, getPriceFromCoinPaprika, mexcSkips, coinGeckoHasPricesSoFar, coinPaprikaSkips, sourcesInPriority */
 

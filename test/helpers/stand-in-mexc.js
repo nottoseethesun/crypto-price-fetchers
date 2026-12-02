@@ -1,6 +1,6 @@
 /**
  * How MEXC, an exchange, answers a request for candles, for the stand-ins
- * of the tests of the exchange script.
+ * of the tests of the any-time script.
  * @module test/helpers/stand-in-mexc
  *
  * The candles these helpers give open on their period's boundaries, in

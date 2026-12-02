@@ -115,7 +115,7 @@
  */
 
 // Declared in crypto-price-fetchers.gs and
-// getCryptoPriceFromCentralizedExchange.gs, which the built file holds
+// getPriceOfAnyCryptoAtAnyTime.gs, which the built file holds
 // after this part:
 /* global DEXTOOLS_BUSY_MESSAGE, EXCHANGE_BUSY_MESSAGE */
 

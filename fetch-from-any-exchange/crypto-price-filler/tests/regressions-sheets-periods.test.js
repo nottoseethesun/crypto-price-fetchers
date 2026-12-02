@@ -1,13 +1,13 @@
 /**
- * Tests that guard fixed bugs of the period a price of the exchange
+ * Tests that guard fixed bugs of the period a price of the any-time
  * script comes from: a period not yet over, whose candle can still
- * change, and the end of a day that closes it. Each runs the exchange
+ * change, and the end of a day that closes it. Each runs the any-time
  * script in the test's thread; a fix moves its known-bug test here from
  * `known-bugs.test.js` when it is about such a period (see the repo's
  * `docs/engineering.md`, Known Bugs).
  * @module tests/regressions-sheets-periods.test
  *
- * The exchange script runs unchanged in the test's thread, through
+ * The any-time script runs unchanged in the test's thread, through
  * `tests/helpers/sheets-script.js`, against a stand-in MEXC
  * (`test/helpers/stand-in-mexc.js`), a stand-in CoinGecko, a
  * stand-in CoinPaprika and a stand-in clock.
@@ -27,7 +27,7 @@ import { mexcKlines } from "../../../test/helpers/stand-in-mexc.js";
 /** The stand-in clock's present: 13:30:20 UTC on 2026-11-24. */
 const NOW_MS = Date.UTC(2026, 10, 24, 13, 30, 20);
 
-describe("the exchange script, for a time less than 12 hours ago", () => {
+describe("the any-time script, for a time less than 12 hours ago", () => {
   it("gives no CoinGecko price from a window that is not over, saying when to ask again, once the stand-in CoinGecko shows it prices the coin", () => {
     const asked = [];
     const script = loadSheetsScript(SHEETS_SCRIPT_PATH, (url) => {
@@ -135,7 +135,7 @@ describe("CoinPaprika's UTC day of a time, while it is not over", () => {
     expect(asked).toEqual([]);
   });
 
-  it("the exchange script says when to ask again, asking CoinPaprika nothing", () => {
+  it("the any-time script says when to ask again, asking CoinPaprika nothing", () => {
     const asked = [];
     const script = loadSheetsScript(
       SHEETS_SCRIPT_PATH,
@@ -153,7 +153,7 @@ describe("CoinPaprika's UTC day of a time, while it is not over", () => {
     expect(asked.some((url) => url.includes("coinpaprika"))).toBe(false);
   });
 
-  it("the exchange script says no source has a price, not when to ask again, for a token it never asks CoinPaprika about", () => {
+  it("the any-time script says no source has a price, not when to ask again, for a token it never asks CoinPaprika about", () => {
     const script = loadSheetsScript(SHEETS_SCRIPT_PATH, () => null, {
       services: { Date: dateAt(Date.UTC(2026, 10, 24, 13)) },
     });
@@ -162,7 +162,7 @@ describe("CoinPaprika's UTC day of a time, while it is not over", () => {
     ).toBe("No data available from any source");
   });
 
-  it("the exchange script says it is busy, not when to ask again, when an earlier request of the call was cut short", () => {
+  it("the any-time script says it is busy, not when to ask again, when an earlier request of the call was cut short", () => {
     const script = loadSheetsScript(
       SHEETS_SCRIPT_PATH,
       (url) => (url.includes("mexc") ? noResponse("timed out") : null),

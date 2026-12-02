@@ -78,8 +78,8 @@ saved api keys set at its end, for one paste into a spreadsheet
   current price, and its fully diluted value. It asks DexTools, for tokens on
   chains such as PulseChain, Ethereum and Solana. For X1,
   it asks x1.ninja instead.
-- The exchange script,
-  `fetch-from-any-exchange/src/getCryptoPriceFromCentralizedExchange.gs`,
+- The any-time script,
+  `fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs`,
   with its price sources in `-sources.gs` and its in-editor tests in
   `-tests.gs`, gives a token's price at a past time, as recent as a
   minute ago: by default the average of the high and the low of a period
@@ -102,16 +102,16 @@ The Node version of `crypto-price-fetchers/src/crypto-price-fetchers.gs`: it run
 unchanged, under Node, and prints what its cell would show, a token's
 price or fully diluted value now.
 
-#### getCryptoPriceFromCentralizedExchange.js
+#### getPriceOfAnyCryptoAtAnyTime.js
 
-The Node version of the exchange script: it runs the script's files,
+The Node version of the any-time script: it runs the script's files,
 unchanged, under Node, and prints what `getCryptoPrice` would show in a
 cell, a token's price at a past time.
 
 #### crypto-price-filler.js
 
 crypto-price-filler prices each row of a CSV file of any length, at each
-row's time. It asks the exchange script's own three price sources, run
+row's time. It asks the any-time script's own three price sources, run
 under Node, and, for a token that trades in pools, Moralis and
 GeckoTerminal ([Tokens That Trade in Pools](#tokens-that-trade-in-pools)),
 in the order [The Order of the Filler's Sources](docs/price-determination-rules.md#the-order-of-the-fillers-sources)
@@ -139,7 +139,7 @@ encrypted with your password, once its service takes it.
   - [The Scripts](#the-scripts)
     - [crypto-price-fetchers.gs](#crypto-price-fetchersgs)
     - [crypto-price-fetchers.js](#crypto-price-fetchersjs)
-    - [getCryptoPriceFromCentralizedExchange.js](#getcryptopricefromcentralizedexchangejs)
+    - [getPriceOfAnyCryptoAtAnyTime.js](#getpriceofanycryptoatanytimejs)
     - [crypto-price-filler.js](#crypto-price-fillerjs)
     - [backfill.js](#backfilljs)
     - [manage-api-keys.js](#manage-api-keysjs)
@@ -159,8 +159,8 @@ encrypted with your password, once its service takes it.
     - [Usage of crypto-price-fetchers.gs](#usage-of-crypto-price-fetchersgs)
   - [crypto-price-fetchers.js](#crypto-price-fetchersjs-1)
     - [Usage of crypto-price-fetchers.js](#usage-of-crypto-price-fetchersjs)
-  - [getCryptoPriceFromCentralizedExchange.js](#getcryptopricefromcentralizedexchangejs-1)
-    - [Usage of getCryptoPriceFromCentralizedExchange.js](#usage-of-getcryptopricefromcentralizedexchangejs)
+  - [getPriceOfAnyCryptoAtAnyTime.js](#getpriceofanycryptoatanytimejs-1)
+    - [Usage of getPriceOfAnyCryptoAtAnyTime.js](#usage-of-getpriceofanycryptoatanytimejs)
   - [crypto-price-filler.js](#crypto-price-fillerjs-1)
     - [Usage of crypto-price-filler.js](#usage-of-crypto-price-fillerjs)
   - [backfill.js](#backfilljs-1)
@@ -283,7 +283,7 @@ key store, `api-key-store/`. The top
 | Service     | What it prices                                                          | Without a key                      |
 | ----------- | ----------------------------------------------------------------------- | ---------------------------------- |
 | Moralis     | Past prices of tokens that trade in pools, for crypto-price-filler      | Not asked                          |
-| CoinGecko   | Past prices, for the exchange script and crypto-price-filler            | Asked without one, at a lower rate |
+| CoinGecko   | Past prices, for the any-time script and crypto-price-filler            | Asked without one, at a lower rate |
 | CoinPaprika | Past prices, the same; a key is for one of its paid plans               | Its free server: close prices only |
 | DexTools    | Current prices and fully diluted values, for `crypto-price-fetchers.gs` | No price                           |
 | x1.ninja    | The same, on X1                                                         | No price                           |
@@ -311,7 +311,7 @@ scripts send the key to that api.
 
 The keys also have an order of priority. Where more than one service
 with a key can do one job, the programs ask them in that order: the
-exchange script asks CoinGecko and CoinPaprika in it, in the sheet and
+any-time script asks CoinGecko and CoinPaprika in it, in the sheet and
 under Node, and crypto-price-filler asks Moralis, CoinGecko and
 CoinPaprika in it ([The Order of the Sheet's Sources](docs/price-determination-rules.md#the-order-of-the-sheets-sources),
 [The Order of the Filler's Sources](docs/price-determination-rules.md#the-order-of-the-fillers-sources)). DexTools and x1.ninja
@@ -717,17 +717,17 @@ got no answer, a service that failed, or an answer that cannot be read
 gives the script's message. A run on X1 with no `--pool` is refused, with
 exit code 1, before anything is asked.
 
-### getCryptoPriceFromCentralizedExchange.js
+### getPriceOfAnyCryptoAtAnyTime.js
 
 ```bash
-node bin/end-user/getCryptoPriceFromCentralizedExchange.js btc "2026-01-15 14:30:00"
+node bin/end-user/getPriceOfAnyCryptoAtAnyTime.js btc "2026-01-15 14:30:00"
 ```
 
 This prints Bitcoin's average price in the period around 14:30 UTC on 15
-January 2026: `bin/end-user/getCryptoPriceFromCentralizedExchange.js`
+January 2026: `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`
 prints what `getCryptoPrice` would show in a cell.
 
-#### Usage of getCryptoPriceFromCentralizedExchange.js
+#### Usage of getPriceOfAnyCryptoAtAnyTime.js
 
 `--tz` names the time zone of the time, UTC unless given, and `--mode` the
 price: `average`, unless given, `high`, `low` or `close`. A time zone the
@@ -738,14 +738,14 @@ It sends the CoinGecko and CoinPaprika keys when they are saved.
 Gridcoin's close at a time given in US Central time:
 
 ```bash
-node bin/end-user/getCryptoPriceFromCentralizedExchange.js grc "2026-01-15 08:30:00" --tz CST --mode close
+node bin/end-user/getPriceOfAnyCryptoAtAnyTime.js grc "2026-01-15 08:30:00" --tz CST --mode close
 ```
 
 Monero's low, with the script's log on stderr, which shows the service
 that answered:
 
 ```bash
-node bin/end-user/getCryptoPriceFromCentralizedExchange.js xmr "2026-01-15 14:30:00" --mode low --verbose
+node bin/end-user/getPriceOfAnyCryptoAtAnyTime.js xmr "2026-01-15 14:30:00" --mode low --verbose
 ```
 
 It prints the number, with exit code 0, or the script's message on stderr,
@@ -922,7 +922,7 @@ stops the run, with every problem listed, one line each; the top
 | ---- | ------- | ----- |
 | `config.json`, at the repo's top | the key store and the build | `apiKeys`, the services whose keys the project keeps |
 | `crypto-price-fetchers/config.json`, which git ignores | `bin/end-user/crypto-price-fetchers.js` and the build | `DEXTOOLS_CONFIG`, with `CACHE_SECONDS`, how long a price above 0 is kept, from 1 to 21600 seconds, and `LOCK_WAIT_MS`, how long a call waits for the script's lock, from 0 to 20000 milliseconds |
-| `fetch-from-any-exchange/config.json`, which git ignores | `bin/end-user/getCryptoPriceFromCentralizedExchange.js` and the build | fields of the exchange script's `CONFIG`, such as `QUOTE_CURRENCY`, `USDT` or `USDC`, the stablecoin of the MEXC pairs it asks |
+| `fetch-from-any-exchange/config.json`, which git ignores | `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js` and the build | fields of the any-time script's `CONFIG`, such as `QUOTE_CURRENCY`, `USDT` or `USDC`, the stablecoin of the MEXC pairs it asks |
 | `fetch-from-any-exchange/crypto-price-filler/config.json`, which git ignores | crypto-price-filler | the settings that differ from its committed `config-example.json` |
 | `fetch-from-any-exchange/crypto-price-filler/supported-tokens.json` | crypto-price-filler | the tokens `--token` takes, each with its ids at CoinGecko and CoinPaprika and its symbol at MEXC and, for a token that trades in pools, its contract and its chain's ids at GeckoTerminal and Moralis |
 | `summ-csv/settings.json` | the Summ CSV writer | each chain's facts: its own coin and the forms of its hashes and addresses |
@@ -1035,7 +1035,7 @@ Each Node version reads its `config.json` when it is there, in its
 tool's folder: `crypto-price-fetchers/config.json` for
 `bin/end-user/crypto-price-fetchers.js` and
 `fetch-from-any-exchange/config.json` for
-`bin/end-user/getCryptoPriceFromCentralizedExchange.js`, and sets its values in the
+`bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`, and sets its values in the
 script's config objects, as the build sets them for the sheet
 ([Configure](#configure)). The file may set only the fields its Node
 version's `CONFIG_SCHEMAS` names: those the script reads each time it is
@@ -1047,7 +1047,7 @@ A Node program imports a Node version, opens it once, and calls its
 functions:
 
 ```js
-import { openCentralizedExchangePrices } from './bin/end-user/getCryptoPriceFromCentralizedExchange.js';
+import { openCentralizedExchangePrices } from './bin/end-user/getPriceOfAnyCryptoAtAnyTime.js';
 
 const prices = await openCentralizedExchangePrices();
 const high = await prices.getCryptoPrice('xtm', '2026-01-15 14:30:00', 'CST', 'high');
@@ -1073,7 +1073,7 @@ lists for the token, the deepest that traded in the last day. Their clients are 
 one loop that sends a request again when a service refuses it as one too
 many, which every client shares.
 
-crypto-price-filler prices such a token with these, and with the exchange script's three sources, MEXC, CoinGecko and
+crypto-price-filler prices such a token with these, and with the any-time script's three sources, MEXC, CoinGecko and
 CoinPaprika, in the order
 [The Order of the Filler's Sources](docs/price-determination-rules.md#the-order-of-the-fillers-sources)
 gives.

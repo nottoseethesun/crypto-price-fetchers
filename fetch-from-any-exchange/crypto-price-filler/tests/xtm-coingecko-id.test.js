@@ -26,7 +26,7 @@ import { loadSheetsScript } from "./helpers/sheets-script.js";
 
 // The Sheets script, opened by its Node version with the stand-in fetch
 vi.mock(
-  "../../../bin/end-user/getCryptoPriceFromCentralizedExchange.js",
+  "../../../bin/end-user/getPriceOfAnyCryptoAtAnyTime.js",
   async (importOriginal) => {
     const { withStandInFetch } = await import("./helpers/stand-in-fetch.js");
     return withStandInFetch(await importOriginal());
@@ -35,8 +35,8 @@ vi.mock(
 
 /** The Sheets script's files its function needs. */
 const SHEETS_SCRIPT_PATH = [
-  "../../src/getCryptoPriceFromCentralizedExchange.gs",
-  "../../src/getCryptoPriceFromCentralizedExchange-sources.gs",
+  "../../src/getPriceOfAnyCryptoAtAnyTime.gs",
+  "../../src/getPriceOfAnyCryptoAtAnyTime-sources.gs",
 ].map((file) => path.resolve(__dirname, file));
 const ROW_UTC_MS = Date.UTC(2025, 5, 15, 12, 30, 0);
 const MINOTARI_PRICE = 0.0123;

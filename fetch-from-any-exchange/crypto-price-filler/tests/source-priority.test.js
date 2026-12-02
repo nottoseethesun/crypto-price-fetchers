@@ -1,5 +1,5 @@
 /**
- * Tests of the order the exchange script and crypto-price-filler ask their
+ * Tests of the order the any-time script and crypto-price-filler ask their
  * sources in: the script's rule (`sourcesInPriority`), the sheet's sources
  * in the order of priority `CONFIG.API_KEY_PRIORITY` gives, and the
  * filler's sources in the run's order of priority (`sourceOrder`,

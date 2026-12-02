@@ -1,7 +1,7 @@
 /**
  * The centralized exchanges' price sources for crypto-price-filler: MEXC,
  * CoinGecko and CoinPaprika, as the Sheets script
- * getCryptoPriceFromCentralizedExchange asks them.
+ * getPriceOfAnyCryptoAtAnyTime asks them.
  * @module sources/exchange
  *
  * What: `exchangeSources` gives the Sheets script's three price sources,
@@ -19,7 +19,7 @@
  *
  * How: the script runs unchanged in a worker thread, through the repo's
  * runner, opened by its Node version (`openCentralizedExchangeSources` in
- * `bin/end-user/getCryptoPriceFromCentralizedExchange.js`, at the repo's top). It is opened once, at
+ * `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`, at the repo's top). It is opened once, at
  * the first price asked, with the CoinGecko and CoinPaprika keys the run
  * opened (`../../../api-key-store/`), which the Node version hands the
  * script as `CONFIG.COINGECKO_API_KEY`, with its type in
@@ -36,7 +36,7 @@
 import {
   openCentralizedExchangeSources,
   readCentralizedExchangeConfig,
-} from "../../../bin/end-user/getCryptoPriceFromCentralizedExchange.js";
+} from "../../../bin/end-user/getPriceOfAnyCryptoAtAnyTime.js";
 import {
   getApiKey,
   getApiKeyPriority,
@@ -57,7 +57,7 @@ function printScriptLine({ text }) {
 }
 
 /**
- * Checks the exchange script's `config.json` against its schemas, as the
+ * Checks the any-time script's `config.json` against its schemas, as the
  * script's opening does: a run calls it before its first row, since the
  * script opens only at the first price, and when it cannot open no
  * source is asked, so every row gets no price.
