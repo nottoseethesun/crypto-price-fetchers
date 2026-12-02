@@ -155,7 +155,7 @@ The documentation audit covers every text a person meets in a project:
   cell calls, such as `getCryptoPrice`, and one the menu the spreadsheet
   shows. The repo's build step, `npm run build apps-script`, joins the
   Sheets scripts into one file to paste into a spreadsheet's Apps Script
-  project. The menu's Help item shows the help page, which the build
+  project. The menu's User Manual item shows the help page, which the build
   step makes from the help sections in three Sheets scripts' headers
   and, when it adds the Google Sheets functions of DEX Screener, an
   outside service that lists the pairs of decentralized exchanges with
@@ -196,7 +196,7 @@ header of a regression test, whose job is to reproduce one
   to 20,000 milliseconds for its turn to ask the service
   (`LOCK_WAIT_MS`, which `crypto-price-fetchers/config.json` may set
   lower). A call that gets no turn in that time shows
-  `⌛ Rate limit / busy – retry soon`, so that it ends within the 30
+  `⌛ Busy: Clean up errors`, so that it ends within the 30
   seconds Google gives it."
 
 ### Lead Each Topic With Its Context
@@ -385,7 +385,7 @@ This rule applies "Facts, Not Adjectives" to what a program prints. A
 message, a column header or a file name the code writes is quoted as the
 code writes it, in a code span, text set between backticks within a
 line, with the same capitals, spaces and
-punctuation: `Rate limit busy - retry later`, `$usd price`. Where the
+punctuation: `⌛ Busy: Clean up errors`, `$usd price`. Where the
 message holds a value, quote the fixed part and mark the rest:
 `Too recent for a final price: ask again after …`.
 

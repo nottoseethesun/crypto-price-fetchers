@@ -208,7 +208,7 @@ They work 20 cells at a time, and wait for those to finish before the next
 changed during the run, as when the tab is sorted, is left alone and
 reported. Clean up errors does this for the cells that show `#ERROR!` or
 a price script's busy message, which the menu reads from the scripts' own
-constants (`DEXTOOLS_BUSY_MESSAGE`, `EXCHANGE_BUSY_MESSAGE`); Refresh for
+constants (`DEXTOOLS_BUSY_MESSAGES`, `EXCHANGE_BUSY_MESSAGES`); Refresh for
 every cell that asks for a current value; and Refresh & freeze historical
 prices for the past prices of one tab, whose numbers it keeps in place of
 their formulas block by block, within the run's time. A current value
@@ -216,7 +216,7 @@ that Refresh runs again may come from a script's cache: the scripts keep
 a DexTools or x1.ninja price or FDV above 0 for 5 minutes, as the script
 is written (`DEXTOOLS_CONFIG.CACHE_SECONDS`), or for the seconds the
 cell's fourth argument gives,
-and ask again for a 0, an error or a busy message. Help shows the page the build step
+and ask again for a 0, an error or a busy message. Retry busy cells by itself keeps a timer that does every 5 minutes what Clean up errors does. User Manual shows the page the build step
 makes from the help sections of the scripts' headers. No Node version
 loads the menu, since it gives no price.
 
@@ -327,7 +327,7 @@ file that holds them all, with the keys written in, for one paste.
   they refuse stops the build before it asks anything or opens a key. Code
   a script runs as it loads has run by the last statements, so a field it
   reads there keeps the value written in the script, as under Node, and
-  the schemas refuse such a field. The last value is the page the menu's Help item shows,
+  the schemas refuse such a field. The last two values are the pages the menu's User Manual and Help items show; the User Manual is the page
   made from the help section of each script's header (`help-page.js`).
 - **The checks.** Before it hands the file over, the build checks that the
   parts make one Apps Script project (`built-script.js`). Each part,

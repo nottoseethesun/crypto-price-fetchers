@@ -10,7 +10,8 @@
  * assignments, written by `configBlock`, that set the values each
  * script's Node version would set as it opens the script: the fields of
  * the config.json that version reads, with the api keys laid over them,
- * and the page the menu's Help item shows (`HELP_PAGE.HTML`).
+ * and the pages the menu's User Manual and Help items show
+ * (`USER_MANUAL_PAGE.HTML`, `HELP_PAGE.HTML`).
  *
  * How:
  *

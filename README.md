@@ -97,8 +97,9 @@ saved api keys set at its end, for one paste into a spreadsheet
 - `src/crypto-price-fetchers-menu.gs` adds the Crypto Price Fetchers menu
   to the spreadsheet. Its items run the price cells again, clear cells
   stuck on `#ERROR!` or on a busy message, replace past prices' formulas
-  with their numbers, and show Help: how to use each function, made from
-  the help section of each script's header.
+  with their numbers, run busy cells again on a timer, and show the User Manual, how to use
+  each function, made from the help section of each script's header, and
+  Help, a page of questions and answers.
 
 The build can add the Google Sheets functions of DEX Screener, such as `DEX_SCREENER_PAIR_PROP`, downloaded from DEX Screener's repo; this
 repo holds none of their code.
@@ -335,8 +336,10 @@ any Node project can use: see [its README](./api-key-store/README.md).
 
 ### 4. Install in Google Sheets
 
-A spreadsheet runs its scripts from its Apps Script project, the code
-Google keeps with the spreadsheet. This repo's build step,
+This step installs the Google Sheets version of the tools. Technically it
+is a Google Apps Script script, a `.gs` file: a spreadsheet runs its
+scripts from its Apps Script project, the code Google keeps with the
+spreadsheet. This repo's build step,
 `build/tools/build.js` with `build/tools/apps-script-build/`, joins them
 into one file, `crypto-price-fetchers.gs`, with the
 saved keys set at its end, which goes in with one paste. From the repo's
@@ -367,20 +370,46 @@ the script does not take or a value of the wrong kind
    for it.
 3. **The clipboard.** The build puts the file on the clipboard and says how
    to paste it.
-4. **Paste.** In the spreadsheet, open Extensions > Apps Script. Open the
-   script file `crypto-price-fetchers`, or make it (Files, +, Script, named
-   `crypto-price-fetchers`), select all of its text, paste over it, and
-   save.
-5. **Delete the files it replaces,** where the project has them from an
+4. **Open the script file.** In the spreadsheet, open Extensions > Apps
+   Script. Open the script file `crypto-price-fetchers`, or make it (Files,
+   +, Script, named `crypto-price-fetchers`).
+5. **Wait, then paste.** Wait five seconds for the code already in the
+   file to load, so that selecting it takes effect. Then click in the code,
+   press Ctrl+A to select all of it, and press Ctrl+V to paste over it
+   (Cmd in place of Ctrl on a Mac).
+6. **Wait, then save.** Wait five more seconds, then press Ctrl+S to save
+   the new code.
+7. **Delete the files it replaces,** where the project has them from an
    earlier install: `getCryptoPriceFromCentralizedExchange`,
    `getCryptoPriceFromCentralizedExchange-sources`,
    `getCryptoPriceFromCentralizedExchange-tests`, and, when DEX Screener's
    functions went in, DEX Screener's own file. Each declares names the
    pasted file declares too.
-6. **Clear the clipboard.** Back in the terminal, press Enter.
-7. **Reload the spreadsheet.** The Crypto Price Fetchers menu appears, and
-   its Help item says how to use each function. The first item you choose
-   asks you to approve what the script may do.
+8. **Clear the clipboard.** Back in the terminal, press Enter.
+9. **Close Apps Script, then reload the spreadsheet.** Close the browser
+   tab of Apps Script. After that, reload the whole spreadsheet in its own
+   tab. The Crypto Price Fetchers menu appears, and a message at the
+   bottom right says to choose its How To Get Started item, or the script
+   shows that page itself. Either shows at each opening until the page
+   has been shown once.
+10. **Approve what the script may do.** Normally Google asks you to approve
+    what the script may do as the How To Get Started page first opens,
+    with no other item of the menu to choose: approve it. If Google has
+    not asked, choose Refresh in the menu, and it will. Refresh then says
+    at the bottom right what it did; if it says nothing, choose Refresh
+    again. Until you approve, the items of the menu do not work, so do
+    this now. One line of what Google lists says the script may run when
+    you are not present. The timer of the next step needs that, and it
+    cannot be left out while the script has the timer.
+11. **See that busy cells run again by themselves.** The first time an item
+    runs, the script turns on the timer of Retry busy cells by itself: every
+    5 minutes, each cell that shows a busy message or `#ERROR!` runs again.
+    The menu's item says whether the timer is on: "Retry busy cells by
+    itself is 🟢 ON (turn off)" or "Retry busy cells by itself is 🔴 OFF (turn
+    on)". Choose the item to change it; once you turn it off, it stays off.
+
+The menu's User Manual item says how to use each function, and its Help
+item answers common questions.
 
 To have DEX Screener's
 functions under the Crypto Price Fetchers menu, build with them included.
@@ -552,7 +581,7 @@ Wrapped XNT's price on X1, in its pool with USDC.X, kept for 10 minutes:
 
 A cell shows 0 when the service has no data for the token or pool, or
 refused the request, with a status below 500, so that the sheet's sums
-keep working; `⌛ Rate limit / busy – retry soon` when other cells kept
+keep working; `⌛ Busy: Clean up errors` when other cells kept
 the script busy for longer than it waits for them;
 `⚠️ API error – check logs` when the request got no answer, as when
 the network fails,
@@ -664,7 +693,42 @@ price cells again:
   choice among them, so keep a cell that waits for its week, month or
   year to be over in a tab apart from the cells to freeze within about
   30 days of their times.
-- Help shows how to use each function.
+- Retry busy cells by itself is 🟢 ON (turn off), or is 🔴 OFF (turn on): the
+  item says whether its timer is on, and choosing it changes that. While
+  it is on, every 5 minutes each cell that shows a busy message or
+  `#ERROR!` runs again, and a busy cell shows
+  `⌛ Busy: retrying by itself`. The timer goes on by itself the first
+  time you choose any item.
+- How To Get Started shows what to do once for a spreadsheet. Until it has
+  been shown once, each opening of the spreadsheet shows it, or a message
+  that names it.
+- User Manual shows how to use each function.
+- Help shows questions and their answers.
+
+##### Sea Creature Size
+
+`getSeaCreatureSize` gives the sea creature size of a holding. Its
+argument is the holding as a fraction of the token's fully diluted total,
+such as 0.0005 for 0.05%:
+
+```text
+=getSeaCreatureSize(Y2)
+```
+
+| The fraction is | The size |
+| --- | --- |
+| below 0.00000001 | 🐚 Silent Shell |
+| below 0.0000001 | 🦐 Shy Shrimp |
+| below 0.000001 | 🦀 Cool Crab |
+| below 0.00001 | 🐢 Tinkering Turtle |
+| below 0.0001 | 🦑 Swifty Squid |
+| below 0.001 | 🐬 Dabbing Dolphin |
+| below 0.01 | 🦈 Super Shark |
+| below 0.1 | 🐋 Winning Whale |
+| below 1 | 🔱 Prosperous Poseidon |
+| 1 or more | 🌊 Wide Ocean |
+
+An empty cell counts as 0. A cell that holds text gives a message.
 
 ##### DEX Screener's Functions
 
@@ -715,6 +779,14 @@ shows what DexTools answered, on stderr:
 
 ```bash
 node bin/end-user/crypto-price-fetchers.js fdv pulse 0xF84b84dAAce6Ac00DbBAed26CA32Ff3570Aaf66C --verbose
+```
+
+A holding's sea creature size, from the holding as a fraction of the
+token's fully diluted total, here 0.05%; it prints the size, such as
+`🐬 Dabbing Dolphin`, with exit code 0:
+
+```bash
+node bin/end-user/crypto-price-fetchers.js sea-creature-size 0.0005
 ```
 
 It prints the number, with exit code 0, or the script's message on stderr,

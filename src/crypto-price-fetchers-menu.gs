@@ -12,8 +12,10 @@
  *   part: the Crypto Price Fetchers menu, which `onOpen` builds each time
  *   the spreadsheet opens, and what its items do. They run the price cells
  *   again, clear cells stuck on #ERROR! or on a busy message, freeze
- *   historical prices, and show Help, a page the build makes from the help
- *   section below and those of the other scripts' headers.
+ *   historical prices, keep a timer that runs busy cells again, and show
+ *   the User Manual, a page the build makes from the help section below and
+ *   those of the other scripts' headers, and Help, a page of questions and
+ *   answers.
  *
  * <!-- HELP START -->
  * ## The Crypto Price Fetchers menu
@@ -31,24 +33,33 @@
  *
  * - Clean up errors: runs again every cell, in every tab, whose own formula
  *   calls `dexToolsGetTokenPrice`, `dexToolsGetTokenFDV`, `getCryptoPrice`
- *   or a `DEX_SCREENER_` function, and that shows `#ERROR!` or one of the
- *   two busy messages, `⌛ Rate limit / busy – retry soon` and
- *   `Rate limit busy - retry later`. A cell that shows `#ERROR!` only
- *   because it reads such a cell clears once that cell has run again.
+ *   or a `DEX_SCREENER_` function, and that shows `#ERROR!` or a busy
+ *   message, such as `⌛ Busy: Clean up errors`. A cell that shows `#ERROR!`
+ *   only because it reads such a cell clears once that cell has run again.
  * - Refresh: runs again every cell, in every tab, that calls
  *   `dexToolsGetTokenPrice`, `dexToolsGetTokenFDV` or a `DEX_SCREENER_`
  *   function. The scripts keep some answers for a time and give them
  *   again when asked within it: a DexTools or x1.ninja price or FDV above
  *   0 for 5 minutes, as the script is written, or for the seconds the
- *   cell's fourth argument gives;
- *   a 0, an error or a busy message is asked for again. So such a cell
- *   shows a value at most that old. Cells that call `getCryptoPrice`, a price at a past
- *   time, are left as they are.
+ *   cell's fourth argument gives; a 0, an error or a busy message is asked
+ *   for again. So such a cell shows a value at most that old. Cells that
+ *   call `getCryptoPrice`, a price at a past time, are left as they are.
  * - Refresh & freeze historical prices (this tab): on the tab you are on,
  *   runs every cell that calls `getCryptoPrice` again, then replaces each
  *   formula that gave a number with that number. A cell that gave a
  *   message or an error keeps its formula, for another run.
- * - Help: shows this page.
+ * - Retry busy cells by itself is 🟢 ON (turn off), or is 🔴 OFF (turn on): the
+ *   item says whether its timer is on, and choosing it changes that. While
+ *   the timer is on, every 5 minutes it does what Clean up errors does,
+ *   with no one choosing anything, and a busy cell shows
+ *   `⌛ Busy: retrying by itself` until then. The timer goes on by itself
+ *   the first time you choose any item, once you have approved what the
+ *   script may do.
+ * - User Manual: shows this page.
+ * - How To Get Started: shows what to do once for a spreadsheet. Until it
+ *   has been shown once, each opening of the spreadsheet shows it, or a
+ *   message at the bottom right that names it.
+ * - Help: shows questions and their answers.
  *
  * The first time you choose an item, you are asked to approve what the
  * script may do: approve once.
@@ -72,9 +83,15 @@
  *     name.
  *   - Clean up errors takes the cells that show `#ERROR!` or a busy
  *     message. The busy messages are the other scripts' own constants,
- *     `DEXTOOLS_BUSY_MESSAGE` and `EXCHANGE_BUSY_MESSAGE`, which the built
+ *     `DEXTOOLS_BUSY_MESSAGES` and `EXCHANGE_BUSY_MESSAGES`, which the built
  *     file declares after this part, so they are read when the item runs
- *     (`stuckDisplays_`), never as this file loads.
+ *     (`stuckDisplays_`), never as this file loads, with the two a cell
+ *     of an earlier build can still show (`EARLIER_BUSY_MESSAGES`).
+ *   - Retry busy cells by itself keeps a timer, a time-driven trigger of
+ *     the project, that runs `retryBusyCells` every `RETRY_EVERY_MINUTES`:
+ *     what Clean up errors does, with its message in the log only. While
+ *     the timer is on, the script property `RETRY_PROPERTY` is "on", which
+ *     the price scripts read to choose their busy message.
  *   - A cell runs again when its formula is broken and put back
  *     (`rerunInBlocks_`), in blocks of `MENU_CONFIG.BLOCK_SIZE`. Before each
  *     write, the cell's formula is read again, so a cell that changed, as
@@ -117,7 +134,7 @@
 // Declared in crypto-price-fetchers.gs and
 // getPriceOfAnyCryptoAtAnyTime.gs, which the built file holds
 // after this part:
-/* global DEXTOOLS_BUSY_MESSAGE, EXCHANGE_BUSY_MESSAGE */
+/* global DEXTOOLS_BUSY_MESSAGES, EXCHANGE_BUSY_MESSAGES */
 
 /* ─────────────────────────────────────────────────────────────────────────────
    SETTINGS
@@ -141,23 +158,66 @@ const MENU_CONFIG = {
   LOADING_TEXT: "Loading...",
 };
 
+/** What the User Manual and Help items show in a copy pasted without the build. */
+const UNBUILT_PAGE_HTML =
+  '<!DOCTYPE html><html><body style="font-family:Arial,sans-serif">' +
+  "<p>This copy of the script was pasted as committed, without the build " +
+  "step, so it holds no help page and no api keys.</p>" +
+  "<p>Install it as the README of crypto-price-fetchers says, under " +
+  '<a href="https://github.com/nottoseethesun/crypto-price-fetchers#install" ' +
+  'target="_blank">Install</a>: <code>npm run build apps-script</code> gives ' +
+  "the one file to paste.</p></body></html>";
+
 /**
- * The page the Help item shows. The build sets `HTML` from the help
- * sections of the scripts' headers; the page written here is shown only by
- * a copy pasted without the build.
+ * The page the User Manual item shows. The build sets `HTML` from the help
+ * sections of the scripts' headers.
  *
  * @type {{HTML: string}}
  */
-const HELP_PAGE = {
-  HTML:
-    '<!DOCTYPE html><html><body style="font-family:Arial,sans-serif">' +
-    "<p>This copy of the script was pasted as committed, without the build " +
-    "step, so it holds no help page and no api keys.</p>" +
-    "<p>Install it as the README of crypto-price-fetchers says, under " +
-    '<a href="https://github.com/nottoseethesun/crypto-price-fetchers#install" ' +
-    'target="_blank">Install</a>: <code>npm run build apps-script</code> gives ' +
-    "the one file to paste.</p></body></html>",
-};
+const USER_MANUAL_PAGE = { HTML: UNBUILT_PAGE_HTML };
+
+/**
+ * The page the Help item shows. The build sets `HTML` from
+ * `build/tools/apps-script-build/help-faq.md`.
+ *
+ * @type {{HTML: string}}
+ */
+const HELP_PAGE = { HTML: UNBUILT_PAGE_HTML };
+
+/**
+ * The script property that is "on" while the timer of Retry busy cells by
+ * itself is on. The price scripts read it to choose their busy message.
+ */
+const RETRY_PROPERTY = "retryBusyCells";
+
+/** What the menu's item of Retry busy cells by itself reads, by whether its timer is on. */
+const RETRY_ITEM = Object.freeze({
+  ON: "Retry busy cells by itself is 🟢 ON (turn off)",
+  OFF: "Retry busy cells by itself is 🔴 OFF (turn on)",
+});
+
+/**
+ * The page the How To Get Started item shows. The build sets `HTML` from
+ * `build/tools/apps-script-build/help-get-started.md`.
+ *
+ * @type {{HTML: string}}
+ */
+const GET_STARTED_PAGE = { HTML: UNBUILT_PAGE_HTML };
+
+/** The script property that is "yes" once How To Get Started has been shown. */
+const GET_STARTED_PROPERTY = "getStartedShown";
+
+/** How often the timer of Retry busy cells by itself runs, in minutes. */
+const RETRY_EVERY_MINUTES = 5;
+
+/** The function the timer runs. */
+const RETRY_FUNCTION = "retryBusyCells";
+
+/** The busy messages a cell of an earlier build can still show. */
+const EARLIER_BUSY_MESSAGES = Object.freeze([
+  "⌛ Rate limit / busy – retry soon",
+  "Rate limit busy - retry later",
+]);
 
 /** A call of a function that gives a current value. */
 const CURRENT_CALLS =
@@ -187,11 +247,26 @@ const ERROR_DISPLAY = "#ERROR!";
    ───────────────────────────────────────────────────────────────────────────── */
 
 /**
- * Builds the Crypto Price Fetchers menu when the spreadsheet opens.
+ * Builds the Crypto Price Fetchers menu when the spreadsheet opens, and,
+ * the first time, shows How To Get Started.
  *
  * @return {void}
  */
 function onOpen() {
+  buildMenu_();
+  showGetStartedOnce_();
+}
+
+/**
+ * Builds the menu. The item of Retry busy cells by itself says whether its
+ * timer is on.
+ *
+ * @return {void}
+ */
+function buildMenu_() {
+  const retrying =
+    PropertiesService.getScriptProperties().getProperty(RETRY_PROPERTY) ===
+    "on";
   SpreadsheetApp.getUi()
     .createMenu("Crypto Price Fetchers")
     .addItem("Clean up errors", "cleanUpErrors")
@@ -200,24 +275,165 @@ function onOpen() {
       "Refresh & freeze historical prices (this tab)",
       "freezeHistoricalPrices",
     )
+    .addItem(retrying ? RETRY_ITEM.ON : RETRY_ITEM.OFF, "toggleRetryBusyCells")
     .addSeparator()
+    .addItem("User Manual", "showCryptoPriceFetchersUserManual")
+    .addItem("How To Get Started", "showCryptoPriceFetchersGetStarted")
     .addItem("Help", "showCryptoPriceFetchersHelp")
     .addToUi();
 }
 
 /**
- * The Help item: shows the help page in a dialog, with the sheet usable
- * behind it.
+ * Shows How To Get Started the first time the spreadsheet opens with this
+ * script. Where the page cannot be shown yet, a message at the bottom
+ * right names the item that shows it.
+ *
+ * @return {void}
+ */
+function showGetStartedOnce_() {
+  const shown =
+    PropertiesService.getScriptProperties().getProperty(GET_STARTED_PROPERTY);
+  if (shown === "yes") return;
+  try {
+    showCryptoPriceFetchersGetStarted();
+  } catch {
+    try {
+      SpreadsheetApp.getActiveSpreadsheet().toast(
+        "First, choose Crypto Price Fetchers > How To Get Started.",
+        "Crypto Price Fetchers",
+        30,
+      );
+    } catch {
+      // Nothing more to try: the item is in the menu
+    }
+  }
+}
+
+/**
+ * The User Manual item: shows how to use each function and each item.
+ *
+ * @return {void}
+ */
+function showCryptoPriceFetchersUserManual() {
+  startRetryTimerOnce_();
+  showPage_(USER_MANUAL_PAGE.HTML, "Crypto Price Fetchers – User Manual");
+}
+
+/**
+ * The How To Get Started item: shows what to do once for a spreadsheet,
+ * and notes that it has been shown.
+ *
+ * @return {void}
+ */
+function showCryptoPriceFetchersGetStarted() {
+  startRetryTimerOnce_();
+  showPage_(
+    GET_STARTED_PAGE.HTML,
+    "Crypto Price Fetchers – How To Get Started",
+  );
+  PropertiesService.getScriptProperties().setProperty(
+    GET_STARTED_PROPERTY,
+    "yes",
+  );
+}
+
+/**
+ * The Help item: shows questions and their answers.
  *
  * @return {void}
  */
 function showCryptoPriceFetchersHelp() {
-  const page = HtmlService.createHtmlOutput(HELP_PAGE.HTML)
-    .setWidth(760)
-    .setHeight(620);
-  SpreadsheetApp.getUi().showModelessDialog(
-    page,
-    "Crypto Price Fetchers – Help",
+  startRetryTimerOnce_();
+  showPage_(HELP_PAGE.HTML, "Crypto Price Fetchers – Help");
+}
+
+/**
+ * Shows a page in a dialog, with the sheet usable behind it.
+ *
+ * @param {string} html - The page
+ * @param {string} title - The dialog's title
+ * @return {void}
+ */
+function showPage_(html, title) {
+  const page = HtmlService.createHtmlOutput(html).setWidth(760).setHeight(620);
+  SpreadsheetApp.getUi().showModelessDialog(page, title);
+}
+
+/**
+ * The Retry busy cells by itself item: turns its timer on, or off when it
+ * is on, and says which, in the item itself and in a message.
+ *
+ * @return {void}
+ */
+function toggleRetryBusyCells() {
+  const on =
+    PropertiesService.getScriptProperties().getProperty(RETRY_PROPERTY) !==
+    "on";
+  setRetryTimer_(on);
+  buildMenu_();
+  SpreadsheetApp.getActiveSpreadsheet().toast(
+    on
+      ? `On. Every ${RETRY_EVERY_MINUTES} minutes, each cell that shows a busy message or #ERROR! runs again.`
+      : "Off. A busy cell waits for Clean up errors.",
+    "Retry busy cells by itself",
+    10,
+  );
+}
+
+/**
+ * Sets the timer of Retry busy cells by itself: removes the one there is,
+ * makes one when it is to be on, and keeps which in `RETRY_PROPERTY`.
+ *
+ * @param {boolean} on - Whether the timer is to be on
+ * @return {void}
+ */
+function setRetryTimer_(on) {
+  ScriptApp.getProjectTriggers()
+    .filter((trigger) => trigger.getHandlerFunction() === RETRY_FUNCTION)
+    .forEach((trigger) => ScriptApp.deleteTrigger(trigger));
+  if (on) {
+    ScriptApp.newTrigger(RETRY_FUNCTION)
+      .timeBased()
+      .everyMinutes(RETRY_EVERY_MINUTES)
+      .create();
+  }
+  PropertiesService.getScriptProperties().setProperty(
+    RETRY_PROPERTY,
+    on ? "on" : "off",
+  );
+}
+
+/**
+ * Turns the timer of Retry busy cells by itself on the first time a menu
+ * item runs, unless it has been turned on or off before, and builds the
+ * menu again so its item says so. Where a timer cannot be made, as when
+ * the spreadsheet opens, it does nothing, and a later item does it.
+ *
+ * @return {void}
+ */
+function startRetryTimerOnce_() {
+  try {
+    const state =
+      PropertiesService.getScriptProperties().getProperty(RETRY_PROPERTY);
+    if (state === "on" || state === "off") return;
+    setRetryTimer_(true);
+    buildMenu_();
+  } catch {
+    // No timer can be made here: a later item makes it
+  }
+}
+
+/**
+ * What the timer of Retry busy cells by itself runs: what Clean up errors
+ * does, with its message in the log only.
+ *
+ * @return {void}
+ */
+function retryBusyCells() {
+  const sheets = SpreadsheetApp.getActiveSpreadsheet().getSheets();
+  const stuck = stuckDisplays_();
+  runItem_(null, "Retry busy cells by itself", sheets, () =>
+    findCalls_(sheets, PRICE_CALLS.any, stuck),
   );
 }
 
@@ -228,6 +444,7 @@ function showCryptoPriceFetchersHelp() {
  * @return {void}
  */
 function cleanUpErrors() {
+  startRetryTimerOnce_();
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   const sheets = spreadsheet.getSheets();
   const stuck = stuckDisplays_();
@@ -243,6 +460,7 @@ function cleanUpErrors() {
  * @return {void}
  */
 function refreshCurrentPrices() {
+  startRetryTimerOnce_();
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   const sheets = spreadsheet.getSheets();
   runItem_(spreadsheet, "Refresh", sheets, () =>
@@ -258,6 +476,7 @@ function refreshCurrentPrices() {
  * @return {void}
  */
 function freezeHistoricalPrices() {
+  startRetryTimerOnce_();
   const ui = SpreadsheetApp.getUi();
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = spreadsheet.getActiveSheet();
@@ -317,7 +536,12 @@ function freezeHistoricalPrices() {
  * @return {string[]} The texts
  */
 function stuckDisplays_() {
-  return [ERROR_DISPLAY, DEXTOOLS_BUSY_MESSAGE, EXCHANGE_BUSY_MESSAGE];
+  return [
+    ERROR_DISPLAY,
+    ...Object.values(DEXTOOLS_BUSY_MESSAGES),
+    ...Object.values(EXCHANGE_BUSY_MESSAGES),
+    ...EARLIER_BUSY_MESSAGES,
+  ];
 }
 
 /**
@@ -325,7 +549,7 @@ function stuckDisplays_() {
  * runs them again, a block at a time with the item's step after each, puts
  * back any broken formula left again, and reports.
  *
- * @param {Object} spreadsheet - The spreadsheet
+ * @param {?Object} spreadsheet - The spreadsheet to show the message in, or null to write it in the log only
  * @param {string} title - The item's name, for the message
  * @param {Object[]} sheets - The tabs it works on
  * @param {function(): CallCell[]} find - Finds the cells to run again
@@ -545,7 +769,7 @@ function freezeNotes_(outcomes) {
  * Says what an item did, in a message at the bottom right of the sheet and
  * in the log.
  *
- * @param {Object} spreadsheet - The spreadsheet
+ * @param {?Object} spreadsheet - The spreadsheet to show the message in, or null to write it in the log only
  * @param {string} title - The item's name
  * @param {RunResult} run - What the run did
  * @param {string[]} notes - What the item's step adds
@@ -571,7 +795,7 @@ function report_(spreadsheet, title, run, notes, repaired) {
   }
   const message = `${parts.join("; ")}.`;
   console.log(`${title}: ${message}`);
-  spreadsheet.toast(message, title, 10);
+  if (spreadsheet !== null) spreadsheet.toast(message, title, 10);
 }
 
 /**

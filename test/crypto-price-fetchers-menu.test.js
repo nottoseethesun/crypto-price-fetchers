@@ -56,6 +56,7 @@ function loadMenu(spreadsheet, config = {}) {
     ...services,
     SpreadsheetApp: sheet.SpreadsheetApp,
     HtmlService: sheet.HtmlService,
+    ScriptApp: sheet.ScriptApp,
   });
   applyConfig(script, config);
   return { script, sheet, sleeps };
@@ -86,13 +87,131 @@ describe("the Crypto Price Fetchers menu", () => {
         "Clean up errors",
         "Refresh",
         "Refresh & freeze historical prices (this tab)",
+        "Retry busy cells by itself is 🔴 OFF (turn on)",
         "—",
+        "User Manual",
+        "How To Get Started",
         "Help",
       ],
     );
     for (const item of menu.items.filter((entry) => !entry.separator)) {
       assert.equal(typeof script[item.functionName], "function");
     }
+  });
+
+  it("shows the User Manual the build sets, and a pointer to the build without it", () => {
+    const bare = loadMenu({ tabs: { Sheet1: [] } });
+    bare.script.showCryptoPriceFetchersUserManual();
+    assert.match(
+      bare.sheet.record.dialogs[0].html,
+      /pasted as committed, without the build/,
+    );
+    const built = loadMenu(
+      { tabs: { Sheet1: [] } },
+      { USER_MANUAL_PAGE: { HTML: "<p>the manual</p>" } },
+    );
+    built.script.showCryptoPriceFetchersUserManual();
+    const [dialog] = built.sheet.record.dialogs;
+    assert.equal(dialog.html, "<p>the manual</p>");
+    assert.equal(dialog.title, "Crypto Price Fetchers – User Manual");
+  });
+
+  /**
+   * What the menu's item of Retry busy cells by itself reads, as last built.
+   *
+   * @param {Object} sheet - The stand-in spreadsheet
+   * @returns {string} The item's caption
+   */
+  const ON = "Retry busy cells by itself is 🟢 ON (turn off)";
+  const OFF = "Retry busy cells by itself is 🔴 OFF (turn on)";
+  const retryItem = (sheet) =>
+    sheet.record.menus
+      .at(-1)
+      .items.find((item) => item.functionName === "toggleRetryBusyCells")
+      .caption;
+
+  it("turns the timer of Retry busy cells by itself on, then off, saying which in its item and in a message, and the busy messages follow it", () => {
+    const { script, sheet } = loadMenu({ tabs: { Sheet1: [] } });
+    assert.equal(script.dexToolsBusyMessage(), "⌛ Busy: Clean up errors");
+    assert.equal(script.exchangeBusyMessage(), "⌛ Busy: Clean up errors");
+    script.toggleRetryBusyCells();
+    assert.deepEqual(
+      sheet.record.triggers.map((timer) => [timer.functionName, timer.minutes]),
+      [["retryBusyCells", 5]],
+    );
+    assert.equal(retryItem(sheet), ON);
+    assert.match(sheet.record.toasts[0].message, /^On\. Every 5 minutes/);
+    assert.equal(script.dexToolsBusyMessage(), "⌛ Busy: retrying by itself");
+    assert.equal(script.exchangeBusyMessage(), "⌛ Busy: retrying by itself");
+    script.toggleRetryBusyCells();
+    assert.deepEqual(sheet.record.triggers, []);
+    assert.equal(retryItem(sheet), OFF);
+    assert.match(sheet.record.toasts[1].message, /^Off\./);
+    assert.equal(script.dexToolsBusyMessage(), "⌛ Busy: Clean up errors");
+  });
+
+  it("turns that timer on by itself the first time an item runs, and never again once it has been turned off", () => {
+    const { script, sheet } = loadMenu({ tabs: { Sheet1: [] } });
+    script.showCryptoPriceFetchersUserManual();
+    assert.equal(sheet.record.triggers.length, 1);
+    assert.equal(retryItem(sheet), ON);
+    assert.deepEqual(sheet.record.toasts, []);
+    script.cleanUpErrors();
+    assert.equal(sheet.record.triggers.length, 1);
+    script.toggleRetryBusyCells();
+    script.refreshCurrentPrices();
+    script.showCryptoPriceFetchersHelp();
+    assert.deepEqual(sheet.record.triggers, []);
+    assert.equal(retryItem(sheet), OFF);
+  });
+
+  it("shows How To Get Started by itself the first time the spreadsheet opens, and from its item", () => {
+    const { script, sheet } = loadMenu(
+      { tabs: { Sheet1: [] } },
+      { GET_STARTED_PAGE: { HTML: "<p>first steps</p>" } },
+    );
+    script.onOpen();
+    script.onOpen();
+    assert.deepEqual(
+      sheet.record.dialogs.map((dialog) => [dialog.html, dialog.title]),
+      [["<p>first steps</p>", "Crypto Price Fetchers – How To Get Started"]],
+    );
+  });
+
+  it("names the How To Get Started item in a message where the page cannot be shown as the spreadsheet opens, and tries again at the next opening", () => {
+    const { script, sheet } = loadMenu({ tabs: { Sheet1: [] } });
+    sheet.record.dialogsRefused = true;
+    script.onOpen();
+    assert.deepEqual(sheet.record.dialogs, []);
+    assert.equal(
+      sheet.record.toasts[0].message,
+      "First, choose Crypto Price Fetchers > How To Get Started.",
+    );
+    sheet.record.dialogsRefused = false;
+    script.onOpen();
+    assert.equal(sheet.record.dialogs.length, 1);
+  });
+
+  it("the timer's run runs the busy cells and the #ERROR! cells again, with no message on the sheet", () => {
+    const { script, sheet } = loadMenu({
+      tabs: {
+        Prices: [
+          [
+            { formula: PRICE, display: "⌛ Busy: retrying by itself" },
+            { formula: PAST, display: "#ERROR!" },
+            {
+              formula: '=dexToolsGetTokenPrice("pulse", "0x2")',
+              display: "1.5",
+            },
+          ],
+        ],
+      },
+    });
+    script.retryBusyCells();
+    assert.equal(sheet.runsOf("Prices!A1"), 1);
+    assert.equal(sheet.runsOf("Prices!B1"), 1);
+    assert.equal(sheet.runsOf("Prices!C1"), 0);
+    assert.deepEqual(sheet.record.toasts, []);
   });
 
   it("shows the Help page the build sets, in a dialog the sheet stays usable behind, and a pointer to the build without it", () => {
@@ -287,9 +406,9 @@ describe("Clean up errors", () => {
             ),
             shown(
               '=getCryptoPrice("xmr", "2026-01-15 14:30:00", "UTC")',
-              "Rate limit busy - retry later",
+              "⌛ Busy: Clean up errors",
             ),
-            shown("=B3", "Rate limit busy - retry later"),
+            shown("=B3", "⌛ Busy: ask again later"),
           ],
         ],
       },

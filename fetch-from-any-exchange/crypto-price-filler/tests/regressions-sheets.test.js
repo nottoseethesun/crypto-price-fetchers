@@ -300,7 +300,7 @@ describe("MEXC's requests that fail", () => {
 });
 
 /** What a cell shows when the call got no lock, or no source priced it and a request was cut short. */
-const BUSY = "Rate limit busy - retry later";
+const BUSY = "⌛ Busy: ask again later";
 
 describe("waits inside a custom function", () => {
   it("getCryptoPrice waits for the script lock, in all, no longer than CUSTOM_FUNCTION_LIMIT_MS", () => {

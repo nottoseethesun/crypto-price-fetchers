@@ -87,10 +87,9 @@
  * ```
  *
  * As the script is written (the CACHE_EXPIRY_SECONDS setting), a price for
- * a time is kept for up to 6 hours
- * and "no data" for up to 5 minutes, so a cell that runs again
- * within that time gives the answer it gave before; Refresh & freeze,
- * below, says when a cell's price stops changing.
+ * a time is kept for up to 6 hours and "no data" for up to 5 minutes, so a
+ * cell that runs again within that time gives the answer it gave before;
+ * Refresh & freeze, below, says when a cell's price stops changing.
  *
  * ### Average, high, low and close
  *
@@ -107,39 +106,35 @@
  * the source that answers:
  *
  * - MEXC, an exchange, asked first: the minute that holds the time, when
- *   the time falls in about the last 30 days;
- *   for an older time, the hour that holds it. When nothing
- *   traded in that minute or hour, the script goes up one period at a
- *   time, through the hour, 2 hours, 4 hours, day, week (from Monday),
- *   month and year, in UTC, that hold the time, and the first in which
- *   something traded gives the average of its high and low, whatever the
- *   mode. When MEXC gives no candle of that minute or hour, or the request
- *   for it fails, the script asks for the day before, since the larger
- *   periods may hold only trades from after the time when it comes before
- *   the coin's first trade, and a candle of the day before shows the coin
- *   traded before that day: with one, the script goes on, from the minute
- *   to the hour, or from the hour up; with none,
- *   or when that request fails too, the next source
- *   answers. When nothing traded in the year, the next source answers. A
- *   request MEXC fails for a larger period is never taken for a period
- *   with no candle: the script goes on up. For a time in the minute not
- *   yet over, the cell says when to ask again (below); when the next
- *   period up is not over, the script stops going up, and the next source
- *   answers.
+ *   the time falls in about the last 30 days; for an older time, the hour
+ *   that holds it. When nothing traded in that minute or hour, the script
+ *   goes up one period at a time, through the hour, 2 hours, 4 hours,
+ *   day, week (from Monday), month and year, in UTC, that hold the time,
+ *   and the first in which something traded gives the average of its high
+ *   and low, whatever the mode. When MEXC gives no candle of that minute
+ *   or hour, or the request for it fails, the script asks for the day
+ *   before, since the larger periods may hold only trades from after the
+ *   time when it comes before the coin's first trade, and a candle of the
+ *   day before shows the coin traded before that day: with one, the
+ *   script goes on, from the minute to the hour, or from the hour up;
+ *   with none, or when that request fails too, the next source answers.
+ *   When nothing traded in the year, the next source answers. A request
+ *   MEXC fails for a larger period is never taken for a period with no
+ *   candle: the script goes on up. For a time in the minute not yet over,
+ *   the cell says when to ask again (below); when the next period up is
+ *   not over, the script stops going up, and the next source answers.
  * - CoinGecko, a service that gathers the exchanges' prices, asked next
- *   unless the keys are ranked otherwise:
- *   24 hours of hourly prices, from 12 hours before the time to 12 hours
- *   after, whose price the script takes only once those hours are over;
- *   for `"close"` only, when they hold no price, its price at 00:00 UTC
- *   the next day, which ends the time's UTC day, and which the script
- *   asks for from 00:50 UTC that day: before then, it asks nothing and
- *   CoinGecko gives no price.
+ *   unless the keys are ranked otherwise: 24 hours of hourly prices, from
+ *   12 hours before the time to 12 hours after, whose price the script
+ *   takes only once those hours are over; for `"close"` only, when they
+ *   hold no price, its price at 00:00 UTC the next day, which ends the
+ *   time's UTC day, and which the script asks for from 00:50 UTC that
+ *   day: before then, it asks nothing and CoinGecko gives no price.
  * - CoinPaprika, a service like CoinGecko, asked last unless the keys are
- *   ranked otherwise: the day, from 00:00
- *   to 23:59:59 UTC, that holds the time, whose price the script takes
- *   only once the day is over; for `"close"` only, when the day is older
- *   than the plan's candles reach, its price at 00:00 UTC the next day,
- *   which ends the day.
+ *   ranked otherwise: the day, from 00:00 to 23:59:59 UTC, that holds
+ *   the time, whose price the script takes only once the day is over;
+ *   for `"close"` only, when the day is older than the plan's candles
+ *   reach, its price at 00:00 UTC the next day, which ends the day.
  *
  * ### Refresh & freeze
  *
@@ -147,28 +142,25 @@
  * the Crypto Price Fetchers menu, can replace a tab's `getCryptoPrice`
  * formulas with their numbers, with these exceptions. A price for a time
  * can come from CoinGecko's prices of the next UTC day. Refresh & freeze
- * keeps the price
- * the cell kept, which may have been asked of CoinGecko up to 12 hours
- * earlier, since the script keeps a cell's price for up to 6 hours and
- * the prices CoinGecko gave it for up to 6 more. So freeze a cell only
- * once its time is 5 days old, when the fourth day after the time's UTC
- * day began at least a day before. And a coin that traded nothing on MEXC
- * in the UTC day that holds the time takes the next source's price until
- * MEXC can give the average of a larger period that holds the time, each
- * in UTC: the week, from Monday 00:00, once it is over;
- * or, when nothing traded in the week either, the month, once it and the
- * week are over, since a week from Monday can end after its month or its
- * year; or, when nothing traded in the month either, the year, once it
- * and the week are over. A cell keeps the price it gave for up to
- * 6 hours, so freeze such a cell only once that period and the week have
- * been over 6 hours.
- * A price the script gave from a minute's candle, or as the hour's
- * average because nothing traded in the minute, can change once the time
- * is more than about 30 days old, so freeze such a cell within about 30
- * days of its time. Refresh & freeze takes every `getCryptoPrice` cell
- * of the open tab, with no choice among them, so keep a cell that waits
- * for its week, month or year to be over in a tab apart from the cells
- * to freeze within about 30 days of their times.
+ * keeps the price the cell kept, which may have been asked of CoinGecko up
+ * to 12 hours earlier, since the script keeps a cell's price for up to 6
+ * hours and the prices CoinGecko gave it for up to 6 more. So freeze a cell
+ * only once its time is 5 days old, when the fourth day after the time's UTC
+ * day began at least a day before. And a coin that traded nothing on MEXC in
+ * the UTC day that holds the time takes the next source's price until MEXC
+ * can give the average of a larger period that holds the time, each in UTC:
+ * the week, from Monday 00:00, once it is over; or, when nothing traded in
+ * the week either, the month, once it and the week are over, since a week
+ * from Monday can end after its month or its year; or, when nothing traded
+ * in the month either, the year, once it and the week are over. A cell keeps
+ * the price it gave for up to 6 hours, so freeze such a cell only once that
+ * period and the week have been over 6 hours. A price the script gave from a
+ * minute's candle, or as the hour's average because nothing traded in the
+ * minute, can change once the time is more than about 30 days old, so freeze
+ * such a cell within about 30 days of its time. Refresh & freeze takes every
+ * `getCryptoPrice` cell of the open tab, with no choice among them, so keep
+ * a cell that waits for its week, month or year to be over in a tab apart
+ * from the cells to freeze within about 30 days of their times.
  *
  * ### Time zones
  *
@@ -195,23 +187,22 @@
  *   CoinGecko's 24 hours around the time, when CoinGecko has prices of the
  *   coin in the part of them already over, or CoinPaprika's UTC day of the
  *   time, for which the script asks CoinPaprika nothing until the day is
- *   over, nor any source ranked after the one not over, for
- *   close or with a CoinPaprika key (without one, an average, a high or a
- *   low gets the message on keys, above), so this message comes whether or
- *   not CoinPaprika has the coin, save for GridCoin, which the script never
- *   asks CoinPaprika about. A
- *   price from part of a period could still change, so the script gives
- *   none, asks no later source, and keeps nothing for the cell, until the
- *   time named, the period's end. When CoinGecko has none, as for a ticker
- *   no coin has, the script goes on to the next source.
- * - `Rate limit busy - retry later`: other cells kept the script busy, or
- *   no source gave a price and a request got no answer: refused as too
- *   many on its last try, or when the call had no more of the 25 seconds
- *   the script allows a cell to wait;
- *   answered with a server error or a request timeout (408); or given no
- *   response, as on a timeout; choose Clean
- *   up errors in the Crypto Price Fetchers menu, which runs the cell
- *   again.
+ *   over, nor any source ranked after the one not over, for close or with a
+ *   CoinPaprika key (without one, an average, a high or a low gets the
+ *   message on keys, above), so this message comes whether or not
+ *   CoinPaprika has the coin, save for GridCoin, which the script never asks
+ *   CoinPaprika about. A price from part of a period could still change, so
+ *   the script gives none, asks no later source, and keeps nothing for the
+ *   cell, until the time named, the period's end. When CoinGecko has none,
+ *   as for a ticker no coin has, the script goes on to the next source.
+ * - `⌛ Busy: Clean up errors`, or `⌛ Busy: retrying by itself` while the
+ *   menu's Retry busy cells by itself is on: other cells kept the
+ *   script busy, or no source gave a price and a request got no answer:
+ *   refused as too many on its last try, or when the call had no more
+ *   of the 25 seconds the script allows a cell to wait; answered with a
+ *   server error or a request timeout (408); or given no response, as
+ *   on a timeout; choose Clean up errors in the Crypto Price Fetchers
+ *   menu, which runs the cell again.
  * - `Invalid token: …`: give `token` as text, the coin's symbol, such
  *   as "btc".
  * - `Unknown time zone`, or `Invalid` with a part of the date: check
@@ -650,11 +641,45 @@ function configuredKey(key) {
  * source gave a price and a request was cut short: refused as one too many
  * past what the call could wait out, answered with a server error or a
  * request timeout, given no response, or not sent for want of time. The menu's Clean up errors runs again each cell that shows
- * it.
+ * one of them: with the menu, while its timer is off; while its timer is
+ * on; and without the menu, as in the script's Node version.
+ *
+ * @type {{MENU: string, RETRYING: string, ALONE: string}}
+ */
+const EXCHANGE_BUSY_MESSAGES = Object.freeze({
+  MENU: "⌛ Busy: Clean up errors",
+  RETRYING: "⌛ Busy: retrying by itself",
+  ALONE: "⌛ Busy: ask again later",
+});
+
+/**
+ * The script property the menu's Retry busy cells by itself keeps as "on"
+ * while its timer is on (`RETRY_PROPERTY` in the menu's file).
  *
  * @type {string}
  */
-const EXCHANGE_BUSY_MESSAGE = "Rate limit busy - retry later";
+const EXCHANGE_RETRY_PROPERTY = "retryBusyCells";
+
+// Declared in src/crypto-price-fetchers-menu.gs, which the built file holds
+// before this part; a copy without the menu has none:
+/* global cleanUpErrors */
+
+/**
+ * The busy message for a cell: with the menu, it names Clean up errors,
+ * or, while the menu's timer is on, says the cell runs again by itself;
+ * without the menu, it says to ask again.
+ *
+ * @return {string} The message
+ */
+function exchangeBusyMessage() {
+  if (typeof cleanUpErrors !== "function") return EXCHANGE_BUSY_MESSAGES.ALONE;
+  const timer = PropertiesService.getScriptProperties().getProperty(
+    EXCHANGE_RETRY_PROPERTY,
+  );
+  return timer === "on"
+    ? EXCHANGE_BUSY_MESSAGES.RETRYING
+    : EXCHANGE_BUSY_MESSAGES.MENU;
+}
 
 /**
  * What a cell shows when it names no token as text: a number, a true or
@@ -819,7 +844,7 @@ function cryptoPriceInCall(token, dateStr, tz, mode, apiDelayMs) {
 
   // Acquire lock with retry
   const lockAcquired = acquireLockWithRetry(apiDelayMs);
-  if (!lockAcquired) return EXCHANGE_BUSY_MESSAGE;
+  if (!lockAcquired) return exchangeBusyMessage();
 
   try {
     const price = fetchPriceFromProviders(token, utcMs, target);
@@ -835,7 +860,7 @@ function cryptoPriceInCall(token, dateStr, tz, mode, apiDelayMs) {
       Logger.log(
         "No source gave a price, and the call was cut short, so the cell's answer is not cached",
       );
-      return EXCHANGE_BUSY_MESSAGE;
+      return exchangeBusyMessage();
     }
     cacheAndReturn(cacheKey, price);
     return price !== null ? price : "No data available from any source";

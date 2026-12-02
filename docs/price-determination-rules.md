@@ -150,7 +150,7 @@ The third argument can name one pool:
 | --- | --- |
 | A number, in USD | The service gave a price or FDV. |
 | 0 | The service has no data for the token or pool, or refused the request with a status below 500. |
-| `⌛ Rate limit / busy – retry soon` | Other cells kept the script busy for more than 20 seconds ([Taking Turns for a Price Now](#taking-turns-for-a-price-now)). |
+| `⌛ Busy: Clean up errors`, or `⌛ Busy: retrying by itself` while the menu's Retry busy cells by itself is on | Other cells kept the script busy for more than 20 seconds ([Taking Turns for a Price Now](#taking-turns-for-a-price-now)). |
 | `⚠️ API error – check logs` | The request got no answer, the service failed with a status of 500 or above, or its answer could not be read. |
 | `Cache seconds must be a whole number from 1 to 21600, not …` | The fourth argument is another value; the script asks nothing. |
 | `#ERROR!` | Google stopped the call after 30 seconds. The request has no time limit of its own, so a slow answer after a long wait for the lock can take the call past 30 seconds. |
@@ -248,7 +248,7 @@ a call waits for include theirs. A call tries for the lock up to three
 times, for 2 seconds each,
 and waits 5 seconds after the first failed try and 10 seconds after the
 second. With the lock, it waits 0.2 seconds, then asks. A call that gets
-no lock shows `Rate limit busy - retry later`.
+no lock shows a busy message, `⌛ Busy: Clean up errors`.
 
 #### The Time a Cell Has
 
@@ -440,7 +440,7 @@ no price.
 | `No data available from any source` | No source had a price for the coin at that time. `No data available (cached)` repeats it for 5 minutes. |
 | `No data available from any source; CoinPaprika gives average, high and low only with an api key` | No source had an average, a high or a low, and no CoinPaprika key is saved. |
 | `Too recent for a final price: ask again after …` | A period that holds the time is not over: MEXC's minute, CoinGecko's 24 hours or CoinPaprika's day (above). |
-| `Rate limit busy - retry later` | Other cells kept the call from its turn, or no source gave a price and a request of the call was cut short (below). |
+| `⌛ Busy: Clean up errors`, or `⌛ Busy: retrying by itself` while the menu's Retry busy cells by itself is on | Other cells kept the call from its turn, or no source gave a price and a request of the call was cut short (below). |
 | `No data available for future dates` | The time is after now. |
 | `Unknown time zone …`, or a message that starts `Invalid` | The token, the time zone or the time cannot be read: a token that is not text gets `Invalid token: …`. |
 | `Error: …` | The script itself failed; the message says why. |

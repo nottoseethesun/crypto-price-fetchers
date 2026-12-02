@@ -264,7 +264,7 @@ describe("dexScreenerPart", () => {
       part.required,
     );
     assert.match(
-      String(context.onOpen),
+      String(context.onOpen) + String(context.buildMenu_),
       /createMenu\("Crypto Price Fetchers"\)/,
     );
   });

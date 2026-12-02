@@ -113,6 +113,23 @@ describe("helpPage", () => {
     assert.ok(page.indexOf("<h2>One</h2>") < page.indexOf("<h2>Two</h2>"));
   });
 
+  it("with contents, lists the headings of the sections after the first, each entry scrolling to its heading", () => {
+    const page = helpPage(
+      ["## Manual\n\nAbout.", "## One\n\n### Inside\n\nText."],
+      { contents: true },
+    );
+    assert.ok(
+      page.includes(
+        '<h2>Manual</h2>\n<p>About.</p>\n<h2>Contents</h2>\n<ul class="contents">' +
+          '<li class="level-2"><a href="#" data-to="part-1">One</a></li>' +
+          '<li class="level-3"><a href="#" data-to="part-2">Inside</a></li></ul>',
+      ),
+    );
+    assert.ok(page.includes('<a id="part-1"></a><h2>One</h2>'));
+    assert.ok(page.includes('<a id="part-2"></a><h3>Inside</h3>'));
+    assert.match(page, /<script>.*scrollIntoView.*<\/script>\n<\/body>/);
+  });
+
   it("writes headings, paragraphs whose lines join, and lists whose items run on over indented lines", () => {
     assert.equal(
       bodyOf([

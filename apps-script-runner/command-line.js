@@ -43,7 +43,8 @@ import { openAppsScript } from "./run-apps-script.js";
 /** What the help says about exit codes. */
 const EXIT_CODES_HELP = `
 Exit codes:
-  0  the script returned a number, printed on stdout
+  0  the script returned a number, or the text that is a command's
+     answer, printed on stdout
   1  the script returned something else, such as a message, printed on
      stderr; or the call failed; or the arguments were wrong`;
 
@@ -59,6 +60,7 @@ Exit codes:
  * @param {Object<string, Object>|undefined} call.configSchemas - Each config object's JSON Schema, which the config file is checked against (`runScriptCommandLine`)
  * @param {function|undefined} call.fetch - The fetch to do the script's requests, or undefined for Node's own
  * @param {function(Object): Promise<{config: (Object|undefined), scriptProperties: (Object|undefined)}>} call.apiKeys - Opens the api keys the call sends (`runScriptCommandLine`)
+ * @param {string[]} call.textAnswers - The script functions whose answer is text, printed on stdout as a number is
  * @param {{stdout: {write: function}, stderr: {write: function}}} call.io - Where output goes
  * @returns {Promise<number>} The exit code
  */
@@ -70,6 +72,7 @@ async function printCall({
   configSchemas,
   fetch,
   apiKeys,
+  textAnswers,
   io,
 }) {
   const options = command.optsWithGlobals();
@@ -91,7 +94,10 @@ async function printCall({
   });
   try {
     const value = await script.call(name, ...args);
-    if (typeof value === "number") {
+    if (
+      typeof value === "number" ||
+      (typeof value === "string" && textAnswers.includes(name))
+    ) {
       io.stdout.write(`${value}\n`);
       return 0;
     }
@@ -112,6 +118,7 @@ async function printCall({
  * @param {Object<string, Object>} [spec.configSchemas] - Each of the script's config objects' JSON Schema, by its name, which the config file is checked against before the script opens
  * @param {function(Command, function(string, Array, Command): Promise<void>): void} spec.describe - Gives the program its name, description, arguments or commands; each action calls the function it is handed with the script function's name, its arguments, and the action's command
  * @param {function({name: string, args: Array, io: Object}): Promise<{config: (Object|undefined), scriptProperties: (Object|undefined)}>} [spec.apiKeys] - Opens the api keys the call sends, once the arguments are parsed and before the script opens, handed the call and where output goes; gives config values laid over the config file's, Script Properties, or both. None when absent
+ * @param {string[]} [spec.textAnswers=[]] - The script functions whose answer is text, printed on stdout with exit code 0
  * @param {Object} [deps] - What a test replaces
  * @param {function} [deps.fetch] - Does the script's web requests, in place of Node's fetch
  * @param {{write: function(string): void}} [deps.stdout=process.stdout] - Where output goes
@@ -119,7 +126,15 @@ async function printCall({
  * @returns {Promise<number>} The exit code
  */
 export async function runScriptCommandLine(
-  { argv, scriptPath, defaultConfigFile, configSchemas, describe, apiKeys },
+  {
+    argv,
+    scriptPath,
+    defaultConfigFile,
+    configSchemas,
+    describe,
+    apiKeys,
+    textAnswers = [],
+  },
   deps = {},
 ) {
   const io = {
@@ -152,6 +167,7 @@ export async function runScriptCommandLine(
       configSchemas,
       fetch: deps.fetch,
       apiKeys: apiKeys ?? (async () => ({})),
+      textAnswers,
       io,
     });
   };

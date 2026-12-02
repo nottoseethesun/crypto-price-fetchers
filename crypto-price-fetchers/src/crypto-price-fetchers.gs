@@ -34,13 +34,13 @@
  * - 0, when the service has no data for the token or pool, or refused
  *   the request, with a status below 500; a 0 keeps the sums of the
  *   sheet working, and you can type a number over it;
- * - `⌛ Rate limit / busy – retry soon`, when other cells kept the script
- *   busy for longer than it waits for them;
+ * - a busy message, when other cells kept the script busy for longer than
+ *   it waits for them: `⌛ Busy: Clean up errors`, or, while the menu's
+ *   Retry busy cells by itself is on, `⌛ Busy: retrying by itself`;
  * - `⚠️ API error – check logs`, when the request got no answer, as when
- *   the network
- *   fails, when the service failed, with a status of 500 or above, or
- *   when its answer cannot be read; the cell asks again the next time it
- *   runs;
+ *   the network fails, when the service failed, with a status of 500 or
+ *   above, or when its answer cannot be read; the cell asks again the
+ *   next time it runs;
  * - `Cache seconds must be a whole number from 1 to 21600, not …`, when
  *   the fourth argument is another value; the script then asks nothing.
  *
@@ -62,10 +62,9 @@
  *
  * The third argument names one pool: its address, in quotes or in a cell,
  * or written with a 0 in double braces, `{{"<pool-address>", 0}}`, as
- * earlier sheets write it. With a pool, the price
- * is that pool's; without one, the script asks DexTools for the token's.
- * `dexToolsGetTokenFDV` sends DexTools no pool. On X1 both functions need
- * one.
+ * earlier sheets write it. With a pool, the price is that pool's; without
+ * one, the script asks DexTools for the token's. `dexToolsGetTokenFDV`
+ * sends DexTools no pool. On X1 both functions need one.
  *
  * ### Examples
  *
@@ -112,12 +111,37 @@
  * - 0: check that the chain is named as DexTools names it, and that the
  *   address is the token's, not a wallet's. When DexTools gives no data for
  *   a token, the answer is 0.
- * - `⌛ Rate limit / busy – retry soon`: choose Clean up errors, or Refresh,
- *   in the Crypto Price Fetchers menu; each runs the cell again.
+ * - `⌛ Busy: Clean up errors`: choose Clean up errors, or Refresh, in the
+ *   Crypto Price Fetchers menu; each runs the cell again.
+ * - `⌛ Busy: retrying by itself`: nothing to do; the menu's timer runs the
+ *   cell again within 5 minutes.
  * - `#ERROR!`: choose Clean up errors in the Crypto Price Fetchers menu.
  * - To see what the services answered, open Extensions > Apps Script,
  *   choose `testDexToolsVerbose` in the list of functions at the top, and
  *   click Run: the log shows each request and its answer.
+ *
+ * ## Sea creature size: getSeaCreatureSize
+ *
+ * `getSeaCreatureSize(fractionalOwnershipOfFullyDilutedTotal)` gives the
+ * sea creature size of a holding. Its argument is the holding as a
+ * fraction of the token's fully diluted total, such as 0.0005 for 0.05%.
+ *
+ * ```text
+ * =getSeaCreatureSize(Y2)
+ * ```
+ *
+ * - below 0.00000001: `🐚 Silent Shell`
+ * - below 0.0000001: `🦐 Shy Shrimp`
+ * - below 0.000001: `🦀 Cool Crab`
+ * - below 0.00001: `🐢 Tinkering Turtle`
+ * - below 0.0001: `🦑 Swifty Squid`
+ * - below 0.001: `🐬 Dabbing Dolphin`
+ * - below 0.01: `🦈 Super Shark`
+ * - below 0.1: `🐋 Winning Whale`
+ * - below 1: `🔱 Prosperous Poseidon`
+ * - 1 or more: `🌊 Wide Ocean`
+ *
+ * An empty cell counts as 0. A cell that holds text gives a message.
  * <!-- HELP END -->
  *
  * API KEYS AND SETTINGS
@@ -164,8 +188,8 @@
  *   (LockService), waits until MIN_SECONDS_BETWEEN_CALLS have passed since
  *   the last request, whose time the script properties keep, sends its
  *   request, records the time, and gives the lock back. A call that gets
- *   no lock within LOCK_WAIT_MS gives the busy message,
- *   DEXTOOLS_BUSY_MESSAGE, which the menu's Clean up errors looks for in the
+ *   no lock within LOCK_WAIT_MS gives a busy message, one of
+ *   DEXTOOLS_BUSY_MESSAGES, which the menu's Clean up errors looks for in the
  *   cells it runs again. LOCK_WAIT_MS, 20 seconds, keeps 10 seconds for the
  *   wait of MIN_SECONDS_BETWEEN_CALLS and the request;
  *   config.json may set it lower, never higher (API KEYS AND SETTINGS).
@@ -229,13 +253,48 @@ const X1_CONFIG = {
   API_VERSION: "v1",
 };
 
+// Declared in src/crypto-price-fetchers-menu.gs, which the built file holds
+// before this part; a copy without the menu has none:
+/* global cleanUpErrors */
+
 /**
- * What a cell shows when the call got no script lock within LOCK_WAIT_MS.
- * The menu's Clean up errors runs again each cell that shows it.
+ * What a cell shows when the call got no script lock within LOCK_WAIT_MS:
+ * with the menu, while its timer is off; while its timer is on; and
+ * without the menu, as in the script's Node version. The menu's Clean up
+ * errors runs again each cell that shows one of them.
+ *
+ * @type {{MENU: string, RETRYING: string, ALONE: string}}
+ */
+const DEXTOOLS_BUSY_MESSAGES = Object.freeze({
+  MENU: "⌛ Busy: Clean up errors",
+  RETRYING: "⌛ Busy: retrying by itself",
+  ALONE: "⌛ Busy: ask again later",
+});
+
+/**
+ * The script property the menu's Retry busy cells by itself keeps as "on"
+ * while its timer is on (`RETRY_PROPERTY` in the menu's file).
  *
  * @type {string}
  */
-const DEXTOOLS_BUSY_MESSAGE = "⌛ Rate limit / busy – retry soon";
+const DEXTOOLS_RETRY_PROPERTY = "retryBusyCells";
+
+/**
+ * The busy message for a cell: with the menu, it names Clean up errors,
+ * or, while the menu's timer is on, says the cell runs again by itself;
+ * without the menu, it says to ask again.
+ *
+ * @return {string} The message
+ */
+function dexToolsBusyMessage() {
+  if (typeof cleanUpErrors !== "function") return DEXTOOLS_BUSY_MESSAGES.ALONE;
+  const timer = PropertiesService.getScriptProperties().getProperty(
+    DEXTOOLS_RETRY_PROPERTY,
+  );
+  return timer === "on"
+    ? DEXTOOLS_BUSY_MESSAGES.RETRYING
+    : DEXTOOLS_BUSY_MESSAGES.MENU;
+}
 
 /**
  * The longest the script keeps a value, in seconds.
@@ -450,6 +509,52 @@ function dexToolsGetTokenFDV(
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
+   SEA CREATURE SIZE
+   ───────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * The sea creature sizes, smallest first: each one's name, and the share
+ * of a token's fully diluted total a holding must be below to have it. A
+ * share of 1 or more has `SEA_CREATURE_OCEAN`.
+ *
+ * @type {Array<{below: number, size: string}>}
+ */
+const SEA_CREATURE_SIZES = Object.freeze([
+  { below: 0.00000001, size: "🐚 Silent Shell" },
+  { below: 0.0000001, size: "🦐 Shy Shrimp" },
+  { below: 0.000001, size: "🦀 Cool Crab" },
+  { below: 0.00001, size: "🐢 Tinkering Turtle" },
+  { below: 0.0001, size: "🦑 Swifty Squid" },
+  { below: 0.001, size: "🐬 Dabbing Dolphin" },
+  { below: 0.01, size: "🦈 Super Shark" },
+  { below: 0.1, size: "🐋 Winning Whale" },
+  { below: 1, size: "🔱 Prosperous Poseidon" },
+]);
+
+/** The sea creature size of a share of 1 or more. */
+const SEA_CREATURE_OCEAN = "🌊 Wide Ocean";
+
+/**
+ * The sea creature size of a holding, from the share of a token's fully
+ * diluted total that the holding is. An empty cell counts as 0.
+ *
+ * @param {number} fractionalOwnershipOfFullyDilutedTotal - The holding as a fraction of the token's fully diluted total, such as 0.0005 for 0.05%
+ * @return {string} The size, such as "🐬 Dabbing Dolphin", or a message when the argument is not a number
+ * @customfunction
+ */
+function getSeaCreatureSize(fractionalOwnershipOfFullyDilutedTotal) {
+  const fraction =
+    fractionalOwnershipOfFullyDilutedTotal === ""
+      ? 0
+      : fractionalOwnershipOfFullyDilutedTotal;
+  if (typeof fraction !== "number" || Number.isNaN(fraction)) {
+    return `The fractional ownership must be a number, not ${JSON.stringify(fraction)}`;
+  }
+  const found = SEA_CREATURE_SIZES.find((entry) => fraction < entry.below);
+  return found === undefined ? SEA_CREATURE_OCEAN : found.size;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
    INTERNAL – RATE LIMITING CORE (WITH GRACEFUL TIMEOUT HANDLING)
    ───────────────────────────────────────────────────────────────────────────── */
 
@@ -472,7 +577,7 @@ function withRateLimitProtection(callback) {
         DEXTOOLS_CONFIG.LOCK_WAIT_MS / 1000 +
         "s – another execution is holding it",
     );
-    return DEXTOOLS_BUSY_MESSAGE; // Visible in cell
+    return dexToolsBusyMessage(); // Visible in cell
   }
 
   try {

@@ -78,7 +78,11 @@ export const DEFAULT_CONFIG_FILE = fileURLToPath(
 const PROJECT_TOP = fileURLToPath(new URL("../..", import.meta.url));
 
 /** The script's Sheets functions. */
-const FUNCTION_NAMES = ["dexToolsGetTokenPrice", "dexToolsGetTokenFDV"];
+const FUNCTION_NAMES = [
+  "dexToolsGetTokenPrice",
+  "dexToolsGetTokenFDV",
+  "getSeaCreatureSize",
+];
 
 /**
  * The longest `DEXTOOLS_CONFIG.LOCK_WAIT_MS` may be.
@@ -151,7 +155,7 @@ export const APPS_SCRIPT_BUILD = Object.freeze({
  * @param {{dextools: (?string|undefined), x1ninja: (?string|undefined)}} [options.apiKeys={}] - The DexTools and x1.ninja keys the script sends, such as `unlockProjectKeys` opens; none when absent
  * @param {function(string, Object): Promise<Response>} [options.fetch] - Does the script's web requests, in place of Node's fetch
  * @param {?function({level: string, text: string}): void} [options.onLog] - Takes each line the script logs
- * @returns {Promise<{dexToolsGetTokenPrice: function(string, string, Array=, number=): Promise<number|string>, dexToolsGetTokenFDV: function(string, string, Array=, number=): Promise<number|string>, close: function(): Promise<void>}>} The functions, with the Sheets arguments
+ * @returns {Promise<{dexToolsGetTokenPrice: function(string, string, Array=, number=): Promise<number|string>, dexToolsGetTokenFDV: function(string, string, Array=, number=): Promise<number|string>, getSeaCreatureSize: function(number): Promise<string>, close: function(): Promise<void>}>} The functions, with the Sheets arguments
  */
 export function openCryptoPriceFetchers(options = {}) {
   const { apiKeys = {}, ...rest } = options;
@@ -191,7 +195,9 @@ Examples:
   Wrapped XNT's price on X1, in its pool with USDC.X, which x1 needs:
     $ node bin/end-user/crypto-price-fetchers.js price x1 So11111111111111111111111111111111111111112 --pool CAJeVEoSm1QQZccnCqYu9cnNF7TTD2fcUA3E5HQoxRvR
   A token's fully diluted value on PulseChain:
-    $ node bin/end-user/crypto-price-fetchers.js fdv pulse 0xF84b84dAAce6Ac00DbBAed26CA32Ff3570Aaf66C`;
+    $ node bin/end-user/crypto-price-fetchers.js fdv pulse 0xF84b84dAAce6Ac00DbBAed26CA32Ff3570Aaf66C
+  The sea creature size of a holding of 0.05% of a token's fully diluted total:
+    $ node bin/end-user/crypto-price-fetchers.js sea-creature-size 0.0005`;
 
 /** The examples of each command's own help, by its name. */
 const COMMAND_EXAMPLES_HELP = Object.freeze({
@@ -223,6 +229,29 @@ function notEmpty(value) {
   return value;
 }
 
+/** What the help of `sea-creature-size` says after its argument. */
+const SEA_CREATURE_HELP = `
+It prints the size, such as 🐬 Dabbing Dolphin, on stdout, with exit code
+0. It opens no key and asks no service.
+
+Examples:
+  The sea creature size of a holding of 0.05% of a token's fully diluted total:
+    $ node bin/end-user/crypto-price-fetchers.js sea-creature-size 0.0005`;
+
+/**
+ * Reads the fraction `sea-creature-size` takes.
+ *
+ * @param {string} value - The argument
+ * @returns {number} The fraction
+ * @throws {InvalidArgumentError} When it is no number
+ */
+function fractionArgument(value) {
+  const fraction = Number(value);
+  if (value.trim() === "" || Number.isNaN(fraction))
+    throw new InvalidArgumentError("It is not a number.");
+  return fraction;
+}
+
 /**
  * The pool argument as the script takes it from a Sheets cell range:
  * `[[pool, 0]]`, or none.
@@ -235,7 +264,8 @@ function poolCells(pool) {
 }
 
 /**
- * Describes the command line: its two commands, `price` and `fdv`.
+ * Describes the command line: its three commands, `price`, `fdv` and
+ * `sea-creature-size`.
  *
  * @param {import('commander').Command} program - The program, with the shared options
  * @param {function(string, Array, import('commander').Command): Promise<void>} runCall - Runs a script function and prints what it returned
@@ -245,7 +275,7 @@ function describeCommandLine(program, runCall) {
   program
     .name("crypto-price-fetchers")
     .description(
-      "A token's price or fully diluted value (FDV) in USD, from DexTools, or from x1.ninja for X1, " +
+      "A token's price or fully diluted value (FDV) in USD, from DexTools, or from x1.ninja for X1, or a holding's sea creature size, " +
         "worked out by crypto-price-fetchers.gs run under Node.",
     )
     .addHelpText("after", KEY_HELP)
@@ -283,6 +313,20 @@ function describeCommandLine(program, runCall) {
         runCall(functionName, [chain, token, poolCells(options.pool)], command),
       );
   }
+  program
+    .command("sea-creature-size")
+    .description(
+      "the sea creature size of a holding, from the share of a token's fully diluted total that it is",
+    )
+    .argument(
+      "<fraction>",
+      "the holding as a fraction of the token's fully diluted total, such as 0.0005 for 0.05%",
+      fractionArgument,
+    )
+    .addHelpText("after", SEA_CREATURE_HELP)
+    .action((fraction, options, command) =>
+      runCall("getSeaCreatureSize", [fraction], command),
+    );
 }
 
 /**
@@ -311,7 +355,8 @@ function checkPoolForX1(command) {
  * @returns {Promise<{config: Object<string, Object>}>} The config values: none when no key is saved
  * @throws {Error} With `keyRefused` set, when the key cannot be opened or its service refuses it
  */
-async function openCallKey(deps, { args, io }) {
+async function openCallKey(deps, { name, args, io }) {
+  if (name === "getSeaCreatureSize") return { config: {} };
   const keys = await unlockProjectKeys({
     projectTop: PROJECT_TOP,
     services: [String(args[0]).toLowerCase() === "x1" ? "x1ninja" : "dextools"],
@@ -342,6 +387,7 @@ export function runCommandLine(argv, deps = {}) {
       configSchemas: CONFIG_SCHEMAS,
       describe: describeCommandLine,
       apiKeys: (call) => openCallKey(deps, call),
+      textAnswers: ["getSeaCreatureSize"],
     },
     deps,
   );

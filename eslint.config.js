@@ -92,6 +92,7 @@ const APPS_SCRIPT_GLOBALS = {
   LockService: "readonly",
   Logger: "readonly",
   PropertiesService: "readonly",
+  ScriptApp: "readonly",
   Session: "readonly",
   SpreadsheetApp: "readonly",
   UrlFetchApp: "readonly",
