@@ -279,3 +279,26 @@ describe("the checks of a help", () => {
     ]);
   });
 });
+
+describe("helpOf and helpIntoClosedPipe, with a command line's own env", () => {
+  it("lay its variables over the environment the help runs in, which keeps no password", async () => {
+    const top = makeTempFolder("help-env");
+    fs.writeFileSync(
+      path.join(top, "cli.mjs"),
+      'process.stderr.write(`${process.env.HELP_ENV_CHECK} ${process.env.API_KEYS_PASSWORD === "" ? "no password" : "a password"}\\n`);\n',
+    );
+    const commandLine = {
+      file: "cli.mjs",
+      command: [],
+      env: { HELP_ENV_CHECK: "given" },
+    };
+    assert.equal(
+      helpOf(top, commandLine, "--help").stderr,
+      "given no password\n",
+    );
+    assert.equal(
+      (await helpIntoClosedPipe(top, commandLine)).stderr,
+      "given no password\n",
+    );
+  });
+});

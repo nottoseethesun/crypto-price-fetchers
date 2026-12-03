@@ -24,6 +24,7 @@
     "./lib/repo-checks": "./lib/repo-checks.js",
     "./lib/settings-file": "./lib/settings-file.js",
     "./lib/settings-schema": "./lib/settings-schema.js",
+    "./lib/stand-in-settings": "./lib/stand-in-settings.js",
     "./lib/time-limited-fetch": "./lib/time-limited-fetch.js",
     "./summ-csv": "./summ-csv/index.js"
   },
