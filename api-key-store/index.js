@@ -4,8 +4,9 @@
  * @module api-key-store
  *
  * What: a project lists the services whose keys its programs use in its
- * top folder's `config.json` (`"apiKeys": ["coingecko"]`), and keeps the
- * keys in `api-keys.json` beside it, which git ignores, each encrypted
+ * top folder's settings (`"apiKeys": ["coingecko"]`): its
+ * `config-example.json`, with any `config.json` laid over it. It keeps the
+ * keys in `api-keys.json` beside them, which git ignores, each encrypted
  * with one password its owner types. Three parts serve it:
  *
  * - The manager, `runKeyManager` (`key-manager.js`), which the project's
@@ -79,6 +80,8 @@ export {
   KEY_FILE,
   keyFileFor,
   PROJECT_CONFIG_FILE,
+  PROJECT_SHIPPED_FILE,
+  projectConfigFileFor,
   projectPriority,
   readNeededKeys,
   unlockProjectKeys,

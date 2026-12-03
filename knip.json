@@ -6,12 +6,12 @@
     "build/tools/*.js",
     "eslint-security.config.js",
     "apps-script-runner/script-worker.js",
+    "lib/stand-in-settings-preload.js",
     "fetch-from-any-exchange/crypto-price-filler/index.js",
     "fetch-from-any-exchange/crypto-price-filler/vitest.config.js",
     "fetch-from-any-exchange/crypto-price-filler/tests/**/*.test.js",
     "fetch-from-any-exchange/crypto-price-filler/tests/helpers/full-disk-preload.js",
     "fetch-from-any-exchange/crypto-price-filler/tests/helpers/stand-in-fetch-preload.js",
-    "fetch-from-any-exchange/crypto-price-filler/tests/helpers/stand-in-settings-preload.js",
     "test/**/*.test.js"
   ],
   "project": ["**/*.js"]

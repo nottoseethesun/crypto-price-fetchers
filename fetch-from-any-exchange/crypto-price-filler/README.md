@@ -9,7 +9,7 @@ This tool, which runs on Node, fills in a token's prices in a CSV file
 the repo's [glossary](../../docs/glossary.md)). It reads a CSV
 whose rows each hold a timestamp, finds the token's USD price at each
 time, down to the minute, and writes the file again with each row's
-price, by default as `output.csv` in this folder's `output/csv/`.
+price, as shipped, as `output.csv` in this folder's `output/csv/`.
 
 It prices two kinds of token, each where it trades:
 
@@ -29,7 +29,7 @@ It prices two kinds of token, each where it trades:
   rows around it
   ([Current Roster of Utilities](#current-roster-of-utilities)).
 - A token that trades in a blockchain's pools, such as HEX on PulseChain,
-  is asked of Moralis, for a close (the default `--mode`) when a Moralis
+  is asked of Moralis, for a close (the shipped `--mode`) when a Moralis
   key is saved, and of GeckoTerminal,
   and, as every token is, of MEXC, CoinGecko and CoinPaprika, in an order
   the ranking of the keys sets (`npm run api-keys -- rank`, in the repo's
@@ -74,7 +74,8 @@ See [Install](../../README.md#install) in the repo's README.
 
 ## Configuration
 
-`config-example.json` holds the tool's settings as committed. Your own
+`config-example.json` holds the tool's settings as committed, its
+shipped defaults: every setting it reads, each with its default. Your own
 settings go in `config.json` beside it, which git ignores: each setting there
 takes the place of the same one in `config-example.json`, so it needs only
 those that differ. The file header in `./index.js` describes every setting.
@@ -83,10 +84,10 @@ Schemas (`SETTINGS_SCHEMA` in `config.js`, `SUPPORTED_TOKENS_SCHEMA` in
 `supported-tokens.js`) before the tool takes them: a setting the tool does
 not read, such as a misspelled one, or a value of the wrong kind stops the
 run, with every problem listed. The exchange sources run on the Sheets
-script's own settings, its `CONFIG`, with the values of the
-`config.json` in the folder above, which git ignores and beside which
-`config-example.json` shows each field with its default, laid over it; that
-file is checked against the script's Node version's schemas
+script's settings, its `CONFIG`, as its Node version reads them: the
+shipped defaults in the folder above's `config-example.json`, with the
+values of the `config.json` beside it, which git ignores, laid over them.
+Both files are checked against the script's Node version's schemas
 (`CONFIG_SCHEMAS` in the repo's `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`)
 before the first row, and a problem stops the run the same way.
 
@@ -140,13 +141,15 @@ node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exch
 ```
 
 The tool reads its own files, `supported-tokens.json`,
-`config-example.json` and `config.json`, from this folder, and writes
-`output/csv/output.csv` here when no `--output` is given, so it runs from
+`config-example.json` and `config.json`, from this folder. With no
+`--output`, it writes the file its settings' `OUTPUT_FILE` names, a path
+read from this folder, `output/csv/output.csv` as shipped, so it runs from
 any folder; the paths `--input` and `--output` name are taken from the
-folder it runs in. `npm start -- <options>`, in this folder, runs the same
-command line.
+folder it runs in. With no `--mode` or `--tz`, it takes the settings'
+`PRICE_TARGET` and `TIME_ZONE`. `npm start -- <options>`, in this folder,
+runs the same command line.
 
-The dates are read in UTC unless `--tz` names another time zone in full, such
+The dates are read in the settings' `TIME_ZONE`, UTC as shipped, unless `--tz` names another time zone in full, such
 as `America/Chicago`; each row gets the offset the zone had at that time,
 daylight saving included. `node bin/end-user/crypto-price-filler.js
 --list-valid-timezones` prints every zone `--tz` takes, each by the name

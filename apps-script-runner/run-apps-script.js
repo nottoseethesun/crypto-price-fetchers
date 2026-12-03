@@ -25,7 +25,10 @@
  * the worker, and a call still out then fails.
  *
  * The request is done on the caller's thread, so the caller can hand in a
- * fetch of its own, as the tests do.
+ * fetch of its own, as the tests do. A request has a time limit: the
+ * caller's `requestTimeoutMs`, or else the runner's shipped default
+ * (`readRunnerDefaults`, `runner-defaults.js`), read when a script opens,
+ * so no default is written in this code.
  *
  * Fit: the Node versions of the Sheets scripts use this, in this repo.
  */
@@ -35,12 +38,10 @@ import { MessageChannel, Worker } from "node:worker_threads";
 import { messageOf } from "../lib/message-of.js";
 import { LONGEST_TIME_LIMIT_MS } from "../lib/time-limited-fetch.js";
 import { fetchWithinTimeLimit } from "../lib/time-limited-fetch.js";
+import { readRunnerDefaults } from "./runner-defaults.js";
 
 /** The worker thread's entry point. */
 const SCRIPT_WORKER = new URL("./script-worker.js", import.meta.url);
-
-/** How long a request may take before it counts as having no response, in milliseconds. */
-export const DEFAULT_REQUEST_TIMEOUT_MS = 60000;
 
 /**
  * Does one request with the caller's fetch, and returns the answer the
@@ -91,18 +92,22 @@ function isTextByName(value) {
 }
 
 /**
- * Checks `openAppsScript`'s options and fills in the defaults.
+ * Checks `openAppsScript`'s options and fills in the defaults, the time
+ * limit on a request from the runner's shipped defaults.
  *
  * @param {Object} options - The options given
+ * @param {string} [defaultsFile] - The runner's shipped defaults: `config-example.json` beside the runner, unless a test names another (`readRunnerDefaults`)
  * @returns {{config: Object, fetchFunction: function, onLog: ?function, requestTimeoutMs: number, scriptProperties: Object<string, string>}} The options to use
  * @throws {TypeError} When an option is of the wrong kind
+ * @throws {Error} When no time limit is given and the shipped defaults cannot be read (`readRunnerDefaults`)
  */
-function readOptions(options) {
+export function readOptions(options, defaultsFile) {
   const config = options.config ?? {};
   const fetchFunction = options.fetch ?? globalThis.fetch;
   const onLog = options.onLog ?? null;
   const requestTimeoutMs =
-    options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
+    options.requestTimeoutMs ??
+    readRunnerDefaults(defaultsFile).requestTimeoutMs;
   const scriptProperties = options.scriptProperties ?? {};
   if (typeof config !== "object" || Array.isArray(config))
     throw new TypeError("config must be an object");
@@ -251,7 +256,7 @@ function startCall(session, name, args) {
  * @param {Object<string, Object>} [options.config={}] - Fields of the script's config objects to set, such as `{ CONFIG: { API_KEY: '...' } }` (`applyConfig`)
  * @param {function(string, Object): Promise<Response>} [options.fetch=globalThis.fetch] - Does the script's web requests; shaped as Node's own fetch
  * @param {?function({level: string, text: string}): void} [options.onLog=null] - Takes each line the script logs, or null to drop them
- * @param {number} [options.requestTimeoutMs=60000] - How long a request may take before it counts as having no response: a whole number of milliseconds from 1 to 2147483647, as Node's timers keep
+ * @param {number} [options.requestTimeoutMs] - How long a request may take before it counts as having no response: a whole number of milliseconds from 1 to 2147483647, as Node's timers keep; the runner's shipped default when absent (`readRunnerDefaults`)
  * @param {Object<string, string>} [options.scriptProperties={}] - The script's Script Properties as it opens, such as an api key it reads with `PropertiesService.getScriptProperties().getProperty(...)`
  * @returns {Promise<{call: function(string, ...*): Promise<*>, close: function(): Promise<void>}>} The open script: `call(name, ...args)` calls a function, `close()` stops the script
  * @throws {Error} When the script cannot be read, does not compile, throws as it loads, or the config names an object or field the script lacks
@@ -260,9 +265,6 @@ export async function openAppsScript(scriptPath, options = {}) {
   const settings = readOptions(options);
   const answerCounter = new Int32Array(new SharedArrayBuffer(4));
   const { port1: requestPort, port2: workerRequestPort } = new MessageChannel();
-  requestPort.on("message", (posted) =>
-    answerPostedRequest(posted, settings, requestPort, answerCounter),
-  );
   const worker = new Worker(SCRIPT_WORKER, {
     /*- The worker takes none of the caller's Node flags: a flag meant for
      *  the caller's own entry point, such as --input-type, stops a worker
@@ -283,6 +285,17 @@ export async function openAppsScript(scriptPath, options = {}) {
     },
     transferList: [workerRequestPort],
   });
+  /*-
+   *  The request port listens only once the worker is built. A port that
+   *  listens keeps the process running until it is closed, and a worker
+   *  that cannot be built, from a path that is no file or a config that
+   *  cannot be passed to it, throws before `close` is there to close it.
+   *  The worker can post no request before this line runs, and one posted
+   *  then would wait on the port.
+   */
+  requestPort.on("message", (posted) =>
+    answerPostedRequest(posted, settings, requestPort, answerCounter),
+  );
   const session = {
     worker,
     pending: new Map(),

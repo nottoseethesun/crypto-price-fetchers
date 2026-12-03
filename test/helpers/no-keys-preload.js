@@ -1,6 +1,7 @@
 /**
  * Preload for the top-level tests: takes the key store's password out of
- * each test process, and names a key file of the tests' own.
+ * each test process, and names a key file and a project settings file of
+ * the tests' own.
  * @module test/helpers/no-keys-preload
  *
  * `npm test` and `npm run test:coverage` start Node's test runner with
@@ -11,8 +12,12 @@
  * With the variable gone from the test's process, nothing a test starts,
  * or a helper it calls starts, can be handed it; and `API_KEYS_FILE_PATH`
  * names a key file that is never written, so code that reads the
- * environment by itself finds no key of the owner's either. A test that
- * needs a password or a key file passes its own, as before.
+ * environment by itself finds no key of the owner's either. In the same
+ * way, `PROJECT_CONFIG_FILE_PATH` names a settings file that is never
+ * written in place of the project's top `config.json`, the owner's own,
+ * so the key store reads only the shipped `config-example.json`, and no
+ * test passes or fails on the owner's settings. A test that needs a
+ * password, a key file or a settings file passes its own, as before.
  */
 
 import os from "node:os";
@@ -28,4 +33,8 @@ delete process.env.API_KEYS_PASSWORD;
 process.env.API_KEYS_FILE_PATH = path.join(
   os.tmpdir(),
   "crypto-price-fetchers-test-no-api-keys.json",
+);
+process.env.PROJECT_CONFIG_FILE_PATH = path.join(
+  os.tmpdir(),
+  "crypto-price-fetchers-test-no-config.json",
 );

@@ -21,8 +21,9 @@
  *   of 400 or more throws unless `muteHttpExceptions` is true, and a
  *   request that gets no response at all throws.
  * - `CacheService`'s caches keep each value in memory until it expires:
- *   600 seconds unless the script asks otherwise, and at most
- *   21,600 seconds (six hours). They have the methods
+ *   the runner's shipped `cacheSecondsWhenNoneGiven`, Google's own
+ *   default (`readRunnerDefaults`), unless the script asks otherwise, and
+ *   at most 21,600 seconds (six hours). They have the methods
  *   `get`, `put` and `remove` for one key, and
  *   `getAll`, `putAll` and `removeAll` for several, `getAll` giving an
  *   object that holds only the keys found.
@@ -51,9 +52,7 @@
 
 import util from "node:util";
 import { formatDate } from "./format-date.js";
-
-/** The cache expiry when the script gives none, in seconds. */
-export const DEFAULT_CACHE_SECONDS = 600;
+import { readRunnerDefaults } from "./runner-defaults.js";
 
 /** The longest cache expiry, in seconds. */
 export const MAX_CACHE_SECONDS = 21600;
@@ -184,9 +183,10 @@ function cacheSeconds(method, expirationInSeconds) {
  * Builds a cache that keeps each value until it expires.
  *
  * @param {function(): number} now - The time now, in milliseconds
+ * @param {number} secondsWhenNoneGiven - How long a value put without an expiry is kept: the runner's shipped default (`readRunnerDefaults`)
  * @returns {{get: function(string): ?string, getAll: function(string[]): Object<string, string>, put: function(string, *, number=): void, putAll: function(Object<string, *>, number=): void, remove: function(string): void, removeAll: function(string[]): void}} The cache
  */
-function createCache(now) {
+function createCache(now, secondsWhenNoneGiven) {
   const entries = new Map();
   const get = (key) => {
     const entry = entries.get(key);
@@ -213,10 +213,10 @@ function createCache(now) {
       }
       return found;
     },
-    put(key, value, expirationInSeconds = DEFAULT_CACHE_SECONDS) {
+    put(key, value, expirationInSeconds = secondsWhenNoneGiven) {
       keep(key, value, cacheSeconds("put", expirationInSeconds));
     },
-    putAll(values, expirationInSeconds = DEFAULT_CACHE_SECONDS) {
+    putAll(values, expirationInSeconds = secondsWhenNoneGiven) {
       const seconds = cacheSeconds("putAll", expirationInSeconds);
       for (const [key, value] of Object.entries(values)) {
         keep(key, value, seconds);
@@ -314,6 +314,7 @@ function createLogging(log) {
  * @param {?function({level: string, text: string}): void} [options.log=null] - Takes each line the script logs, or null to drop them
  * @param {function(): number} [options.now=Date.now] - The time now, in milliseconds, for the cache's expiry
  * @param {Object<string, string>} [options.scriptProperties={}] - The Script Properties the script starts with, such as an api key it reads
+ * @param {string} [options.runnerDefaultsFile] - The runner's shipped defaults, which give the cache's time when the script gives none: `config-example.json` beside the runner, unless a test names another (`readRunnerDefaults`)
  * @returns {Object} The services, by their Apps Script names
  */
 export function createAppsScriptServices({
@@ -322,8 +323,10 @@ export function createAppsScriptServices({
   log = null,
   now = Date.now,
   scriptProperties = {},
+  runnerDefaultsFile,
 }) {
-  const cache = createCache(now);
+  const { cacheSecondsWhenNoneGiven } = readRunnerDefaults(runnerDefaultsFile);
+  const cache = createCache(now, cacheSecondsWhenNoneGiven);
   const properties = {
     script: createProperties(scriptProperties),
     user: createProperties(),

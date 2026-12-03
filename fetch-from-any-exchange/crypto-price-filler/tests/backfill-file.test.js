@@ -5,8 +5,8 @@
  *
  * Each test backfills a CSV in a temp folder of its own. Backfill's
  * command line, `bin/end-user/backfill.js`, runs in a child process with a
- * settings file of the test's own, through
- * `helpers/stand-in-settings-preload.js`: with its standard output a pipe
+ * settings file of the test's own, through the repo's shared preload of
+ * stand-in settings (`lib/stand-in-settings.js`): with its standard output a pipe
  * closed before it prints, as a program that stops reading its lines
  * leaves it, and with a full disk, through `helpers/full-disk-preload.js`.
  * `runBackfill` runs in the test's thread for a file it cannot write, a
@@ -26,13 +26,15 @@ import {
   BACKFILL_COMMAND_LINE,
   backfillIn,
   CSV_WITH_A_GAP,
+  FILLER_CONFIG,
 } from "./helpers/regression-runs.js";
+import {
+  STAND_IN_SETTINGS_PRELOAD,
+  standInSettings,
+} from "../../../lib/stand-in-settings.js";
 
-/** The preload that hands the command line settings of the test's own. */
-const SETTINGS_PRELOAD = new URL(
-  "./helpers/stand-in-settings-preload.js",
-  import.meta.url,
-).href;
+/** The settings backfill reads in place of the tool's `config.json`: none, so it runs on the committed settings. */
+const NO_OWN_SETTINGS = standInSettings({ [FILLER_CONFIG]: "{}" });
 
 /** The preload that makes each write fail as on a full disk. */
 const FULL_DISK_PRELOAD = new URL(
@@ -82,13 +84,13 @@ function backfillIntoClosedPipe(args) {
       process.execPath,
       [
         "--import",
-        SETTINGS_PRELOAD,
+        STAND_IN_SETTINGS_PRELOAD,
         BACKFILL_COMMAND_LINE,
         `--input=${input}`,
         ...args,
       ],
       {
-        env: { ...process.env, STAND_IN_FILLER_CONFIG: "{}" },
+        env: { ...process.env, ...NO_OWN_SETTINGS },
         stdio: ["ignore", "pipe", "pipe"],
         timeout: 30000,
       },
@@ -127,7 +129,7 @@ describe("backfill's file, when it cannot be written", () => {
       process.execPath,
       [
         "--import",
-        SETTINGS_PRELOAD,
+        STAND_IN_SETTINGS_PRELOAD,
         "--import",
         FULL_DISK_PRELOAD,
         BACKFILL_COMMAND_LINE,
@@ -135,7 +137,7 @@ describe("backfill's file, when it cannot be written", () => {
         "--backfill-highest",
       ],
       {
-        env: { ...process.env, STAND_IN_FILLER_CONFIG: "{}" },
+        env: { ...process.env, ...NO_OWN_SETTINGS },
         encoding: "utf8",
         timeout: 30000,
       },

@@ -10,19 +10,22 @@
  * ones it does), a mode other than high, low or close, or a time zone not
  * named in full. `--list-valid-timezones` prints every zone `--tz` takes,
  * each by the name Node's list of time zones spells, and exits, as
- * `--help` does. The two backfill flags conflict, so commander refuses
- * them typed together; they take no default here, since config.json is
- * read after the parse, so that `--help` answers whatever it holds, and
- * `takeBackfillSettings`, in `utils/backfill.js`, then lays its two
+ * `--help` does. No option takes a default here, since the settings are
+ * read after the parse, so that `--help` answers whatever they hold. The
+ * two backfill flags conflict, so commander refuses them typed together,
+ * and `takeBackfillSettings`, in `utils/backfill.js`, then lays their two
  * settings under them and refuses a flag typed against the other's
- * setting. With no `--output`, the tool writes `output.csv` in its own
- * folder's `output/csv/` (`DEFAULT_OUTPUT`), wherever it runs, where git
- * keeps nothing but the folder. `parseCommandLine` parses the process's
- * arguments.
+ * setting. `takeOptionSettings` lays the settings' OUTPUT_FILE,
+ * PRICE_TARGET and TIME_ZONE under `--output`, `--mode` and `--tz`; with
+ * the shipped defaults, the tool writes `output.csv` in its own folder's
+ * `output/csv/`, wherever it runs, where git keeps nothing but the
+ * folder. `parseCommandLine` parses the process's arguments.
  */
 
+import path from "path";
 import { fileURLToPath } from "url";
 import { Command, InvalidArgumentError, Option } from "commander";
+import { PRICE_TARGETS } from "./config.js";
 import { canonicalTimeZone, validTimeZones } from "./utils/date.js";
 import { readSupportedTokens } from "./supported-tokens.js";
 import { fileToWriteArgument } from "../../lib/file-to-write.js";
@@ -45,17 +48,24 @@ export function parseTimeZone(value) {
   );
 }
 
-/**
- * The file the tool writes when no `--output` is given: `output.csv` in
- * the `output/csv/` folder beside this file, which git ignores but for its
- * `.gitkeep`, the empty file that keeps the folder in the repo.
- */
-export const DEFAULT_OUTPUT = fileURLToPath(
-  new URL("./output/csv/output.csv", import.meta.url),
-);
+/** The tool's folder, from which the settings' OUTPUT_FILE is read. */
+const FILLER_FOLDER = fileURLToPath(new URL(".", import.meta.url));
 
-/** The prices a row can take from its candle. */
-const PRICE_TARGETS = Object.freeze(["high", "low", "close"]);
+/**
+ * The options whose defaults are settings, each with the setting and how
+ * the setting's value becomes the option's: OUTPUT_FILE, a path read from
+ * the tool's folder, checked as a typed `--output` is; PRICE_TARGET; and
+ * TIME_ZONE, as the list of valid zones spells it.
+ */
+const OPTION_SETTINGS = Object.freeze([
+  [
+    "output",
+    "OUTPUT_FILE",
+    (value) => fileToWriteArgument(path.resolve(FILLER_FOLDER, value)),
+  ],
+  ["mode", "PRICE_TARGET", priceTarget],
+  ["tz", "TIME_ZONE", parseTimeZone],
+]);
 
 /**
  * Loads the supported token symbols from supported-tokens.json.
@@ -127,32 +137,24 @@ export function setupCommander() {
         'and a column of amounts, the first whose name holds "amount"',
     )
 
-    // Optional options with defaults
-    .addOption(
-      new Option(
-        "--output <path>",
-        "Path to output CSV file, in a folder that exists",
-      )
-        .default(
-          DEFAULT_OUTPUT,
-          "output/csv/output.csv, in crypto-price-filler's folder",
-        )
-        .argParser(fileToWriteArgument),
+    // Optional options, whose defaults are settings (takeOptionSettings)
+    .option(
+      "--output <path>",
+      "Path to output CSV file, in a folder that exists; the settings' OUTPUT_FILE, a path read from crypto-price-filler's folder, when not given",
+      fileToWriteArgument,
     )
     .option(
       "--mode <mode>",
-      "Price target to fetch: high, low, or close",
+      "Price target to fetch: high, low, or close; the settings' PRICE_TARGET when not given",
       priceTarget,
-      "close",
     )
     .option(
       "--tz <zone>",
       "Time zone the input dates are in, named in full (e.g. America/Chicago, " +
         "or a current name such as Asia/Kolkata for a zone Node's list of time zones spells Asia/Calcutta) or UTC; " +
         "each row gets the offset the zone had then, daylight saving included. " +
-        "Abbreviations such as CDT are refused.",
+        "Abbreviations such as CDT are refused. The settings' TIME_ZONE when not given",
       parseTimeZone,
-      "UTC",
     )
     .option(
       "--list-valid-timezones",
@@ -259,8 +261,54 @@ Exit codes:
  * message and exits with 1.
  *
  * @param {string[]} [argv=process.argv] - The arguments, as process.argv holds them
- * @returns {import('commander').Command} The command, parsed, whose `opts()` gives the options, such as { token: 'grc', input: '...', output: DEFAULT_OUTPUT }
+ * @returns {import('commander').Command} The command, parsed, whose `opts()` gives the options typed, such as { token: 'grc', input: '...' }, under which `takeOptionSettings` lays the settings of those not typed
  */
 export function parseCommandLine(argv = process.argv) {
   return setupCommander().parse(argv);
+}
+
+/**
+ * Reads a setting as the option it lies under reads a typed value, and,
+ * when the value is refused, says which setting it is and where it is
+ * set, which the check's own words, written to follow an option's name,
+ * leave out.
+ *
+ * @param {string} setting - The setting's name, such as 'OUTPUT_FILE'
+ * @param {*} value - Its value, from the settings
+ * @param {function(*): *} read - The option's check of a value
+ * @returns {*} The value, as the option takes it
+ * @throws {InvalidArgumentError} When the check refuses the value, naming the setting, its value and its files
+ */
+function readSetting(setting, value, read) {
+  try {
+    return read(value);
+  } catch (error) {
+    /*-
+     *  The check may come from the repo's shared helpers, whose commander
+     *  is another copy than this tool's, so the error is known by its
+     *  code, as commander itself knows it, never by its class.
+     */
+    if (error.code !== "commander.invalidArgument") throw error;
+    throw new InvalidArgumentError(
+      `The setting ${setting}, ${JSON.stringify(value)}, from crypto-price-filler/config.json or else its config-example.json, is invalid. ${error.message}`,
+    );
+  }
+}
+
+/**
+ * Lays the settings under the options not typed: the settings'
+ * OUTPUT_FILE under `--output`, PRICE_TARGET under `--mode` and TIME_ZONE
+ * under `--tz`, each checked as the same value typed is checked.
+ *
+ * @param {import('commander').Command} command - The parsed command
+ * @param {Object} config - The settings (`loadConfig`)
+ * @returns {void}
+ * @throws {InvalidArgumentError} When OUTPUT_FILE's folder does not exist or takes no new file, naming the setting and its files (`readSetting`)
+ */
+export function takeOptionSettings(command, config) {
+  for (const [option, setting, read] of OPTION_SETTINGS) {
+    if (command.getOptionValueSource(option) !== undefined) continue;
+    const value = readSetting(setting, config[setting], read);
+    command.setOptionValueWithSource(option, value, "default");
+  }
 }

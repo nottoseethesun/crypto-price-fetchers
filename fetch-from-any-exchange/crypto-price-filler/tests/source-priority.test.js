@@ -31,10 +31,11 @@ import { closeExchangeSources } from "../sources/exchange.js";
 import { sourceOrder } from "../sources/price.js";
 import {
   readNeededKeys,
+  SERVICES,
   setApiKeyPriority,
 } from "../../../api-key-store/index.js";
 
-/** The repo's top folder, whose config.json lists the services. */
+/** The repo's top folder, whose shipped config-example.json lists the services. */
 const REPO_TOP = fileURLToPath(new URL("../../..", import.meta.url));
 
 /** The message of a cell no source priced, when CoinPaprika needs a key. */
@@ -252,7 +253,7 @@ describe("the filler's sources", () => {
     ]);
   });
 
-  it("are asked, before a run opens its keys, in the order config.json's order of priority gives", async () => {
+  it("are asked, before a run opens its keys, in the order of priority the top config-example.json gives", async () => {
     const declared = await sourceOrder(false);
     expect(declared).toEqual([
       "Moralis",
@@ -262,7 +263,9 @@ describe("the filler's sources", () => {
       "CoinPaprika",
     ]);
     setApiKeyPriority(
-      readNeededKeys(REPO_TOP).map((service) => service.service),
+      readNeededKeys(REPO_TOP, SERVICES, {
+        PROJECT_CONFIG_FILE_PATH: `${REPO_TOP}no-such-config.json`,
+      }).map((service) => service.service),
     );
     expect(await sourceOrder(false)).toEqual(declared);
   });

@@ -32,7 +32,10 @@ import { createAppsScriptServices } from "../apps-script-runner/apps-script-serv
 import { loadAppsScript } from "../apps-script-runner/load-apps-script.js";
 import { capturedOutput } from "./helpers/captured-output.js";
 import { standInFetch } from "./helpers/stand-in-web.js";
-import { childEnvironment } from "./helpers/child-environment.js";
+import {
+  childEnvironment,
+  keyStoreEnvironment,
+} from "./helpers/child-environment.js";
 import { makeTempFolder, removeTempFolders } from "./helpers/temp-folders.js";
 
 const DEXTOOLS = "https://public-api.dextools.io/standard/v2";
@@ -276,10 +279,9 @@ describe("crypto-price-fetchers.js, the command line", () => {
         fetch,
         stdout,
         stderr,
-        env: keys.env ?? {
-          API_KEYS_FILE_PATH: keyFile,
-          API_KEYS_PASSWORD: "pw",
-        },
+        env: keyStoreEnvironment(
+          keys.env ?? { API_KEYS_FILE_PATH: keyFile, API_KEYS_PASSWORD: "pw" },
+        ),
         ask: keys.ask ?? askNothing,
         sleep: async () => {},
       },

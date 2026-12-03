@@ -18,7 +18,7 @@
  * (`lib/ask-line.js`).
  *
  * Fit: the key manager (`key-manager.js`) asks for an order when the key
- * file holds none for the services `config.json` lists
+ * file holds none for the services `apiKeys` lists
  * (`projectPriority`, `project-keys.js`), as it lists the keys or sets one,
  * and on `rank`.
  */
@@ -71,7 +71,7 @@ function exampleOrder(count) {
  *
  * @param {RankingSpec} spec - Where the order is kept, and how to reach the person
  * @param {Array<import('./services.js').Service>} services - The services, in their order of priority now, 2 or more
- * @param {boolean} saved - Whether that order is the one saved; else it is the order `config.json` lists them in
+ * @param {boolean} saved - Whether that order is the one saved; else it is the order `apiKeys` lists them in
  * @returns {Promise<number>} The exit code: 0 once an order is saved, 1 when the input ended before one was typed
  * @throws {Error} When the key file cannot be read or written
  */

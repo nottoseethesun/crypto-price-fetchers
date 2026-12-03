@@ -16,8 +16,8 @@
  *
  * The command line, `bin/end-user/crypto-price-filler.js`, which loads `index.js`,
  * runs as its owner runs it, in a child process, given a settings file or
- * token list of the test's own through the preload
- * `helpers/stand-in-settings-preload.js`, a stand-in fetch through
+ * token list of the test's own through the repo's shared preload of
+ * stand-in settings (`lib/stand-in-settings.js`), a stand-in fetch through
  * `helpers/stand-in-fetch-preload.js`, and, for one test, a full disk
  * through `helpers/full-disk-preload.js`; one test starts `index.js`
  * itself, with no preload; its command, and `backfill.js`'s,
@@ -34,11 +34,19 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { setupBackfillCommander } from "../backfill.js";
-import { parseTimeZone, setupCommander } from "../commander.js";
+import {
+  parseTimeZone,
+  setupCommander,
+  takeOptionSettings,
+} from "../commander.js";
 import { backfillChoice, backfillPrices } from "../utils/backfill.js";
 import {
   backfillIn,
+  EXCHANGE_CONFIG,
+  FILLER_CONFIG,
+  FILLER_TOKENS,
   runCommandLine,
+  runIndexFromDeeperFolder,
   runIndexIn,
 } from "./helpers/regression-runs.js";
 
@@ -77,16 +85,16 @@ afterAll(() => {
  * own.
  *
  * @param {string[]} args - Its arguments
- * @param {Object<string, string>} standIns - As the settings preload takes them
+ * @param {Object<string, string>} settings - The text of each file read in place of the file, by its path (`runIndexIn`)
  * @returns {{status: number, stdout: string, stderr: string}} How it ended
  */
-function runIndex(args, standIns) {
-  return runIndexIn(folder, args, standIns);
+function runIndex(args, settings) {
+  return runIndexIn(folder, args, settings);
 }
 
 describe("crypto-price-filler's command line", () => {
   it("answers --help whatever its settings, and prints a settings file's or token list's problems as one error, with exit code 1 and no stack trace", () => {
-    const badSettings = { STAND_IN_FILLER_CONFIG: '{"BACKFILL_HIGEST": true}' };
+    const badSettings = { [FILLER_CONFIG]: '{"BACKFILL_HIGEST": true}' };
     const help = runIndex(["--help"], badSettings);
     expect(help.status).toBe(0);
     expect(help.stdout).toMatch(/^Usage: crypto-price-filler/);
@@ -96,7 +104,7 @@ describe("crypto-price-filler's command line", () => {
       "Error: crypto-price-filler/config.json → BACKFILL_HIGEST is not a setting this tool reads\n",
     );
     const broken = runIndex(["--token", "grc", "--input", "in.csv"], {
-      STAND_IN_FILLER_TOKENS: "{ not json",
+      [FILLER_TOKENS]: "{ not json",
     });
     expect(broken.status).toBe(1);
     expect(broken.stderr).toMatch(
@@ -106,9 +114,10 @@ describe("crypto-price-filler's command line", () => {
   });
 
   it("stops before the first row, with exit code 1, on a config.json of the any-time script it refuses, naming the problem", () => {
-    const run = runIndex(["--token", "xtm", "--input", "in.csv"], {
-      STAND_IN_EXCHANGE_CONFIG: "{ not json",
-    });
+    const run = runIndex(
+      ["--token", "xtm", "--input", "in.csv", "--output", "out.csv"],
+      { [EXCHANGE_CONFIG]: "{ not json" },
+    );
     expect(run.status).toBe(1);
     expect(run.stderr).toMatch(
       /^Error: \S*fetch-from-any-exchange[/\\]config\.json is not valid JSON: /,
@@ -128,7 +137,7 @@ describe("crypto-price-filler's command line", () => {
         "out.csv",
         "--verbose",
       ],
-      { STAND_IN_FILLER_TOKENS: XTM_WITHOUT_COINGECKO },
+      { [FILLER_TOKENS]: XTM_WITHOUT_COINGECKO },
     );
     expect(run.status).toBe(0);
     expect(run.stdout).toContain("CoinGecko: skipped since set to null");
@@ -239,22 +248,73 @@ describe("the filler's test commands and its input", () => {
 });
 
 describe("the file the tool writes when no --output is given", () => {
-  it("is one git ignores, when the tool runs from the repo's top folder", () => {
+  it("is the shipped OUTPUT_FILE, read from the tool's folder, which git ignores", () => {
     const repoTop = path.resolve(__dirname, "../../..");
-    const { output } = setupCommander()
-      .parse([
-        "node",
-        "crypto-price-filler",
-        "--token=grc",
-        "--input=mining.csv",
-      ])
-      .opts();
+    const { OUTPUT_FILE } = JSON.parse(
+      fs.readFileSync(path.join(FILLER_DIR, "config-example.json"), "utf8"),
+    );
+    const output = path.resolve(FILLER_DIR, OUTPUT_FILE);
+    expect(path.relative(FILLER_DIR, output)).toBe(
+      path.join("output", "csv", "output.csv"),
+    );
     const checked = spawnSync(
       "git",
       ["check-ignore", "-q", path.resolve(repoTop, output)],
       { cwd: repoTop },
     );
     expect(checked.status).toBe(0);
+  });
+
+  it("is where a relative OUTPUT_FILE names it from the tool's folder, though the tool runs in another folder", () => {
+    const target = fs.mkdtempSync(path.join(os.tmpdir(), "filler-output-"));
+    try {
+      const output = path.join(target, "filled.csv");
+      const run = runIndexFromDeeperFolder(
+        JSON.stringify({ OUTPUT_FILE: path.relative(FILLER_DIR, output) }),
+      );
+      expect(run.status, run.stderr).toBe(0);
+      expect(fs.existsSync(output)).toBe(true);
+    } finally {
+      fs.rmSync(target, { recursive: true, force: true });
+    }
+  });
+
+  it("is refused, with exit code 1, when OUTPUT_FILE's folder does not exist, naming the setting, its value and its files", () => {
+    const run = runIndex(["--token", "xtm", "--input", "in.csv"], {
+      [FILLER_CONFIG]: JSON.stringify({
+        OUTPUT_FILE: "no-such-folder/filled.csv",
+      }),
+    });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toBe(
+      `Error: The setting OUTPUT_FILE, "no-such-folder/filled.csv", from crypto-price-filler/config.json or else its config-example.json, is invalid. Its folder, ${path.join(FILLER_DIR, "no-such-folder")}, does not exist.\n`,
+    );
+  });
+});
+
+describe("the settings laid under the options not typed", () => {
+  it("give --output, --mode and --tz their defaults, the zone as the list spells it, and leave a typed option as typed", () => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "filler-options-"));
+    try {
+      const settings = {
+        OUTPUT_FILE: path.join(folder, "filled.csv"),
+        PRICE_TARGET: "high",
+        TIME_ZONE: "america/chicago",
+      };
+      const args = ["node", "crypto-price-filler", "--token=grc", "--input=x"];
+      const untyped = setupCommander().parse(args);
+      takeOptionSettings(untyped, settings);
+      expect(untyped.opts()).toMatchObject({
+        output: path.join(folder, "filled.csv"),
+        mode: "high",
+        tz: "America/Chicago",
+      });
+      const typed = setupCommander().parse([...args, "--mode=low", "--tz=UTC"]);
+      takeOptionSettings(typed, settings);
+      expect(typed.opts()).toMatchObject({ mode: "low", tz: "UTC" });
+    } finally {
+      fs.rmSync(folder, { recursive: true, force: true });
+    }
   });
 });
 
@@ -301,32 +361,11 @@ describe("crypto-price-filler's output file", () => {
         "date (UTC),amount,description\n2025-06-15 12:30:00,10,one XTM reward\n",
       );
       const output = path.join(folder, "out.csv");
-      const run = spawnSync(
-        process.execPath,
-        [
-          "--import",
-          path.join(__dirname, "helpers/stand-in-settings-preload.js"),
-          "--import",
-          path.join(__dirname, "helpers/stand-in-fetch-preload.js"),
-          "--import",
-          path.join(__dirname, "helpers/full-disk-preload.js"),
-          path.resolve(
-            __dirname,
-            "../../../bin/end-user/crypto-price-filler.js",
-          ),
-          "--token=xtm",
-          "--input=in.csv",
-          `--output=${output}`,
-        ],
-        {
-          cwd: folder,
-          env: {
-            ...process.env,
-            STAND_IN_FILLER_TOKENS: XTM_WITHOUT_COINGECKO,
-          },
-          encoding: "utf8",
-          timeout: 30000,
-        },
+      const run = runIndexIn(
+        folder,
+        ["--token=xtm", "--input=in.csv", `--output=${output}`],
+        { [FILLER_TOKENS]: XTM_WITHOUT_COINGECKO },
+        { preloads: [path.join(__dirname, "helpers/full-disk-preload.js")] },
       );
       expect(run.status).toBe(1);
       expect(run.stderr).toContain(
@@ -492,7 +531,7 @@ describe("the filler's backfill flags set against each other", () => {
           output,
           "--backfill-lowest",
         ],
-        { STAND_IN_FILLER_CONFIG: '{"BACKFILL_HIGHEST": true}' },
+        { [FILLER_CONFIG]: '{"BACKFILL_HIGHEST": true}' },
       );
       expect(run.stderr).toContain(
         "option '--backfill-highest' (set in config.json) cannot be used with option '--backfill-lowest'",

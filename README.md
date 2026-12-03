@@ -137,7 +137,8 @@ start file loads.
 
 #### manage-api-keys.js
 
-The key manager: it lists the api keys the top `config.json` names, saved
+The key manager: it lists the api keys the top `config-example.json`
+names under `apiKeys`, or the `config.json` you keep beside it, saved
 or not, never showing a key's characters, and saves each key typed,
 encrypted with your password, once its service takes it.
 
@@ -286,7 +287,8 @@ codes.
 The keys the tools send are kept in `api-keys.json` at the repo's top,
 which git ignores, encrypted with one password you choose, by this repo's
 key store, `api-key-store/`. The top
-`config.json` lists the services they are for:
+`config-example.json` lists the services they are for, under `apiKeys`;
+a list in your own `config.json` beside it takes its place:
 
 | Service     | What it prices                                                          | Without a key                      |
 | ----------- | ----------------------------------------------------------------------- | ---------------------------------- |
@@ -325,8 +327,8 @@ CoinPaprika in it ([The Order of the Sheet's Sources](docs/price-determination-r
 [The Order of the Filler's Sources](docs/price-determination-rules.md#the-order-of-the-fillers-sources)). DexTools and x1.ninja
 never do one job, since the chain decides which is asked. The manager
 lists the services numbered in that order. While no order is saved, the
-programs follow the order the top `config.json` lists them in, which the
-table above follows, and the manager asks
+programs follow the order the top `config-example.json` lists them in,
+which the table above follows, and the manager asks
 for an order: type the services' numbers, highest priority first, such
 as `2 1 3 4 5`, or Enter alone to keep the order shown. The order is
 saved in `api-keys.json` beside the keys, in plain text, since it is no
@@ -349,12 +351,14 @@ top folder:
 npm run build apps-script
 ```
 
-Before its first question, the build reads the config.json each script's
-Node version reads, `crypto-price-fetchers/config.json` and
-`fetch-from-any-exchange/config.json`, and checks it as that Node
-version does: it stops, listing every problem, when a file sets a field
-the script does not take or a value of the wrong kind
-([Configure](#configure)).
+Before its first question, the build reads the settings each script's
+Node version reads: the shipped defaults in
+`crypto-price-fetchers/config-example.json` and
+`fetch-from-any-exchange/config-example.json`, with the `config.json`
+beside each laid over them. It checks them as that Node version does: it
+stops, listing every problem, when a file sets a field the script does not
+take or a value of the wrong kind, or the shipped defaults leave a field
+out ([Configure](#configure)).
 
 1. **DEX Screener's functions.** The build first asks whether to include
    DEX Screener's Google Sheets functions, such as
@@ -468,10 +472,8 @@ npm ci --prefix fetch-from-any-exchange/crypto-price-filler
 ```
 
 The api keys, in `api-keys.json`, and your settings in the config.json
-files git ignores stay as they are. The top `config.json` is a file git
-keeps: when you changed it and a newer commit changes it too, `git pull`
-stops rather than write over your change, and `git stash`, then
-`git pull`, then `git stash pop` carries your change across. A spreadsheet keeps the scripts as
+files, which git ignores, stay as they are. No commit holds a
+`config.json`. A spreadsheet keeps the scripts as
 they were pasted: to update them, run the build again and paste the new
 file over the old one, as in
 [Install in Google Sheets](#4-install-in-google-sheets). A project that
@@ -808,8 +810,10 @@ prints what `getCryptoPrice` would show in a cell.
 
 #### Usage of getPriceOfAnyCryptoAtAnyTime.js
 
-`--tz` names the time zone of the time, UTC unless given, and `--mode` the
-price: `average`, unless given, `high`, `low` or `close`. A time zone the
+`--tz` names the time zone of the time, and `--mode` the price:
+`average`, `high`, `low` or `close`. Left out, each is left to the script,
+as a cell with no zone or mode leaves it: the script reads the time in
+UTC, and gives the average. A time zone the
 script does not know, or a time the calendar does not have, is refused,
 naming `--tz` or the date, before a key is opened or anything is asked.
 It sends the CoinGecko and CoinPaprika keys when they are saved.
@@ -840,8 +844,10 @@ This writes Gridcoin's close at each row's time, read in UTC, to
 `fetch-from-any-exchange/crypto-price-filler/output/csv/output.csv`.
 `bin/end-user/crypto-price-filler.js` prices each row of a CSV file at the
 time in its column of dates, written `yyyy-MM-dd HH:mm:ss` and read in
-the time zone `--tz` names, UTC by default. It
-writes the file again with three columns added: `$usd price`, by default the
+the time zone `--tz` names, by default the settings' `TIME_ZONE`, shipped
+as UTC. It
+writes the file again with three columns added: `$usd price`, by default,
+as the settings' `PRICE_TARGET` is shipped, the
 close of the period that holds the row's time, or CoinGecko's hourly
 price nearest it, or, when CoinGecko's hourly prices are empty, its price
 at 00:00 UTC the next day, which ends the time's UTC day, or, for a token
@@ -951,7 +957,8 @@ node bin/end-user/backfill.js --input=fetch-from-any-exchange/crypto-price-fille
 npm run api-keys
 ```
 
-This lists each key the top `config.json` names, saved or not, never
+This lists each key the top `config-example.json`, or the `config.json`
+beside it, names under `apiKeys`, saved or not, never
 showing its characters, with a question for each one not saved:
 `npm run api-keys` runs `bin/end-user/manage-api-keys.js`, the key
 manager.
@@ -995,22 +1002,29 @@ The tools run as they come; a settings file changes how one runs. Each
 file is JSON, checked against its JSON Schema before the tool takes
 any setting: a key the tool does not read, or a value of the wrong kind,
 stops the run, with every problem listed, one line each; the top
-`config.json` alone may hold other keys, which the key store passes over.
+settings files alone may hold other keys, which the key store passes
+over. No commit holds a `config.json`: each is yours, and git ignores it.
 
 | File | Read by | Holds |
 | ---- | ------- | ----- |
-| `config.json`, at the repo's top | the key store and the build | `apiKeys`, the services whose keys the project keeps |
+| `config.json`, at the repo's top, which git ignores | the key store and the build | `apiKeys`, the services whose keys the project keeps, in place of the list in the top `config-example.json` |
 | `crypto-price-fetchers/config.json`, which git ignores | `bin/end-user/crypto-price-fetchers.js` and the build | `DEXTOOLS_CONFIG`, with `CACHE_SECONDS`, how long a price above 0 is kept, from 1 to 21600 seconds, and `LOCK_WAIT_MS`, how long a call waits for the script's lock, from 0 to 20000 milliseconds |
 | `fetch-from-any-exchange/config.json`, which git ignores | `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js` and the build | fields of the any-time script's `CONFIG`, such as `QUOTE_CURRENCY`, `USDT` or `USDC`, the stablecoin of the MEXC pairs it asks |
-| `fetch-from-any-exchange/crypto-price-filler/config.json`, which git ignores | crypto-price-filler | the settings that differ from its committed `config-example.json` |
+| `fetch-from-any-exchange/crypto-price-filler/config.json`, which git ignores | crypto-price-filler | the settings that differ from its committed `config-example.json`, the defaults of `--output`, `--mode` and `--tz` among them: `OUTPUT_FILE`, a path read from the filler's folder, `PRICE_TARGET` and `TIME_ZONE` |
 | `fetch-from-any-exchange/crypto-price-filler/supported-tokens.json` | crypto-price-filler | the tokens `--token` takes, each with its ids at CoinGecko and CoinPaprika and its symbol at MEXC and, for a token that trades in pools, its contract and its chain's ids at GeckoTerminal and Moralis |
 | `summ-csv/settings.json` | the Summ CSV writer | each chain's facts: its own coin and the forms of its hashes and addresses |
 
 Beside each `config.json` is a `config-example.json`, which git keeps,
-holding the same settings with their default values: copy it to
-`config.json`, beside it, and change what you need. The build writes the
-values of the two Node versions' files into the Sheets file, so a
-spreadsheet runs on the settings the Node versions run on. The header of
+holding the same settings with their default values. Each program reads
+its example as its shipped defaults, and each setting in its
+`config.json` takes the place of the same one there, so that file needs
+only the settings you change. The runner, which runs the Sheets scripts
+under Node, keeps its own shipped default in
+`apps-script-runner/config-example.json`: the time a script's request
+may take. The build writes the two
+Node versions' settings, the shipped defaults with `config.json` laid over
+them, into the Sheets file, so a spreadsheet runs on the settings the Node
+versions run on. The header of
 each script describes its settings, and
 [Settings Files](docs/architecture.md#settings-files) explains the
 schemas.
@@ -1110,15 +1124,16 @@ What differs from the sheet:
 - The cache lasts while the script is open: for the command line, one run.
 - The sheet's menu is not there.
 
-Each Node version reads its `config.json` when it is there, in its
-tool's folder: `crypto-price-fetchers/config.json` for
-`bin/end-user/crypto-price-fetchers.js` and
-`fetch-from-any-exchange/config.json` for
-`bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`, and sets its values in the
-script's config objects, as the build sets them for the sheet
-([Configure](#configure)). The file may set only the fields its Node
+Each Node version reads its shipped defaults, the `config-example.json`
+in its tool's folder, with the `config.json` beside it laid over them when
+it is there: `crypto-price-fetchers/` for
+`bin/end-user/crypto-price-fetchers.js` and `fetch-from-any-exchange/` for
+`bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`. It sets those values in
+the script's config objects, as the build sets them for the sheet
+([Configure](#configure)). The files may set only the fields its Node
 version's `CONFIG_SCHEMAS` names: those the script reads each time it is
-called, each of its kind of value, which leaves out the api keys.
+called, each of its kind of value, which leaves out the api keys. The
+shipped defaults must set every one of them.
 
 #### From Node
 

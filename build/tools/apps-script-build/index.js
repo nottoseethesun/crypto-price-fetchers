@@ -4,9 +4,10 @@
  *
  * What: gives the one file to paste into a spreadsheet's Apps Script
  * project: every Sheets script of the repo, joined, with the api keys
- * saved in the repo (`npm run api-keys`), the values of the config.json
- * each script's Node version reads, and the pages the menu's User Manual
- * and Help items show, all set at its end, so no key is typed into a script by hand.
+ * saved in the repo (`npm run api-keys`), the settings each script's Node
+ * version reads, its shipped defaults with its config.json laid over
+ * them, and the pages the menu's User Manual and Help items show, all set
+ * at its end, so no key is typed into a script by hand.
  * DEX Screener's Google Sheets functions go in too when the person
  * building says so. The file goes to the clipboard, with how to paste it.
  *
@@ -19,10 +20,12 @@
  *   x1.ninja keys, and getPriceOfAnyCryptoAtAnyTime.gs with its
  *   sources and its in-editor tests, with the CoinGecko and CoinPaprika
  *   keys.
- * - Each script's config.json is read first and checked against the
- *   spec's schemas of the script's config objects (`configSchemas`), as
- *   its Node version checks it, so a file they refuse stops the build
- *   before it asks anything or opens a key, with every problem listed.
+ * - Each script's shipped defaults, the `config-example.json` its spec
+ *   names (`shippedConfigFile`), and its config.json are read first and
+ *   checked against the spec's schemas of the script's config objects
+ *   (`configSchemas`), as its Node version checks them, so a file they
+ *   refuse stops the build before it asks anything or opens a key, with
+ *   every problem listed.
  * - Every build then asks whether to include DEX Screener's functions:
  *   Enter, or y, includes them, and n leaves them out. The question names
  *   the version, a commit of DEX Screener's repo, and says the step is
@@ -35,9 +38,9 @@
  * - The keys are opened as the programs open them (`unlockProjectKeys`):
  *   with the password in `API_KEYS_PASSWORD`, or else one asked for, and
  *   each service is asked once whether it takes its key. Each script's
- *   values are its config.json's, with the keys, and the services' order
- *   of priority, laid over them by the spec's `keyConfig`, as its Node
- *   version lays them. The file holds a key when one of the services a
+ *   values are its shipped defaults with its config.json's laid over
+ *   them, and the keys, and the services' order of priority, laid over
+ *   those by the spec's `keyConfig`, as its Node version lays them. The file holds a key when one of the services a
  *   script uses has a key saved.
  * - The Help page is made from the help section of the menu's header, of
  *   each script's first file, and of DEX Screener's functions when they go
@@ -65,7 +68,7 @@ import { Command, CommanderError } from "commander";
 import { unlockProjectKeys } from "../../../api-key-store/index.js";
 import {
   layConfig,
-  readConfigFile,
+  readLaidConfig,
 } from "../../../apps-script-runner/config-file.js";
 import { APPS_SCRIPT_BUILD as DEXTOOLS_SCRIPT } from "../../../bin/end-user/crypto-price-fetchers.js";
 import { APPS_SCRIPT_BUILD as EXCHANGE_SCRIPT } from "../../../bin/end-user/getPriceOfAnyCryptoAtAnyTime.js";
@@ -103,10 +106,11 @@ import { helpPage, helpSection } from "./help-page.js";
  * @typedef {Object} BuildSpec
  * @property {string} name - The script's name
  * @property {ScriptFile[]} files - Its files, in the order they run
- * @property {string[]} services - The services whose keys it sends, as the top config.json names them
+ * @property {string[]} services - The services whose keys it sends, as the project's apiKeys names them
  * @property {function(Object<string, ?string>): Object<string, Object>} keyConfig - The config values that hand it the keys given, as its Node version hands them
- * @property {string} defaultConfigFile - The config.json its Node version reads, which may be missing
- * @property {Object<string, Object>} configSchemas - Each of its config objects' JSON Schema, by name, which that config.json is checked against
+ * @property {string} shippedConfigFile - The config-example.json its Node version reads, its shipped defaults, which sets every field the schemas name
+ * @property {string} defaultConfigFile - The config.json its Node version reads, laid over the shipped defaults, which may be missing
+ * @property {Object<string, Object>} configSchemas - Each of its config objects' JSON Schema, by name, which both files are checked against
  */
 
 /** The Sheets scripts the build joins, after the menu. */
@@ -156,9 +160,11 @@ const REPLACED_FILES = Object.freeze([
 
 /** What the help says after the commands. */
 const HELP_AFTER = `
-It first reads the config.json each script's Node version reads and checks
-it as that Node version does, stopping, with every problem listed, when a
-file sets a field the script does not take or a value of the wrong kind.
+It first reads the settings each script's Node version reads, its shipped
+defaults in config-example.json with its config.json laid over them, and
+checks them as that Node version does, stopping, with every problem
+listed, when a file sets a field the script does not take or a value of
+the wrong kind, or the shipped defaults leave a field out.
 It then asks whether to include DEX Screener's Google Sheets functions,
 downloaded from DEX Screener's repo at one commit and compiled; Enter
 includes them. The keys come from the repo's key file (npm run api-keys
@@ -179,7 +185,7 @@ Examples:
     $ npm run build apps-script
 
 Exit codes: 0 once the file is on the clipboard or written; 1 when a
-config.json is refused, DEX Screener's functions cannot be downloaded,
+settings file is refused, DEX Screener's functions cannot be downloaded,
 checked or compiled, the keys cannot be opened, a service refuses its key,
 the parts do not make one Apps Script project, the clipboard tool fails or
 the file cannot be written, or the arguments are wrong.`;
@@ -288,17 +294,17 @@ function preambleOf(run, parts) {
 }
 
 /**
- * Builds the file's text: reads each script's config.json, asks about DEX
- * Screener's functions, fetches them when asked, opens the keys, and joins
- * the parts.
+ * Builds the file's text: reads each script's shipped defaults and
+ * config.json, asks about DEX Screener's functions, fetches them when
+ * asked, opens the keys, and joins the parts.
  *
  * @param {Object} run - The run (`runBuild`)
  * @returns {Promise<{text: string, holdsKeys: boolean, withDexScreener: boolean}>} The text, whether it holds a key, and whether DEX Screener's functions are in it
- * @throws {Error} When a config.json breaks its Node version's schemas, DEX Screener's functions cannot be had, the keys cannot be opened, a service refuses its key, or the parts do not make one project
+ * @throws {Error} When a script's shipped defaults or config.json break its Node version's schemas, DEX Screener's functions cannot be had, the keys cannot be opened, a service refuses its key, or the parts do not make one project
  */
 async function buildText(run) {
   const configs = run.scripts.map((spec) =>
-    readConfigFile(spec.defaultConfigFile, {
+    readLaidConfig(spec.shippedConfigFile, spec.defaultConfigFile, {
       required: false,
       schemas: spec.configSchemas,
     }),

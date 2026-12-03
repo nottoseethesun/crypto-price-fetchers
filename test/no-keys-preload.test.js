@@ -27,7 +27,7 @@ const MANIFEST = JSON.parse(
 );
 
 describe("the preload of the top-level tests", () => {
-  it("takes API_KEYS_PASSWORD out of the process, and of any program it starts, and names a key file of the tests' own", () => {
+  it("takes API_KEYS_PASSWORD out of the process, and of any program it starts, and names a key file and a project settings file of the tests' own", () => {
     const program = `
       const { execFileSync } = require("node:child_process");
       const started = execFileSync(
@@ -39,6 +39,7 @@ describe("the preload of the top-level tests", () => {
         own: process.env.API_KEYS_PASSWORD ?? "none",
         started,
         keyFile: process.env.API_KEYS_FILE_PATH,
+        settingsFile: process.env.PROJECT_CONFIG_FILE_PATH,
       }));
     `;
     const found = JSON.parse(
@@ -48,6 +49,7 @@ describe("the preload of the top-level tests", () => {
           ...process.env,
           API_KEYS_PASSWORD: "a-made-up-password",
           API_KEYS_FILE_PATH: "/the/owners/api-keys.json",
+          PROJECT_CONFIG_FILE_PATH: "/the/owners/config.json",
         },
       }),
     );
@@ -58,6 +60,11 @@ describe("the preload of the top-level tests", () => {
       /crypto-price-fetchers-test-no-api-keys\.json$/,
     );
     assert.equal(fs.existsSync(found.keyFile), false);
+    assert.match(
+      found.settingsFile,
+      /crypto-price-fetchers-test-no-config\.json$/,
+    );
+    assert.equal(fs.existsSync(found.settingsFile), false);
   });
 
   it("is loaded by both npm targets that run these tests", () => {

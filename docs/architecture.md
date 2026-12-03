@@ -89,7 +89,7 @@ scan. A file a tool writes when no option names one goes in its own
 | The versions tool | `bin/github-project-deps.js`, `github-project-deps/` | The bin `github-project-deps`, which sets a project's dependencies from GitHub to their projects' main branch or latest release. |
 | The actionlint runner | `bin/run-actionlint.js`, `actionlint/` | The bin `run-actionlint`, which runs actionlint from its official release, refused unless its SHA-256, and the program's in it, are the ones this repo pins. |
 | The Summ CSV writer | `bin/summ-csv.js`, `summ-csv/` | Writes the CSV files the owner imports into Summ, once every row has passed its rules: `npm run summ-csv`, the bin `summ-csv`, and `writeSummCsv` for a program. |
-| The shared helpers | `lib/` | Code more than one part uses, exported by the package's name for the projects that install this repo (`exports` in package.json): `messageOf`, which gives the message of something thrown (`crypto-price-fetchers/lib/message-of`); the checks of a command line's help, every option its examples use listed in it among them, and of its help into a closed pipe (`…/lib/command-line-help`); `endQuietlyWhenOutputCloses`, which ends a command line quietly when the program reading its output stops (`…/lib/closed-output`); `dayStartSeconds`, a day of the calendar written YYYY-MM-DD as the start of that day in UTC, refusing a day the calendar does not have (`…/lib/calendar-day`); `isHttpUrl` (`…/lib/http-url`); the checks of a repo's tracked files: EVM addresses in EIP-55's form, the npm targets and test files the docs must name, the links in the docs, which must point at files, folders and headings the repo keeps, and the paths in their code spans that start at the doc's own folder, which must point at files and folders it keeps, and the `config-example.json` beside every `config.json` (`…/lib/repo-checks`); `fetchWithinTimeLimit`, which sends a request and reads its whole answer within a time limit, naming the service when the time runs out (`…/lib/time-limited-fetch`): the price clients, the runner, the key store's checks and the downloads of actionlint and of DEX Screener's files send their requests through it; the checks of a settings file against its JSON Schema: the kinds of value, with the words of a refusal (`…/lib/settings-schema`), and `readSettingsFile`, which reads a settings file and checks it against its schema (`…/lib/settings-file`), as [Settings Files](#settings-files) describes; `checkConflicts`, which refuses a typed option that conflicts with one a settings file sets (`…/lib/option-conflicts`); `newFileRefusal`, which says why a folder refuses a new file, by making one there and removing it, for a command line that checks the folders of the files it writes before it asks a service anything (`…/lib/new-file`); `fileToWriteArgument`, which refuses, as commander parses the option that names a file a command line will write, an empty name, a missing folder, a folder, and a folder that takes no new file (`…/lib/file-to-write`); and `fileToReadArgument`, which refuses in the same way, for the option that names a file a command line will read, an empty name and a path at which no file is, a folder among them (`…/lib/file-to-read`). Two more serve this repo's parts alone, and are not exported: `askLine`, which asks a question at the terminal and gives the line typed (`lib/ask-line.js`), and the desktop's clipboard tool, found, handed text, and the package that holds one named (`lib/clipboard.js`). |
+| The shared helpers | `lib/` | Code more than one part uses, exported by the package's name for the projects that install this repo (`exports` in package.json): `messageOf`, which gives the message of something thrown (`crypto-price-fetchers/lib/message-of`); the checks of a command line's help, every option its examples use listed in it among them, and of its help into a closed pipe, each help run with the command line's own environment laid over the one it runs in (`…/lib/command-line-help`); for tests, `STAND_IN_SETTINGS_PRELOAD`, a preload for `node --import` that makes a program a test starts read settings files of the test's own, each by its full path, through any link, in place of those beside its code, and `standInSettings`, the environment variable that hands them, so no test reads the owner's `config.json` (`…/lib/stand-in-settings`); `endQuietlyWhenOutputCloses`, which ends a command line quietly when the program reading its output stops (`…/lib/closed-output`); `dayStartSeconds`, a day of the calendar written YYYY-MM-DD as the start of that day in UTC, refusing a day the calendar does not have (`…/lib/calendar-day`); `isHttpUrl` (`…/lib/http-url`); the checks of a repo's tracked files: EVM addresses in EIP-55's form, the npm targets and test files the docs must name, the links in the docs, which must point at files, folders and headings the repo keeps, and the paths in their code spans that start at the doc's own folder, which must point at files and folders it keeps, and the `config-example.json` beside every `config.json` (`…/lib/repo-checks`); `fetchWithinTimeLimit`, which sends a request and reads its whole answer within a time limit, naming the service when the time runs out (`…/lib/time-limited-fetch`): the price clients, the runner, the key store's checks and the downloads of actionlint and of DEX Screener's files send their requests through it; the checks of a settings file against its JSON Schema: the kinds of value, with the words of a refusal (`…/lib/settings-schema`), and `readSettingsFile`, which reads a settings file and checks it against its schema (`…/lib/settings-file`), as [Settings Files](#settings-files) describes; `checkConflicts`, which refuses a typed option that conflicts with one a settings file sets (`…/lib/option-conflicts`); `newFileRefusal`, which says why a folder refuses a new file, by making one there and removing it, for a command line that checks the folders of the files it writes before it asks a service anything (`…/lib/new-file`); `fileToWriteArgument`, which refuses, as commander parses the option that names a file a command line will write, an empty name, a missing folder, a folder, and a folder that takes no new file (`…/lib/file-to-write`); and `fileToReadArgument`, which refuses in the same way, for the option that names a file a command line will read, an empty name and a path at which no file is, a folder among them (`…/lib/file-to-read`). Two more serve this repo's parts alone, and are not exported: `askLine`, which asks a question at the terminal and gives the line typed (`lib/ask-line.js`), and the desktop's clipboard tool, found, handed text, and the package that holds one named (`lib/clipboard.js`). |
 
 ---
 
@@ -249,9 +249,12 @@ compiled first, so one that does not compile stops the load before any
 runs, then each runs, in order, in one scope (`load-apps-script.js`).
 
 The runner also lays a config over the script's config objects, such as an
-api key the script reads from `CONFIG`, once it has checked a config file
-against the Node version's schemas of those objects (`config-file.js`),
-and holds every config it lays to a schema built from the objects
+api key the script reads from `CONFIG`. A Node version's settings are its
+shipped defaults, the `config-example.json` in its tool's folder, which
+must set every field its schemas name, with its config file laid over
+them; the runner checks both files against the Node version's schemas of
+those objects before the script opens (`config-file.js`). It holds every
+config it lays to a schema built from the objects
 themselves: each field an object has, of the JSON type of the value
 the script gives it, or of any type where the script leaves it null
 (`load-apps-script.js`). It sets Script
@@ -321,10 +324,11 @@ file that holds them all, with the keys written in, for one paste.
   audit, runs the same audit on its own.
 - **The values.** The build opens the keys as the programs do
   (`unlockProjectKeys`), and sets, as the file's last statements, the
-  values each Node version would set: those of the config.json it reads,
-  with the keys laid over them. It reads each config.json before its first
-  question and checks it against the Node version's schemas, so a file
-  they refuse stops the build before it asks anything or opens a key. Code
+  values each Node version would set: its shipped defaults, with the
+  values of the config.json it reads and then the keys laid over them. It
+  reads each Node version's two files before its first question and
+  checks them against the Node version's schemas, so a file they refuse
+  stops the build before it asks anything or opens a key. Code
   a script runs as it loads has run by the last statements, so a field it
   reads there keeps the value written in the script, as under Node, and
   the schemas refuse such a field. The last two values are the pages the menu's User Manual and Help items show; the User Manual is the page
@@ -448,8 +452,10 @@ text. The key store keeps a project's keys encrypted, with one password the
 owner types.
 
 A project lists the services whose keys its programs send in its top
-`config.json`, under `apiKeys`. The keys are kept in `api-keys.json` beside
-it, which git ignores, each encrypted by AES-256-GCM with a key made from
+`config-example.json`, under `apiKeys`; a list in the owner's
+`config.json` beside it, which git ignores, takes its place
+(`readNeededKeys`). The keys are kept in `api-keys.json` beside
+them, which git ignores, each encrypted by AES-256-GCM with a key made from
 one password by PBKDF2-SHA512 at 600,000 rounds.
 A key of a service whose keys come in
 types has its type beside it, the services' order of priority is kept
@@ -460,7 +466,7 @@ Where more than one service with a key can do one job, a program asks
 them in the order of priority the owner ranked them in: the any-time
 script asks CoinGecko and CoinPaprika in it, and crypto-price-filler
 Moralis, CoinGecko and CoinPaprika. Until the owner ranks them, the order
-is the one `config.json` lists them in (`projectPriority`,
+is the one `apiKeys` lists them in (`projectPriority`,
 `project-keys.js`). DexTools and x1.ninja never do one job: the chain
 decides which the current-price script asks.
 
@@ -546,7 +552,7 @@ not know is refused as the schema compiles. A schema written once in the
 code is compiled once, the first time a file is read against it, and the
 check is kept for every later read: crypto-price-filler reads its token
 list for every row. A schema built anew at each read, as the one for the
-list of services in the top `config.json` is, is compiled at each. An
+list of services in the top settings files is, is compiled at each. An
 object of settings names the keys it takes and refuses any other
 (`additionalProperties: false`). An object keyed by names or addresses the
 owner chooses, such as the filler's tokens by symbol, takes any such key,
@@ -582,32 +588,57 @@ settings, so the tool runs on its defaults, unless the caller marks the
 file required; a file that cannot be read, is not JSON, holds no JSON
 object or has a problem its schema finds stops the run.
 
+A tool's settings come from two files, read by one shared reader,
+`readLaidSettings` in `lib/settings-file.js`, which every tool uses, in
+this repo and in the projects that install it, and none copies. The
+shipped defaults, the `config-example.json` git keeps, must hold every
+setting the tool's schema names, and every field of each group of
+settings the tool names; a comment, a key whose name starts with `_`,
+is no setting and is not required. The owner's `config.json`, which git
+ignores, may be missing, and may give only some settings. The owner's
+are laid over the shipped: a setting given replaces the shipped one
+whole, save in a group, where each field given replaces the same field
+and the group's other fields stay. `readShippedSettings` and
+`readOwnSettings` read either file alone, for a tool that, with the
+owner's file refused, still answers `--help` from the shipped defaults.
+
 The settings files of this repo, and the schemas they are held to:
 
 | File | Schema | Read by |
 | --- | --- | --- |
-| `config.json`, its `apiKeys` | `apiKeysSchema` in `api-key-store/project-keys.js`: a list of services the key store knows, each once; it reads no other key, since every other key of the file is the project's | The key store, for any project |
+| A project's top `config-example.json` and `config.json`, their `apiKeys` | `shippedKeysSchema` and `ownKeysSchema` in `api-key-store/project-keys.js`: `apiKeys`, a list of services the key store knows, each once, which the example must hold; the example's other keys are the project's, which its own schemas hold, and `config.json` may hold `apiKeys` and those keys and no other, so a misspelled key is refused. `PROJECT_CONFIG_FILE_PATH` names a file to read in place of `config.json`, as the tests name one no test writes | The key store, for any project |
+| `apps-script-runner/config-example.json`, the runner's shipped defaults | `SETTINGS_SCHEMA` in `apps-script-runner/runner-defaults.js`: `requestTimeoutMs`, the time limit on a script's request unless the caller gives another; `cacheSecondsWhenNoneGiven`, how long Apps Script's cache keeps a value a script puts in it without a time of its own; and the comment beside that value, `_cacheSecondsWhenNoneGiven_comment` | The runner, as a script opens and as its services are built (`readRunnerDefaults`) |
 | `api-keys.json`, the key file | `KEY_FILE_SCHEMA` in `api-key-store/key-file.js`: each key's entry an object; for each service whose keys come in types, CoinGecko's, the type of its key, `"demo"` or `"paid"`, with the key and only with it; the order of priority, `priority`, a list of services' names, each once; and no other entry. It is checked as the file is read and before it is written | The key store, for any project |
-| A Node version's `config.json`, in its tool's folder: `crypto-price-fetchers/config.json`, `fetch-from-any-exchange/config.json` | `CONFIG_SCHEMAS` in the Node version (`bin/end-user/crypto-price-fetchers.js`, `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`), which it passes to the runner and the build as `configSchemas`: for each config object it names, every field the script reads each time it is called, of its kind of value. An api key, a key's type or the order of priority, which the key store sets, and a field the script reads as it loads, which a value laid after the load does not reach, are refused. The runner's `configSchemaProblems` (`apps-script-runner/config-schema-check.js`) holds each schema to its script: it loads the script with each config object watched, and names a field a schema names that the script reads as it loads, that the key store sets or that the object lacks, a field read only when called that no schema names, and a value of the script's own that its schema refuses; `test/config-schemas.test.js` runs it on each Node version | The runner, before the script opens (`apps-script-runner/config-file.js`), and the build step, before its first question |
+| A Node version's `config-example.json`, its shipped defaults, and its `config.json`, in its tool's folder: `crypto-price-fetchers/`, `fetch-from-any-exchange/` | `CONFIG_SCHEMAS` in the Node version (`bin/end-user/crypto-price-fetchers.js`, `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`), which it passes to the runner and the build as `configSchemas`: for each config object it names, every field the script reads each time it is called, of its kind of value. An api key, a key's type or the order of priority, which the key store sets, and a field the script reads as it loads, which a value laid after the load does not reach, are refused. The runner's `configSchemaProblems` (`apps-script-runner/config-schema-check.js`) holds each schema to its script: it loads the script with each config object watched, and names a field a schema names that the script reads as it loads, that the key store sets or that the object lacks, a field read only when called that no schema names, and a value of the script's own that its schema refuses; `test/config-schemas.test.js` runs it on each Node version | The runner, before the script opens (`apps-script-runner/config-file.js`), and the build step, before its first question |
 | `crypto-price-filler/config-example.json`, `crypto-price-filler/config.json` | `SETTINGS_SCHEMA` in `config.js` | crypto-price-filler |
 | `crypto-price-filler/supported-tokens.json` | `SUPPORTED_TOKENS_SCHEMA` in `supported-tokens.js` | crypto-price-filler |
 | `summ-csv/settings.json` | `SUMM_CSV_SETTINGS_SCHEMA` in `summ-csv/index.js` | The Summ CSV writer |
 
 Each kind of `config.json` ships with a `config-example.json` beside it,
 which git keeps and never ignores: the file's settings, each with its
-default value, so the owner sees every setting a file may hold and copies
-the example to make his own. Where the code holds the defaults, the
-example repeats them, and the code stays as it is for now: the Node
-versions' scripts hold theirs, and `test/config-schemas.test.js` holds
-each example to its schemas and to the values written in its script.
-crypto-price-filler is the one tool that reads its example, as its
-committed settings. A `config.json` git keeps holds the repo's defaults,
-so its example holds the same settings: the top `config-example.json`
-holds what the top `config.json` holds. `configExampleProblems`
-(`lib/repo-checks.js`)
-finds a `config.json`, kept by git or named in the top `.gitignore`, with
-no example beside it, and an example that holds other settings than the
-committed `config.json` beside it.
+default value, so the owner sees every setting a file may hold. No
+`config.json` is committed: each holds the owner's own settings, and git
+ignores it. No setting's default is written in a tool's code, a command
+line's options among them: a program reads its example as its shipped
+defaults, which must hold every setting it reads, and lays its
+`config.json` over it, so that file needs only the settings that differ
+(`readLaidConfig` in `apps-script-runner/config-file.js`, `loadConfig` in
+crypto-price-filler's `config.js`, `readNeededKeys` in the key store).
+crypto-price-filler lays its settings under the options a run does not
+type (`takeOptionSettings` in its `commander.js`). The runner keeps its own
+shipped defaults, the time limit on a script's request and how long its
+cache keeps a value a script puts there without a time of its own, in
+`apps-script-runner/config-example.json`. A Sheets script runs in a
+spreadsheet and reads no file, so its values, and its defaults for an
+argument a cell leaves out, are written in it; the Node versions' command
+lines leave such an argument to the script. The build sets the Node
+version's settings at the end of the built file, and
+`test/config-schemas.test.js` holds each Node version's example to its
+schemas and to the values written in its script. `configExampleProblems`
+(`lib/repo-checks.js`) finds three things: a `config.json` git keeps; a
+`config.json` git keeps or the top `.gitignore` names that has no
+`config-example.json` git keeps beside it; and a `config-example.json`
+that git's ignore rules match.
 
 Commander refuses two conflicting options only when both are typed, so
 `checkConflicts` (`lib/option-conflicts.js`) refuses a typed option that

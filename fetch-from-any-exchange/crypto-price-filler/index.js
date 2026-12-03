@@ -126,7 +126,7 @@
  *   `config-example.json`, each named in its file's JSON Schema (`SUPPORTED_TOKENS_SCHEMA`
  *   in `supported-tokens.js`, `SETTINGS_SCHEMA` in `config.js`), which refuses a key it
  *   does not name. An api key, if the service needs one, is no setting: list the
- *   service in the repo's top `config.json` under `apiKeys`, with its check in
+ *   service in the repo's top `config-example.json` under `apiKeys`, with its check in
  *   `api-key-store/services.js`, and open it as `index.js` opens the others.
  *
  * API KEYS (kept encrypted in api-keys.json at the repo's top, never in a settings file):
@@ -212,9 +212,11 @@
  * Command-Line Options:
  *   --token       {string}  Required. Token symbol (e.g. xtm, grc, btc). Case-insensitive.
  *   --input       {string}  Required. Path to input CSV. Supports ~ for home directory.
- *   --output      {string}  Output CSV path. Default: output/csv/output.csv in this
- *                           folder, where git keeps nothing but the folder
- *   --mode        {string}  Price type: 'high', 'low', or 'close'. Default: 'close'
+ *   --output      {string}  Output CSV path. Default: the settings' OUTPUT_FILE, a path read
+ *                           from this folder, shipped as output/csv/output.csv, where git
+ *                           keeps nothing but the folder
+ *   --mode        {string}  Price type: 'high', 'low', or 'close'. Default: the settings'
+ *                           PRICE_TARGET, shipped as 'close'
  *                           high and low are those of the period around the time;
  *                           close is the price at the period's end, or CoinGecko's
  *                           hourly price nearest the time, or, when those are empty,
@@ -224,7 +226,8 @@
  *                           its period to find a trade, every mode gets that period's
  *                           average of high and low.
  *   --tz          {string}  Time zone the dates are in, named in full (e.g. America/Chicago)
- *                           or UTC, in any letter case. Default: 'UTC'
+ *                           or UTC, in any letter case. Default: the settings' TIME_ZONE,
+ *                           shipped as 'UTC'
  *                           Each row gets the offset the zone had then, so a file that
  *                           crosses a change to or from daylight saving reads right.
  *                           Abbreviations such as CDT are refused: one can name several
@@ -374,18 +377,20 @@ import { goOnWithoutCoinPaprika } from "./utils/coinpaprika-key.js";
 
 import { DateTime } from "luxon";
 
-import { parseCommandLine } from "./commander.js";
+import { parseCommandLine, takeOptionSettings } from "./commander.js";
 
 /**
  * Parses the command line, whose check of `--token` reads the token list,
  * then reads the settings: the committed ones, with the owner's laid over
- * them, and checks the any-time script's `config.json`, which the script
- * reads only when it opens, at the first price. `--help` and a mistake in
- * an option end the run as commander ends it, before the settings are
- * read. A problem of the token list or of a settings file, each checked
- * against its JSON Schema, ends the run with exit code 1, every problem
- * printed as one error, as does a backfill flag typed against the other's
- * setting, or the two settings both true (`takeBackfillSettings`).
+ * them, which it lays under the options not typed (`takeOptionSettings`,
+ * `takeBackfillSettings`), and checks the any-time script's settings,
+ * which the script reads only when it opens, at the first price. `--help`
+ * and a mistake in an option end the run as commander ends it, before the
+ * settings are read. A problem of the token list or of a settings file,
+ * each checked against its JSON Schema, ends the run with exit code 1,
+ * every problem printed as one error, as does an OUTPUT_FILE whose folder
+ * takes no new file, a backfill flag typed against the other's setting,
+ * or the two settings both true.
  *
  * @returns {{args: Object, config: Object}} The options and the settings
  */
@@ -393,6 +398,7 @@ function optionsAndSettings() {
   try {
     const command = parseCommandLine();
     const config = loadConfig();
+    takeOptionSettings(command, config);
     takeBackfillSettings(command, config);
     checkExchangeSettings();
     return { args: command.opts(), config };
@@ -415,7 +421,7 @@ const { args, config } = optionsAndSettings();
 const token = args.token;
 let inputFile = args.input;
 const outputFile = args.output;
-// commander gives the defaults: close, and UTC
+// Typed, or else the settings' PRICE_TARGET and TIME_ZONE (takeOptionSettings)
 const mode = args.mode;
 const tz = args.tz;
 const verbose = args.verbose === true || process.env.VERBOSE === "1";

@@ -18,15 +18,16 @@ import { capturedOutput } from "./captured-output.js";
 import { makeTempFolder } from "./temp-folders.js";
 
 /**
- * Makes a project folder whose `config.json` lists the services given.
+ * Makes a project folder whose shipped defaults, `config-example.json`,
+ * list the services given.
  *
- * @param {Array<string>|undefined} apiKeys - The services, or undefined for a config.json without the list
+ * @param {Array<string>|undefined} apiKeys - The services, or undefined for shipped defaults without the list
  * @returns {string} The folder
  */
 export function makeProject(apiKeys) {
   const folder = makeTempFolder("key-manager");
   fs.writeFileSync(
-    path.join(folder, "config.json"),
+    path.join(folder, "config-example.json"),
     JSON.stringify(apiKeys === undefined ? {} : { apiKeys }),
   );
   return folder;

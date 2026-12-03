@@ -140,7 +140,7 @@ describe("a project's order of priority", () => {
     setApiKeyPriority(null);
   });
 
-  it("is the order config.json lists the services in until one is saved, then the one saved", () => {
+  it("is the order the project's apiKeys lists the services in until one is saved, then the one saved", () => {
     assert.deepEqual(projectPriority(top, { env, known: KNOWN }), {
       services: ["alpha", "beta", "gamma"],
       saved: false,
@@ -152,7 +152,7 @@ describe("a project's order of priority", () => {
     });
   });
 
-  it("is config.json's order when the order saved does not rank exactly the services it lists", () => {
+  it("is apiKeys' order when the order saved does not rank exactly the services it lists", () => {
     savePriority(file, ["beta", "alpha"]);
     assert.deepEqual(projectPriority(top, { env, known: KNOWN }), {
       services: ["alpha", "beta", "gamma"],
@@ -221,7 +221,7 @@ describe("the key manager's order of priority", () => {
     assert.equal(result.exitCode, 0);
     assert.equal(
       result.stdout,
-      `Api keys of the services config.json lists, in their order of priority, kept in ${file}:\n` +
+      `Api keys of the services the project's apiKeys lists, in their order of priority, kept in ${file}:\n` +
         "  1. Alpha  not saved\n  2. Beta   not saved\n  3. Gamma  not saved\n",
     );
     assert.equal(askLine.asked.length, 1);
@@ -292,7 +292,7 @@ describe("the key manager's order of priority", () => {
     assert.deepEqual(result, {
       exitCode: 0,
       stdout:
-        "The project's config.json lists fewer than two services, so they need no order of priority.\n",
+        "The project's apiKeys lists fewer than two services, so they need no order of priority.\n",
       stderr: "",
     });
   });

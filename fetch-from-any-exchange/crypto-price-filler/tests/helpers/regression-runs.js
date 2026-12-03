@@ -14,17 +14,27 @@
  * stand-in for the script's clock, for a time in a day not yet over. The
  * runs start
  * the command line, `bin/end-user/crypto-price-filler.js`, in a child process with
- * the stand-in MEXC of `stand-in-fetch-preload.js`, start backfill's
- * command line in one with a settings file of the test's own, or change
- * the computer's time zone for one call.
+ * the stand-in MEXC of `stand-in-fetch-preload.js`, from a folder of the
+ * test's own or one deeper than the tool's own, start backfill's
+ * command line in one with a settings file of the test's own, start a
+ * program in one that asks the runner to open scripts it refuses, or
+ * change the computer's time zone for one call. A run's settings files of
+ * the test's own, the tool's `config.json` (`FILLER_CONFIG`), its token
+ * list (`FILLER_TOKENS`) or the any-time script's settings
+ * (`EXCHANGE_CONFIG`), reach it through the repo's shared preload of
+ * stand-in settings (`lib/stand-in-settings.js`).
  */
 
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { reply } from "./sheets-script.js";
+import {
+  STAND_IN_SETTINGS_PRELOAD,
+  standInSettings,
+} from "../../../../lib/stand-in-settings.js";
 import { mexcKlines } from "../../../../test/helpers/stand-in-mexc.js";
 
 export const FILLER_DIR = fileURLToPath(new URL("../..", import.meta.url));
@@ -261,11 +271,14 @@ export function runCommandLineForOneRow(options, cwd = FILLER_DIR) {
   }
 }
 
-/** The preload that hands the command line settings of the test's own. */
-const SETTINGS_PRELOAD_URL = new URL(
-  "./stand-in-settings-preload.js",
-  import.meta.url,
-).href;
+/** The tool's own settings file, the owner's, which git ignores. */
+export const FILLER_CONFIG = path.join(FILLER_DIR, "config.json");
+
+/** The tool's list of the tokens it prices. */
+export const FILLER_TOKENS = path.join(FILLER_DIR, "supported-tokens.json");
+
+/** The settings file of the any-time script's Node version, in the script's tool folder, which the tool reads whatever folder it runs in. */
+export const EXCHANGE_CONFIG = path.join(FILLER_DIR, "..", "config.json");
 
 /**
  * Runs the command line, `bin/end-user/crypto-price-filler.js`, in a folder, with
@@ -273,27 +286,65 @@ const SETTINGS_PRELOAD_URL = new URL(
  *
  * @param {string} folder - The folder it runs in
  * @param {string[]} args - Its arguments
- * @param {Object<string, string>} [standIns] - `STAND_IN_FILLER_CONFIG`, `STAND_IN_FILLER_TOKENS` or `STAND_IN_EXCHANGE_CONFIG`, as the settings preload takes them
+ * @param {Object<string, string>} [settings] - The text of each settings file the run reads in place of the file, by its path, such as `FILLER_CONFIG`, `FILLER_TOKENS` or `EXCHANGE_CONFIG` (`lib/stand-in-settings.js`)
+ * @param {Object} [more] - More for the run
+ * @param {Object<string, string>} [more.env={}] - More of the environment, such as a stand-in's own variable
+ * @param {string[]} [more.preloads=[]] - More preloads, each loaded after the stand-in fetch's, such as `full-disk-preload.js`
  * @returns {{status: number, stdout: string, stderr: string}} How it ended
  */
-export function runIndexIn(folder, args, standIns = {}) {
+export function runIndexIn(
+  folder,
+  args,
+  settings = {},
+  { env = {}, preloads = [] } = {},
+) {
   return spawnSync(
     process.execPath,
     [
       "--import",
-      SETTINGS_PRELOAD_URL,
+      STAND_IN_SETTINGS_PRELOAD,
       "--import",
       PRELOAD_URL,
+      ...preloads.flatMap((preload) => ["--import", preload]),
       COMMAND_LINE,
       ...args,
     ],
     {
       cwd: folder,
-      env: { ...process.env, ...standIns },
+      env: { ...process.env, ...env, ...standInSettings(settings) },
       encoding: "utf8",
       timeout: 30000,
     },
   );
+}
+
+/**
+ * Runs the command line as `runIndexIn` runs it, on a CSV of one row,
+ * from a folder that lies deeper than the tool's own, in a temp folder
+ * removed afterwards, with a settings file of the test's own. A path a
+ * setting names from the tool's folder, if read from the folder the tool
+ * runs in instead, climbs no higher than the temp folder, so it names a
+ * folder that does not exist.
+ *
+ * @param {string} settings - The text the tool reads as its settings file, `FILLER_CONFIG`
+ * @returns {import('node:child_process').SpawnSyncReturns<string>} How it ended
+ */
+export function runIndexFromDeeperFolder(settings) {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "filler-elsewhere-"));
+  try {
+    const levels = FILLER_DIR.split(path.sep).filter(Boolean).length;
+    const elsewhere = path.join(base, ...Array(levels).fill("deeper"));
+    fs.mkdirSync(elsewhere, { recursive: true });
+    fs.writeFileSync(
+      path.join(elsewhere, "in.csv"),
+      "date (UTC),amount\n2025-06-15 12:30:00,10\n",
+    );
+    return runIndexIn(elsewhere, ["--token", "xtm", "--input", "in.csv"], {
+      [FILLER_CONFIG]: settings,
+    });
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
 }
 
 /** A CSV of three rows, the second with no price, for backfill to fill. */
@@ -311,11 +362,12 @@ export const BACKFILL_COMMAND_LINE = fileURLToPath(
 /**
  * Runs backfill's command line on a copy of `CSV_WITH_A_GAP` it writes in
  * the folder given, with the arguments given after `--input` and a
- * settings file of the test's own, through `stand-in-settings-preload.js`.
+ * settings file of the test's own, through the repo's shared preload of
+ * stand-in settings (`lib/stand-in-settings.js`).
  *
  * @param {string} folder - A temp folder of the test's own
  * @param {string[]} args - The arguments after `--input`
- * @param {string} settings - The text of the settings file
+ * @param {string} settings - The text the tool reads as its settings file, `FILLER_CONFIG`
  * @returns {{run: {status: number, stderr: string}, left: string}} How the run ended, and what the copy holds after it
  */
 export function backfillIn(folder, args, settings) {
@@ -325,13 +377,16 @@ export function backfillIn(folder, args, settings) {
     process.execPath,
     [
       "--import",
-      SETTINGS_PRELOAD_URL,
+      STAND_IN_SETTINGS_PRELOAD,
       BACKFILL_COMMAND_LINE,
       `--input=${input}`,
       ...args,
     ],
     {
-      env: { ...process.env, STAND_IN_FILLER_CONFIG: settings },
+      env: {
+        ...process.env,
+        ...standInSettings({ [FILLER_CONFIG]: settings }),
+      },
       encoding: "utf8",
       timeout: 30000,
     },
@@ -357,6 +412,43 @@ export function runCommandLine(args) {
     },
   );
   return { status: run.status, stdout: run.stdout, stderr: run.stderr };
+}
+
+/**
+ * Starts a program in a child process that asks the runner to open two
+ * scripts it refuses, one given as a web address and one with a config
+ * that cannot be passed to the script, and prints each refusal. The
+ * program has no other work, so it ends once it has printed them, unless
+ * something left open keeps it running.
+ *
+ * @param {number} timeoutMs - How long the program may run before it is stopped, in milliseconds
+ * @returns {import('node:child_process').SpawnSyncReturns<string>} The run: what it printed, and how it ended
+ */
+export function runProgramOfRefusedScripts(timeoutMs) {
+  const runner = pathToFileURL(
+    path.join(FILLER_DIR, "../../apps-script-runner/run-apps-script.js"),
+  ).href;
+  const script = path.join(FILLER_DIR, "../../test/fixtures/runner-check.gs");
+  const program = `
+    const { openAppsScript } = await import(${JSON.stringify(runner)});
+    const opens = [
+      () => openAppsScript(new URL("https://example.invalid/script.gs")),
+      () =>
+        openAppsScript(${JSON.stringify(script)}, {
+          config: { CONFIG: { KEY: () => "no setting" } },
+        }),
+    ];
+    for (const open of opens) {
+      await open().then(
+        () => console.log("opened"),
+        (error) => console.log(error.message),
+      );
+    }
+  `;
+  return spawnSync(process.execPath, ["--input-type=module", "-e", program], {
+    encoding: "utf8",
+    timeout: timeoutMs,
+  });
 }
 
 /**

@@ -5,8 +5,8 @@
  *
  * What:
  *
- * - With no command, it lists the services the project's `config.json`
- *   names under `apiKeys`, numbered in their order of priority
+ * - With no command, it lists the services the project's settings name
+ *   under `apiKeys` (`readNeededKeys`), numbered in their order of priority
  *   (`projectPriority`), each with its key "saved" or "not saved", a
  *   saved key of a service whose keys come in types with its type, such
  *   as "saved, a paid plan's key", and asks for each key not saved; Enter
@@ -70,6 +70,7 @@ import { askPriority } from "./key-ranking.js";
 import {
   keyFileFor,
   PROJECT_CONFIG_FILE,
+  PROJECT_SHIPPED_FILE,
   projectPriority,
   readNeededKeys,
 } from "./project-keys.js";
@@ -92,8 +93,9 @@ key, and saved with the type CoinGecko takes it as, which the list shows.
 The list numbers the services in their order of priority: where more than
 one can do one job, as CoinGecko and CoinPaprika can each give a past
 price, the programs ask them in that order. Until one is saved, they ask
-them in the order config.json lists them in, and the manager asks for an
-order, typed as the services' numbers, highest priority first.
+them in the order the project's apiKeys lists them in, in
+config-example.json or the config.json beside it, and the manager asks
+for an order, typed as the services' numbers, highest priority first.
 
 Examples:
   List each service's key, saved or not, and ask for each one not saved,
@@ -116,8 +118,8 @@ const SET_HELP_AFTER = `
 Examples:
   Replace the saved CoinGecko key, after CoinGecko answers 401 to it:
     $ npm run api-keys -- set coingecko
-  Save a Moralis key for the first time, in a project whose config.json
-  names Moralis:
+  Save a Moralis key for the first time, in a project whose apiKeys names
+  Moralis:
     $ npm run api-keys -- set moralis
 
 Exit codes:
@@ -130,7 +132,7 @@ Exit codes:
 /** What the help of `rank` says after its usage. */
 const RANK_HELP_AFTER = `
 The services are shown numbered in their order of priority, the one saved
-or, before one is, the order config.json lists them in. Type their numbers,
+or, before one is, the order the project's apiKeys lists them in. Type their numbers,
 highest priority first, such as 2 1 3 4 5, to save that order; Enter alone
 saves the order shown.
 
@@ -227,7 +229,7 @@ function keyState(file, service) {
  *
  * @param {Object} run - The run (`runKeyManager`)
  * @returns {{services: Array<import('./services.js').Service>, saved: boolean}} The services, highest priority first, and whether the order is saved
- * @throws {Error} When config.json or the key file cannot be read, or breaks its schema
+ * @throws {Error} When a settings file or the key file cannot be read, or breaks its schema
  */
 function rankedServices(run) {
   const { services, saved } = projectPriority(run.projectTop, {
@@ -281,7 +283,7 @@ async function listAndAsk(run) {
   const ranked = rankedServices(run);
   if (ranked.services.length === 0) {
     run.io.stdout.write(
-      `The project's ${PROJECT_CONFIG_FILE} lists no service, so it keeps no api key.\n`,
+      "The project's apiKeys lists no service, so it keeps no api key.\n",
     );
     return 0;
   }
@@ -289,7 +291,7 @@ async function listAndAsk(run) {
     ...ranked.services.map((service) => service.name.length),
   );
   run.io.stdout.write(
-    `Api keys of the services ${PROJECT_CONFIG_FILE} lists, in their order of priority, kept in ${run.spec.file}:\n`,
+    `Api keys of the services the project's apiKeys lists, in their order of priority, kept in ${run.spec.file}:\n`,
   );
   for (const [index, service] of ranked.services.entries()) {
     run.io.stdout.write(
@@ -317,7 +319,7 @@ async function listAndAsk(run) {
  * priority when none is saved.
  *
  * @param {Object} run - The run (`runKeyManager`)
- * @param {Object} service - The service, as `config.json` lists it
+ * @param {Object} service - The service, as `apiKeys` lists it
  * @returns {Promise<number>} The exit code
  */
 function setOne(run, service) {
@@ -335,7 +337,7 @@ function rankServices(run) {
   const ranked = rankedServices(run);
   if (ranked.services.length < 2) {
     run.io.stdout.write(
-      `The project's ${PROJECT_CONFIG_FILE} lists fewer than two services, so they need no order of priority.\n`,
+      "The project's apiKeys lists fewer than two services, so they need no order of priority.\n",
     );
     return 0;
   }
@@ -344,20 +346,20 @@ function rankServices(run) {
 
 /**
  * Reads the service `set` names, as commander parses it: one the project's
- * config.json lists under apiKeys.
+ * apiKeys lists.
  *
  * @param {Object} run - The run (`runKeyManager`)
  * @param {string} name - The service, as typed
- * @returns {Object} The service, as the project's config.json lists it
- * @throws {InvalidArgumentError} When config.json lists no such service
+ * @returns {Object} The service, as the project's apiKeys lists it
+ * @throws {InvalidArgumentError} When apiKeys lists no such service
  */
 function serviceArgument(run, name) {
-  const service = readNeededKeys(run.projectTop, run.known).find(
+  const service = readNeededKeys(run.projectTop, run.known, run.spec.env).find(
     (listed) => listed.service === name,
   );
   if (service === undefined)
     throw new InvalidArgumentError(
-      `The project's ${PROJECT_CONFIG_FILE} lists no service ${JSON.stringify(name)} under apiKeys.`,
+      `The project's apiKeys lists no service ${JSON.stringify(name)}.`,
     );
   return service;
 }
@@ -404,7 +406,7 @@ async function checkPassword(run) {
  *
  * @param {string[]} argv - The arguments, shaped as `process.argv`
  * @param {Object} project - The project
- * @param {string} project.projectTop - Its top folder, which holds `config.json` and the key file
+ * @param {string} project.projectTop - Its top folder, which holds its settings files and the key file
  * @param {Object<string, import('./services.js').Service>} [project.known=SERVICES] - The services known
  * @param {Object} [deps] - What a test replaces
  * @param {Object<string, string>} [deps.env=process.env] - The environment, for `API_KEYS_PASSWORD` and `API_KEYS_FILE_PATH`
@@ -447,7 +449,7 @@ export async function runKeyManager(argv, project, deps = {}) {
   const program = new Command()
     .name("manage-api-keys")
     .description(
-      `Lists the api keys of the services the project's ${PROJECT_CONFIG_FILE} names, each saved or not, ` +
+      `Lists the api keys of the services the project's apiKeys names, in ${PROJECT_SHIPPED_FILE} or the ${PROJECT_CONFIG_FILE} beside it, each saved or not, ` +
         "in their order of priority, asks for each one not saved, keeping it encrypted, " +
         "and asks for an order of priority when none is saved.",
     )
@@ -466,7 +468,7 @@ export async function runKeyManager(argv, project, deps = {}) {
     .description("asks for one key, in place of the one saved")
     .argument(
       "<service>",
-      `the service, as ${PROJECT_CONFIG_FILE} names it under apiKeys`,
+      "the service, as the project's apiKeys names it",
       (name) => serviceArgument(run, name),
     )
     .addHelpText("after", SET_HELP_AFTER)

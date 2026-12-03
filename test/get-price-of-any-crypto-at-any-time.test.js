@@ -40,7 +40,10 @@ import {
   ROW_UTC_MS,
 } from "./helpers/stand-in-exchanges.js";
 import { standInFetch } from "./helpers/stand-in-web.js";
-import { childEnvironment } from "./helpers/child-environment.js";
+import {
+  childEnvironment,
+  keyStoreEnvironment,
+} from "./helpers/child-environment.js";
 import { makeTempFolder, removeTempFolders } from "./helpers/temp-folders.js";
 
 /**
@@ -343,6 +346,7 @@ describe("getPriceOfAnyCryptoAtAnyTime.js, the command line", () => {
       stdout,
       stderr,
       ...keys,
+      env: keyStoreEnvironment(keys.env),
     });
     return { exitCode, stdout: stdout.text, stderr: stderr.text, fetch };
   }
@@ -356,6 +360,25 @@ describe("getPriceOfAnyCryptoAtAnyTime.js, the command line", () => {
   function printed({ exitCode, stdout, stderr }) {
     return { exitCode, stdout, stderr };
   }
+
+  it("leaves an untyped --tz and --mode to the script, so its help gives a default for neither", async () => {
+    const { exitCode, stdout } = await run(["--help"]);
+    assert.equal(exitCode, 0);
+    const lines = stdout.split("\n");
+    for (const option of ["--tz", "--mode"]) {
+      const first = lines.findIndex((line) => line.includes(`, ${option} <`));
+      assert.notEqual(first, -1, `the help names no ${option}`);
+      const rest = lines.slice(first + 1);
+      const entry = [
+        lines[first],
+        ...rest.slice(
+          0,
+          rest.findIndex((line) => !/^ {10,}\S/.test(line)),
+        ),
+      ].join(" ");
+      assert.doesNotMatch(entry, /\bdefault:/, entry);
+    }
+  });
 
   it("prints the average of the high and the low in UTC unless told otherwise, with exit code 0", async () => {
     assert.deepEqual(printed(await run(["xtm", ROW_TIME])), {

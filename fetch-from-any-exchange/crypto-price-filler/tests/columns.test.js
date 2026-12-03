@@ -7,8 +7,9 @@
  * The functions run in the test's thread, on lists of column names, with
  * the committed settings' `INPUT_COLUMNS` or one of the test's own. The
  * command lines run in a child process on a CSV in a temp folder of the
- * test's own, with a settings file of the test's own through
- * `helpers/stand-in-settings-preload.js`: crypto-price-filler's through
+ * test's own, with a settings file of the test's own through the repo's
+ * shared preload of stand-in settings (`lib/stand-in-settings.js`):
+ * crypto-price-filler's through
  * `runIndexIn` (`helpers/regression-runs.js`), with the stand-in fetch,
  * which writes down each request it is sent, so a test sees that none was;
  * and backfill's, `bin/end-user/backfill.js`.
@@ -27,14 +28,13 @@ import {
 } from "../utils/columns.js";
 import {
   BACKFILL_COMMAND_LINE,
+  FILLER_CONFIG,
   runIndexIn,
 } from "./helpers/regression-runs.js";
-
-/** The preload that hands the command line settings of the test's own. */
-const SETTINGS_PRELOAD = new URL(
-  "./helpers/stand-in-settings-preload.js",
-  import.meta.url,
-).href;
+import {
+  STAND_IN_SETTINGS_PRELOAD,
+  standInSettings,
+} from "../../../lib/stand-in-settings.js";
 
 /** Where the README lists the columns each tool's file needs, as a refusal's last line says it. */
 const SEE_FILLER =
@@ -209,7 +209,8 @@ describe("crypto-price-filler's command line, given a file that lacks a column",
     const run = runIndexIn(
       folder,
       ["--token=xtm", "--input=in.csv", `--output=${output}`],
-      { STAND_IN_FILLER_CONFIG: "{}", STAND_IN_ASKED: asked },
+      { [FILLER_CONFIG]: "{}" },
+      { env: { STAND_IN_ASKED: asked } },
     );
 
     expect(run.stderr).toBe(
@@ -237,7 +238,7 @@ describe("crypto-price-filler's command line, given a file that lacks a column",
       folder,
       ["--token=xtm", "--input=in.csv", `--output=${output}`],
       {
-        STAND_IN_FILLER_CONFIG: JSON.stringify({
+        [FILLER_CONFIG]: JSON.stringify({
           INPUT_COLUMNS: {
             DATES: { NAME_HOLDS: "when" },
             AMOUNTS: { NAME_HOLDS: "qty" },
@@ -269,13 +270,13 @@ describe("backfill's command line, given a file that lacks a column", () => {
       process.execPath,
       [
         "--import",
-        SETTINGS_PRELOAD,
+        STAND_IN_SETTINGS_PRELOAD,
         BACKFILL_COMMAND_LINE,
         `--input=${input}`,
         "--backfill-highest",
       ],
       {
-        env: { ...process.env, STAND_IN_FILLER_CONFIG: "{}" },
+        env: { ...process.env, ...standInSettings({ [FILLER_CONFIG]: "{}" }) },
         encoding: "utf8",
         timeout: 30000,
       },
