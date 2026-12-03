@@ -425,15 +425,6 @@ holds the stand-ins:
 - `stand-in-fetch-preload.js` runs the real command line,
   `bin/end-user/crypto-price-filler.js`, in a
   child process against a stand-in MEXC, and a stand-in ping of CoinGecko that takes the one key in `stand-in-coingecko-key.js`.
-- `stand-in-settings-preload.js` hands crypto-price-filler's command line,
-  or backfill's, run in a child process, a settings file, a token list or
-  a `config.json` of the
-  any-time script of the test's own, from the environment variable
-  `STAND_IN_FILLER_CONFIG`, `STAND_IN_FILLER_TOKENS` or
-  `STAND_IN_EXCHANGE_CONFIG`, since the tool reads its two beside its own
-  files, and the any-time script's Node version its own in the script's
-  tool folder, `fetch-from-any-exchange/`, and a test never writes the
-  owner's settings.
 - `full-disk-preload.js` makes each file a command line, run in a
   child process, writes with Node's `fs.writeFile` or `fs.writeFileSync`
   fail as on a full disk: the file is opened as the write asks, which
@@ -451,7 +442,13 @@ holds the stand-ins:
   program run in a child process that asks the runner to open two scripts
   it refuses (`runProgramOfRefusedScripts`), and a
   call run with the computer's time zone set to
-  another.
+  another. A run's settings files of the test's own, the tool's
+  `config.json` (`FILLER_CONFIG`), its token list (`FILLER_TOKENS`) and
+  the any-time script's `config.json`, which its Node version reads in the
+  script's tool folder, `fetch-from-any-exchange/` (`EXCHANGE_CONFIG`),
+  reach the tool through the repo's shared preload of stand-in settings
+  (`lib/stand-in-settings.js`), so a test never reads or writes the
+  owner's settings.
 - `log-lines.js` reads the lines the tool prints through the seam of its
   log, `utils/log.js`, a mock function in place of the console's log until
   the test ends, so no test replaces `console.log`.
