@@ -25,8 +25,10 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
 - Follow LP Ranger's coding standards: its `CLAUDE.md` and everything
   under `docs/claude/`, in
   [nottoseethesun/lp-ranger](https://github.com/nottoseethesun/lp-ranger)
-  or the local clone at `~/code/lp-ranger-project/lp-ranger/`. Read them,
-  and never change anything in LP Ranger.
+  or its local clone, which is at `~/code/lp-ranger-project/lp-ranger/`
+  on the owner's development computer and at
+  `~/code/lp-ranger/github-repo/lp-ranger/` on his staging computer. Read
+  them, and never change anything in LP Ranger.
 - Work in this repo, never in a copy of it. Code written to check
   something goes into the tests, so that later sessions reuse it.
 - The Sheets scripts change only here. The build step joins them into one
