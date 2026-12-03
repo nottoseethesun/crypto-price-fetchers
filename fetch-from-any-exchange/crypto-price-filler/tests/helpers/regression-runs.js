@@ -15,15 +15,16 @@
  * runs start
  * the command line, `bin/end-user/crypto-price-filler.js`, in a child process with
  * the stand-in MEXC of `stand-in-fetch-preload.js`, start backfill's
- * command line in one with a settings file of the test's own, or change
- * the computer's time zone for one call.
+ * command line in one with a settings file of the test's own, start a
+ * program in one that asks the runner to open scripts it refuses, or
+ * change the computer's time zone for one call.
  */
 
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { reply } from "./sheets-script.js";
 import { mexcKlines } from "../../../../test/helpers/stand-in-mexc.js";
 
@@ -357,6 +358,43 @@ export function runCommandLine(args) {
     },
   );
   return { status: run.status, stdout: run.stdout, stderr: run.stderr };
+}
+
+/**
+ * Starts a program in a child process that asks the runner to open two
+ * scripts it refuses, one given as a web address and one with a config
+ * that cannot be passed to the script, and prints each refusal. The
+ * program has no other work, so it ends once it has printed them, unless
+ * something left open keeps it running.
+ *
+ * @param {number} timeoutMs - How long the program may run before it is stopped, in milliseconds
+ * @returns {import('node:child_process').SpawnSyncReturns<string>} The run: what it printed, and how it ended
+ */
+export function runProgramOfRefusedScripts(timeoutMs) {
+  const runner = pathToFileURL(
+    path.join(FILLER_DIR, "../../apps-script-runner/run-apps-script.js"),
+  ).href;
+  const script = path.join(FILLER_DIR, "../../test/fixtures/runner-check.gs");
+  const program = `
+    const { openAppsScript } = await import(${JSON.stringify(runner)});
+    const opens = [
+      () => openAppsScript(new URL("https://example.invalid/script.gs")),
+      () =>
+        openAppsScript(${JSON.stringify(script)}, {
+          config: { CONFIG: { KEY: () => "no setting" } },
+        }),
+    ];
+    for (const open of opens) {
+      await open().then(
+        () => console.log("opened"),
+        (error) => console.log(error.message),
+      );
+    }
+  `;
+  return spawnSync(process.execPath, ["--input-type=module", "-e", program], {
+    encoding: "utf8",
+    timeout: timeoutMs,
+  });
 }
 
 /**

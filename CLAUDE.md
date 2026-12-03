@@ -192,11 +192,7 @@ A new clone installs both packages, by the two `npm ci` lines of
 
 ## Known Bugs
 
-| Bug | Its test |
-| --- | --- |
-| A program whose script the runner refuses to open, such as one given as a web address, gets the refusal but never ends: the runner leaves its request port listening | `the runner, when it refuses to open a script, lets the program that asked end, once the program's own work is done` |
-
-A bug found in committed code gets a test in
+None is known. A bug found in committed code gets a test in
 crypto-price-filler's `tests/known-bugs.test.js`, declared with `it.fails`,
 so it passes while the bug is present, and a row here, in a table of the
 bug and its test's name. The test goes in a commit of its own, before the

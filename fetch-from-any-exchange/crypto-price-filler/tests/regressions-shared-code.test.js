@@ -15,7 +15,11 @@
  * input the test ends for the password prompt. The test of the runner's
  * check of a config object asks it to open the current-price script's
  * Node version, which refuses the object before it starts a worker
- * thread, and closes the version only if it opens. The test of an answer
+ * thread, and closes the version only if it opens. The test of a script
+ * the runner refuses starts a program in a child process, which asks the
+ * runner to open two scripts it refuses (`runProgramOfRefusedScripts`),
+ * and gives the program a few seconds to end once it has the two
+ * refusals. The test of an answer
  * piped in after the key store's password runs crypto-price-filler's
  * command line in a child process with the stand-in fetch preload, and a
  * key file and password of the test's own. The test of the manager's check
@@ -40,6 +44,7 @@ import {
   KEY_RUN_TIMEOUT_MS,
   SUMM_ROW,
   SUMM_TEMPLATE,
+  runProgramOfRefusedScripts,
 } from "./helpers/regression-runs.js";
 import { STAND_IN_GECKO_KEY } from "./helpers/stand-in-coingecko-key.js";
 import {
@@ -370,6 +375,24 @@ describe("the runner's config", () => {
       /DEXTOOLS_CONFIG\.API_HOST is not a setting this tool reads/,
     );
   });
+});
+
+describe("the runner, when it refuses to open a script", () => {
+  /** How long the program may take to end, in milliseconds: far longer than it takes to start, ask and print. */
+  const END_TIMEOUT_MS = 5000;
+
+  it(
+    "lets the program that asked end, once the program's own work is done",
+    () => {
+      const run = runProgramOfRefusedScripts(END_TIMEOUT_MS);
+      expect(run.stdout).toMatch(
+        /^The URL must be of scheme file\n.*could not be cloned\.\n$/,
+      );
+      expect(run.signal).toBe(null);
+      expect(run.status).toBe(0);
+    },
+    END_TIMEOUT_MS * 3,
+  );
 });
 
 describe("the shared request settings", () => {

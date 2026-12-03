@@ -263,9 +263,6 @@ export async function openAppsScript(scriptPath, options = {}) {
   const settings = readOptions(options);
   const answerCounter = new Int32Array(new SharedArrayBuffer(4));
   const { port1: requestPort, port2: workerRequestPort } = new MessageChannel();
-  requestPort.on("message", (posted) =>
-    answerPostedRequest(posted, settings, requestPort, answerCounter),
-  );
   const worker = new Worker(SCRIPT_WORKER, {
     /*- The worker takes none of the caller's Node flags: a flag meant for
      *  the caller's own entry point, such as --input-type, stops a worker
@@ -286,6 +283,17 @@ export async function openAppsScript(scriptPath, options = {}) {
     },
     transferList: [workerRequestPort],
   });
+  /*-
+   *  The request port listens only once the worker is built. A port that
+   *  listens keeps the process running until it is closed, and a worker
+   *  that cannot be built, from a path that is no file or a config that
+   *  cannot be passed to it, throws before `close` is there to close it.
+   *  The worker can post no request before this line runs, and one posted
+   *  then would wait on the port.
+   */
+  requestPort.on("message", (posted) =>
+    answerPostedRequest(posted, settings, requestPort, answerCounter),
+  );
   const session = {
     worker,
     pending: new Map(),
