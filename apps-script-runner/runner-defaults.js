@@ -10,17 +10,18 @@
  * convention of the owner's projects, and the schema names the one the
  * file holds.
  *
- * How: `readRunnerDefaults` reads the file with `readSettingsFile`
- * (`lib/settings-file.js`) and holds it to `SHIPPED_SCHEMA`, every value
- * required, when it is called, never as this module loads, so no default
- * is written in the code.
+ * How: `readRunnerDefaults` reads the file with the shared reader of
+ * shipped defaults, `readShippedSettings` (`lib/settings-file.js`), which
+ * holds it to `SETTINGS_SCHEMA` with every value required, when it is
+ * called, never as this module loads, so no default is written in the
+ * code.
  *
  * Fit: `run-apps-script.js` reads the time limit as a script opens, and
  * `apps-script-services.js` the cache's time as it builds the services.
  */
 
 import { fileURLToPath } from "node:url";
-import { readSettingsFile } from "../lib/settings-file.js";
+import { readShippedSettings } from "../lib/settings-file.js";
 import { KINDS } from "../lib/settings-schema.js";
 
 /** The runner's shipped defaults, beside this file. */
@@ -29,15 +30,14 @@ const SHIPPED_FILE = fileURLToPath(
 );
 
 /**
- * The JSON Schema of the runner's shipped defaults: each value, required,
- * the comment beside the cache's time, and no other key. The cache keeps a
- * value at most six hours, whatever time it is given
- * (`apps-script-services.js`), as Apps Script's does.
+ * The JSON Schema of the runner's settings: each value, the comment beside
+ * the cache's time, and no other key. The cache keeps a value at most six
+ * hours, whatever time it is given (`apps-script-services.js`), as Apps
+ * Script's does.
  */
-const SHIPPED_SCHEMA = Object.freeze({
+const SETTINGS_SCHEMA = Object.freeze({
   type: "object",
   additionalProperties: false,
-  required: ["requestTimeoutMs", "cacheSecondsWhenNoneGiven"],
   properties: {
     requestTimeoutMs: KINDS.timeLimitMs,
     cacheSecondsWhenNoneGiven: KINDS.wholeAbove0,
@@ -53,9 +53,9 @@ const SHIPPED_SCHEMA = Object.freeze({
  * @throws {Error} When the file is missing, cannot be read, is not JSON, or has a problem the schema finds, every problem listed
  */
 export function readRunnerDefaults(file = SHIPPED_FILE) {
-  return readSettingsFile(file, {
-    required: true,
-    schema: SHIPPED_SCHEMA,
-    name: "apps-script-runner/config-example.json",
+  return readShippedSettings({
+    shippedFile: file,
+    schema: SETTINGS_SCHEMA,
+    shippedName: "apps-script-runner/config-example.json",
   });
 }

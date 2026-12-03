@@ -81,6 +81,7 @@ export {
   keyFileFor,
   PROJECT_CONFIG_FILE,
   PROJECT_SHIPPED_FILE,
+  projectConfigFileFor,
   projectPriority,
   readNeededKeys,
   unlockProjectKeys,

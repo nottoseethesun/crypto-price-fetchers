@@ -106,6 +106,10 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
   shell script wherever it can be. A Sheets script, which reads no file,
   holds the same values, held to the example by a test
   ([Settings Files](docs/architecture.md#settings-files)).
+- Every tool reads its two settings files with the one shared reader,
+  `lib/settings-file.js`, in this repo and in the projects that install
+  it alike, and none keeps a copy of its steps (the owner's rule;
+  [Settings Files](docs/architecture.md#settings-files)).
 
 ## DEX Screener's Functions
 

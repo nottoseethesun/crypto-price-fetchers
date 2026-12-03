@@ -15,15 +15,18 @@
  * key file (`api-key-store/`) and lays them over the files' values with
  * `layConfig`.
  *
- * How: `readShippedConfig` reads the shipped defaults with
- * `readSettingsFile` (`lib/settings-file.js`). The file must exist and
- * must set every config object and field the schemas name
- * (`shippedConfigSchema`), so no field takes its default from anywhere
- * else. `readConfigFile` reads the file of values laid over them. A
- * missing file reads as no values when it is optional, as the default
- * file is, so the script runs on the shipped defaults. A file named on
- * purpose is required. `readLaidConfig` reads both and lays the one over
- * the other. Given the Node version's schemas of its script's
+ * How: the two files are read by the shared reader of settings files
+ * (`lib/settings-file.js`), each config object a group of fields, which a
+ * file laid over the shipped defaults may set in part.
+ * `readShippedConfig` reads the shipped defaults (`readShippedSettings`).
+ * The file must exist and must set every config object and field the
+ * schemas name (`shippedConfigSchema`), so no field takes its default
+ * from anywhere else. `readConfigFile` reads the file of values laid over
+ * them (`readOwnSettings`). A missing file reads as no values when it is
+ * optional, as the default file is, so the script runs on the shipped
+ * defaults. A file named on purpose is required. `readLaidConfig` reads
+ * both and lays the one over the other (`layConfig`, with
+ * `laySettings`). Given the Node version's schemas of its script's
  * config objects, each file is checked against them first
  * (`configFileSchema`): each object a schema of the Node version's own
  * names, each field of the kind of value it takes, and no other, an api
@@ -35,7 +38,12 @@
  * this, and a program that imports a Node version can too.
  */
 
-import { readSettingsFile } from "../lib/settings-file.js";
+import {
+  laySettings,
+  readOwnSettings,
+  readShippedSettings,
+  shippedSettingsSchema,
+} from "../lib/settings-file.js";
 import { MAX_CACHE_SECONDS } from "./apps-script-services.js";
 
 /**
@@ -74,17 +82,28 @@ export function configFileSchema(schemas) {
  * @returns {Object} The shipped defaults' schema
  */
 export function shippedConfigSchema(schemas) {
+  return shippedSettingsSchema(configFileSchema(schemas), Object.keys(schemas));
+}
+
+/**
+ * A Node version's settings files, as the shared reader reads them
+ * (`lib/settings-file.js`): each config object the schemas name is a
+ * group of fields.
+ *
+ * @param {Object} files - The files, and how to read them
+ * @param {string} [files.shippedFile] - The shipped defaults, the Node version's `config-example.json`
+ * @param {string} [files.file] - The config file laid over them
+ * @param {boolean} [files.required=false] - Whether a missing config file is an error, rather than no values
+ * @param {Object<string, Object>} [files.schemas] - Each config object's JSON Schema, by its name in the script; with none, neither file is checked
+ * @returns {import('../lib/settings-file.js').SettingsFiles} The files, as the shared reader takes them
+ */
+function configFiles({ shippedFile, file, required = false, schemas }) {
   return {
-    ...configFileSchema(schemas),
-    required: Object.keys(schemas),
-    properties: Object.fromEntries(
-      Object.entries(schemas).map(([name, schema]) => [
-        name,
-        schema.properties === undefined
-          ? schema
-          : { ...schema, required: Object.keys(schema.properties) },
-      ]),
-    ),
+    shippedFile,
+    ownFile: file,
+    ownRequired: required,
+    schema: schemas === undefined ? undefined : configFileSchema(schemas),
+    groups: Object.keys(schemas ?? {}),
   };
 }
 
@@ -99,12 +118,7 @@ export function shippedConfigSchema(schemas) {
  * @throws {Error} When the file is missing or cannot be read, is not JSON, holds no JSON object, or has a problem the schemas find, a field they name left out among them, every problem listed
  */
 export function readShippedConfig(file, schemas) {
-  return {
-    ...readSettingsFile(file, {
-      required: true,
-      schema: schemas === undefined ? undefined : shippedConfigSchema(schemas),
-    }),
-  };
+  return readShippedSettings(configFiles({ shippedFile: file, schemas }));
 }
 
 /**
@@ -119,12 +133,7 @@ export function readShippedConfig(file, schemas) {
  * @throws {Error} When the file cannot be read (or is missing and required), is not JSON, holds no JSON object, or has a problem the schemas find, every problem listed
  */
 export function readConfigFile(file, { required = false, schemas } = {}) {
-  return {
-    ...readSettingsFile(file, {
-      required,
-      schema: schemas === undefined ? undefined : configFileSchema(schemas),
-    }),
-  };
+  return readOwnSettings(configFiles({ file, required, schemas }));
 }
 
 /**
@@ -159,8 +168,5 @@ export function readLaidConfig(
  * @returns {Object<string, Object>} The values, laid over
  */
 export function layConfig(config, overlay) {
-  const laid = { ...config };
-  for (const [name, fields] of Object.entries(overlay))
-    laid[name] = { ...(config[name] ?? {}), ...fields };
-  return laid;
+  return laySettings(config, overlay, Object.keys(overlay));
 }

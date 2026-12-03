@@ -588,12 +588,26 @@ settings, so the tool runs on its defaults, unless the caller marks the
 file required; a file that cannot be read, is not JSON, holds no JSON
 object or has a problem its schema finds stops the run.
 
+A tool's settings come from two files, read by one shared reader,
+`readLaidSettings` in `lib/settings-file.js`, which every tool uses, in
+this repo and in the projects that install it, and none copies. The
+shipped defaults, the `config-example.json` git keeps, must hold every
+setting the tool's schema names, and every field of each group of
+settings the tool names; a comment, a key whose name starts with `_`,
+is no setting and is not required. The owner's `config.json`, which git
+ignores, may be missing, and may give only some settings. The owner's
+are laid over the shipped: a setting given replaces the shipped one
+whole, save in a group, where each field given replaces the same field
+and the group's other fields stay. `readShippedSettings` and
+`readOwnSettings` read either file alone, for a tool that, with the
+owner's file refused, still answers `--help` from the shipped defaults.
+
 The settings files of this repo, and the schemas they are held to:
 
 | File | Schema | Read by |
 | --- | --- | --- |
-| A project's top `config-example.json` and `config.json`, their `apiKeys` | `apiKeysSchema` in `api-key-store/project-keys.js`: a list of services the key store knows, each once, which the example must hold; it reads no other key, since every other key of the files is the project's | The key store, for any project |
-| `apps-script-runner/config-example.json`, the runner's shipped defaults | `SHIPPED_SCHEMA` in `apps-script-runner/runner-defaults.js`: `requestTimeoutMs`, the time limit on a script's request unless the caller gives another; `cacheSecondsWhenNoneGiven`, how long Apps Script's cache keeps a value a script puts in it without a time of its own; and the comment beside that value, `_cacheSecondsWhenNoneGiven_comment` | The runner, as a script opens and as its services are built (`readRunnerDefaults`) |
+| A project's top `config-example.json` and `config.json`, their `apiKeys` | `shippedKeysSchema` and `ownKeysSchema` in `api-key-store/project-keys.js`: `apiKeys`, a list of services the key store knows, each once, which the example must hold; the example's other keys are the project's, which its own schemas hold, and `config.json` may hold `apiKeys` and those keys and no other, so a misspelled key is refused. `PROJECT_CONFIG_FILE_PATH` names a file to read in place of `config.json`, as the tests name one no test writes | The key store, for any project |
+| `apps-script-runner/config-example.json`, the runner's shipped defaults | `SETTINGS_SCHEMA` in `apps-script-runner/runner-defaults.js`: `requestTimeoutMs`, the time limit on a script's request unless the caller gives another; `cacheSecondsWhenNoneGiven`, how long Apps Script's cache keeps a value a script puts in it without a time of its own; and the comment beside that value, `_cacheSecondsWhenNoneGiven_comment` | The runner, as a script opens and as its services are built (`readRunnerDefaults`) |
 | `api-keys.json`, the key file | `KEY_FILE_SCHEMA` in `api-key-store/key-file.js`: each key's entry an object; for each service whose keys come in types, CoinGecko's, the type of its key, `"demo"` or `"paid"`, with the key and only with it; the order of priority, `priority`, a list of services' names, each once; and no other entry. It is checked as the file is read and before it is written | The key store, for any project |
 | A Node version's `config-example.json`, its shipped defaults, and its `config.json`, in its tool's folder: `crypto-price-fetchers/`, `fetch-from-any-exchange/` | `CONFIG_SCHEMAS` in the Node version (`bin/end-user/crypto-price-fetchers.js`, `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`), which it passes to the runner and the build as `configSchemas`: for each config object it names, every field the script reads each time it is called, of its kind of value. An api key, a key's type or the order of priority, which the key store sets, and a field the script reads as it loads, which a value laid after the load does not reach, are refused. The runner's `configSchemaProblems` (`apps-script-runner/config-schema-check.js`) holds each schema to its script: it loads the script with each config object watched, and names a field a schema names that the script reads as it loads, that the key store sets or that the object lacks, a field read only when called that no schema names, and a value of the script's own that its schema refuses; `test/config-schemas.test.js` runs it on each Node version | The runner, before the script opens (`apps-script-runner/config-file.js`), and the build step, before its first question |
 | `crypto-price-filler/config-example.json`, `crypto-price-filler/config.json` | `SETTINGS_SCHEMA` in `config.js` | crypto-price-filler |

@@ -11,12 +11,14 @@
  * tool runs on the committed settings. No api key is a setting: the keys
  * are kept in the repo's key store (`api-key-store/`).
  *
- * Both files are read with `readSettingsFile` (`lib/settings-file.js`) and
- * held to `SETTINGS_SCHEMA`, which names each setting the tool reads and
- * refuses any other, so a misspelled setting or a value of the wrong kind
- * stops the run, with every problem listed, before a price is asked. The
- * committed file must also hold every setting (`COMMITTED_SCHEMA`), so no
- * setting takes its default from anywhere else.
+ * Both files are read with the shared reader of settings files,
+ * `readLaidSettings` (`lib/settings-file.js`), and held to
+ * `SETTINGS_SCHEMA`, which names each setting the tool reads and refuses
+ * any other, so a misspelled setting or a value of the wrong kind stops
+ * the run, with every problem listed, before a price is asked. The
+ * committed file must also hold every setting, which the reader requires
+ * of shipped defaults, so no setting takes its default from anywhere
+ * else.
  *
  * Nothing is read as this module loads: the entry point, `index.js`, and
  * the pool source, when it first needs a setting, call `loadConfig`.
@@ -26,7 +28,7 @@
 
 import path from "path";
 import { fileURLToPath } from "url";
-import { readSettingsFile } from "../../lib/settings-file.js";
+import { readLaidSettings } from "../../lib/settings-file.js";
 import { KINDS } from "../../lib/settings-schema.js";
 import { canonicalTimeZone } from "./utils/date.js";
 
@@ -98,15 +100,6 @@ export const SETTINGS_SCHEMA = Object.freeze({
 });
 
 /**
- * The JSON Schema of the committed settings: `SETTINGS_SCHEMA`, with each
- * setting it names required.
- */
-const COMMITTED_SCHEMA = Object.freeze({
-  ...SETTINGS_SCHEMA,
-  required: Object.keys(SETTINGS_SCHEMA.properties),
-});
-
-/**
  * A settings file's name in a problem, such as
  * 'crypto-price-filler/config.json'.
  *
@@ -132,16 +125,12 @@ export function loadConfig({
   committedFile = COMMITTED_SETTINGS,
   ownFile = OWN_SETTINGS,
 } = {}) {
-  const committed = readSettingsFile(committedFile, {
-    required: true,
-    schema: COMMITTED_SCHEMA,
-    formats: SETTINGS_FORMATS,
-    name: nameOf(committedFile),
-  });
-  const own = readSettingsFile(ownFile, {
+  return readLaidSettings({
+    shippedFile: committedFile,
+    ownFile,
     schema: SETTINGS_SCHEMA,
     formats: SETTINGS_FORMATS,
-    name: nameOf(ownFile),
+    shippedName: nameOf(committedFile),
+    ownName: nameOf(ownFile),
   });
-  return { ...committed, ...own };
 }

@@ -7,11 +7,17 @@
  *
  * - `readNeededKeys` reads the services a project's programs use, its
  *   `apiKeys`, such as `{ "apiKeys": ["coingecko", "dextools"] }`, from its
- *   top folder's settings: the shipped defaults, `config-example.json`,
+ *   top folder's settings, with the shared reader of settings files
+ *   (`lib/settings-file.js`): the shipped defaults, `config-example.json`,
  *   which git keeps and which must hold `apiKeys`, with the owner's
- *   `config.json`, which git ignores, laid over them when it is there. It
- *   finds each among the services known (`services.js`). The manager asks
- *   for these keys.
+ *   `config.json`, which git ignores, laid over them when it is there, or
+ *   the file the environment variable `PROJECT_CONFIG_FILE_PATH` names in
+ *   its place, as a test names one of its own (`projectConfigFileFor`). The
+ *   owner's file may hold `apiKeys` and the other keys the shipped
+ *   defaults hold, which are the project's own, and no other key, so a
+ *   misspelled `apiKeys` is refused rather than passed over. It finds each
+ *   service among those known (`services.js`). The manager asks for these
+ *   keys.
  * - `keyFileFor` names the project's key file: `api-keys.json` in its top
  *   folder, which its `.gitignore` names, or the file the environment
  *   variable `API_KEYS_FILE_PATH` names, as a test names a file of its own.
@@ -30,7 +36,11 @@
  */
 
 import path from "node:path";
-import { readSettingsFile } from "../lib/settings-file.js";
+import {
+  laySettings,
+  readOwnSettings,
+  readShippedSettings,
+} from "../lib/settings-file.js";
 import { savedPriority } from "./key-file.js";
 import { setApiKeyPriority } from "./key-holder.js";
 import { unlockApiKeys } from "./key-prompts.js";
@@ -60,31 +70,70 @@ export function keyFileFor(projectTop, env = process.env) {
 }
 
 /**
- * The JSON Schema of the part of a project's settings file the key store
- * reads: `apiKeys`, a list of services it knows, each once, which the
- * shipped defaults must hold. The file's other keys are the project's,
- * which its own schema holds.
+ * Names a project's settings file of the owner's, laid over its shipped
+ * defaults.
+ *
+ * @param {string} projectTop - The project's top folder
+ * @param {Object<string, string>} [env=process.env] - The environment
+ * @returns {string} `PROJECT_CONFIG_FILE_PATH` when it names a file, else `config.json` in the top folder
+ */
+export function projectConfigFileFor(projectTop, env = process.env) {
+  const named = env.PROJECT_CONFIG_FILE_PATH;
+  return typeof named === "string" && named !== ""
+    ? named
+    : path.join(projectTop, PROJECT_CONFIG_FILE);
+}
+
+/**
+ * The JSON Schema of `apiKeys`: a list of the services the key store
+ * knows, each once.
  *
  * @param {Object<string, import('./services.js').Service>} services - The services known
- * @param {boolean} shipped - Whether the file is the shipped defaults, which must hold `apiKeys`
  * @returns {Object} The schema
  */
-function apiKeysSchema(services, shipped) {
+function apiKeysKind(services) {
   const names = Object.keys(services);
   return {
+    type: "array",
+    uniqueItems: true,
+    items: {
+      enum: names,
+      description: `a service the key store knows: ${names.join(", ")}`,
+    },
+    description: "a list of the services the project's programs use, each once",
+  };
+}
+
+/**
+ * The JSON Schema of a project's shipped defaults as the key store reads
+ * them: `apiKeys`, which the shared reader requires of them
+ * (`readShippedSettings`). Their other keys are the project's, which its
+ * own schemas hold, so this one names none of them and refuses none.
+ *
+ * @param {Object<string, import('./services.js').Service>} services - The services known
+ * @returns {Object} The schema
+ */
+function shippedKeysSchema(services) {
+  return { type: "object", properties: { apiKeys: apiKeysKind(services) } };
+}
+
+/**
+ * The JSON Schema of the owner's `config.json` as the key store reads it:
+ * `apiKeys`, and the other keys the shipped defaults hold, which the
+ * project's own schemas hold, and no other key, so a misspelled one, such
+ * as `apikeys`, is refused.
+ *
+ * @param {Object<string, import('./services.js').Service>} services - The services known
+ * @param {Object<string, *>} shipped - The shipped defaults, as read
+ * @returns {Object} The schema
+ */
+function ownKeysSchema(services, shipped) {
+  return {
     type: "object",
-    ...(shipped ? { required: ["apiKeys"] } : {}),
+    additionalProperties: false,
     properties: {
-      apiKeys: {
-        type: "array",
-        uniqueItems: true,
-        items: {
-          enum: names,
-          description: `a service the key store knows: ${names.join(", ")}`,
-        },
-        description:
-          "a list of the services the project's programs use, each once",
-      },
+      ...Object.fromEntries(Object.keys(shipped).map((key) => [key, true])),
+      apiKeys: apiKeysKind(services),
     },
   };
 }
@@ -92,25 +141,33 @@ function apiKeysSchema(services, shipped) {
 /**
  * Reads the services a project lists under `apiKeys`: the shipped
  * defaults' list, or the list of the owner's `config.json` in its place,
- * once each file holds to `apiKeysSchema` (`lib/settings-file.js`).
+ * once the shipped defaults hold to `shippedKeysSchema` and the owner's
+ * file to `ownKeysSchema` (`lib/settings-file.js`).
  *
  * @param {string} projectTop - The project's top folder
  * @param {Object<string, import('./services.js').Service>} [services=SERVICES] - The services known
+ * @param {Object<string, string>} [env=process.env] - The environment, for `PROJECT_CONFIG_FILE_PATH` (`projectConfigFileFor`)
  * @returns {Array<import('./services.js').Service>} The services, in the order listed
- * @throws {Error} When the shipped defaults are missing or hold no `apiKeys`, a file cannot be read or is not JSON, or an `apiKeys` is not a list of known services, each once, every problem listed
+ * @throws {Error} When the shipped defaults are missing or hold no `apiKeys`, a file cannot be read or is not JSON, an `apiKeys` is not a list of known services, each once, or the owner's file holds a key the shipped defaults do not, every problem listed
  */
-export function readNeededKeys(projectTop, services = SERVICES) {
-  const shipped = readSettingsFile(
-    path.join(projectTop, PROJECT_SHIPPED_FILE),
-    {
-      required: true,
-      schema: apiKeysSchema(services, true),
-    },
-  );
-  const own = readSettingsFile(path.join(projectTop, PROJECT_CONFIG_FILE), {
-    schema: apiKeysSchema(services, false),
+export function readNeededKeys(
+  projectTop,
+  services = SERVICES,
+  env = process.env,
+) {
+  const files = {
+    shippedFile: path.join(projectTop, PROJECT_SHIPPED_FILE),
+    ownFile: projectConfigFileFor(projectTop, env),
+  };
+  const shipped = readShippedSettings({
+    ...files,
+    schema: shippedKeysSchema(services),
   });
-  return { ...shipped, ...own }.apiKeys.map((name) =>
+  const own = readOwnSettings({
+    ...files,
+    schema: ownKeysSchema(services, shipped),
+  });
+  return laySettings(shipped, own).apiKeys.map((name) =>
     serviceNamed(name, services),
   );
 }
@@ -144,16 +201,17 @@ function priorityOf(listed, file) {
  *
  * @param {string} projectTop - The project's top folder
  * @param {Object} [options] - What a test replaces
- * @param {Object<string, string>} [options.env=process.env] - The environment, for `API_KEYS_FILE_PATH`
+ * @param {Object<string, string>} [options.env=process.env] - The environment, for `API_KEYS_FILE_PATH` and `PROJECT_CONFIG_FILE_PATH`
  * @param {Object<string, import('./services.js').Service>} [options.known=SERVICES] - The services known
  * @returns {{services: Array<string>, saved: boolean}} The services' names, highest priority first, and whether that order is the one the owner saved
  * @throws {Error} When a settings file or the key file cannot be read, or breaks its schema
  */
 export function projectPriority(projectTop, options = {}) {
-  const listed = readNeededKeys(projectTop, options.known ?? SERVICES).map(
+  const env = options.env ?? process.env;
+  const listed = readNeededKeys(projectTop, options.known ?? SERVICES, env).map(
     (service) => service.service,
   );
-  return priorityOf(listed, keyFileFor(projectTop, options.env));
+  return priorityOf(listed, keyFileFor(projectTop, env));
 }
 
 /**
@@ -163,7 +221,7 @@ export function projectPriority(projectTop, options = {}) {
  * @param {Object} options - The project, the services, and what a test replaces
  * @param {string} options.projectTop - The project's top folder
  * @param {string[]} options.services - The services the program uses, as `apiKeys` names them
- * @param {Object<string, string>} [options.env=process.env] - The environment, for `API_KEYS_PASSWORD` and `API_KEYS_FILE_PATH`
+ * @param {Object<string, string>} [options.env=process.env] - The environment, for `API_KEYS_PASSWORD`, `API_KEYS_FILE_PATH` and `PROJECT_CONFIG_FILE_PATH`
  * @param {function(string): Promise<string>} [options.ask] - Answers the password prompt, in place of the terminal
  * @param {function(string): void} [options.say] - Prints a line, in place of stderr
  * @param {import('./services.js').CheckOptions} [options.checkOptions] - What the services' checks are handed, such as a test's fetch
@@ -173,16 +231,16 @@ export function projectPriority(projectTop, options = {}) {
  */
 export async function unlockProjectKeys(options) {
   const known = options.known ?? SERVICES;
-  const listed = readNeededKeys(options.projectTop, known).map(
+  const env = options.env ?? process.env;
+  const listed = readNeededKeys(options.projectTop, known, env).map(
     (service) => service.service,
   );
   const unlisted = options.services.filter((name) => !listed.includes(name));
   if (unlisted.length > 0) {
     throw new Error(
-      `The project's apiKeys, in ${path.join(options.projectTop, PROJECT_SHIPPED_FILE)} or the ${PROJECT_CONFIG_FILE} beside it, does not list ${unlisted.join(", ")}, which a program uses`,
+      `The project's apiKeys, in ${path.join(options.projectTop, PROJECT_SHIPPED_FILE)} or ${projectConfigFileFor(options.projectTop, env)}, does not list ${unlisted.join(", ")}, which a program uses`,
     );
   }
-  const env = options.env ?? process.env;
   const file = keyFileFor(options.projectTop, env);
   const keys = await unlockApiKeys(
     {

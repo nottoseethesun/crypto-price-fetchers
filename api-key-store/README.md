@@ -25,7 +25,9 @@ each key, and saves it encrypted once its service takes it:
   file (`readNeededKeys`, `project-keys.js`): a list of the services it
   knows, each once. A file without the list, or with a service listed
   twice or one the store does not know, stops the program, with every
-  problem listed. The file's other keys are the project's.
+  problem listed. The shipped file's other keys are the project's, and
+  the owner's `config.json` may hold `apiKeys` and those keys and no
+  other, so a misspelled key, such as `apikeys`, stops the program too.
 
 - The project's key manager, which `npm run api-keys` runs, lists those keys, each saved or not, and asks for each one not saved. Nothing it prints shows a
   key's characters. Each key is saved only once its service takes it.

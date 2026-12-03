@@ -354,7 +354,7 @@ function rankServices(run) {
  * @throws {InvalidArgumentError} When apiKeys lists no such service
  */
 function serviceArgument(run, name) {
-  const service = readNeededKeys(run.projectTop, run.known).find(
+  const service = readNeededKeys(run.projectTop, run.known, run.spec.env).find(
     (listed) => listed.service === name,
   );
   if (service === undefined)

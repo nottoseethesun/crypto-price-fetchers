@@ -40,7 +40,10 @@ import {
   ROW_UTC_MS,
 } from "./helpers/stand-in-exchanges.js";
 import { standInFetch } from "./helpers/stand-in-web.js";
-import { childEnvironment } from "./helpers/child-environment.js";
+import {
+  childEnvironment,
+  keyStoreEnvironment,
+} from "./helpers/child-environment.js";
 import { makeTempFolder, removeTempFolders } from "./helpers/temp-folders.js";
 
 /**
@@ -343,6 +346,7 @@ describe("getPriceOfAnyCryptoAtAnyTime.js, the command line", () => {
       stdout,
       stderr,
       ...keys,
+      env: keyStoreEnvironment(keys.env),
     });
     return { exitCode, stdout: stdout.text, stderr: stderr.text, fetch };
   }

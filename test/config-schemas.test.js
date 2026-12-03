@@ -239,12 +239,14 @@ it("the key store checks CoinGecko's keys at the apis, and in the headers, the a
   assert.equal(written.COINGECKO_API_KEY_TYPE, "demo");
 });
 
-it("the any-time script, as committed, asks CoinGecko and CoinPaprika in the order config.json lists them in, the order of priority until the owner ranks them", () => {
+it("the any-time script, as committed, asks CoinGecko and CoinPaprika in the order the top config-example.json lists them in, the order of priority until the owner ranks them", () => {
   const exchange = APPS_SCRIPTS.find(
     (spec) => spec.name === "getPriceOfAnyCryptoAtAnyTime",
   );
   const written = writtenConfig(loadedScript(exchange), "CONFIG");
-  const listed = readNeededKeys(REPO_TOP).map((service) => service.service);
+  const listed = readNeededKeys(REPO_TOP, SERVICES, {
+    PROJECT_CONFIG_FILE_PATH: path.join(REPO_TOP, "no-such-config.json"),
+  }).map((service) => service.service);
   assert.deepEqual(
     written.API_KEY_PRIORITY,
     listed.filter((service) => exchange.services.includes(service)),

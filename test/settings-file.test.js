@@ -3,8 +3,10 @@
  * in JSON: a missing file gives no settings unless it is required, a file
  * that cannot be read, is not JSON or holds no JSON object is an error
  * that names it, and a file its schema finds a problem in is refused,
- * every problem listed; and checks settings about to be written by the
- * same rule (`checkSettings`).
+ * every problem listed; checks settings about to be written by the same
+ * rule (`checkSettings`); and reads a tool's two settings files, its
+ * shipped defaults with the owner's file laid over them
+ * (`readLaidSettings`).
  * @module test/settings-file.test
  *
  * The files are written in a temp folder of the tests' own
@@ -15,7 +17,14 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { checkSettings, readSettingsFile } from "../lib/settings-file.js";
+import {
+  checkSettings,
+  laySettings,
+  readLaidSettings,
+  readOwnSettings,
+  readSettingsFile,
+  readShippedSettings,
+} from "../lib/settings-file.js";
 import { KINDS } from "../lib/settings-schema.js";
 import { makeTempFolder, removeTempFolders } from "./helpers/temp-folders.js";
 
@@ -162,6 +171,128 @@ describe("checkSettings", () => {
         assert.equal(error.message, error.problems.join("\n"));
         return true;
       },
+    );
+  });
+});
+
+describe("readLaidSettings, a tool's shipped defaults with the owner's file laid over them", () => {
+  const SCHEMA = {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      rpcUrl: KINDS.url,
+      maxCandles: KINDS.wholeAbove0,
+      moralis: {
+        type: "object",
+        additionalProperties: false,
+        properties: { chain: KINDS.text, days: KINDS.wholeAbove0 },
+      },
+      _maxCandles_comment: KINDS.text,
+    },
+  };
+  const SHIPPED = {
+    rpcUrl: "https://rpc.test",
+    maxCandles: 1000,
+    moralis: { chain: "pulse", days: 7 },
+    _maxCandles_comment: "How many candles to read.",
+  };
+
+  /**
+   * Writes a tool's two settings files, the owner's only when given.
+   *
+   * @param {Object} shipped - The shipped defaults
+   * @param {Object} [own] - The owner's settings; with none, the owner keeps no file
+   * @returns {import('../lib/settings-file.js').SettingsFiles} The files, as the reader takes them
+   */
+  function files(shipped, own) {
+    const ownFile = path.join(folder, "config.json");
+    fs.rmSync(ownFile, { force: true });
+    if (own !== undefined) fs.writeFileSync(ownFile, JSON.stringify(own));
+    return {
+      shippedFile: write("config-example.json", JSON.stringify(shipped)),
+      ownFile,
+      schema: SCHEMA,
+      groups: ["moralis"],
+      shippedName: "tool/config-example.json",
+      ownName: "tool/config.json",
+    };
+  }
+
+  it("gives the shipped defaults when the owner keeps no config.json", () => {
+    assert.deepEqual(readLaidSettings(files(SHIPPED)), SHIPPED);
+  });
+
+  it("lays the owner's settings over them: a setting given replaces the shipped one whole, and in a group each field given replaces the same field, the group's other fields kept", () => {
+    assert.deepEqual(
+      readLaidSettings(
+        files(SHIPPED, { maxCandles: 77, moralis: { days: 30 } }),
+      ),
+      { ...SHIPPED, maxCandles: 77, moralis: { chain: "pulse", days: 30 } },
+    );
+  });
+
+  it("refuses shipped defaults that leave out a setting or a field of a group, listing every one, and takes them without a comment", () => {
+    assert.throws(
+      () =>
+        readLaidSettings(
+          files({ rpcUrl: "https://rpc.test", moralis: { chain: "pulse" } }),
+        ),
+      (error) => {
+        assert.deepEqual(error.problems, [
+          "tool/config-example.json → maxCandles is missing",
+          "tool/config-example.json → moralis.days is missing",
+        ]);
+        return true;
+      },
+    );
+    const uncommented = {
+      rpcUrl: "https://rpc.test",
+      maxCandles: 1000,
+      moralis: { chain: "pulse", days: 7 },
+    };
+    assert.deepEqual(readLaidSettings(files(uncommented)), uncommented);
+  });
+
+  it("refuses an owner's file that holds a key the schema does not name, or a value of the wrong kind, listing every problem", () => {
+    assert.throws(
+      () =>
+        readLaidSettings(
+          files(SHIPPED, { maxcandles: 77, moralis: { days: 0 } }),
+        ),
+      (error) => {
+        assert.deepEqual(error.problems, [
+          "tool/config.json → maxcandles is not a setting this tool reads",
+          "tool/config.json → moralis.days must be a whole number above 0; it is 0",
+        ]);
+        return true;
+      },
+    );
+  });
+
+  it("reads either file alone, for a tool that answers --help from its shipped defaults when the owner's file is refused", () => {
+    const refused = files(SHIPPED, { maxCandles: 0 });
+    assert.deepEqual(readShippedSettings(refused), SHIPPED);
+    assert.throws(() => readOwnSettings(refused), {
+      message:
+        "tool/config.json → maxCandles must be a whole number above 0; it is 0",
+    });
+  });
+
+  it("refuses a missing owner's file when it is required, as when the owner names one", () => {
+    assert.throws(
+      () => readLaidSettings({ ...files(SHIPPED), ownRequired: true }),
+      /: Cannot read \S*config\.json: ENOENT/,
+    );
+  });
+});
+
+describe("laySettings", () => {
+  it("keeps a group's shipped fields when the settings laid over them hold the group with no value, as a program's own may", () => {
+    assert.deepEqual(
+      laySettings({ CONFIG: { a: 1, b: 2 } }, { CONFIG: undefined }, [
+        "CONFIG",
+      ]),
+      { CONFIG: { a: 1, b: 2 } },
     );
   });
 });

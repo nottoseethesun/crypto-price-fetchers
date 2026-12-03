@@ -268,6 +268,34 @@ export function parseCommandLine(argv = process.argv) {
 }
 
 /**
+ * Reads a setting as the option it lies under reads a typed value, and,
+ * when the value is refused, says which setting it is and where it is
+ * set, which the check's own words, written to follow an option's name,
+ * leave out.
+ *
+ * @param {string} setting - The setting's name, such as 'OUTPUT_FILE'
+ * @param {*} value - Its value, from the settings
+ * @param {function(*): *} read - The option's check of a value
+ * @returns {*} The value, as the option takes it
+ * @throws {InvalidArgumentError} When the check refuses the value, naming the setting, its value and its files
+ */
+function readSetting(setting, value, read) {
+  try {
+    return read(value);
+  } catch (error) {
+    /*-
+     *  The check may come from the repo's shared helpers, whose commander
+     *  is another copy than this tool's, so the error is known by its
+     *  code, as commander itself knows it, never by its class.
+     */
+    if (error.code !== "commander.invalidArgument") throw error;
+    throw new InvalidArgumentError(
+      `The setting ${setting}, ${JSON.stringify(value)}, from crypto-price-filler/config.json or else its config-example.json, is invalid. ${error.message}`,
+    );
+  }
+}
+
+/**
  * Lays the settings under the options not typed: the settings'
  * OUTPUT_FILE under `--output`, PRICE_TARGET under `--mode` and TIME_ZONE
  * under `--tz`, each checked as the same value typed is checked.
@@ -275,15 +303,12 @@ export function parseCommandLine(argv = process.argv) {
  * @param {import('commander').Command} command - The parsed command
  * @param {Object} config - The settings (`loadConfig`)
  * @returns {void}
- * @throws {InvalidArgumentError} When OUTPUT_FILE's folder does not exist or takes no new file
+ * @throws {InvalidArgumentError} When OUTPUT_FILE's folder does not exist or takes no new file, naming the setting and its files (`readSetting`)
  */
 export function takeOptionSettings(command, config) {
   for (const [option, setting, read] of OPTION_SETTINGS) {
-    if (command.getOptionValueSource(option) === undefined)
-      command.setOptionValueWithSource(
-        option,
-        read(config[setting]),
-        "default",
-      );
+    if (command.getOptionValueSource(option) !== undefined) continue;
+    const value = readSetting(setting, config[setting], read);
+    command.setOptionValueWithSource(option, value, "default");
   }
 }

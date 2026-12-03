@@ -43,6 +43,7 @@ import { backfillChoice, backfillPrices } from "../utils/backfill.js";
 import {
   backfillIn,
   runCommandLine,
+  runIndexFromDeeperFolder,
   runIndexIn,
 } from "./helpers/regression-runs.js";
 
@@ -110,9 +111,10 @@ describe("crypto-price-filler's command line", () => {
   });
 
   it("stops before the first row, with exit code 1, on a config.json of the any-time script it refuses, naming the problem", () => {
-    const run = runIndex(["--token", "xtm", "--input", "in.csv"], {
-      STAND_IN_EXCHANGE_CONFIG: "{ not json",
-    });
+    const run = runIndex(
+      ["--token", "xtm", "--input", "in.csv", "--output", "out.csv"],
+      { STAND_IN_EXCHANGE_CONFIG: "{ not json" },
+    );
     expect(run.status).toBe(1);
     expect(run.stderr).toMatch(
       /^Error: \S*fetch-from-any-exchange[/\\]config\.json is not valid JSON: /,
@@ -258,6 +260,32 @@ describe("the file the tool writes when no --output is given", () => {
       { cwd: repoTop },
     );
     expect(checked.status).toBe(0);
+  });
+
+  it("is where a relative OUTPUT_FILE names it from the tool's folder, though the tool runs in another folder", () => {
+    const target = fs.mkdtempSync(path.join(os.tmpdir(), "filler-output-"));
+    try {
+      const output = path.join(target, "filled.csv");
+      const run = runIndexFromDeeperFolder(
+        JSON.stringify({ OUTPUT_FILE: path.relative(FILLER_DIR, output) }),
+      );
+      expect(run.status, run.stderr).toBe(0);
+      expect(fs.existsSync(output)).toBe(true);
+    } finally {
+      fs.rmSync(target, { recursive: true, force: true });
+    }
+  });
+
+  it("is refused, with exit code 1, when OUTPUT_FILE's folder does not exist, naming the setting, its value and its files", () => {
+    const run = runIndex(["--token", "xtm", "--input", "in.csv"], {
+      STAND_IN_FILLER_CONFIG: JSON.stringify({
+        OUTPUT_FILE: "no-such-folder/filled.csv",
+      }),
+    });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toBe(
+      `Error: The setting OUTPUT_FILE, "no-such-folder/filled.csv", from crypto-price-filler/config.json or else its config-example.json, is invalid. Its folder, ${path.join(FILLER_DIR, "no-such-folder")}, does not exist.\n`,
+    );
   });
 });
 
