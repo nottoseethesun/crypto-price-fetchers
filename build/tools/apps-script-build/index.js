@@ -106,7 +106,7 @@ import { helpPage, helpSection } from "./help-page.js";
  * @typedef {Object} BuildSpec
  * @property {string} name - The script's name
  * @property {ScriptFile[]} files - Its files, in the order they run
- * @property {string[]} services - The services whose keys it sends, as the top config.json names them
+ * @property {string[]} services - The services whose keys it sends, as the project's apiKeys names them
  * @property {function(Object<string, ?string>): Object<string, Object>} keyConfig - The config values that hand it the keys given, as its Node version hands them
  * @property {string} shippedConfigFile - The config-example.json its Node version reads, its shipped defaults, which sets every field the schemas name
  * @property {string} defaultConfigFile - The config.json its Node version reads, laid over the shipped defaults, which may be missing

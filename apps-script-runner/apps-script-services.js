@@ -314,6 +314,7 @@ function createLogging(log) {
  * @param {?function({level: string, text: string}): void} [options.log=null] - Takes each line the script logs, or null to drop them
  * @param {function(): number} [options.now=Date.now] - The time now, in milliseconds, for the cache's expiry
  * @param {Object<string, string>} [options.scriptProperties={}] - The Script Properties the script starts with, such as an api key it reads
+ * @param {string} [options.runnerDefaultsFile] - The runner's shipped defaults, which give the cache's time when the script gives none: `config-example.json` beside the runner, unless a test names another (`readRunnerDefaults`)
  * @returns {Object} The services, by their Apps Script names
  */
 export function createAppsScriptServices({
@@ -322,11 +323,10 @@ export function createAppsScriptServices({
   log = null,
   now = Date.now,
   scriptProperties = {},
+  runnerDefaultsFile,
 }) {
-  const cache = createCache(
-    now,
-    readRunnerDefaults().cacheSecondsWhenNoneGiven,
-  );
+  const { cacheSecondsWhenNoneGiven } = readRunnerDefaults(runnerDefaultsFile);
+  const cache = createCache(now, cacheSecondsWhenNoneGiven);
   const properties = {
     script: createProperties(scriptProperties),
     user: createProperties(),

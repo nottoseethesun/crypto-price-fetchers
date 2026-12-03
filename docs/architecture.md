@@ -626,7 +626,8 @@ defaults, which must hold every setting it reads, and lays its
 crypto-price-filler's `config.js`, `readNeededKeys` in the key store).
 crypto-price-filler lays its settings under the options a run does not
 type (`takeOptionSettings` in its `commander.js`). The runner keeps its own
-shipped default, the time limit on a script's request, in
+shipped defaults, the time limit on a script's request and how long its
+cache keeps a value a script puts there without a time of its own, in
 `apps-script-runner/config-example.json`. A Sheets script runs in a
 spreadsheet and reads no file, so its values, and its defaults for an
 argument a cell leaves out, are written in it; the Node versions' command
@@ -634,9 +635,10 @@ lines leave such an argument to the script. The build sets the Node
 version's settings at the end of the built file, and
 `test/config-schemas.test.js` holds each Node version's example to its
 schemas and to the values written in its script. `configExampleProblems`
-(`lib/repo-checks.js`) finds a `config.json` git keeps, a `config.json`,
-kept by git or named in the top `.gitignore`, with no example beside it,
-and an example the ignore rules match.
+(`lib/repo-checks.js`) finds three things: a `config.json` git keeps; a
+`config.json` git keeps or the top `.gitignore` names that has no
+`config-example.json` git keeps beside it; and a `config-example.json`
+that git's ignore rules match.
 
 Commander refuses two conflicting options only when both are typed, so
 `checkConflicts` (`lib/option-conflicts.js`) refuses a typed option that

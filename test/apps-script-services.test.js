@@ -8,6 +8,9 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { readRunnerDefaults } from "../apps-script-runner/runner-defaults.js";
 import {
   MAX_CACHE_SECONDS,
@@ -156,6 +159,30 @@ describe("CacheService", () => {
     assert.equal(cache.get("k"), "v");
     nowMs = cacheSecondsWhenNoneGiven * 1000;
     assert.equal(cache.get("k"), null);
+  });
+
+  it("keeps a value the time the runner's shipped defaults give, whatever time they give, when the script gives none", () => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "runner-defaults-"));
+    try {
+      const moved = path.join(folder, "moved.json");
+      fs.writeFileSync(
+        moved,
+        '{ "requestTimeoutMs": 60000, "cacheSecondsWhenNoneGiven": 30 }',
+      );
+      let nowMs = 0;
+      const { services } = servicesAnswering(OK, {
+        now: () => nowMs,
+        runnerDefaultsFile: moved,
+      });
+      const cache = services.CacheService.getScriptCache();
+      cache.put("k", "v");
+      nowMs = 30 * 1000 - 1;
+      assert.equal(cache.get("k"), "v");
+      nowMs = 30 * 1000;
+      assert.equal(cache.get("k"), null);
+    } finally {
+      fs.rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   it("keeps a value no longer than six hours", () => {

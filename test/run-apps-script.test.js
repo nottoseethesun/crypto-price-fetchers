@@ -14,7 +14,10 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { openAppsScript } from "../apps-script-runner/run-apps-script.js";
+import {
+  openAppsScript,
+  readOptions,
+} from "../apps-script-runner/run-apps-script.js";
 import { readRunnerDefaults } from "../apps-script-runner/runner-defaults.js";
 import { childEnvironment } from "./helpers/child-environment.js";
 import { standInFetch, startStandInWeb } from "./helpers/stand-in-web.js";
@@ -322,6 +325,24 @@ describe("the runner's shipped defaults", () => {
       defaults._cacheSecondsWhenNoneGiven_comment,
       /Google's own default.*Not recommended to change\.$/,
     );
+  });
+
+  it("give a script's request the time limit the file holds when the caller gives none, and the caller's own when it gives one", () => {
+    const folder = makeTempFolder("runner-defaults");
+    try {
+      const moved = path.join(folder, "moved.json");
+      fs.writeFileSync(
+        moved,
+        '{ "requestTimeoutMs": 1234, "cacheSecondsWhenNoneGiven": 600 }',
+      );
+      assert.equal(readOptions({}, moved).requestTimeoutMs, 1234);
+      assert.equal(
+        readOptions({ requestTimeoutMs: 50 }, moved).requestTimeoutMs,
+        50,
+      );
+    } finally {
+      removeTempFolders();
+    }
   });
 
   it("are refused when they leave a value out or give a time limit Node's timers cannot keep, naming the setting", () => {

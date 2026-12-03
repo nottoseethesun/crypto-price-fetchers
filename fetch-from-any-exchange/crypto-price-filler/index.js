@@ -126,7 +126,7 @@
  *   `config-example.json`, each named in its file's JSON Schema (`SUPPORTED_TOKENS_SCHEMA`
  *   in `supported-tokens.js`, `SETTINGS_SCHEMA` in `config.js`), which refuses a key it
  *   does not name. An api key, if the service needs one, is no setting: list the
- *   service in the repo's top `config.json` under `apiKeys`, with its check in
+ *   service in the repo's top `config-example.json` under `apiKeys`, with its check in
  *   `api-key-store/services.js`, and open it as `index.js` opens the others.
  *
  * API KEYS (kept encrypted in api-keys.json at the repo's top, never in a settings file):

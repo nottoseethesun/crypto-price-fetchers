@@ -261,7 +261,7 @@ Exit codes:
  * message and exits with 1.
  *
  * @param {string[]} [argv=process.argv] - The arguments, as process.argv holds them
- * @returns {import('commander').Command} The command, parsed, whose `opts()` gives the options, such as { token: 'grc', input: '...', output: DEFAULT_OUTPUT }
+ * @returns {import('commander').Command} The command, parsed, whose `opts()` gives the options typed, such as { token: 'grc', input: '...' }, under which `takeOptionSettings` lays the settings of those not typed
  */
 export function parseCommandLine(argv = process.argv) {
   return setupCommander().parse(argv);

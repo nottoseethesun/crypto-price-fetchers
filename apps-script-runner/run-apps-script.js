@@ -96,16 +96,18 @@ function isTextByName(value) {
  * limit on a request from the runner's shipped defaults.
  *
  * @param {Object} options - The options given
+ * @param {string} [defaultsFile] - The runner's shipped defaults: `config-example.json` beside the runner, unless a test names another (`readRunnerDefaults`)
  * @returns {{config: Object, fetchFunction: function, onLog: ?function, requestTimeoutMs: number, scriptProperties: Object<string, string>}} The options to use
  * @throws {TypeError} When an option is of the wrong kind
  * @throws {Error} When no time limit is given and the shipped defaults cannot be read (`readRunnerDefaults`)
  */
-function readOptions(options) {
+export function readOptions(options, defaultsFile) {
   const config = options.config ?? {};
   const fetchFunction = options.fetch ?? globalThis.fetch;
   const onLog = options.onLog ?? null;
   const requestTimeoutMs =
-    options.requestTimeoutMs ?? readRunnerDefaults().requestTimeoutMs;
+    options.requestTimeoutMs ??
+    readRunnerDefaults(defaultsFile).requestTimeoutMs;
   const scriptProperties = options.scriptProperties ?? {};
   if (typeof config !== "object" || Array.isArray(config))
     throw new TypeError("config must be an object");
