@@ -233,6 +233,29 @@ describe("the kinds of a time limit", () => {
   });
 });
 
+describe("the kind of a token's contract", () => {
+  it("takes an EVM address in EIP-55's case or an SVM address, and refuses any other, in one line", () => {
+    const validate = compileSettingsSchema({
+      type: "object",
+      properties: { contract: KINDS.contractAddress },
+    });
+    const wrappedSol = "So11111111111111111111111111111111111111112";
+
+    for (const contract of [EIP55_ADDRESS, wrappedSol])
+      assert.deepEqual(
+        settingsProblems("tokens.json", validate, { contract }),
+        [],
+      );
+    for (const contract of [LOWER_CASE_ADDRESS, `${wrappedSol.slice(0, -1)}0`])
+      assert.deepEqual(
+        settingsProblems("tokens.json", validate, { contract }),
+        [
+          `tokens.json → contract must be an EIP-55 address, or an SVM address: base58 that decodes to 32 bytes; it is "${contract}"`,
+        ],
+      );
+  });
+});
+
 describe("kindParser", () => {
   it("reads and checks a typed value with its kind, refusing it in the kind's words", () => {
     const count = kindParser(KINDS.wholeAbove0, asWholeNumber);

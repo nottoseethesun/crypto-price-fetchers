@@ -8,14 +8,17 @@
  * (`coinPaprikaCanGive`). A run with `--mode high` or
  * `--mode low`, for a token with a CoinPaprika id, and with no CoinPaprika
  * key saved, says so and asks whether to go on without CoinPaprika's
- * prices: y goes on, and a row no other source prices then gets `Error`;
+ * prices: y goes on, and a row no other source prices then gets `Error`
+ * in crypto-price-filler's file, and no price in the Summ price filler's;
  * Enter, n, or an input that ends with no answer stops the run, so that a
  * key can be saved first. For close, which the script asks the free server
  * for (see the any-time script's `-sources.gs`), the
  * run asks nothing.
  *
- * Fit: `index.js` asks once the run's keys are open, before any price is
- * asked for, with `lib/ask-line.js`, which takes a line typed or piped.
+ * Fit: `index.js`, and the Summ price filler's command line
+ * (`summ-price-filler/command-line.js`), ask once the run's keys are open,
+ * before any price is asked for, with `lib/ask-line.js`, which takes a
+ * line typed or piped.
  */
 import { askLine } from "../../../lib/ask-line.js";
 
@@ -23,7 +26,7 @@ import { askLine } from "../../../lib/ask-line.js";
 export const NO_COINPAPRIKA_KEY =
   "CoinPaprika gives a day's high or low only with an api key, and none is saved:\n" +
   "save one with npm run api-keys -- set coinpaprika, in the repo's top folder, then run again\n" +
-  "to have CoinPaprika's prices. Without one, a row no other source prices gets Error.";
+  "to have CoinPaprika's prices. Without one, a row no other source prices is left without a price.";
 
 /**
  * Whether a run goes on: at once, when CoinPaprika can give it prices;

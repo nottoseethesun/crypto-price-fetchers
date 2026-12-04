@@ -20,7 +20,8 @@ import {
   summCsvText,
   writeSummCsv,
 } from "../summ-csv/index.js";
-import { formText } from "../summ-csv/values.js";
+import { ADDRESS_STYLES } from "../lib/address-styles.js";
+import { readSupportedTokens } from "../fetch-from-any-exchange/crypto-price-filler/supported-tokens.js";
 import { runSummCsv } from "../summ-csv/command-line.js";
 import { capturedOutput } from "./helpers/captured-output.js";
 import { childEnvironment } from "./helpers/child-environment.js";
@@ -81,39 +82,58 @@ function rowsFile(rows) {
 }
 
 describe("the shipped settings", () => {
-  it("hold PulseChain, its own coin and its forms, and USD for reference prices", () => {
-    const settings = readSummCsvSettings();
+  it("hold PulseChain in the EVM style, with DAI priced by the DAI bridged from Ethereum, and USD for reference prices", () => {
+    const { chains, referencePriceCurrencies } = readSummCsvSettings();
 
-    assert.deepEqual(settings.referencePriceCurrencies, ["USD"]);
-    assert.equal(settings.chains.pulsechain.ownCoin, "PLS");
-    assert.equal(
-      formText(settings.chains.pulsechain.transactionHash),
-      "0x and 64 hex digits",
-    );
-    assert.equal(
-      formText(settings.chains.pulsechain.address),
-      "0x and 40 hex digits",
-    );
+    assert.deepEqual(referencePriceCurrencies, ["USD"]);
+    assert.deepEqual(chains.pulsechain, {
+      ownCoin: "PLS",
+      style: "evm",
+      geckoterminalNetwork: "pulsechain",
+      referencePriceTokens: {
+        DAI: "0xefD766cCb38EaF1dfd701853BFCe31359239F305",
+      },
+    });
   });
 
-  it("give every chain an own coin and forms of a known alphabet and a length", () => {
+  it("hold Solana, under both of Summ's names for it, and X1, in the SVM style", () => {
+    const { chains } = readSummCsvSettings();
+    const solana = {
+      ownCoin: "SOL",
+      style: "svm",
+      geckoterminalNetwork: "solana",
+    };
+
+    assert.deepEqual(chains.solana, solana);
+    assert.deepEqual(chains["solana-v2"], solana);
+    assert.deepEqual(chains.x1, {
+      ownCoin: "XNT",
+      style: "svm",
+      geckoterminalNetwork: "x1-network",
+    });
+  });
+
+  it("give every chain an own coin and a style the utility knows, and name each reference token in the token list, on the chain", () => {
+    const tokens = Object.values(readSupportedTokens().tokens);
     for (const [name, chain] of Object.entries(readSummCsvSettings().chains)) {
       assert.equal(typeof chain.ownCoin, "string", name);
-      for (const form of [chain.transactionHash, chain.address]) {
-        assert.equal(typeof formText(form), "string", name);
+      assert.ok(Object.hasOwn(ADDRESS_STYLES, chain.style), name);
+      for (const contract of Object.values(chain.referencePriceTokens ?? {}))
         assert.ok(
-          Number.isInteger(form.length) ||
-            (Number.isInteger(form.minLength) &&
-              Number.isInteger(form.maxLength)),
-          name,
+          tokens.some(
+            (token) =>
+              token.contract === contract &&
+              token.geckoterminal_network === chain.geckoterminalNetwork,
+          ),
+          `${name}: ${contract}`,
         );
-      }
     }
   });
 });
 
 describe("readSummCsvSettings", () => {
   it("refuses a settings file its schema finds a problem in, listing every problem", () => {
+    const lowerCaseDai = "0xefd766ccb38eaf1dfd701853bfce31359239f305";
     const file = path.join(
       makeTempFolder("summ-csv-settings"),
       "settings.json",
@@ -124,15 +144,11 @@ describe("readSummCsvSettings", () => {
         chains: {
           pulsechain: {
             ownCoin: "PLS",
-            transactionHash: { prefix: "0x", alphabet: "hex" },
-            address: {
-              prefix: "0x",
-              alphabet: "bech32",
-              length: 40,
-              minLength: 40,
-            },
+            style: "cosmos",
             explorer: "https://scan.pulsechain.com",
+            referencePriceTokens: { DAI: lowerCaseDai },
           },
+          solana: { ownCoin: "SOL", referencePriceTokens: {} },
         },
         referencePriceCurrencies: ["USD", "USD"],
       }),
@@ -140,9 +156,10 @@ describe("readSummCsvSettings", () => {
     assert.throws(() => readSummCsvSettings(file), {
       message: [
         "summ-csv/settings.json → chains.pulsechain.explorer is not a setting this tool reads",
-        'summ-csv/settings.json → chains.pulsechain.transactionHash must be a form: a prefix, an alphabet, and either a length or a minLength and a maxLength; it is {"prefix":"0x","alphabet":"hex"}',
-        'summ-csv/settings.json → chains.pulsechain.address.alphabet must be an alphabet the utility knows: hex, base58; it is "bech32"',
-        "summ-csv/settings.json → chains.pulsechain.address.maxLength is missing, since chains.pulsechain.address.minLength is set",
+        'summ-csv/settings.json → chains.pulsechain.style must be a style of hashes and addresses: evm, svm; it is "cosmos"',
+        `summ-csv/settings.json → chains.pulsechain.referencePriceTokens.DAI must be an EIP-55 address, or an SVM address: base58 that decodes to 32 bytes; it is "${lowerCaseDai}"`,
+        "summ-csv/settings.json → chains.solana.style is missing",
+        "summ-csv/settings.json → chains.solana.referencePriceTokens must be one or more currencies, other than the fiat ones, in which a reference price may be stated for the Summ price filler to turn into USD, each by its name with the contract of the token that prices it; it is {}",
         'summ-csv/settings.json → referencePriceCurrencies must be a list of one or more currencies, each once; it is ["USD","USD"]',
       ].join("\n"),
     });

@@ -1,0 +1,13 @@
+{
+  "pricedTypes": [
+    "income",
+    "buy",
+    "sell",
+    "outgoing-gift",
+    "airdrop",
+    "staking",
+    "mining",
+    "interest"
+  ],
+  "priceTarget": "close"
+}

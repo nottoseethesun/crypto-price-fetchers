@@ -73,6 +73,12 @@ vi.mock("../../../dex-prices/geckoterminal.js", async (importOriginal) => {
   };
 });
 
+// The committed token list, with the tests' own entry for XTM, which names MEXC's XTM
+vi.mock("../supported-tokens.js", async (importOriginal) => {
+  const runs = await import("./helpers/regression-runs.js");
+  return runs.supportedTokensWithMexcXtm(importOriginal);
+});
+
 // The committed settings, read afresh for this file, whatever a config.json holds
 vi.mock("../config.js", async () => {
   const { readFileSync } = await import("node:fs");
@@ -84,6 +90,7 @@ vi.mock("../config.js", async () => {
 
 import {
   answerCoinGeckoForPastDay,
+  answerHexWithALowOfZero,
   answerMexcCandle,
   answerPaprikaBeyondCandles,
   COINGECKO_KEY_PATTERN,
@@ -433,6 +440,27 @@ describe("fixed bugs", () => {
         await sources.getPriceFromCoinPaprika("xtm-tari", ROW_UTC_MS, "close"),
       ).toBe(2.15);
     });
+  });
+});
+
+describe("a source's answer of 0", () => {
+  beforeEach(() => {
+    clearCache();
+    answerWith(() => null);
+  });
+
+  afterEach(async () => {
+    await closeExchangeSources();
+  });
+
+  it("passes over a source's answer of 0, which is no price, and takes the next source's", async () => {
+    answerWith(answerHexWithALowOfZero);
+    const at = new Date(ROW_UTC_MS)
+      .toISOString()
+      .slice(0, 19)
+      .replace("T", " ");
+
+    expect(await getCryptoPrice("phex", at, "UTC", "low")).toBe(0.0035);
   });
 });
 

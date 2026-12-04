@@ -52,6 +52,7 @@
     "os-dependencies": "node install/install-os-dependencies.js",
     "build": "node build/tools/build.js",
     "summ-csv": "node bin/summ-csv.js",
+    "summ-price-filler": "node bin/end-user/summ-price-filler.js",
     "prelint": "husky",
     "lint": "eslint . --max-warnings 0 && markdownlint-cli2 && npm run format:check && node bin/run-actionlint.js .github/workflows/*.yml && npm run knip:files",
     "lint:fix": "eslint . --fix && markdownlint-cli2 --fix && npm run format",
@@ -71,9 +72,11 @@
   "author": "Christopher M. Balz with Grok and Claude",
   "license": "Apache-2.0",
   "dependencies": {
-    "@noble/hashes": "^2.4.0",
+    "@solana/addresses": "^8.6.0",
+    "@solana/keys": "^8.6.0",
     "ajv": "^8.20.0",
     "commander": "^12.1.0",
+    "ethers": "^6.17.0",
     "lodash": "^4.18.1",
     "zod": "^4.6.7"
   },
@@ -95,5 +98,10 @@
   },
   "engines": {
     "node": ">=24"
+  },
+  "overrides": {
+    "ethers": {
+      "ws": "^8.23.0"
+    }
   }
 }

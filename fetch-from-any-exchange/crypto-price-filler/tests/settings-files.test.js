@@ -177,10 +177,35 @@ describe("supported-tokens.json", () => {
     expect(() => readSupportedTokens(file)).toThrow(
       [
         "crypto-price-filler/supported-tokens.json → tokens.phex.geckoterminal_netwerk is not a setting this tool reads",
-        `crypto-price-filler/supported-tokens.json → tokens.phex.contract must be an EIP-55 address; it is "${LOWER_CASE_ADDRESS}"`,
+        `crypto-price-filler/supported-tokens.json → tokens.phex.contract must be an EIP-55 address, or an SVM address: base58 that decodes to 32 bytes; it is "${LOWER_CASE_ADDRESS}"`,
         "crypto-price-filler/supported-tokens.json → tokens.grc.coinpaprika_id is missing",
         "crypto-price-filler/supported-tokens.json → tokens.grc.mexc_symbol is missing",
       ].join("\n"),
+    );
+  });
+
+  it("takes a token of an SVM chain, whose contract is its mint, and refuses a mint that is no SVM address", () => {
+    const token = (contract) => ({
+      name: "Wrapped SOL",
+      coingecko_id: null,
+      coinpaprika_id: null,
+      mexc_symbol: null,
+      contract,
+      geckoterminal_network: "solana",
+      moralis_chain: null,
+    });
+    const wrappedSol = "So11111111111111111111111111111111111111112";
+    const misTyped = `${wrappedSol.slice(0, -1)}0`;
+
+    const good = writeFile("supported-tokens.json", {
+      tokens: { wsol: token(wrappedSol) },
+    });
+    expect(readSupportedTokens(good).tokens.wsol.contract).toBe(wrappedSol);
+    const bad = writeFile("supported-tokens.json", {
+      tokens: { wsol: token(misTyped) },
+    });
+    expect(() => readSupportedTokens(bad)).toThrow(
+      `crypto-price-filler/supported-tokens.json → tokens.wsol.contract must be an EIP-55 address, or an SVM address: base58 that decodes to 32 bytes; it is "${misTyped}"`,
     );
   });
 });

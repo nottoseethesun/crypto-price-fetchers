@@ -66,6 +66,11 @@ Each is an outside party's npm package.
   program parses.
 - **Ajv**, of the ajv-validator project: checks JSON against a JSON
   Schema ([Terms](#terms)).
+- **ethers**, of the ethers project: a library for EVM chains. Here it
+  checks an EVM address and an EVM transaction hash, and writes an
+  address in EIP-55's case ([Terms](#terms)). **@solana/addresses** and
+  **@solana/keys**, of the Solana Kit project: libraries for SVM chains.
+  Here they check an SVM address and an SVM transaction signature.
 - **esbuild**: compiles TypeScript and JavaScript into one file. **zod**:
   checks data against a schema. **lodash**: helper functions.
 - **ESLint**: checks JavaScript against rules. **Prettier**: formats
@@ -109,12 +114,24 @@ Each is an outside party's npm package.
   64 hexadecimal digits long, which any change to the file changes.
 - **PulseChain**: a blockchain built from Ethereum's code, which runs
   Ethereum's virtual machine, an **EVM** chain. **X1**: a blockchain
-  built from Solana's code.
+  built from Solana's code, which runs Solana's virtual machine, an
+  **SVM** chain, as Solana does.
+- **EVM style** and **SVM style**: the two ways a chain writes its
+  addresses and transaction hashes. An EVM chain writes an address as `0x`
+  and 40 hex digits, and a transaction hash as `0x` and 64. An SVM chain
+  writes an address as **base58**, text of the 58 letters and digits that
+  leave out 0, O, I and l, which decodes to 32 bytes, and names a
+  transaction by its first signature, base58 text that decodes to 64
+  bytes. Hex means the same in either letter case; base58 does not, since
+  `a` and `A` are different characters.
 - **EIP-55**: the form of an EVM chain's address in which the mix of
   capital and small letters is a checksum of it.
 - **LP Ranger**: the owner's bot that manages his liquidity positions on
   **9mm**, a decentralized exchange on PulseChain; its rules are the
   coding standards of his projects.
 - **Summ**: the crypto tax calculator the owner keeps his books in.
+- **Reference price**: the price per unit of a row's token that a row of a
+  csv file for Summ may carry, in the columns `Reference Price Per Unit`
+  and `Reference Price Currency`.
 - **PBKDF2**: a function that makes an encryption key from a password.
   **AES-256-GCM**: the encryption the key store keeps each api key in.

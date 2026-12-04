@@ -29,7 +29,7 @@
       "name": "Tari",
       "coingecko_id": "minotari",
       "coinpaprika_id": "xtm-tari",
-      "mexc_symbol": "XTM"
+      "mexc_symbol": null
     },
     "xtz": {
       "name": "Tezos",

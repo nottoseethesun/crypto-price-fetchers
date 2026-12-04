@@ -101,7 +101,8 @@
  *     "moralis_chain": "0x171"                 // Moralis's id for its chain, or null
  *   GeckoTerminal lists its network ids at https://api.geckoterminal.com/api/v2/networks,
  *   and Moralis its chain ids in its documentation. The "phex" entry, HEX on PulseChain,
- *   is an example.
+ *   is an example. On an SVM chain such as Solana or X1, "contract" is the token's mint,
+ *   an SVM address (base58 that decodes to 32 bytes), where an EVM chain's is EIP-55.
  *
  * ADDING A NEW DATA SOURCE:
  *
@@ -136,7 +137,9 @@
  *                        one of its paid plans, sent to its Pro api. Save it with
  *                        `npm run api-keys`, in the repo's top folder, which tells the
  *                        two apart and saves the key's type with it. Without one,
- *                        CoinGecko is asked without a key.
+ *                        CoinGecko is asked without a key. A paid plan's key also
+ *                        serves the candles of the pools, through CoinGecko's Pro
+ *                        api, for which the client sets no 180-day edge.
  *
  *   CoinPaprika          A key for one of CoinPaprika's paid plans, if you buy one
  *                        (https://coinpaprika.com/api). Save it with `npm run api-keys`,
@@ -156,8 +159,10 @@
  *
  *   MEXC, CoinGecko and CoinPaprika: the Sheets script sends a request again after each
  *   wait in its CONFIG.RETRY_DELAYS_MS while the service refuses it as one too many
- *   (status 429). GeckoTerminal is asked at most 20 times a minute, and a request it
- *   refuses is sent again after 10, 30 and 60 seconds (the repo's `dex-prices/`).
+ *   (status 429). GeckoTerminal is asked at most 20 times a minute, and, with a paid
+ *   plan's CoinGecko key, the pools are asked through CoinGecko's Pro api, at most 250
+ *   times a minute. A request either refuses is sent again after 10, 30 and 60 seconds
+ *   (the repo's `dex-prices/`).
  *
  * OTHER SETTINGS (config-example.json, or config.json to override):
  *
