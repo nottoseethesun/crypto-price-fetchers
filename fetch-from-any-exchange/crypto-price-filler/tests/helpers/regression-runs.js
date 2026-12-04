@@ -10,7 +10,9 @@
  * The answers stand in for the price services at the http layer: MEXC for
  * a pair it lists, CoinGecko for a coin MEXC does not list, and
  * CoinPaprika for a day its plan's candles do not reach, or with the
- * candle of the day asked (`answerPaprikaCandleOfTheDay`); `dateAt` is a
+ * candle of the day asked (`answerPaprikaCandleOfTheDay`), and, for HEX on
+ * PulseChain, a GeckoTerminal candle with a low of 0 and CoinGecko's hours
+ * of the day (`answerHexWithALowOfZero`); `dateAt` is a
  * stand-in for the script's clock, for a time in a day not yet over. The
  * runs start
  * the command line, `bin/end-user/crypto-price-filler.js`, in a child process with
@@ -491,4 +493,59 @@ export function inTimeZone(zone, run) {
       process.env.TZ = saved;
     }
   }
+}
+
+/** HEX's contract on PulseChain, the `phex` entry of the token list. */
+const HEX_CONTRACT = "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39";
+
+/** A pool of HEX: made up. */
+const HEX_POOL = "0x2222222222222222222222222222222222222222";
+
+/** The open of the minute that holds the row's time, in unix seconds. */
+const MINUTE_OPEN = Math.floor(ROW_UTC_MS / 60000) * 60;
+
+/**
+ * Answers as a stand-in web for HEX on PulseChain: GeckoTerminal lists one
+ * pool, whose minute candle has a low of 0 and a close of 0.004, and
+ * CoinGecko's hourly prices of the 24 hours around the time are 0.0035 and
+ * 0.0036; anything else reads as a 404.
+ *
+ * @param {string} url - The requested url
+ * @returns {*} The json body, or null for a 404
+ */
+export function answerHexWithALowOfZero(url) {
+  if (url.includes(`/tokens/${HEX_CONTRACT}/pools`)) {
+    const hex = { data: { id: `pulsechain_${HEX_CONTRACT.toLowerCase()}` } };
+    const other = { data: { id: "pulsechain_0xother" } };
+    return {
+      data: [
+        {
+          attributes: {
+            address: HEX_POOL,
+            name: "HEX / WPLS",
+            reserve_in_usd: "1000000",
+            volume_usd: { h24: "5000" },
+          },
+          relationships: { base_token: hex, quote_token: other },
+        },
+      ],
+    };
+  }
+  if (url.includes("/ohlcv/minute"))
+    return {
+      data: {
+        attributes: {
+          ohlcv_list: [[MINUTE_OPEN, 0.004, 0.0045, 0, 0.004, 100]],
+        },
+      },
+      meta: { base: { address: HEX_CONTRACT }, quote: { address: "0xother" } },
+    };
+  if (url.includes("/market_chart/range"))
+    return {
+      prices: [
+        [ROW_UTC_MS - 3600000, 0.0035],
+        [ROW_UTC_MS, 0.0036],
+      ],
+    };
+  return null;
 }

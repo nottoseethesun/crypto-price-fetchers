@@ -28,11 +28,8 @@
  *    asks whether to go on without CoinPaprika's prices.
  * 6. Each token's price at each time is asked once, in the filler's order
  *    of sources, with the source of each (`getCryptoPriceAndSource`), with
- *    a progress bar; an answer that is not a number above zero, such as a
- *    candle's low of 0, counts as no price, since summ-csv would refuse it,
- *    and the order of sources stops at the first answer, so the sources
- *    after the one that gave it are not asked; the worker that runs the any-time script's sources is closed once they
- *    are asked, whatever happens.
+ *    a progress bar; the worker that runs the any-time script's sources is
+ *    closed once they are asked, whatever happens.
  * 7. The prices go into the rows (`applyPrices`), which summ-csv writes
  *    (`writeSummCsv`) with the input as the template, so the file keeps
  *    the input's header exactly.
@@ -291,17 +288,6 @@ async function askPrices(run) {
         );
       } catch (error) {
         logv(run.verbose, 1, `No price for ${key}: ${messageOf(error)}`);
-        answer = { price: null, source: null };
-      }
-      if (
-        answer.price !== null &&
-        !(Number.isFinite(answer.price) && answer.price > 0)
-      ) {
-        logv(
-          run.verbose,
-          1,
-          `No price for ${key}: ${answer.source} gave ${answer.price}, which is no price above zero`,
-        );
         answer = { price: null, source: null };
       }
       prices.set(key, answer);

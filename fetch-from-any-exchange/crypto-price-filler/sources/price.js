@@ -1,7 +1,7 @@
 /**
  * @file price.js
  * @description Main price fetching logic for crypto-price-filler.
- * Each token is asked of five sources until one gives a price: Moralis
+ * Each token is asked of five sources until one gives a price above zero: Moralis
  * (with a saved key) and GeckoTerminal, for a token that trades in pools
  * and names its contract in supported-tokens.json; and MEXC, CoinGecko and
  * CoinPaprika, the Sheets script getPriceOfAnyCryptoAtAnyTime's
@@ -239,6 +239,34 @@ async function tryExchangeSource(
 }
 
 /**
+ * Whether a source's answer is a price: a number above zero. An answer of
+ * 0, such as the low of a candle with a low of 0, is none.
+ * @param {*} answer - The source's answer
+ * @returns {boolean} Whether it is a price
+ */
+function isPriceAboveZero(answer) {
+  return typeof answer === "number" && Number.isFinite(answer) && answer > 0;
+}
+
+/**
+ * Asks the sources in order until one gives a price above zero, passing
+ * over an answer that is none, such as 0, for the next source's.
+ * @param {string[]} order - The sources' names, in the order to ask them
+ * @param {Object<string, function(): Promise<?number>>} askSource - Asks each source, by its name
+ * @param {boolean} verbose - Enable verbose logging
+ * @returns {Promise<{price: ?number, source: ?string}>} The price and the source that gave it, each null when none gave one
+ */
+async function firstPriceAboveZero(order, askSource, verbose) {
+  for (const name of order) {
+    const answer = await askSource[name]();
+    if (isPriceAboveZero(answer)) return { price: answer, source: name };
+    if (answer !== null)
+      logv(verbose, 1, `${name} gave ${answer}, which is no price above zero`);
+  }
+  return { price: null, source: null };
+}
+
+/**
  * A price, and the source that gave it.
  * @typedef {Object} PriceAndSource
  * @property {number|null} price - The price in USD, or null when no source gave one
@@ -262,7 +290,9 @@ async function tryExchangeSource(
  * The last three are the Sheets script's price sources (`exchange.js`);
  * each is skipped when the token's entry names no id for it. When the
  * script's sources cannot be opened, so the order cannot be had, the price
- * is null, and nothing is cached. The run's cache keeps the source's name
+ * is null, and nothing is cached. An answer that is not a number above
+ * zero, such as a candle's low of 0, is no price, and the next source is
+ * asked. The run's cache keeps the source's name
  * beside each price, so a price from the cache names the source that gave
  * it.
  *
@@ -362,15 +392,11 @@ export async function getCryptoPriceAndSource(
         verbose,
       ),
   };
-  let price = null;
-  let source = null;
-  for (const name of order) {
-    price = await askSource[name]();
-    if (price !== null) {
-      source = name;
-      break;
-    }
-  }
+  const { price, source } = await firstPriceAboveZero(
+    order,
+    askSource,
+    verbose,
+  );
 
   // Cache and return
   storeInCache(cacheKey, price, testCache);

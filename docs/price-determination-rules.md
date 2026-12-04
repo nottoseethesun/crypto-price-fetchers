@@ -571,7 +571,8 @@ settings in that folder's `config.json`, laid over the
 ### The Order of the Filler's Sources
 
 For each row, the filler asks these sources in turn, and takes the first
-price one gives:
+price above zero one gives; an answer of 0, such as the low of a candle
+with a low of 0, is no price, and the next source is asked:
 
 - Moralis, for `--mode close`, for a token whose entry names its
   contract and Moralis's id for its chain, when a Moralis key is saved.
@@ -760,9 +761,6 @@ Each row is planned in this order, and the first case that fits decides:
    shipped.
 
 A row of the fourth case that no source priced keeps its reference price:
-an empty one, or, run with `--overwrite`, the USD one it had. A source's
-answer that is not a number above zero, such as a candle's low of 0,
-counts as no price; the order of sources stops at the source that gave it,
-so the sources after it are not asked. A price is
+an empty one, or, run with `--overwrite`, the USD one it had. A price is
 written as a number, which summ-csv writes as plain decimal text, never in
 exponent form.

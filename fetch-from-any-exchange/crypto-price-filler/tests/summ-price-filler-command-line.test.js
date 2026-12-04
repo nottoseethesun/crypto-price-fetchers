@@ -391,7 +391,7 @@ describe("the Summ price filler's command line", () => {
   );
 
   it(
-    "takes a source's price of 0 as no price, which summ-csv would refuse, and writes the file without it",
+    "passes over a source's price of 0, which is no price, and writes the row without one",
     () => {
       const file = summFile([
         line({
