@@ -191,7 +191,7 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
 - [docs/engineering.md](docs/engineering.md#test-files) names every test
   file and helper, which the repo checks hold it to.
 
-A new clone installs both packages, by the two `npm ci` lines of
+A new clone installs both packages, by the one `npm ci` of
 [Quick Start](docs/engineering.md#quick-start), and runs the gate,
 `npm run check`, which needs no saved key
 ([Tests](docs/engineering.md#tests)).

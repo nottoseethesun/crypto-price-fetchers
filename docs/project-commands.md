@@ -129,7 +129,7 @@ them, after the lint, and must pass before a commit and a push.
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
 | `audit:actionlint` | `--help` | Runs `run-actionlint --check`: downloads every archive of the release of actionlint that `lint` runs, and fails when one cannot be downloaded, or its SHA-256 or its program's differs from the one `actionlint/release.js` pins; npm audit does not cover actionlint, which is no npm package. `audit:deps` runs it. | `npm run audit:actionlint` |
-| `audit:deps` | — | `npm audit` at the `high` threshold over the packages that ship (`--omit=dev`), the repo's and crypto-price-filler's, then `audit:dex-screener` and `audit:actionlint`. | `npm run audit:deps` |
+| `audit:deps` | — | `npm audit` at the `high` threshold over the packages that ship (`--omit=dev`), the repo's and crypto-price-filler's, which the one lockfile holds, then `audit:dex-screener` and `audit:actionlint`. | `npm run audit:deps` |
 | `audit:dex-screener` | `--help` | Downloads each file of DEX Screener's Google Sheets functions at the commit the build step uses, and fails when one cannot be downloaded or its SHA-256 differs from the one the build checks; npm audit does not cover that code. `audit:deps` runs it. | `npm run audit:dex-screener` |
 | `audit:secrets` | — | Every file of the repo but those `.secretlintignore` names, checked for keys and credentials by secretlint. | `npm run audit:secrets` |
 | `audit:security` | — | The security lint, ESLint with `eslint-security.config.js`: the rules of eslint-plugin-security, against code open to attack, of eslint-plugin-no-secrets, against strings that look like keys, and `no-secret-logging`, this repo's rule against printing a name that may hold a secret. | `npm run audit:security` |
@@ -137,7 +137,7 @@ them, after the lint, and must pass before a commit and a push.
 | `format:check` | — | Prettier in check mode; fails rather than rewriting. | `npm run format:check` |
 | `test` | — | The tests of the runner, which runs a Sheets script under Node; the Node versions; the build step; the menu the built file adds to a spreadsheet; the price clients of the services that price pools; the key store; the two lint rules; the versions tool; the Summ CSV writer; the actionlint runner; the shared helpers; every command line's help, and its help into a closed pipe; the package's exports; and the repo's tracked files, held to the checks of `lib/repo-checks.js`; on Node's test runner. The tests whose names hold some words run as `node --test --test-timeout=60000 --test-name-pattern="openAppsScript" "test/*.test.js"`. | `npm test` |
 | `test:coverage` | — | The same tests with coverage, failing below 80% of lines covered. | `npm run test:coverage` |
-| `test:filler` | — | crypto-price-filler's `test:strict`, from the top folder. | `npm run test:filler` |
+| `test:filler` | — | crypto-price-filler's `test:strict`, from the top folder, in its workspace (`--workspace`). | `npm run test:filler` |
 
 `test` and `test:coverage`, and so `check`, pass `--test-timeout=60000`
 to Node's test runner: a test or hook still running after a minute
@@ -159,9 +159,11 @@ npm runs this command itself, before another one.
 
 ## crypto-price-filler's Commands
 
-crypto-price-filler is a package of its own, with its own commands. They
-run in `fetch-from-any-exchange/crypto-price-filler/`, after
-`npm ci` there. Its lint is the top folder's.
+crypto-price-filler is a package of its own, a workspace of the top
+package, with its own commands. They run in
+`fetch-from-any-exchange/crypto-price-filler/`, after `npm ci` in the
+repo's top folder, which installs its packages too. Its lint is the top
+folder's.
 
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
