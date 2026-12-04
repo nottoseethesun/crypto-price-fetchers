@@ -73,11 +73,12 @@ in: the runner, which runs a Sheets script under Node, the key store,
 which keeps the api keys encrypted, the price clients (`dex-prices/`), the
 Summ CSV writer (`summ-csv/`), which the Summ price filler writes its file
 through, and the shared helpers (`lib/`). All come from the repo's top folder,
-so the tool needs the packages of both folders, which npm installs. From the repo's top folder:
+so the tool needs the packages of both folders. The top folder's
+`package.json` names this folder as a workspace, so one `npm ci`, from the
+repo's top folder, installs both:
 
 ```bash
 npm ci
-npm ci --prefix fetch-from-any-exchange/crypto-price-filler
 ```
 
 See [Install](../../README.md#install) in the repo's README.

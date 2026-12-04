@@ -1,19 +1,26 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": [
-    "bin/*.js",
-    "bin/end-user/*.js",
-    "build/tools/*.js",
-    "eslint-security.config.js",
-    "apps-script-runner/script-worker.js",
-    "lib/stand-in-settings-preload.js",
-    "fetch-from-any-exchange/crypto-price-filler/index.js",
-    "fetch-from-any-exchange/crypto-price-filler/vitest.config.js",
-    "fetch-from-any-exchange/crypto-price-filler/tests/**/*.test.js",
-    "fetch-from-any-exchange/crypto-price-filler/tests/helpers/full-disk-preload.js",
-    "fetch-from-any-exchange/crypto-price-filler/tests/helpers/stand-in-fetch-preload.js",
-    "fetch-from-any-exchange/crypto-price-filler/tests/helpers/summ-stand-in-web-preload.js",
-    "test/**/*.test.js"
-  ],
-  "project": ["**/*.js"]
+  "workspaces": {
+    ".": {
+      "entry": [
+        "bin/*.js",
+        "bin/end-user/*.js",
+        "build/tools/*.js",
+        "eslint-security.config.js",
+        "apps-script-runner/script-worker.js",
+        "lib/stand-in-settings-preload.js",
+        "test/**/*.test.js"
+      ],
+      "project": ["**/*.js"]
+    },
+    "fetch-from-any-exchange/crypto-price-filler": {
+      "entry": [
+        "tests/**/*.test.js",
+        "tests/helpers/full-disk-preload.js",
+        "tests/helpers/stand-in-fetch-preload.js",
+        "tests/helpers/summ-stand-in-web-preload.js"
+      ],
+      "project": ["**/*.js"]
+    }
+  }
 }

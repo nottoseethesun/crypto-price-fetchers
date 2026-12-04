@@ -258,17 +258,15 @@ step gives.
 
 ### 1. Node and the Packages
 
-Clone the repo, then, from its top folder, install the top folder's
-packages, then those of crypto-price-filler, which has a package of its
-own and uses the top folder's too. npm installs the packages each
-folder's `package.json` lists, at the versions its `package-lock.json`
-keeps:
+Clone the repo, then, from its top folder, install its packages. One
+`npm ci` installs them all: those of the top folder and those of
+crypto-price-filler, which has a package of its own, a workspace of the
+top package, at the versions the top folder's `package-lock.json` keeps:
 
 ```bash
 git clone https://github.com/nottoseethesun/crypto-price-fetchers.git
 cd crypto-price-fetchers
 npm ci
-npm ci --prefix fetch-from-any-exchange/crypto-price-filler
 ```
 
 ### 2. Operating-System Programs
@@ -478,12 +476,11 @@ in the lint.
 ## Update
 
 From the repo's top folder, take the newest commit of `main`, then install
-the packages its lockfiles name:
+the packages its lockfile names:
 
 ```bash
 git pull
 npm ci
-npm ci --prefix fetch-from-any-exchange/crypto-price-filler
 ```
 
 The api keys, in `api-keys.json`, and your settings in the config.json

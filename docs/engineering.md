@@ -67,8 +67,7 @@ as one file, with the saved keys set in it, for one paste into Apps Script.
 From the repo's top folder:
 
 ```bash
-npm ci
-npm ci --prefix fetch-from-any-exchange/crypto-price-filler
+npm ci                      # the packages of the repo and of crypto-price-filler, its workspace
 npm run api-keys            # save the api keys, once
 npm run check               # the gate
 npm run build apps-script   # the Sheets scripts as one file, for Apps Script
@@ -721,7 +720,7 @@ every file but those `.secretlintignore` names, through secretlint.
 
 | Command | What it runs | What it catches |
 | ------- | ------------ | --------------- |
-| `npm run audit:deps` | `npm audit --audit-level=high --omit=dev`, for the repo and crypto-price-filler, then `npm run audit:dex-screener` and `npm run audit:actionlint` | Known vulnerabilities, of high severity or worse, in the packages that ship; then what the next two rows say. |
+| `npm run audit:deps` | `npm audit --audit-level=high --omit=dev`, for the repo and crypto-price-filler, its workspace, whose packages the one lockfile holds, then `npm run audit:dex-screener` and `npm run audit:actionlint` | Known vulnerabilities, of high severity or worse, in the packages that ship; then what the next two rows say. |
 | `npm run audit:dex-screener` | `build/tools/audit-dex-screener.js`: downloads each file of DEX Screener's Google Sheets functions at the commit `build/tools/apps-script-build/dex-screener-files.js` names | A file that cannot be downloaded, or whose SHA-256 differs from the one written there. npm audit covers only packages installed from npm, and this code is not one. The build step runs the same audit before it compiles those files. |
 | `npm run audit:actionlint` | `run-actionlint --check`: downloads every archive of the actionlint release `actionlint/release.js` names | An archive that cannot be downloaded, or whose SHA-256, or its program's, differs from the one written there. npm audit does not cover actionlint, which is no npm package; the lint makes the same checks on the one archive it runs. |
 | `npm run audit:security` | ESLint with `eslint-security.config.js` | Code open to attack (eslint-plugin-security), strings that look like keys (eslint-plugin-no-secrets), and printing a name that may hold a secret (`no-secret-logging`). |
@@ -789,7 +788,7 @@ request to `main`, and by hand:
 
 | Workflow | Job | Runs |
 | -------- | --- | ---- |
-| `ci.yml` | check-latest-nodejs-lts (Node 26), check-oldest-nodejs-supported (Node 24) | `npm run check`, after installing the repo's packages and crypto-price-filler's. |
+| `ci.yml` | check-latest-nodejs-lts (Node 26), check-oldest-nodejs-supported (Node 24) | `npm run check`, after `npm ci`, which installs the repo's packages and crypto-price-filler's. |
 | `security-audit.yml` | Dependency Audit, Security Lint, Secret Scan | Each audit as a job of its own; Dependency Audit runs `npm run audit:deps`, so the checks of DEX Screener's files and of actionlint's archives with it. |
 
 The two checks of `ci.yml` are named for their roles, not their Node

@@ -26,7 +26,9 @@ is introduced in the doc that is its home, which
   The field `engines` of a `package.json` names the versions of Node its
   package runs on.
   `package-lock.json`, the lockfile, records the exact version of each
-  package npm installed. **npx**, npm's command that runs a package's
+  package npm installed. A **workspace** is a package in a folder of a
+  repo that the top `package.json` names under `workspaces`: npm installs
+  its packages with the top package's, from the top lockfile. **npx**, npm's command that runs a package's
   program and may download it first, is never used here.
   **npm audit**: npm's check of the installed packages against the
   known vulnerabilities the **npm registry**, the service npm installs
