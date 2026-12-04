@@ -1,5 +1,23 @@
 {
   "tokens": {
+    "420": {
+      "name": "420LIFE on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xebfc550F4567a12fD502cA2A95A453051f49484b",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "808": {
+      "name": "808 on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x50F1ca62e6Fb8Adf438ca1F50067AB83670094A6",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
     "grc": {
       "name": "GridCoin",
       "coingecko_id": "gridcoin-research",
@@ -33,6 +51,2477 @@
       "contract": "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39",
       "geckoterminal_network": "pulsechain",
       "moralis_chain": "0x171"
+    },
+    "xmr": {
+      "name": "Monero",
+      "coingecko_id": "monero",
+      "coinpaprika_id": "xmr-monero",
+      "mexc_symbol": null
+    },
+    "ltc": {
+      "name": "Litecoin",
+      "coingecko_id": "litecoin",
+      "coinpaprika_id": "ltc-litecoin",
+      "mexc_symbol": "LTC"
+    },
+    "lbc": {
+      "name": "LBRY Credits",
+      "coingecko_id": null,
+      "coinpaprika_id": "lbc-lbry-credits",
+      "mexc_symbol": "LBC"
+    },
+    "doge": {
+      "name": "Dogecoin",
+      "coingecko_id": "dogecoin",
+      "coinpaprika_id": "doge-dogecoin",
+      "mexc_symbol": "DOGE"
+    },
+    "rune": {
+      "name": "THORChain",
+      "coingecko_id": "thorchain",
+      "coinpaprika_id": "rune-thorchain",
+      "mexc_symbol": "RUNE"
+    },
+    "fil": {
+      "name": "Filecoin",
+      "coingecko_id": "filecoin",
+      "coinpaprika_id": "fil-filecoin",
+      "mexc_symbol": "FIL"
+    },
+    "xbt": {
+      "name": "Bitcoin Blake2b (the BIP 110 fork)",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "note": "No price source lists it"
+    },
+    "dash": {
+      "name": "Dash",
+      "coingecko_id": "dash",
+      "coinpaprika_id": "dash-dash",
+      "mexc_symbol": null
+    },
+    "dgb": {
+      "name": "DigiByte",
+      "coingecko_id": "digibyte",
+      "coinpaprika_id": "dgb-digibyte",
+      "mexc_symbol": null
+    },
+    "kmd": {
+      "name": "Komodo",
+      "coingecko_id": "komodo",
+      "coinpaprika_id": "kmd-komodo",
+      "mexc_symbol": null
+    },
+    "eos": {
+      "name": "EOS",
+      "coingecko_id": "eos",
+      "coinpaprika_id": "eos-eos",
+      "mexc_symbol": null
+    },
+    "eth": {
+      "name": "Ether",
+      "coingecko_id": "ethereum",
+      "coinpaprika_id": "eth-ethereum",
+      "mexc_symbol": "ETH",
+      "note": "Its pool price comes from weth, Wrapped Ether"
+    },
+    "bnb": {
+      "name": "BNB",
+      "coingecko_id": "binancecoin",
+      "coinpaprika_id": "bnb-binance-coin",
+      "mexc_symbol": "BNB"
+    },
+    "ethw": {
+      "name": "EthereumPoW",
+      "coingecko_id": "ethereum-pow-iou",
+      "coinpaprika_id": "ethw-ethereum-pow",
+      "mexc_symbol": "ETHW"
+    },
+    "glmr": {
+      "name": "Moonbeam (GLMR)",
+      "coingecko_id": "moonbeam",
+      "coinpaprika_id": "glmr-moonbeam",
+      "mexc_symbol": "GLMR"
+    },
+    "ftm": {
+      "name": "Fantom (FTM)",
+      "coingecko_id": "fantom",
+      "coinpaprika_id": "ftm-fantom",
+      "mexc_symbol": null
+    },
+    "avax": {
+      "name": "Avalanche (AVAX)",
+      "coingecko_id": "avalanche-2",
+      "coinpaprika_id": "avax-avalanche",
+      "mexc_symbol": "AVAX"
+    },
+    "s": {
+      "name": "Sonic (S)",
+      "coingecko_id": "sonic-3",
+      "coinpaprika_id": "s-sonic",
+      "mexc_symbol": "S"
+    },
+    "pls": {
+      "name": "PulseChain (PLS)",
+      "coingecko_id": "pulsechain",
+      "coinpaprika_id": "pls-pulsechain",
+      "mexc_symbol": null,
+      "note": "Its pool price comes from wpls, Wrapped PLS"
+    },
+    "pol": {
+      "name": "Polygon (POL)",
+      "coingecko_id": "polygon-ecosystem-token",
+      "coinpaprika_id": "pol-polygon-ecosystem-token",
+      "mexc_symbol": "POL"
+    },
+    "vara": {
+      "name": "Vara Network (VARA)",
+      "coingecko_id": "vara-network",
+      "coinpaprika_id": "vara-vara-network",
+      "mexc_symbol": null
+    },
+    "9inch": {
+      "name": "9INCH on PulseChain",
+      "coingecko_id": "9inch",
+      "coinpaprika_id": "9inch-9inch",
+      "mexc_symbol": null,
+      "contract": "0x3ca80d83277e721171284667829c686527B8b3c5",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "9mm": {
+      "name": "9MM on PulseChain",
+      "coingecko_id": "9mm",
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x7b39712Ef45F7dcED2bBDF11F3D5046bA61dA719",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "9mm-base": {
+      "name": "9MM on Base",
+      "coingecko_id": "9mm",
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xe290816384416fb1dB9225e176b716346dB9f9fE",
+      "geckoterminal_network": "base",
+      "moralis_chain": "0x2105"
+    },
+    "9mm-eth": {
+      "name": "9MM on Ethereum",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x824b556259C69d7F2F12F3b21811Cfb00CE126aF",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "9mm-sonic": {
+      "name": "9MM on Sonic",
+      "coingecko_id": "9mm",
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xC5cB0B67D24d72b9D86059344c88Fb3cE93BF37C",
+      "geckoterminal_network": "sonic",
+      "moralis_chain": null
+    },
+    "aco": {
+      "name": "A Clockwork Orange on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x95ED59aE373C830E771379A4B3F5616512e8E9c5",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "actr": {
+      "name": "Actuator on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "actr-actuator",
+      "mexc_symbol": null,
+      "contract": "0x85DF7cE20A4CE0cF859804b45cB540FFE42074Da",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "afenix": {
+      "name": "FENIX on Avalanche",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xC3e8abfA04B0EC442c2A4D65699a40F7FcEd8055",
+      "geckoterminal_network": "avax",
+      "moralis_chain": "0xa86a"
+    },
+    "ahoy": {
+      "name": "Apes On Yachts on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x891B9eE2F026f8099bd2D15C201fd3E44d708A08",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "alien": {
+      "name": "ALIEN on PulseChain",
+      "coingecko_id": "alien",
+      "coinpaprika_id": "alien-alien-1",
+      "mexc_symbol": null,
+      "contract": "0x1B7B541BeA3aF39292FCe08649e4C4e1BEE408a1",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "alive": {
+      "name": "AxisAlive on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xB0eBAf9378d6E7531ba09403A12636947CC2f84b",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "apu": {
+      "name": "Apu Apustaja on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x3bC3f6CC8d298030F3DfB3414e0fca61ce8eB4c1",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "atropa": {
+      "name": "Atropa on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xCc78A0acDF847A2C1714D2A925bB4477df5d48a6",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "atropa-3694": {
+      "name": "THEPEGGENING on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x36941b2aef173ccbf929C1d116785705143a514C",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "aunty": {
+      "name": "Judge Aunty Carol on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x51a05d2df463540c2176bADdFA946fAA0A3B5dC6",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "axen": {
+      "name": "XEN Crypto on Avalanche",
+      "coingecko_id": "xen-crypto",
+      "coinpaprika_id": "xen-xen-crypto",
+      "mexc_symbol": null,
+      "contract": "0xC0C5AA69Dbe4d6DDdfBc89c0957686ec60F24389",
+      "geckoterminal_network": "avax",
+      "moralis_chain": "0xa86a"
+    },
+    "axis": {
+      "name": "AxisAlive on PulseChain",
+      "coingecko_id": "axis-alive",
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x8BDB63033b02C15f113De51EA1C3a96Af9e8ecb5",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "axn": {
+      "name": "Axion on Polygon",
+      "coingecko_id": null,
+      "coinpaprika_id": "axn-axion",
+      "mexc_symbol": null,
+      "contract": "0x839F1a22A59eAAf26c85958712aB32F80FEA23d9",
+      "geckoterminal_network": "polygon_pos",
+      "moralis_chain": "0x89"
+    },
+    "bat": {
+      "name": "Basic Attention Token on Ethereum",
+      "coingecko_id": "basic-attention-token",
+      "coinpaprika_id": "bat-basic-attention-token",
+      "mexc_symbol": null,
+      "contract": "0x0D8775F648430679A709E98d2b0Cb6250d2887EF",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "bat-ethw": {
+      "name": "Basic Attention Token on EthereumPoW",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x0D8775F648430679A709E98d2b0Cb6250d2887EF",
+      "geckoterminal_network": "ethw",
+      "moralis_chain": null
+    },
+    "bbc": {
+      "name": "Big Bonus Coin on PulseChain",
+      "coingecko_id": "big-bonus-coin",
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x8b4cfb020aF9AcAd95AD80020cE8f67FBB2C700E",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "beanbybarista": {
+      "name": "BEAN on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "beanbybarista-bean",
+      "mexc_symbol": null,
+      "contract": "0xd7407BD3E6aD1BAAE0ba9eaFD1Ec41bFE63907B2",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "beet": {
+      "name": "BEETroot on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "beet-beetroot",
+      "mexc_symbol": null,
+      "contract": "0xeDA0073B4Aa1b1B6f9c718c3036551ab46E5Ec32",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "ben": {
+      "name": "Ben on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x9bf1D7D63dD7a4ce167CF4866388226EEefa702E",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "bf": {
+      "name": "Bulba Fett on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x4C92437b64336480bd1168b4044Df0e5a9e9C422",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "bitcoin": {
+      "name": "HarryPotterObamaSonic10Inu on Ethereum",
+      "coingecko_id": "harrypotterobamasonic10in",
+      "coinpaprika_id": "bitcoin-harrypotterobamasonic10inu-eth",
+      "mexc_symbol": null,
+      "contract": "0x72e4f9F808C49A2a61dE9C5896298920Dc4EEEa9",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "blastoise": {
+      "name": "Blastoise カメックス on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x31A4ffe71bFEADBDa769d4a3E03Bf4aE5c28EE31",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "bobby": {
+      "name": "Kennedy Memecoin on Ethereum",
+      "coingecko_id": null,
+      "coinpaprika_id": "bobby-kennedy-memecoin",
+      "mexc_symbol": null,
+      "contract": "0xa462bdE22D98335E18A21555b6752dB93a937cFf",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "bobo": {
+      "name": "BOBO on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "bobo-bobo-1",
+      "mexc_symbol": null,
+      "contract": "0x645c33E6ecC5e5FD67Bcc248cAd29B1950E469C6",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "bro": {
+      "name": "BROmance on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x401464296A7e0cd14D85AB6baF0Dc91B5ad5Ad1b",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "burn": {
+      "name": "Buy and Burn Token on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x64a24A61330dB88AF5BCdF13e8da4D55FF8d96C0",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "bxen": {
+      "name": "XEN Crypto on BNB Chain",
+      "coingecko_id": "xen-crypto-bsc",
+      "coinpaprika_id": "xen-xen-crypto",
+      "mexc_symbol": null,
+      "contract": "0x2AB0e9e4eE70FFf1fB9D67031E44F6410170d00e",
+      "geckoterminal_network": "bsc",
+      "moralis_chain": "0x38"
+    },
+    "carn": {
+      "name": "The PulseDogecoin Staking Carnival Token on Ethereum",
+      "coingecko_id": null,
+      "coinpaprika_id": "carn-the-pulsedogecoin-staking-carnival-token",
+      "mexc_symbol": null,
+      "contract": "0x488Db574C77dd27A07f9C97BAc673BC8E9fC6Bf3",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "ccc": {
+      "name": "CCC Meme on Ethereum",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x3871F0d0396Dbad8E970C274A7Ed8A2Ffb5B6EC1",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "cct": {
+      "name": "Christmas Club Token on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xAF1430D7f45a9A83361bd55063E64e434fb44DFF",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "charm": {
+      "name": "Charmander ヒトカゲ on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xa0381b8deB04D29FB01de3050B54c226f0BFcfB1",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "chia": {
+      "name": "VersaceFerrariVegasApartmentPatek9000Inu on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xcd2612fF2725c8bCABF424deF374c4CcBE9d0F37",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "chiitan": {
+      "name": "Chiitan on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xabeb72F153e050B3F8cCa3DD93fe1eEaD51123DB",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "clip": {
+      "name": "Clip Finance on Linea",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x4Ea77a86d6E70FfE8Bb947FC86D68a7F086f198a",
+      "geckoterminal_network": "linea",
+      "moralis_chain": "0xe708"
+    },
+    "cnfi": {
+      "name": "Connect Financial on Ethereum",
+      "coingecko_id": "connect-financial",
+      "coinpaprika_id": "cnfi-connect-financial",
+      "mexc_symbol": null,
+      "contract": "0xEABB8996eA1662cAd2f7fB715127852cd3262Ae9",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "cnfi-arb": {
+      "name": "Connect Financial on Arbitrum",
+      "coingecko_id": "connect-financial",
+      "coinpaprika_id": "cnfi-connect-financial",
+      "mexc_symbol": null,
+      "contract": "0x6F5401c53e2769c858665621d22DDBF53D8d27c5",
+      "geckoterminal_network": "arbitrum",
+      "moralis_chain": "0xa4b1"
+    },
+    "com": {
+      "name": "Communis on Ethereum",
+      "coingecko_id": null,
+      "coinpaprika_id": "com-communis",
+      "mexc_symbol": null,
+      "contract": "0x5A9780Bfe63f3ec57f01b087cD65BD656C9034A8",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "cookies": {
+      "name": "Cookies on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x7E461D9b06e8B7a4806beB6B9C5C5CB44da3E555",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "cream": {
+      "name": "Cream on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x2ba592F78dB6436527729929AAf6c908497cB200",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "cro": {
+      "name": "CRO on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xA0b73E1Ff0B80914AB6fe0444E65848C4C34450b",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "crv": {
+      "name": "Curve DAO Token on Ethereum",
+      "coingecko_id": "curve-dao-token",
+      "coinpaprika_id": "crv-curve-dao-token",
+      "mexc_symbol": null,
+      "contract": "0xD533a949740bb3306d119CC777fa900bA034cd52",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "cst": {
+      "name": "Coast on PulseChain",
+      "coingecko_id": "coast-cst",
+      "coinpaprika_id": "cst-coast",
+      "mexc_symbol": null,
+      "contract": "0x600136dA8cc6D1Ea07449514604dc4ab7098dB82",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "cult": {
+      "name": "Cult DAO on Ethereum",
+      "coingecko_id": "cult-dao",
+      "coinpaprika_id": "cult-cult-dao",
+      "mexc_symbol": null,
+      "contract": "0xf0f9D895aCa5c8678f706FB8216fa22957685A13",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "cvx": {
+      "name": "Convex Token on Ethereum",
+      "coingecko_id": "convex-finance",
+      "coinpaprika_id": "cvx-convex-finance",
+      "mexc_symbol": null,
+      "contract": "0x4e3FBD56CD56c3e72c1403e103b45Db9da5B9D2B",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "dai": {
+      "name": "Dai Stablecoin on Ethereum",
+      "coingecko_id": "dai",
+      "coinpaprika_id": "dai-dai",
+      "mexc_symbol": null,
+      "contract": "0x6B175474E89094C44Da98b954EedeAC495271d0F",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "dai-base": {
+      "name": "Dai Stablecoin on Base",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x617Edadb51BfB43A44Bb91C7402129C23bA52381",
+      "geckoterminal_network": "base",
+      "moralis_chain": "0x2105",
+      "note": "Bridged to Base"
+    },
+    "dark": {
+      "name": "Dark on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x1578F4De7fCb3Ac9e8925ac690228EDcA3BBc7c5",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "deci": {
+      "name": "Maximus Decimus on Ethereum",
+      "coingecko_id": "maximus-deci",
+      "coinpaprika_id": "deci-maximus-deci",
+      "mexc_symbol": null,
+      "contract": "0x6b32022693210cD2Cfc466b9Ac0085DE8fC34eA6",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "dex": {
+      "name": "DEX on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "dex-dex-1",
+      "mexc_symbol": null,
+      "contract": "0x57953dAC106a4cDa11D90273b1B9D59E169533c0",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "dodeca": {
+      "name": "Dodeca on Ethereum",
+      "coingecko_id": null,
+      "coinpaprika_id": "dodeca-dodeca",
+      "mexc_symbol": null,
+      "contract": "0xadB0739822374A05653F513683DdBEbA3CC81f2e",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "drift": {
+      "name": "Drift Token on Ethereum",
+      "coingecko_id": null,
+      "coinpaprika_id": "drift-drift-token",
+      "mexc_symbol": null,
+      "contract": "0xb7cFfebB06621287C7850ffefB22c30252E78e6B",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "drkr": {
+      "name": "Darker on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x2b6cE742B5E774163eeC575F269E56cd97dc0917",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "drkr-a3f3": {
+      "name": "Darker on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xA3f3E0F3198DF55d33659F97FAdd42949eD84C13",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "drkr-d091": {
+      "name": "Darker on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xD091670f1E4B35FC4014D874Ed16C35a0a71eE28",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "dto": {
+      "name": "Ditto on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "dto-ditto",
+      "mexc_symbol": null,
+      "contract": "0xc438437218009EDD656d319689c902aE56b4b96F",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "dwb": {
+      "name": "dickwifbutt on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "dwb-dickwifbutt",
+      "mexc_symbol": null,
+      "contract": "0xAEbcD0F8f69ECF9587e292bdfc4d731c1abedB68",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "eat": {
+      "name": "All my cousins gotta eat on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x4Ce90323561632098dD5EaFeEC4F1bEd2f01C04e",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "ebitcoin": {
+      "name": "HarryPotterObamaSonic10Inu from Ethereum on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x8F8280ee0F5365A8Dc1a7e7071eD4DA9d82235f2",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "Bridged to PulseChain"
+    },
+    "edai": {
+      "name": "Dai Stablecoin from Ethereum on PulseChain",
+      "coingecko_id": "dai-pulsechain",
+      "coinpaprika_id": "dai-dai",
+      "mexc_symbol": null,
+      "contract": "0xefD766cCb38EaF1dfd701853BFCe31359239F305",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "Bridged to PulseChain"
+    },
+    "edeci": {
+      "name": "Maximus Decimus from Ethereum on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x189a3CA3cC1337e85c7bC0a43b8d3457FD5AaE89",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "Bridged to PulseChain"
+    },
+    "eevee": {
+      "name": "Eevee ポンプイットイーブイ on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x64f4EE0BDf92BcD7ED332eC6675726E9c0D06F8F",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "ehdrn": {
+      "name": "Hedron from Ethereum on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xAbF663531FA10ab8116cbf7d5c6229B018A26Ff9",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "Bridged to PulseChain"
+    },
+    "ehex": {
+      "name": "HEX from Ethereum on PulseChain",
+      "coingecko_id": "pulsechain-bridged-hex-pulsechain",
+      "coinpaprika_id": "hex-pulsechain-bridged-hex-pulsechain",
+      "mexc_symbol": null,
+      "contract": "0x57fde0a71132198BBeC939B98976993d8D89D225",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "Bridged to PulseChain"
+    },
+    "eicsa": {
+      "name": "Icosa from Ethereum on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xb4d363D5dF85f0fBc746c236Fd410d82BF856f78",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "Bridged to PulseChain"
+    },
+    "electric": {
+      "name": "Electric 基本エネルギー on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x556022edbC20e58e2158b4db810B93956bb9d0C2",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "emaxi": {
+      "name": "Maximus from Ethereum on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x352511c9bC5D47DBC122883Ed9353E987d10A3BA",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "Bridged to PulseChain"
+    },
+    "enigma": {
+      "name": "The Enigma on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "enigma-the-enigma",
+      "mexc_symbol": null,
+      "contract": "0x85F1724A1a21a2e4F27C2ffb54a976D5857b2FA0",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "epoly": {
+      "name": "Poly Maximus from Ethereum on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xAeb31a146C8968F1cdF324262BCfaD4166800983",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "Bridged to PulseChain"
+    },
+    "eteam": {
+      "name": "Maximus Team from Ethereum on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xe986610b69d362493bBa34FbBCA98db430643dB9",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "Bridged to PulseChain"
+    },
+    "etexan": {
+      "name": "TEXAN Token from Ethereum on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xF3Ba0351Ade6e5dD23ff7d29b170d726e0DE109F",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "Bridged to PulseChain"
+    },
+    "eusdt": {
+      "name": "Tether USD from Ethereum on PulseChain",
+      "coingecko_id": "tether-pulsechain",
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x0Cb6F5a34ad42ec934882A05265A7d5F59b51A2f",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "Bridged to PulseChain"
+    },
+    "eweth": {
+      "name": "Wrapped Ether from Ethereum on PulseChain",
+      "coingecko_id": "pulsechain-bridged-weth-pulsechain",
+      "coinpaprika_id": "weth-pulsechain-bridged-weth-pulsechain",
+      "mexc_symbol": null,
+      "contract": "0x02DcdD04e3F455D838cd1249292C58f3B79e3C3C",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "Bridged to PulseChain"
+    },
+    "fc": {
+      "name": "Fully Croisened on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x713d408e95f8E0Ab438757DA092C4917E8DC0488",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "feels": {
+      "name": "PEPE Redpilled WOJAK on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x0cCfdf4038abCf44d506b682FC34EA510b40E022",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "fenix": {
+      "name": "FENIX on Ethereum",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xC3e8abfA04B0EC442c2A4D65699a40F7FcEd8055",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "fire": {
+      "name": "HEXFIREIO on PulseChain",
+      "coingecko_id": "hexfire",
+      "coinpaprika_id": "fire-hexfire",
+      "mexc_symbol": null,
+      "contract": "0xf330cb1d41052dbC74D3325376Cb82E99454e501",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "fmxen": {
+      "name": "XEN Crypto on Fantom",
+      "coingecko_id": null,
+      "coinpaprika_id": "fmxen-xen-crypto-fantom",
+      "mexc_symbol": null,
+      "contract": "0xeF4B763385838FfFc708000f884026B8c0434275",
+      "geckoterminal_network": "ftm",
+      "moralis_chain": "0xfa"
+    },
+    "friend": {
+      "name": "FRIEND on Base",
+      "coingecko_id": "friend-tech",
+      "coinpaprika_id": "friend-riendtech",
+      "mexc_symbol": null,
+      "contract": "0x0bD4887f7D41B35CD75DFF9FfeE2856106f86670",
+      "geckoterminal_network": "base",
+      "moralis_chain": "0x2105"
+    },
+    "fruit": {
+      "name": "Florida Fruit Rat on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x14B02AFF4B105d18c90472EF574AcC58D9994D1D",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "furu": {
+      "name": "Furu Token on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x764F1A4e2D5A7D1A32aC0F8B8A109cE831C3dC66",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "gengar": {
+      "name": "GENGAR ゲンガー on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x8e60Dc40D25565867da4e0cD9c55411043F14c19",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "gofurs": {
+      "name": "Good Old Fashioned Un Registered Security on Ethereum",
+      "coingecko_id": null,
+      "coinpaprika_id": "gofurs-good-old-fashioned-un-registered-security-ethereum",
+      "mexc_symbol": null,
+      "contract": "0x54f667dB585b7B10347429C72c36c8B59aB441cb",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "gp": {
+      "name": "Gold Pieces on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xd826A77a9473C159b7b486903ACFF1a8357B6251",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "hawktuah": {
+      "name": "I Love You Pooky on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x67121da63Ca05327c525F2Be45a06671f24771Cc",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "hdrn": {
+      "name": "Hedron on Ethereum",
+      "coingecko_id": "hedron",
+      "coinpaprika_id": "hdrn-hedron",
+      "mexc_symbol": null,
+      "contract": "0x3819f64f282bf135d62168C1e513280dAF905e06",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "hdrn-ethw": {
+      "name": "Hedron on EthereumPoW",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x3819f64f282bf135d62168C1e513280dAF905e06",
+      "geckoterminal_network": "ethw",
+      "moralis_chain": null
+    },
+    "hex": {
+      "name": "HEX on Ethereum",
+      "coingecko_id": "hex",
+      "coinpaprika_id": "hex-hex",
+      "mexc_symbol": null,
+      "contract": "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "hex-ed1f": {
+      "name": "NoExpectationsButPumpMyBagsRichardPlease on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xeD1Fb376A40E062af9Dbd4b4C19bAE7bd74c4691",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "hex-ethw": {
+      "name": "HEX on EthereumPoW",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39",
+      "geckoterminal_network": "ethw",
+      "moralis_chain": null
+    },
+    "higher": {
+      "name": "High Velocity on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xab2686d345eCb7332C88E7e366A1119cFAAA4032",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "hoa": {
+      "name": "Hex Orange Address on PulseChain",
+      "coingecko_id": "hex-orange-address",
+      "coinpaprika_id": "hoa-hex-orange-address",
+      "mexc_symbol": null,
+      "contract": "0x7901a3569679AEc3501dbeC59399F327854a70fe",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "hoc": {
+      "name": "Hocus Pocus Finance on PulseChain",
+      "coingecko_id": "hocus-pocus-finance",
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xd22E78C22D7E77229d60cc9fC57b0E294F54488E",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "hoppy": {
+      "name": "Hoppy on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x5940262049959cbC48eb3Ed7d89F93535AB3515d",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "htt-3000": {
+      "name": "HEX Time Token 3000 on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xE9E1340A2b31d5D2a2dB28FB854a794E106b430a",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "htt-5000": {
+      "name": "HEX Time Token 5000 on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xE2D03779147A32064511dd2b9D37F66f3EeFAd7C",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "htt-7000": {
+      "name": "HEX Time Token 7000 on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x47810bb3ECDc6b080CeB2d39E769F21Ff14AB7E9",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "hxr": {
+      "name": "HexRewards on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xCfCb89f00576A775d9f81961A37ba7DCf12C7d9B",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "icsa": {
+      "name": "Icosa on Ethereum",
+      "coingecko_id": "icosa-eth",
+      "coinpaprika_id": "icsa-icosa",
+      "mexc_symbol": null,
+      "contract": "0xfc4913214444aF5c715cc9F7b52655e788A569ed",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "icsa-ethw": {
+      "name": "Icosa on EthereumPoW",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xfc4913214444aF5c715cc9F7b52655e788A569ed",
+      "geckoterminal_network": "ethw",
+      "moralis_chain": null
+    },
+    "inc": {
+      "name": "Incentive on PulseChain",
+      "coingecko_id": "pulsex-incentive-token",
+      "coinpaprika_id": "inc-incentive",
+      "mexc_symbol": null,
+      "contract": "0x2fa878Ab3F87CC1C9737Fc071108F904c0B0C95d",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "incd": {
+      "name": "INC Dollar on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x144Cd22AaA2a80FEd0Bb8B1DeADDc51A53Df1d50",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "incentive": {
+      "name": "ChuckNorrisLuigiCIAKilledJFK007Mog on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x1Cf43d56cF32e754FfC894c2b0587d8BC9035952",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "incognito": {
+      "name": "$INCOGNITO on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "incognito-incognito",
+      "mexc_symbol": null,
+      "contract": "0x9B3B6b8fF7434e9ec2b6D3B032b98152CCF4D266",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "income": {
+      "name": "INCOME on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x4D583e167704c2ec46Aec72Cb871C8B96Dd5e394",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "king": {
+      "name": "King on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x100D63A2681863c3c53F21D43d6Fb3B97aFc71ad",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "kino": {
+      "name": "KINO on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x3f860da81d4a6f3759dC956c98CAD77032A9161C",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "kishka": {
+      "name": "Kishka on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x639D47Ad22C3131Ca958aa8b39D16a690FAD026F",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "leroy": {
+      "name": "LEEROY JEEKINS on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xBa7061d6151c2e389d1a4425B8f3bb0E6E3e33a0",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "link": {
+      "name": "ChainLink Token on Ethereum",
+      "coingecko_id": "chainlink",
+      "coinpaprika_id": "link-chainlink",
+      "mexc_symbol": null,
+      "contract": "0x514910771AF9Ca656af840dff83E8264EcF986CA",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "liquid": {
+      "name": "Liquidity Token on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x21ee884C6c2e83e6837c77f7FF617Ba947F0AfE7",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "loan": {
+      "name": "LOAN on PulseChain",
+      "coingecko_id": "liquid-loans",
+      "coinpaprika_id": "loan-liquidloans",
+      "mexc_symbol": null,
+      "contract": "0x9159f1D2a9f51998Fc9Ab03fbd8f265ab14A1b3B",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "lqty": {
+      "name": "LQTY on Ethereum",
+      "coingecko_id": "liquity",
+      "coinpaprika_id": "lqty-liquity",
+      "mexc_symbol": null,
+      "contract": "0x6DEA81C8171D0bA574754EF6F8b412F2Ed88c54D",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "maxi": {
+      "name": "Maximus on Ethereum",
+      "coingecko_id": null,
+      "coinpaprika_id": "maxi-maximus-dao",
+      "mexc_symbol": null,
+      "contract": "0x0d86EB9f43C57f6FF3BC9E23D8F9d82503f0e84b",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "maxi-ethw": {
+      "name": "Maximus on EthereumPoW",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x0d86EB9f43C57f6FF3BC9E23D8F9d82503f0e84b",
+      "geckoterminal_network": "ethw",
+      "moralis_chain": null
+    },
+    "mbxen": {
+      "name": "XEN Crypto on Moonbeam",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xb564A5767A00Ee9075cAC561c427643286F8F4E1",
+      "geckoterminal_network": "glmr",
+      "moralis_chain": "0x504"
+    },
+    "mco": {
+      "name": "MONACO on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xe8967e33A3851762164ae456211F9C06231b67de",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "mcr369": {
+      "name": "Magic Carpet Ride on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x7FF1C0e8C968a8Ddc1F25e3D891562EA549Ee32e",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "milk": {
+      "name": "Mega Milk on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x1d98844528313Ed4fC743Cc106C15aee07C2072F",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "mint": {
+      "name": "Mintra on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "mint-mintra",
+      "mexc_symbol": null,
+      "contract": "0x207e6b4529840A4fd518f73c68bc9c19B2A15944",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "mkr": {
+      "name": "Maker on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "mkr-maker-pulsechain",
+      "mexc_symbol": null,
+      "contract": "0x9f8F72aA9304c8B593d555F12eF6589cC3A579A2",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "mog": {
+      "name": "Mog Coin on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "mog-mog-coin-pulse",
+      "mexc_symbol": null,
+      "contract": "0x495d9b70480A22a82D0FB81981480764BA55550e",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "mog-eth": {
+      "name": "Mog Coin on Ethereum",
+      "coingecko_id": "mog-coin",
+      "coinpaprika_id": "mog-mog-coin",
+      "mexc_symbol": null,
+      "contract": "0xaaeE1A9723aaDB7afA2810263653A34bA2C21C7a",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "monero": {
+      "name": "NarutoUzumakiGayObamaTriedToHideFlatEarthLuigiWojak on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x1D979cF6098b0797E8A1173Eca804912B001d8C0",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "more": {
+      "name": "More on Ethereum",
+      "coingecko_id": null,
+      "coinpaprika_id": "more-buymore",
+      "mexc_symbol": null,
+      "contract": "0xbEEf3bB9dA340EbdF0f5bae2E85368140d7D85D0",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "more-88df": {
+      "name": "MORE on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x88dF7BEdc5969371A2C9A74690cBB3668061E1E9",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "most": {
+      "name": "MostWanted on PulseChain",
+      "coingecko_id": "most-wanted-2",
+      "coinpaprika_id": "most-mostwanted",
+      "mexc_symbol": null,
+      "contract": "0xe33a5AE21F93aceC5CfC0b7b0FDBB65A0f0Be5cC",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "mudkip": {
+      "name": "Mudkip ミズゴロウ on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x95032Be41FfD6fea41781447332B5F7b1542D03d",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "nanana": {
+      "name": "ナナナ Banana Republic on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x74D98E37132dF921dF38c5A2Ae8748aDbab63238",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "nbc": {
+      "name": "NeckBeard Coin on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xc9f523Fce37A28893A83Da68BbA03835D97Ae059",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "nope": {
+      "name": "Nope on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x8D36123903f504eB81eEB832727af517c0db26bD",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "og": {
+      "name": "OG.Incentive on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xF84b84dAAce6Ac00DbBAed26CA32Ff3570Aaf66C",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "og-sonic": {
+      "name": "The Orange Grove on Sonic",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x5ee50257d8e28C80a66a725b11E4476b86C506FB",
+      "geckoterminal_network": "sonic",
+      "moralis_chain": null
+    },
+    "omg": {
+      "name": "OMGToken on Ethereum",
+      "coingecko_id": "omisego",
+      "coinpaprika_id": "omg-omg-network",
+      "mexc_symbol": null,
+      "contract": "0xd26114cd6EE289AccF82350c8d8487fedB8A0C07",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "omg-ethw": {
+      "name": "OMGToken on EthereumPoW",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xd26114cd6EE289AccF82350c8d8487fedB8A0C07",
+      "geckoterminal_network": "ethw",
+      "moralis_chain": null
+    },
+    "omg-f21a": {
+      "name": "Orange Man Good on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xf21aeE14137E9bC4B3D5170300dde849f7fE2D85",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "oxt": {
+      "name": "Orchid on Ethereum",
+      "coingecko_id": "orchid-protocol",
+      "coinpaprika_id": "oxt-orchid-protocol",
+      "mexc_symbol": null,
+      "contract": "0x4575f41308EC1483f3d399aa9a2826d74Da13Deb",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "oxt-ethw": {
+      "name": "Orchid on EthereumPoW",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x4575f41308EC1483f3d399aa9a2826d74Da13Deb",
+      "geckoterminal_network": "ethw",
+      "moralis_chain": null
+    },
+    "pawmi": {
+      "name": "Pawmi パモ on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xfAD0c36121E6fE9A289945BF505bad7e6821b3B1",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "pbat": {
+      "name": "Basic Attention Token on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x0D8775F648430679A709E98d2b0Cb6250d2887EF",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "pbitcoin": {
+      "name": "HarryPotterObamaSonic10Inu on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x72e4f9F808C49A2a61dE9C5896298920Dc4EEEa9",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "pcarn": {
+      "name": "The PulseDogecoin Staking Carnival Token on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x488Db574C77dd27A07f9C97BAc673BC8E9fC6Bf3",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "pcom": {
+      "name": "Communis on PulseChain",
+      "coingecko_id": "communis-2",
+      "coinpaprika_id": "com-communis-pulsechain",
+      "mexc_symbol": null,
+      "contract": "0x5A9780Bfe63f3ec57f01b087cD65BD656C9034A8",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "pdai": {
+      "name": "Dai Stablecoin on PulseChain",
+      "coingecko_id": "dai-on-pulsechain",
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x6B175474E89094C44Da98b954EedeAC495271d0F",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "pdeci": {
+      "name": "Maximus Decimus on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x6b32022693210cD2Cfc466b9Ac0085DE8fC34eA6",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "pdodeca": {
+      "name": "Dodeca on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xadB0739822374A05653F513683DdBEbA3CC81f2e",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "peach": {
+      "name": "Freedom of Peach フリーダム オブ ピーチ on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x3cC6704b0902475587363DEfbD6dAb2ec0581628",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "pear": {
+      "name": "Rick Ross Pear of Salamanca LOLWUT on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xA5beB85e5F82419Ab6BD0C13f6C3F66bb95C79DA",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "pepe": {
+      "name": "Pepe on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x6982508145454Ce325dDbE47a25d4ec3d2311933",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "pepu": {
+      "name": "Pepechu on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x4F0a3F5b40C509402930B139EaF006AFfBF75aDb",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "pepuball": {
+      "name": "Pepu Ball on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xA7351110D8b42c0bf5a26d70d6AA20B93286e866",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "petty": {
+      "name": "I'm Being Petty on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x9769bA7B8078C0C5C6151436Cd3DC1781Fbe7C28",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "pewcat": {
+      "name": "Pew Cats on Robinhood Chain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x195f4682237D52292a293f2D33E94d911Bc1F85E",
+      "geckoterminal_network": "robinhood",
+      "moralis_chain": null
+    },
+    "pfenix": {
+      "name": "FENIX on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xC3e8abfA04B0EC442c2A4D65699a40F7FcEd8055",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "phame": {
+      "name": "PHAME on PulseChain",
+      "coingecko_id": "phame",
+      "coinpaprika_id": "phame-phame",
+      "mexc_symbol": null,
+      "contract": "0x8854bC985fB5725F872c8856bEA11B917cAEb2fE",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "phdrn": {
+      "name": "Hedron on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "hdrn-hedron-pulsechain",
+      "mexc_symbol": null,
+      "contract": "0x3819f64f282bf135d62168C1e513280dAF905e06",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "phux": {
+      "name": "PHUX Governance Token on PulseChain",
+      "coingecko_id": "phux-governance-token",
+      "coinpaprika_id": "phux-phux-governance-token",
+      "mexc_symbol": null,
+      "contract": "0x9663c2d75ffd5F4017310405fCe61720aF45B829",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "pi": {
+      "name": "American PI on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xda17E2030ff42fbEF48Ea7515866e725943802ca",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "picsa": {
+      "name": "Icosa on PulseChain",
+      "coingecko_id": "icosa",
+      "coinpaprika_id": "icsa-icosa",
+      "mexc_symbol": null,
+      "contract": "0xfc4913214444aF5c715cc9F7b52655e788A569ed",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "piip": {
+      "name": "Peel Ⅱ Peel Cash on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x962A4859B3195D5218f9D5cC85adF17a3DC66593",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "pika": {
+      "name": "PIKA to PIKO ピカとピコ on PulseChain",
+      "coingecko_id": "pika-to-piko",
+      "coinpaprika_id": "pika-pika-to-piko-",
+      "mexc_symbol": null,
+      "contract": "0x0A0F70B227f782f2CeAD75554781AF45a620A296",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "plink": {
+      "name": "ChainLink Token on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x514910771AF9Ca656af840dff83E8264EcF986CA",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "pln": {
+      "name": "PulseLN Founder Token on PulseChain",
+      "coingecko_id": "pulseln",
+      "coinpaprika_id": "pln-pulseln-founder-token",
+      "mexc_symbol": null,
+      "contract": "0xa685C45fd071DF23278069Db9137e124564897D0",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "plsd": {
+      "name": "PulseDogecoin on Ethereum",
+      "coingecko_id": null,
+      "coinpaprika_id": "plsd-pulsedogecoin",
+      "mexc_symbol": null,
+      "contract": "0x34F0915a5f15a66Eba86F6a58bE1A471FB7836A7",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "plsd-ethw": {
+      "name": "PulseDogecoin on EthereumPoW",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x34F0915a5f15a66Eba86F6a58bE1A471FB7836A7",
+      "geckoterminal_network": "ethw",
+      "moralis_chain": null
+    },
+    "plss": {
+      "name": "Pulsican Store on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "plss-pulsican-store",
+      "mexc_symbol": null,
+      "contract": "0x1BC0CE24e87d998b96b42f0F8f70A5aa8d637a04",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "plsx": {
+      "name": "PulseX on PulseChain",
+      "coingecko_id": "pulsex",
+      "coinpaprika_id": "plsx-pulsex",
+      "mexc_symbol": null,
+      "contract": "0x95B303987A60C71504D99Aa1b13B4DA07b0790ab",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "plsxmaxi": {
+      "name": "Drunken Saylor Bot on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x052CF32358b6749c036Ee16DDBfe731ecF3C7013",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "pmaxi": {
+      "name": "Maximus on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x0d86EB9f43C57f6FF3BC9E23D8F9d82503f0e84b",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "pmore": {
+      "name": "More on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xbEEf3bB9dA340EbdF0f5bae2E85368140d7D85D0",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "poly": {
+      "name": "Poly Maximus on Ethereum",
+      "coingecko_id": null,
+      "coinpaprika_id": "poly-poly-maximus",
+      "mexc_symbol": null,
+      "contract": "0x9d93692E826A4bd9e903e2A27D7FbD1e116efdad",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "poly-ethw": {
+      "name": "Poly Maximus on EthereumPoW",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x9d93692E826A4bd9e903e2A27D7FbD1e116efdad",
+      "geckoterminal_network": "ethw",
+      "moralis_chain": null
+    },
+    "pomg": {
+      "name": "OMGToken on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xd26114cd6EE289AccF82350c8d8487fedB8A0C07",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "poxt": {
+      "name": "Orchid on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x4575f41308EC1483f3d399aa9a2826d74Da13Deb",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "pp": {
+      "name": "PoorPleb on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x9565c2036963697786705120Fc59310F747bCfD0",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "ppap": {
+      "name": "PenPineappleApplePen on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "ppap-penpineappleapplepen",
+      "mexc_symbol": null,
+      "contract": "0x8b659DDc0289eD8E5E463254B34ffc7CA3DF1DEC",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "pplsd": {
+      "name": "PulseDogecoin on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "plsd-pulsedogecoin-pulsechain",
+      "mexc_symbol": null,
+      "contract": "0x34F0915a5f15a66Eba86F6a58bE1A471FB7836A7",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "ppoly": {
+      "name": "Poly Maximus on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x9d93692E826A4bd9e903e2A27D7FbD1e116efdad",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "print": {
+      "name": "INC Printer on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "print-inc-printer",
+      "mexc_symbol": null,
+      "contract": "0x6C203A555824ec90a215f37916cf8Db58EBe2fA3",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "prvx": {
+      "name": "ProveX on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "prvx-provex",
+      "mexc_symbol": null,
+      "contract": "0xF6f8Db0aBa00007681F8fAF16A0FDa1c9B030b11",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "pswap": {
+      "name": "TrustSwap Token on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "swap-trustswap-pulsechain",
+      "mexc_symbol": null,
+      "contract": "0xCC4304A31d09258b0029eA7FE63d032f52e44EFe",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "psyduck": {
+      "name": "Psyduck on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xfbF5c9fb636617946c6040BEa5bFf22A377d9C90",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "pteam": {
+      "name": "Maximus Team on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xB7c9E99Da8A857cE576A830A9c19312114d9dE02",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "ptexan": {
+      "name": "TEXAN Token on PulseChain",
+      "coingecko_id": "texan",
+      "coinpaprika_id": "texan-texan",
+      "mexc_symbol": null,
+      "contract": "0xcFCFfE432A48dB53F59c301422d2EdD77B2A88d7",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "ptgc": {
+      "name": "The Grays Currency on PulseChain",
+      "coingecko_id": "the-grays-currency",
+      "coinpaprika_id": "ptgc-the-grays-currency",
+      "mexc_symbol": null,
+      "contract": "0x94534EeEe131840b1c0F61847c572228bdfDDE93",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "pts": {
+      "name": "Piteas Token on PulseChain",
+      "coingecko_id": "piteas",
+      "coinpaprika_id": "pts-piteas-1",
+      "mexc_symbol": null,
+      "contract": "0x2A06a971fE6ffa002fd242d437E3db2b5cC5B433",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "puff": {
+      "name": "Powerpuff Girls on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xb7819D1A116e05AB1d9Bd158E33CfDF00e98e004",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "pulp": {
+      "name": "PulpCoin on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xe525c73D139d7fa2DfA27eb5a6324f3A7c804164",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "pulsechain": {
+      "name": "PeterParkerBushDid911KirbyPepe on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "pulsechain-peterparkerbushdid911kirbypepe",
+      "mexc_symbol": null,
+      "contract": "0x54E51Cfa1CF14cB03A7eF172439fEca8804dBE1D",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "pusdc": {
+      "name": "USD Coin on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "pussy": {
+      "name": "PussyCat on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "pussy-pussycat",
+      "mexc_symbol": null,
+      "contract": "0x733099917CbA30614e4b2ef1de8A551645665143",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "pussy-base": {
+      "name": "PUSSY on Base",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x195f4682237D52292a293f2D33E94d911Bc1F85E",
+      "geckoterminal_network": "base",
+      "moralis_chain": "0x2105"
+    },
+    "pussy-sonic": {
+      "name": "PUSSY on Sonic",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x195f4682237D52292a293f2D33E94d911Bc1F85E",
+      "geckoterminal_network": "sonic",
+      "moralis_chain": null
+    },
+    "pwait": {
+      "name": "Wait on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xb5588C411ba0bb7D38865fdC51D082d004e519F7",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "pwait-2617": {
+      "name": "Wait on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x26179a4d4B58b4456F28d19507546596c9058ee5",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "pwater": {
+      "name": "Poly Water on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x77172400cC10e2747bCBf78AE0c7fA8eD8E71783",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "pxen": {
+      "name": "XEN Crypto on PulseChain",
+      "coingecko_id": "xen-crypto-pulsechain",
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x8a7FDcA264e87b6da72D000f22186B4403081A2a",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "pxen-0645": {
+      "name": "XEN Crypto on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x06450dEe7FD2Fb8E39061434BAbCFC05599a6Fb8",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171",
+      "note": "PulseChain's copy of the Ethereum token"
+    },
+    "rari": {
+      "name": "Rarible on Ethereum",
+      "coingecko_id": "rarible",
+      "coinpaprika_id": "rari-rarible",
+      "mexc_symbol": null,
+      "contract": "0xFca59Cd816aB1eaD66534D82bc21E7515cE441CF",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "rat": {
+      "name": "Molerat on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x887326E8E567aE8E8dd49aCDd0aAE967A3B6DE51",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "rgx": {
+      "name": "RangerX on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x6BdB8e8d07D04dD7E01DA9c9733aEF9A29678284",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "rob": {
+      "name": "Richards Only Brothr on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x1c2766F5949A4aA5d4cf0439067051135ffc1b28",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "savant": {
+      "name": "Savant on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xf16e17e4a01bf99B0A03Fd3Ab697bC87906e1809",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "snorlax": {
+      "name": "Snorlax カビゴン on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xc1042c35A077F5c77e0FDec0E5Ea70E80b016d78",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "spky": {
+      "name": "toospooky on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x4Aeb2D80f7A3d310072F0fCAf13B1E943B49b138",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "steth": {
+      "name": "Liquid staked Ether 2.0 on Ethereum",
+      "coingecko_id": "staked-ether",
+      "coinpaprika_id": "steth-lido-staked-ether",
+      "mexc_symbol": null,
+      "contract": "0xae7ab96520DE3A18E5e111B5EaAb095312D7fE84",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "styfi": {
+      "name": "Staked YFI on Ethereum",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x42b25284E8ae427D79da78b65DFFC232aAECc016",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "susds": {
+      "name": "Savings USDS on Ethereum",
+      "coingecko_id": "susds",
+      "coinpaprika_id": "susds-susds",
+      "mexc_symbol": null,
+      "contract": "0xa3931d71877C0E7a3148CB7Eb4463524FEc27fbD",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "swap": {
+      "name": "TrustSwap Token on Ethereum",
+      "coingecko_id": "trustswap",
+      "coinpaprika_id": "swap-trustswap",
+      "mexc_symbol": null,
+      "contract": "0xCC4304A31d09258b0029eA7FE63d032f52e44EFe",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "swap-ethw": {
+      "name": "TrustSwap Token on EthereumPoW",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xCC4304A31d09258b0029eA7FE63d032f52e44EFe",
+      "geckoterminal_network": "ethw",
+      "moralis_chain": null
+    },
+    "table": {
+      "name": "$table Coin on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xD79EFD83A5109B3a01e9Ee140221ef1a3EbD1aa8",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "tainu": {
+      "name": "TANGent ALL UP INU on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x2bf8400E2Dbc1c7C69748dcaFf345DB677cc23DE",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "team": {
+      "name": "Maximus Team on Ethereum",
+      "coingecko_id": null,
+      "coinpaprika_id": "team-maximus-team",
+      "mexc_symbol": null,
+      "contract": "0xB7c9E99Da8A857cE576A830A9c19312114d9dE02",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "team-ethw": {
+      "name": "Maximus Team on EthereumPoW",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xB7c9E99Da8A857cE576A830A9c19312114d9dE02",
+      "geckoterminal_network": "ethw",
+      "moralis_chain": null
+    },
+    "teddybear": {
+      "name": "BEAR on PulseChain",
+      "coingecko_id": "teddy-bear",
+      "coinpaprika_id": "bear-teddy-bear",
+      "mexc_symbol": null,
+      "contract": "0xd6c31bA0754C4383A41c0e9DF042C62b5e918f6d",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "tetrap": {
+      "name": "TETRA on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xAeC4C07537B03E3E62fc066EC62401Aed5Fdd361",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "tews": {
+      "name": "TewsPookie on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x8bDd6AFA706cA04aE16c2A7959B8C83Dac9fe599",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "texan": {
+      "name": "TEXAN Token on Ethereum",
+      "coingecko_id": "texan",
+      "coinpaprika_id": "texan-texan",
+      "mexc_symbol": null,
+      "contract": "0xcFCFfE432A48dB53F59c301422d2EdD77B2A88d7",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "tgxen": {
+      "name": "The Grays Xen on Ethereum",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x51B07E5a0feC6B3DC0C0Df9BC4502c602fc1BF83",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "time": {
+      "name": "T.I.M.E. Dividend on PulseChain",
+      "coingecko_id": "t-i-m-e-dividend",
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xCA35638A3fdDD02fEC597D8c1681198C06b23F58",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "tnt": {
+      "name": "Tang Network TV on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x528A8986aD0BbF67B92A9Df48023Efe3b27e4f98",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "trepe": {
+      "name": "PEPE TRUMP FOR POTUS on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xB098FEB611070F6e2860aBC6b166D7595Fe3E7a6",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "tsfi": {
+      "name": "TSFi on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x4243568Fa2bbad327ee36e06c16824cAd8B37819",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "tshare": {
+      "name": "NoNeedForStakingAndYouCanSellThem on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x9B0554dA934B2599CE5b01d7B8C3c40C43A09AB9",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "twv": {
+      "name": "TitsWifVag on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "twv-titswifvag",
+      "mexc_symbol": null,
+      "contract": "0x3bE6A0ED144A5A39d423765b2DC3109d2E7ed8Be",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "usdc": {
+      "name": "USD Coin on Ethereum",
+      "coingecko_id": "usd-coin",
+      "coinpaprika_id": "usdc-usd-coin",
+      "mexc_symbol": null,
+      "contract": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "usdc-polygon": {
+      "name": "USD Coin (PoS) on Polygon",
+      "coingecko_id": "bridged-usdc-polygon-pos-bridge",
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174",
+      "geckoterminal_network": "polygon_pos",
+      "moralis_chain": "0x89"
+    },
+    "usdg": {
+      "name": "Global Dollar on Robinhood Chain",
+      "coingecko_id": "global-dollar",
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+      "geckoterminal_network": "robinhood",
+      "moralis_chain": null
+    },
+    "usdl": {
+      "name": "USDL Stablecoin on PulseChain",
+      "coingecko_id": "liquid-loans-usdl",
+      "coinpaprika_id": "usdl-usdl-stablecoin",
+      "mexc_symbol": null,
+      "contract": "0x0dEEd1486bc52aA0d3E6f8849cEC5adD6598A162",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "usds": {
+      "name": "USDS Stablecoin on Ethereum",
+      "coingecko_id": "usds",
+      "coinpaprika_id": "usds-usds",
+      "mexc_symbol": null,
+      "contract": "0xdC035D45d973E3EC169d2276DDab16f1e407384F",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "usdt": {
+      "name": "Tether USD on Ethereum",
+      "coingecko_id": "tether",
+      "coinpaprika_id": "usdt-tether",
+      "mexc_symbol": null,
+      "contract": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "vdb": {
+      "name": "VOODOOBALLS on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x6C221D35Df7c9a3D287AEd5B4D5a43B84e49B5E5",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "vvxen": {
+      "name": "XEN Crypto on EthereumPoW",
+      "coingecko_id": "xen-crypto",
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x2AB0e9e4eE70FFf1fB9D67031E44F6410170d00e",
+      "geckoterminal_network": "ethw",
+      "moralis_chain": null
+    },
+    "wait": {
+      "name": "Wait on Ethereum",
+      "coingecko_id": null,
+      "coinpaprika_id": "wait-wait",
+      "mexc_symbol": null,
+      "contract": "0xb5588C411ba0bb7D38865fdC51D082d004e519F7",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "wait-2617": {
+      "name": "Wait on Ethereum",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x26179a4d4B58b4456F28d19507546596c9058ee5",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "wait-ethw": {
+      "name": "Wait on EthereumPoW",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xb5588C411ba0bb7D38865fdC51D082d004e519F7",
+      "geckoterminal_network": "ethw",
+      "moralis_chain": null
+    },
+    "water": {
+      "name": "Poly Water on Ethereum",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x77172400cC10e2747bCBf78AE0c7fA8eD8E71783",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "water-ethw": {
+      "name": "Poly Water on EthereumPoW",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x77172400cC10e2747bCBf78AE0c7fA8eD8E71783",
+      "geckoterminal_network": "ethw",
+      "moralis_chain": null
+    },
+    "watt": {
+      "name": "WATT on PulseChain",
+      "coingecko_id": "powercity-watt",
+      "coinpaprika_id": "watt-watt-pls",
+      "mexc_symbol": null,
+      "contract": "0xDfdc2836FD2E63Bba9f0eE07901aD465Bff4DE71",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "wbtc": {
+      "name": "Wrapped BTC on PulseChain",
+      "coingecko_id": "wrapped-bitcoin-pulsechain",
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "weth": {
+      "name": "Wrapped Ether on Ethereum",
+      "coingecko_id": "weth",
+      "coinpaprika_id": "weth-weth",
+      "mexc_symbol": null,
+      "contract": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "whipped": {
+      "name": "Whipped on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xeB6f4Ad4BCaDa6Af2bA74552eFd97BE7EcBa0803",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "whoa": {
+      "name": "Chia Warped HOA on Base",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xee642384091f4bb9ab457b875E4e209b5a0BD147",
+      "geckoterminal_network": "base",
+      "moralis_chain": "0x2105"
+    },
+    "win": {
+      "name": "WinterMint on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x55F15775bd3fa66bF75D3F69d9aA5c4b3224267E",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "wolf": {
+      "name": "Landwolf on Ethereum",
+      "coingecko_id": "landwolf-2",
+      "coinpaprika_id": "wolf12-landwolf",
+      "mexc_symbol": null,
+      "contract": "0x9c7D4Fb43919DEf524C1a9d92FE836169eAF0615",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "wpls": {
+      "name": "Wrapped Pulse on PulseChain",
+      "coingecko_id": "wrapped-pulse-wpls",
+      "coinpaprika_id": "wpls-wrapped-pulse",
+      "mexc_symbol": null,
+      "contract": "0xA1077a294dDE1B09bB078844df40758a5D0f9a27",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "wxtm": {
+      "name": "WrappedXTM on Ethereum",
+      "coingecko_id": "wrapped-minotari",
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xfD36fA88bb3feA8D1264fc89d70723b6a2B56958",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "xen": {
+      "name": "XEN Crypto on Ethereum",
+      "coingecko_id": "xen-crypto",
+      "coinpaprika_id": "xen-xen-crypto",
+      "mexc_symbol": null,
+      "contract": "0x06450dEe7FD2Fb8E39061434BAbCFC05599a6Fb8",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "xone": {
+      "name": "XONE on Ethereum",
+      "coingecko_id": null,
+      "coinpaprika_id": "xone-xone-token",
+      "mexc_symbol": null,
+      "contract": "0x4DCDa2274899d9BbA3Bb6f5A852C107Dd6E4fE1c",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "yacht": {
+      "name": "TANGent Golden Yacht on PulseChain",
+      "coingecko_id": null,
+      "coinpaprika_id": "yacht-tangent-golden-yacht",
+      "mexc_symbol": null,
+      "contract": "0xdB8E20f794Fa48d36Ae4988dC3D5Ba327df625f8",
+      "geckoterminal_network": "pulsechain",
+      "moralis_chain": "0x171"
+    },
+    "yfi": {
+      "name": "yearn.finance on Ethereum",
+      "coingecko_id": "yearn-finance",
+      "coinpaprika_id": "yfi-yearnfinance",
+      "mexc_symbol": null,
+      "contract": "0x0bc529c00C6401aEF6D220BE8C6Ea1667F6Ad93e",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
+    },
+    "yvusd": {
+      "name": "USD yVault on Ethereum",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x696d02Db93291651ED510704c9b286841d506987",
+      "geckoterminal_network": "eth",
+      "moralis_chain": "0x1"
     }
   }
 }
