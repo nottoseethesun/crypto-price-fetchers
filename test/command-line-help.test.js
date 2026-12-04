@@ -63,6 +63,7 @@ const COMMAND_LINES = Object.freeze([
   },
   { file: "bin/end-user/crypto-price-filler.js", command: [] },
   { file: "bin/end-user/backfill.js", command: [] },
+  { file: "bin/end-user/summ-price-filler.js", command: [] },
   { file: "install/install-os-dependencies.js", command: [] },
   { program: "bash", file: "bin/unlock-api-keys.sh", command: [] },
 ]);
@@ -82,6 +83,8 @@ const COMMAND_MODULES = Object.freeze({
   "apps-script-runner/command-line.js": "bin/end-user/crypto-price-fetchers.js",
   [`${FILLER}/commander.js`]: "bin/end-user/crypto-price-filler.js",
   [`${FILLER}/backfill.js`]: "bin/end-user/backfill.js",
+  [`${FILLER}/summ-price-filler/command-line.js`]:
+    "bin/end-user/summ-price-filler.js",
   "install/os-dependencies.js": "install/install-os-dependencies.js",
 });
 

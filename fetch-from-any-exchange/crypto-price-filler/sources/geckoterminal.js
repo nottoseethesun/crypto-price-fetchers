@@ -8,9 +8,8 @@
  * hour's when nothing traded in that minute. It gives null while the
  * minute, or the hour it would ask for, is not over by the clock of the
  * client's settings, since that candle's prices can still change. A time
- * whose request for a candle GeckoTerminal refuses with a 401 gets null,
- * and the provider chain asks
- * the next source.
+ * whose request for a candle is refused with a 401 gets null, and the
+ * provider chain asks the next source.
  *
  * How: the pool is,
  * of the first `GECKOTERMINAL_TOP_POOLS_CONSIDERED` pools GeckoTerminal
@@ -19,12 +18,15 @@
  * the token's side of it are looked up once a run and kept in the run's
  * cache (`utils/cache.js`), under a key that leads with the chain. A
  * period's candle is asked as the newest candle of that side that opened
- * before the period ended, and taken only if it opened when the period
- * began.
+ * before the period's last second, and taken only if it opened when the
+ * period began.
  * Every request goes through the shared GeckoTerminal client
  * (`dex-prices/geckoterminal.js`, at the repo's top), which keeps the
- * process within GeckoTerminal's budget of requests. An error is logged
- * when verbose and answered with null.
+ * process within its api's budget of requests. With the run's CoinGecko
+ * key a paid plan's, as the key store opened it, the client asks
+ * CoinGecko's Pro api, with the key; with no CoinGecko key, or a Demo
+ * key, GeckoTerminal's own api, without one.
+ * An error is logged when verbose and answered with null.
  *
  * Fit: `sources/price.js` asks it right after Moralis
  * (`sources/moralis.js`) for a token that names its contract and
@@ -43,12 +45,27 @@ import {
   periodEndSeconds,
   tokenPools,
 } from "../../../dex-prices/geckoterminal.js";
+import { getApiKey, getApiKeyType } from "../../../api-key-store/index.js";
 import { loadConfig } from "../config.js";
 import { getCache, setCache } from "../utils/cache.js";
 import { logv } from "../utils/log.js";
 
 /** The timeframes whose candles price a time, in the order asked. */
 const TIMEFRAMES = Object.freeze(["minute", "hour"]);
+
+/**
+ * The settings that choose the api the client asks: CoinGecko's Pro api,
+ * with the run's CoinGecko key, when the key store opened a paid plan's
+ * key; else GeckoTerminal's own api, without one.
+ *
+ * @returns {{paidKey?: string}} The paid plan's key, when the run has one
+ */
+function apiChoice() {
+  const key = getApiKey("coingecko");
+  return key !== null && getApiKeyType("coingecko") === "paid"
+    ? { paidKey: key }
+    : {};
+}
 
 /**
  * The pool to read a token's price from, and the token's side of it, from
@@ -88,7 +105,7 @@ export async function getPriceFromGeckoTerminal(
   target = "close",
   verbose = false,
 ) {
-  const settings = geckoTerminalSettings();
+  const settings = geckoTerminalSettings(apiChoice());
   const seconds = Math.floor(utcMs / 1000);
   try {
     const pool = await poolFor(token, settings);
@@ -112,13 +129,13 @@ export async function getPriceFromGeckoTerminal(
           pool: pool.address,
           timeframe,
           token: pool.side,
-          beforeSeconds: end,
+          beforeSeconds: end - 1,
           limit: 1,
         },
         settings,
       );
       if (page.outOfReach) {
-        logv(verbose, 1, "GeckoTerminal refused the candle request (401)");
+        logv(verbose, 1, `${settings.name} refused the candle request (401)`);
         return null;
       }
       const candle = candleAt(page.candles, seconds, timeframe);

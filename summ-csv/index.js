@@ -18,11 +18,19 @@
  * `columnKeysOf`. Each value is written as text at this edge
  * (`summ-csv/values.js`): an amount as plain decimal text, a time in
  * seconds as Summ's `YYYY-MM-DD HH:MM:SS`, and, on a chain whose hashes
- * and addresses are hex, each hash and address in lower case. The rule that a
+ * and addresses are in the EVM style, hex, each hash and address in lower
+ * case. The rule that a
  * transaction's gas sits on one row reads those cells, in which a hash's
  * case has been settled. The settings, `summ-csv/settings.json`, hold each
  * chain's facts, by the name Summ gives the chain, and the fiat
- * currencies a reference price may be in; a call may pass its own. An
+ * currencies a reference price may be in; a call may pass its own. A
+ * chain's facts are its own coin and the style of its hashes and
+ * addresses, EVM or SVM (`lib/address-styles.js`), and, for the Summ price
+ * filler, which prices a file's rows (crypto-price-filler's
+ * `summ-price-filler/`), the id GeckoTerminal gives the chain and the
+ * token that prices each currency, other than the fiat ones, in which a
+ * file the filler reads may state a reference price on the chain, such as
+ * DAI. An
  * existing file is written over only when the call says so, through a
  * file beside it, under a name no other file has, that is then renamed
  * over it. A write or a rename that fails removes that file, and a new
@@ -41,14 +49,13 @@ import fs from "node:fs";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { readSettingsFile } from "../lib/settings-file.js";
+import { ADDRESS_STYLES, STYLE_NAMES } from "../lib/address-styles.js";
 import { KINDS } from "../lib/settings-schema.js";
 import { SUMM_COLUMNS, columnKeysOf } from "./columns.js";
 import { chainOf, gasProblems, rowProblems } from "./rules.js";
 export { decimalFromRaw } from "./values.js";
 import {
-  ALPHABET_NAMES,
   amountText,
-  caseFree,
   csvField,
   isBlank,
   plainNumberText,
@@ -62,13 +69,8 @@ import {
  */
 const BYTE_ORDER_MARK = String.fromCodePoint(0xfeff);
 
-/** The chain form that each column naming a hash or an address has. */
-const FORM_OF_KEY = Object.freeze({
-  id: "transactionHash",
-  from: "address",
-  to: "address",
-  contractAddress: "address",
-});
+/** The columns that name a hash or an address on a row's chain. */
+const CHAIN_TEXT_KEYS = Object.freeze(["id", "from", "to", "contractAddress"]);
 
 /** The path of `summ-csv/settings.json`, beside this file. */
 export const SUMM_CSV_SETTINGS_PATH = fileURLToPath(
@@ -76,41 +78,12 @@ export const SUMM_CSV_SETTINGS_PATH = fileURLToPath(
 );
 
 /**
- * The form of a chain's transaction hashes or addresses: a prefix, an
- * alphabet the utility knows, and either one length or a least and a most
- * length, never both.
- */
-const TEXT_FORM_SCHEMA = Object.freeze({
-  type: "object",
-  additionalProperties: false,
-  required: ["prefix", "alphabet"],
-  properties: {
-    prefix: { type: "string", description: "text, empty for none" },
-    alphabet: {
-      enum: [...ALPHABET_NAMES],
-      description: `an alphabet the utility knows: ${ALPHABET_NAMES.join(", ")}`,
-    },
-    length: KINDS.wholeAbove0,
-    minLength: KINDS.wholeAbove0,
-    maxLength: KINDS.wholeAbove0,
-  },
-  oneOf: [
-    { type: "object", properties: { length: true }, required: ["length"] },
-    {
-      type: "object",
-      properties: { minLength: true, maxLength: true },
-      required: ["minLength", "maxLength"],
-    },
-  ],
-  dependentRequired: { minLength: ["maxLength"], maxLength: ["minLength"] },
-  description:
-    "a form: a prefix, an alphabet, and either a length or a minLength and a maxLength",
-});
-
-/**
  * The JSON Schema of `summ-csv/settings.json`: each chain by the name Summ
- * gives it, with its own coin and the forms of its transaction hashes and
- * addresses, and the fiat currencies a reference price may be in.
+ * gives it, with its own coin, the style of its transaction hashes and
+ * addresses, and, if given, GeckoTerminal's id for it and the tokens that
+ * price the currencies, other than the fiat ones, in which a file the Summ
+ * price filler reads may state a reference price on it, each named by its
+ * contract; and the fiat currencies a reference price may be in.
  */
 export const SUMM_CSV_SETTINGS_SCHEMA = Object.freeze({
   type: "object",
@@ -122,11 +95,21 @@ export const SUMM_CSV_SETTINGS_SCHEMA = Object.freeze({
       additionalProperties: {
         type: "object",
         additionalProperties: false,
-        required: ["ownCoin", "transactionHash", "address"],
+        required: ["ownCoin", "style"],
         properties: {
           ownCoin: KINDS.text,
-          transactionHash: TEXT_FORM_SCHEMA,
-          address: TEXT_FORM_SCHEMA,
+          style: {
+            enum: [...STYLE_NAMES],
+            description: `a style of hashes and addresses: ${STYLE_NAMES.join(", ")}`,
+          },
+          geckoterminalNetwork: KINDS.text,
+          referencePriceTokens: {
+            type: "object",
+            minProperties: 1,
+            additionalProperties: KINDS.contractAddress,
+            description:
+              "one or more currencies, other than the fiat ones, in which a reference price may be stated for the Summ price filler to turn into USD, each by its name with the contract of the token that prices it",
+          },
         },
         description: "a chain's facts",
       },
@@ -145,9 +128,11 @@ export const SUMM_CSV_SETTINGS_SCHEMA = Object.freeze({
 /**
  * The utility's settings, as `summ-csv/settings.json` holds them, checked
  * against `SUMM_CSV_SETTINGS_SCHEMA`: under `chains`, each chain by the
- * name Summ gives it, with its own coin and the forms of its transaction
- * hashes and addresses; and under `referencePriceCurrencies`, the fiat
- * currencies a reference price may be in.
+ * name Summ gives it, with its own coin, the style of its transaction
+ * hashes and addresses, and, for the Summ price filler, GeckoTerminal's
+ * id for it and the tokens that price a reference price's currencies; and
+ * under `referencePriceCurrencies`, the fiat currencies a reference price
+ * may be in.
  *
  * @param {string} [file=SUMM_CSV_SETTINGS_PATH] - The file to read, which a test names
  * @returns {{chains: Object<string, object>,
@@ -210,8 +195,8 @@ function cellText(key, value, chain) {
       : trimDecimal(value);
   if (
     chain !== undefined &&
-    Object.hasOwn(FORM_OF_KEY, key) &&
-    caseFree(chain[FORM_OF_KEY[key]])
+    CHAIN_TEXT_KEYS.includes(key) &&
+    ADDRESS_STYLES[chain.style].caseFree
   )
     return value.toLowerCase();
   return value;

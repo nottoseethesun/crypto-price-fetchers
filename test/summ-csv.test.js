@@ -24,6 +24,9 @@ import {
   MARCH_15,
   OTHER_HASH,
   POOL,
+  SVM_POOL,
+  SVM_SIGNATURE,
+  SVM_WALLET,
   WALLET,
   WPLS,
   summHeader,
@@ -236,23 +239,25 @@ describe("summCsvText", () => {
     );
   });
 
-  it("writes a base58 chain's hashes and addresses in the case they come in", () => {
+  it("writes an SVM chain's hashes and addresses in the case they come in", () => {
     const text = summCsvText(
       [
         tokenRow({
-          blockchain: "base58chain",
+          blockchain: "svmchain",
           baseCurrency: "TST",
           contractAddress: "",
-          from: "AbCd",
-          to: "EfGh",
-          id: "XyZ12",
+          from: SVM_POOL,
+          to: SVM_WALLET,
+          id: SVM_SIGNATURE,
         }),
       ],
       summHeader(),
       testSettings(),
     );
 
-    assert.match(text, /,AbCd,EfGh,base58chain,XyZ12,/);
+    assert.ok(
+      text.includes(`,${SVM_POOL},${SVM_WALLET},svmchain,${SVM_SIGNATURE},`),
+    );
   });
 });
 
@@ -361,8 +366,10 @@ describe("the rules of a row", () => {
   });
 
   it("refuse a blockchain the settings lack", () => {
+    const chains = Object.keys(testSettings().chains).join(", ");
+
     assert.deepEqual(problemsOf({ blockchain: "ethereum" }), [
-      `blockchain "ethereum" is not in the utility's settings (pulsechain, base58chain)`,
+      `blockchain "ethereum" is not in the utility's settings (${chains})`,
     ]);
   });
 
@@ -372,7 +379,10 @@ describe("the rules of a row", () => {
     ]);
   });
 
-  it("refuse a hash or an address that lacks its chain's form", () => {
+  it("refuse a hash or an address its EVM chain's checks do not take", () => {
+    const evmAddress =
+      "an EVM address: 0x and 40 hex digits, in one letter case or with EIP-55's checksum";
+
     assert.deepEqual(
       problemsOf({
         id: HASH.slice(0, 65),
@@ -381,29 +391,47 @@ describe("the rules of a row", () => {
         contractAddress: `${HEX}00`,
       }),
       [
-        `ID "${HASH.slice(0, 65)}" is not a pulsechain transaction hash (0x and 64 hex digits)`,
-        `From "0xZZ22222222222222222222222222222222222222" is not a pulsechain address (0x and 40 hex digits)`,
-        `To "${WALLET.slice(2)}" is not a pulsechain address (0x and 40 hex digits)`,
-        `Contract Address "${HEX}00" is not a pulsechain address (0x and 40 hex digits)`,
+        `ID "${HASH.slice(0, 65)}" is not a pulsechain transaction hash (an EVM transaction hash: 0x and 64 hex digits)`,
+        `From "0xZZ22222222222222222222222222222222222222" is not a pulsechain address (${evmAddress})`,
+        `To "${WALLET.slice(2)}" is not a pulsechain address (${evmAddress})`,
+        `Contract Address "${HEX}00" is not a pulsechain address (${evmAddress})`,
       ],
     );
   });
 
-  it("hold a base58 chain to its least and most lengths, and its alphabet", () => {
+  it("take an EVM address in one letter case, and refuse one in mixed case whose checksum fails", () => {
+    const misTyped = `0xAB${WALLET.slice(4)}`;
+
+    assert.deepEqual(problemsOf({ to: WALLET.toLowerCase() }), []);
+    assert.deepEqual(
+      problemsOf({ to: `0x${WALLET.slice(2).toUpperCase()}` }),
+      [],
+    );
+    assert.deepEqual(problemsOf({ to: misTyped }), [
+      `To "${misTyped}" is not a pulsechain address (an EVM address: 0x and 40 hex digits, in one letter case or with EIP-55's checksum)`,
+    ]);
+  });
+
+  it("hold an SVM chain's hashes and addresses to the bytes they decode to", () => {
     const row = {
-      blockchain: "base58chain",
+      blockchain: "svmchain",
       baseCurrency: "TST",
       contractAddress: "",
-      from: "AbCd",
-      to: "EfGh",
+      from: SVM_POOL,
+      to: SVM_WALLET,
+      id: SVM_SIGNATURE,
     };
+    const short = SVM_SIGNATURE.slice(0, 60);
+    const notBase58 = `${SVM_WALLET.slice(0, -1)}0`;
 
-    assert.deepEqual(problemsOf({ ...row, id: "XyZ1" }), []);
-    assert.deepEqual(problemsOf({ ...row, id: "XyZ1234" }), [
-      `ID "XyZ1234" is not a base58chain transaction hash (4 to 6 base58 characters)`,
+    assert.deepEqual(problemsOf(row), []);
+    assert.deepEqual(problemsOf({ ...row, id: short, to: notBase58 }), [
+      `ID "${short}" is not a svmchain transaction hash (an SVM transaction signature: base58 that decodes to 64 bytes)`,
+      `To "${notBase58}" is not a svmchain address (an SVM address: base58 that decodes to 32 bytes)`,
     ]);
-    assert.deepEqual(problemsOf({ ...row, id: "XyZ0" }), [
-      `ID "XyZ0" is not a base58chain transaction hash (4 to 6 base58 characters)`,
+    assert.deepEqual(problemsOf({ ...row, id: HASH, from: POOL }), [
+      `ID "${HASH}" is not a svmchain transaction hash (an SVM transaction signature: base58 that decodes to 64 bytes)`,
+      `From "${POOL}" is not a svmchain address (an SVM address: base58 that decodes to 32 bytes)`,
     ]);
   });
 
@@ -440,7 +468,7 @@ describe("gasProblems", () => {
   it("counts a transaction by its blockchain and its hash, and skips rows without gas", () => {
     const cells = [
       { blockchain: "pulsechain", id: HASH, feeAmount: "1" },
-      { blockchain: "base58chain", id: HASH, feeAmount: "1" },
+      { blockchain: "svmchain", id: HASH, feeAmount: "1" },
       { blockchain: "pulsechain", id: HASH, feeAmount: "" },
       { blockchain: "", id: "", feeAmount: "1" },
       { blockchain: "", id: "", feeAmount: "1" },

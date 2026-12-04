@@ -12,6 +12,7 @@
     "fetch-from-any-exchange/crypto-price-filler/tests/**/*.test.js",
     "fetch-from-any-exchange/crypto-price-filler/tests/helpers/full-disk-preload.js",
     "fetch-from-any-exchange/crypto-price-filler/tests/helpers/stand-in-fetch-preload.js",
+    "fetch-from-any-exchange/crypto-price-filler/tests/helpers/summ-stand-in-web-preload.js",
     "test/**/*.test.js"
   ],
   "project": ["**/*.js"]

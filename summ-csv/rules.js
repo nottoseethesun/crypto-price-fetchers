@@ -20,17 +20,18 @@
  * and for a reference price each report a cell their rule needs filled. A
  * row on a blockchain, which its `blockchain` column names, is held to
  * that chain's facts in the settings: its own coin, which has no contract
- * and pays the gas, and the forms of its transaction hashes and addresses.
+ * and pays the gas, and the style of its transaction hashes and
+ * addresses, EVM or SVM, whose checks, each a library's, tell a valid one
+ * (`lib/address-styles.js`).
  *
  * Fit: `summCsvText` in `summ-csv/index.js` runs `rowProblems` on every row
  * and `gasProblems` on the cells it would write, and writes nothing while
  * any problem stands, naming each one.
  */
 
+import { ADDRESS_STYLES } from "../lib/address-styles.js";
 import { SUMM_COLUMNS, labelOf } from "./columns.js";
 import {
-  fitsForm,
-  formText,
   isBlank,
   isDecimalAboveZero,
   isRawAmount,
@@ -130,14 +131,25 @@ const REQUIRED_KEYS = Object.freeze([
 const AMOUNT_KEYS = Object.freeze(["baseAmount", "feeAmount"]);
 
 /**
- * The columns that name a hash or an address on a row's blockchain, and
- * the form of the chain's each must have.
+ * The columns that name a hash or an address on a row's blockchain: each
+ * with the name of the check of its chain's style it must pass, and the
+ * name of that style's words for it, in a refusal.
  */
 const CHAIN_FORM_KEYS = Object.freeze([
-  { key: "id", form: "transactionHash", what: "transaction hash" },
-  { key: "from", form: "address", what: "address" },
-  { key: "to", form: "address", what: "address" },
-  { key: "contractAddress", form: "address", what: "address" },
+  {
+    key: "id",
+    check: "isTransactionHash",
+    words: "transactionHashWords",
+    what: "transaction hash",
+  },
+  { key: "from", check: "isAddress", words: "addressWords", what: "address" },
+  { key: "to", check: "isAddress", words: "addressWords", what: "address" },
+  {
+    key: "contractAddress",
+    check: "isAddress",
+    words: "addressWords",
+    what: "address",
+  },
 ]);
 
 /**
@@ -327,24 +339,25 @@ function contractProblems(row, chain) {
 
 /**
  * The problems of a row's hashes and addresses: a row on a blockchain
- * names its transaction's hash, and each hash and address has the chain's
- * form.
+ * names its transaction's hash, and each hash and address passes the
+ * check of the chain's style.
  *
  * @param {object} row - A row on a blockchain the settings hold
  * @param {object} chain - The chain's settings
  * @returns {string[]} The problems
  */
 function formProblems(row, chain) {
-  return CHAIN_FORM_KEYS.flatMap(({ key, form, what }) => {
+  const style = ADDRESS_STYLES[chain.style];
+  return CHAIN_FORM_KEYS.flatMap(({ key, check, words, what }) => {
     if (isBlank(row[key]))
       return key === "id"
         ? [
             `ID is empty, and a row on ${row.blockchain} names its transaction hash`,
           ]
         : [];
-    if (fitsForm(row[key], chain[form])) return [];
+    if (style[check](row[key])) return [];
     return [
-      `${labelOf(key)} ${shown(row[key])} is not a ${row.blockchain} ${what} (${formText(chain[form])})`,
+      `${labelOf(key)} ${shown(row[key])} is not a ${row.blockchain} ${what} (${style[words]})`,
     ];
   });
 }

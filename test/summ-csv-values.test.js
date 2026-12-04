@@ -11,16 +11,11 @@ import {
   amountText,
   csvField,
   decimalFromRaw,
-  fitsForm,
-  formText,
   isSummTimestamp,
   plainNumberText,
   timestampText,
   trimDecimal,
 } from "../summ-csv/values.js";
-
-/** PulseChain's form of an address. */
-const ADDRESS = { prefix: "0x", alphabet: "hex", length: 40 };
 
 describe("trimDecimal", () => {
   it("drops the zeros that change nothing, and a point with nothing after it", () => {
@@ -90,38 +85,6 @@ describe("timestampText and isSummTimestamp", () => {
     assert.equal(isSummTimestamp("2026-03-15 24:00:00"), false);
     assert.equal(isSummTimestamp("2026-3-15 11:38:05"), false);
     assert.equal(isSummTimestamp("2026-03-15 11:38:05 "), false);
-  });
-});
-
-describe("fitsForm and formText", () => {
-  it("take text of the form's prefix, alphabet and length", () => {
-    assert.equal(fitsForm(`0x${"aB".repeat(20)}`, ADDRESS), true);
-    assert.equal(fitsForm(`0x${"aB".repeat(19)}`, ADDRESS), false);
-    assert.equal(fitsForm(`0X${"ab".repeat(20)}`, ADDRESS), false);
-    assert.equal(fitsForm(`0x${"ag".repeat(20)}`, ADDRESS), false);
-  });
-
-  it("put a form in words", () => {
-    assert.equal(formText(ADDRESS), "0x and 40 hex digits");
-    assert.equal(
-      formText({
-        prefix: "",
-        alphabet: "base58",
-        minLength: 32,
-        maxLength: 44,
-      }),
-      "32 to 44 base58 characters",
-    );
-  });
-
-  it("refuse an alphabet the utility does not know, since nothing could be checked", () => {
-    const form = { prefix: "", alphabet: "bech32", length: 4 };
-
-    assert.throws(
-      () => fitsForm("abcd", form),
-      /settings name an alphabet the utility does not know: "bech32" \(it knows hex, base58\)/,
-    );
-    assert.throws(() => formText(form), /"bech32"/);
   });
 });
 

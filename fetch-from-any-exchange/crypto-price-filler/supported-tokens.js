@@ -27,7 +27,9 @@ export const SUPPORTED_TOKENS_PATH = fileURLToPath(
  * symbol at MEXC, null where a source does not list it, a note, and, for a
  * token that trades in a chain's pools, its contract, GeckoTerminal's id
  * for its network and Moralis's id for its chain, each null where that
- * service does not list the chain.
+ * service does not list the chain. The contract is an EVM address in
+ * EIP-55's case, or, on an SVM chain such as Solana or X1, the token's
+ * mint, an SVM address (`lib/address-styles.js`).
  */
 const TOKEN_SCHEMA = Object.freeze({
   type: "object",
@@ -39,7 +41,7 @@ const TOKEN_SCHEMA = Object.freeze({
     coinpaprika_id: KINDS.textOrNone,
     mexc_symbol: KINDS.textOrNone,
     note: KINDS.text,
-    contract: KINDS.address,
+    contract: KINDS.contractAddress,
     geckoterminal_network: KINDS.textOrNone,
     moralis_chain: KINDS.textOrNone,
   },

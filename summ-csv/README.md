@@ -41,8 +41,9 @@ a program holds it in:
   exponent form and never rounded.
 - A time given in seconds since 1970 as Summ's `YYYY-MM-DD HH:MM:SS`, in
   UTC.
-- On a chain whose hashes and addresses are hex, such as PulseChain, each
-  hash and address in lower case. A chain written in base58 keeps its case, since
+- On a chain of the EVM style, such as PulseChain, whose hashes and
+  addresses are hex, each hash and address in lower case. A chain of the
+  SVM style, whose hashes and addresses are base58, keeps their case, since
   base58's `a` and `A` are different characters.
 - A cell holding a comma, a quote or a line break in quotes, with each quote
   doubled, as csv files quote.
@@ -74,8 +75,14 @@ owner's rules for his files. A row breaks a rule when:
    what gas is paid in.
 8. It names a blockchain the settings do not hold.
 9. On a blockchain, it names no transaction hash in ID, or its ID, From,
-   To or Contract Address does not have the chain's form: on PulseChain,
-   `0x` and 64 hex digits for a hash, and `0x` and 40 for an address.
+   To or Contract Address does not pass the check of the chain's style. An
+   EVM chain, such as PulseChain, takes `0x` and 64 hex digits for a hash,
+   and for an address `0x` and 40 hex digits, in one letter case or in
+   mixed case with EIP-55's checksum. An SVM chain, such as Solana or X1,
+   takes base58 text that decodes to 64 bytes for a hash, a transaction
+   signature, and to 32 bytes for an address. Each check is a library's
+   (`lib/address-styles.js`): ethers', for EVM, and those of
+   `@solana/addresses` and `@solana/keys`, for SVM.
 10. On a blockchain, its token has no Contract Address, or the chain's own
     coin, PLS on PulseChain, which has no contract, has one.
 11. Its reference price is not a number or plain decimal above zero, it
@@ -174,44 +181,52 @@ The rules for a row on a blockchain read that chain's facts from
 `settings.json` beside this file, which ships with the package:
 
 - `chains`: each chain by Summ's name for it, with `ownCoin`, the chain's
-  own coin, and the forms of its `transactionHash` and `address`. A form
-  names a `prefix`, an `alphabet` (`hex` or `base58`) and a `length`, or a
-  `minLength` and a `maxLength`.
+  own coin, and `style`, `evm` or `svm`, the style of its hashes and
+  addresses. A chain may also name two settings that only the Summ price
+  filler reads, this repo's command that fills the USD reference prices of
+  a csv file for Summ whose rows hold many tokens
+  ([its README](../fetch-from-any-exchange/crypto-price-filler/README.md#usage-of-summ-price-fillerjs)):
+  `geckoterminalNetwork`, GeckoTerminal's id for the chain, and
+  `referencePriceTokens`, one or more currencies, other than those of
+  `referencePriceCurrencies`, in which a file it reads may state a
+  reference price on the chain, each with the contract of the token that
+  prices it, an EIP-55 address or an SVM address. The rules read neither
+  of them; the Summ price filler reads both, to find a row's token and to
+  turn a reference price in another currency into USD.
+  As shipped, `chains` holds `pulsechain` (PLS, EVM, with the DAI bridged
+  from Ethereum pricing DAI), `solana` and `solana-v2`, both names for
+  Solana (SOL, SVM), and `x1`, the owner's name for X1 (XNT, SVM).
 - `referencePriceCurrencies`: the fiat currencies a reference price may be
   in, each once.
 
 `readSummCsvSettings` checks the file against `SUMM_CSV_SETTINGS_SCHEMA`,
 its JSON Schema, as it reads it, with crypto-price-fetchers'
 `readSettingsFile` (`lib/settings-file.js`): a setting the schema does not
-name, a form with both a `length` and a `minLength`, or an alphabet the
-utility does not know stops the run, with every problem listed. `chains`
-takes any name of a chain as a key. A program
+name, a chain with no `style` or a style the utility does not know, or a
+`referencePriceTokens` that is empty or names a contract that is neither an
+EIP-55 address nor an SVM address stops the run, with every problem
+listed. `chains` takes any name of a chain as a key. A program
 can pass settings of its own as `settings`.
 
 ### Adding a chain
 
 A chain is added to `settings.json`, with no change to the code, under
-Summ's name for it. A chain whose hashes and addresses are base58 names
-the alphabet and the lengths its hashes and addresses take:
+Summ's name for it. It names its own coin and the style of its hashes and
+addresses, `evm` or `svm`:
 
 ```json
 {
   "chains": {
     "<Summ's name for the chain>": {
       "ownCoin": "<its own coin>",
-      "transactionHash": {
-        "prefix": "",
-        "alphabet": "base58",
-        "minLength": "<its hashes' least length>",
-        "maxLength": "<its hashes' most length>"
-      },
-      "address": {
-        "prefix": "",
-        "alphabet": "base58",
-        "minLength": "<its addresses' least length>",
-        "maxLength": "<its addresses' most length>"
-      }
+      "style": "<evm or svm>"
     }
   }
 }
 ```
+
+For the Summ price filler to price the rows of the chain, it also names
+`geckoterminalNetwork`, and, for it to turn a reference price in another
+currency into USD, `referencePriceTokens`, each currency with the contract
+of the token that prices it. The token list of crypto-price-filler,
+`supported-tokens.json`, must list each such token, on that network.

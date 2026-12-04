@@ -48,6 +48,10 @@ import {
   DEXTOOLS_API_URL,
   DEXTOOLS_KEY_HEADER,
 } from "../dex-prices/dextools.js";
+import {
+  COINGECKO_PRO_API_URL,
+  COINGECKO_PRO_KEY_HEADER,
+} from "../dex-prices/geckoterminal.js";
 import { MORALIS_API_URL, MORALIS_KEY_HEADER } from "../dex-prices/moralis.js";
 import { fetchWithinTimeLimit } from "../lib/time-limited-fetch.js";
 
@@ -72,8 +76,8 @@ export const COINGECKO_KEY_TYPES = Object.freeze({
   }),
   paid: Object.freeze({
     name: "a paid plan's key",
-    base: "https://pro-api.coingecko.com/api/v3",
-    header: "x-cg-pro-api-key",
+    base: COINGECKO_PRO_API_URL,
+    header: COINGECKO_PRO_KEY_HEADER,
     check: checkCoinGeckoPaid,
   }),
 });

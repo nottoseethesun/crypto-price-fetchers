@@ -2,8 +2,26 @@
   "chains": {
     "pulsechain": {
       "ownCoin": "PLS",
-      "transactionHash": { "prefix": "0x", "alphabet": "hex", "length": 64 },
-      "address": { "prefix": "0x", "alphabet": "hex", "length": 40 }
+      "style": "evm",
+      "geckoterminalNetwork": "pulsechain",
+      "referencePriceTokens": {
+        "DAI": "0xefD766cCb38EaF1dfd701853BFCe31359239F305"
+      }
+    },
+    "solana": {
+      "ownCoin": "SOL",
+      "style": "svm",
+      "geckoterminalNetwork": "solana"
+    },
+    "solana-v2": {
+      "ownCoin": "SOL",
+      "style": "svm",
+      "geckoterminalNetwork": "solana"
+    },
+    "x1": {
+      "ownCoin": "XNT",
+      "style": "svm",
+      "geckoterminalNetwork": "x1-network"
     }
   },
   "referencePriceCurrencies": ["USD"]

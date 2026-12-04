@@ -1,7 +1,8 @@
 /**
  * GeckoTerminal's api, for the prices of tokens that trade in pools: a
  * token's facts and pools, the pool to read its price from, and a pool's
- * candles. It is asked without a key.
+ * candles. It is asked without a key, or, with a key of one of
+ * CoinGecko's paid plans, through CoinGecko's Pro api.
  * @module dex-prices/geckoterminal
  *
  * What: GeckoTerminal is asked about the pools of decentralized exchanges, and
@@ -21,21 +22,45 @@
  * `token` names: 'base' or 'quote', as GeckoTerminal sides the pool, or a
  * token's address. The prices are in USD, unless the query asks for
  * `currency` 'token', which prices the token in the pool's other token.
- * `candlePage` reads a 401 as a page out of reach, with no candles, and
- * `fetchCandles` asks no page whose before-time is more than 180 days
- * old. A page reaches up to a thousand candles back from its before-time,
- * so the oldest candles `fetchCandles` reaches are those of the page
- * asked at the edge of the 180 days, and it asks its last page there.
+ * `candlePage` reads a 401 as a page out of reach, with no candles.
  *
- * Every request of the process shares one budget of
- * twenty in any sixty seconds. A request waits before
- * each try until the budget has room, and a 429 is sent again after the
- * waits of `fetchWithRetries` (`web-request.js`).
+ * `geckoTerminalSettings` chooses the api a caller's requests go to:
+ *
+ * 1. Without a key, GeckoTerminal's own api, `GECKO_TERMINAL_API_URL`.
+ *    `fetchCandles` asks no page whose before-time is more than 180 days
+ *    old. A page reaches up to a thousand candles back from its
+ *    before-time, so the oldest candles `fetchCandles` reaches are those
+ *    of the page asked at the edge of the 180 days, and it asks its last
+ *    page there. Every such request of the process shares one budget of
+ *    twenty in any sixty seconds.
+ * 2. With a key of one of CoinGecko's paid plans, given as `paidKey`,
+ *    CoinGecko's Pro api, `COINGECKO_ONCHAIN_API_URL`, at the same paths,
+ *    with the key in the `x-cg-pro-api-key` header. `fetchCandles` then
+ *    pages back with no edge, as far as the earliest time asks, and a page
+ *    covers at most 180 days: a page of day candles asks for 180 of them.
+ *    A page that comes back short is no end at this api, since days with
+ *    no trade can leave a page's 180 days short of its limit, and a page
+ *    with no candle steps back the 180 days, so a stretch with no trade
+ *    does not end the pages before the earliest time.
+ *    Every such request of the process shares a budget of its own, of 250
+ *    in any sixty seconds, a rate the code takes to be within what any
+ *    paid plan allows, since the key's plan is not known here, with room
+ *    left for the any-time script's requests for coins' prices, which are
+ *    sent with the same key.
+ *
+ * The key goes only in a header, never in a url, so no url a log line or
+ * an error quotes holds it, and the settings keep it in a function that
+ * makes the header, which `JSON.stringify` leaves out. A request waits
+ * before each try until its budget has room, and a 429 is sent again
+ * after the waits of `fetchWithRetries` (`web-request.js`).
  *
  * Fit: crypto-price-filler prices a token at a time from the candle that
- * holds the time (`sources/geckoterminal.js`). The package exports it as
+ * holds the time (`sources/geckoterminal.js`), with the run's CoinGecko
+ * key when it is a paid plan's. The package exports it as
  * `crypto-price-fetchers/dex-prices/geckoterminal` for the projects that
- * install this repo.
+ * install this repo; one that gives no key asks GeckoTerminal's own api. The key store checks a paid plan's CoinGecko key at
+ * `COINGECKO_PRO_API_URL`, in `COINGECKO_PRO_KEY_HEADER`
+ * (`api-key-store/services.js`).
  */
 
 import { fetchWithRetries, requestSettings } from "./web-request.js";
@@ -43,11 +68,26 @@ import { fetchWithRetries, requestSettings } from "./web-request.js";
 /** GeckoTerminal's api. */
 export const GECKO_TERMINAL_API_URL = "https://api.geckoterminal.com/api/v2";
 
+/** CoinGecko's Pro api, which takes a key of one of CoinGecko's paid plans. */
+export const COINGECKO_PRO_API_URL = "https://pro-api.coingecko.com/api/v3";
+
+/** The header a request to CoinGecko's Pro api carries a paid plan's key in. */
+export const COINGECKO_PRO_KEY_HEADER = "x-cg-pro-api-key";
+
+/**
+ * GeckoTerminal's data at CoinGecko's Pro api, asked with a paid plan's
+ * key: the paths after it are those of GeckoTerminal's own api.
+ */
+export const COINGECKO_ONCHAIN_API_URL = `${COINGECKO_PRO_API_URL}/onchain`;
+
 /** The most candles one request asks for, unless its query sets a limit. */
 export const CANDLES_PER_REQUEST = 1000;
 
-/** How far back `fetchCandles` asks, in seconds: 180 days. */
+/** How far back `fetchCandles` asks GeckoTerminal's own api, in seconds: 180 days. */
 export const PUBLIC_HISTORY_SECONDS = 180 * 24 * 60 * 60;
+
+/** The longest span of time one page from CoinGecko's Pro api covers, in seconds: 180 days. */
+export const PRO_PAGE_SPAN_SECONDS = 180 * 24 * 60 * 60;
 
 /** The length of each timeframe's candle, in seconds, by its name. */
 export const TIMEFRAME_SECONDS = Object.freeze({
@@ -62,27 +102,41 @@ export const TIMEFRAME_SECONDS = Object.freeze({
  */
 const EDGE_MARGIN_SECONDS = 24 * 60 * 60;
 
-/** The most requests the process sends GeckoTerminal in one window. */
+/** The most requests the process sends GeckoTerminal's own api in one window. */
 const REQUESTS_PER_WINDOW = 20;
+
+/** The most requests the process sends CoinGecko's Pro api in one window. */
+const PRO_REQUESTS_PER_WINDOW = 250;
 
 /** The window of the budget, in milliseconds. */
 const WINDOW_MS = 60 * 1000;
 
 /**
- * The times this process sent GeckoTerminal its recent requests, in
- * milliseconds, oldest first: the budget every caller shares.
+ * The times this process sent GeckoTerminal's own api its recent
+ * requests, in milliseconds, oldest first: the budget every caller
+ * without a key shares.
  */
 const recentRequests = [];
+
+/**
+ * The times this process sent CoinGecko's Pro api its recent requests, in
+ * milliseconds, oldest first: the budget every caller with a paid plan's
+ * key shares.
+ */
+const recentProRequests = [];
 
 /** The positions of the prices in a candle, by their names. */
 const PRICE_INDEX = Object.freeze({ open: 1, high: 2, low: 3, close: 4 });
 
 /**
  * How GeckoTerminal is asked: the request settings (`web-request.js`),
- * with the api's address, a clock, and the record of recent requests the
- * budget counts.
+ * with the api's address, a clock, the record of recent requests the
+ * budget counts and the budget's size, how far back `fetchCandles` asks
+ * (`historySeconds`, null for no edge), the longest span of time one page
+ * covers (`pageSpanSeconds`, null for no limit), and the headers a request
+ * carries beside Accept, which hold a paid plan's key (`keyHeaders`).
  *
- * @typedef {import('./web-request.js').RequestSettings & {apiUrl: string, now: function(): number, requestLog: number[]}} GeckoTerminalSettings
+ * @typedef {import('./web-request.js').RequestSettings & {apiUrl: string, now: function(): number, requestLog: number[], requestsPerWindow: number, historySeconds: (number|null), pageSpanSeconds: (number|null), keyHeaders: function(): Object<string, string>}} GeckoTerminalSettings
  */
 
 /**
@@ -97,7 +151,7 @@ async function waitForBudget(settings) {
     const now = settings.now();
     const log = settings.requestLog;
     while (log.length > 0 && log[0] <= now - WINDOW_MS) log.shift();
-    if (log.length < REQUESTS_PER_WINDOW) {
+    if (log.length < settings.requestsPerWindow) {
       log.push(now);
       return;
     }
@@ -106,21 +160,56 @@ async function waitForBudget(settings) {
 }
 
 /**
- * Completes a caller's settings for GeckoTerminal: its api's address, its
- * name, for the error of a request that runs out of time, the process's
- * budget of requests, and the request settings of `requestSettings`. A
- * test hands in a clock and a record of its own.
+ * The api a caller's requests go to, and its terms: GeckoTerminal's own,
+ * without a key, or CoinGecko's Pro api, with a paid plan's key.
  *
- * @param {Partial<GeckoTerminalSettings>} [settings={}] - The caller's settings
+ * @param {(string|undefined)} paidKey - A key of one of CoinGecko's paid plans, or undefined for none
+ * @returns {Object} The api's address, its name, the record and size of its budget, how far back `fetchCandles` asks it, the longest span one page covers, and the headers that carry the key
+ */
+function apiTerms(paidKey) {
+  if (paidKey === undefined)
+    return {
+      apiUrl: GECKO_TERMINAL_API_URL,
+      name: "GeckoTerminal",
+      requestLog: recentRequests,
+      requestsPerWindow: REQUESTS_PER_WINDOW,
+      historySeconds: PUBLIC_HISTORY_SECONDS,
+      pageSpanSeconds: null,
+      keyHeaders: () => ({}),
+    };
+  return {
+    apiUrl: COINGECKO_ONCHAIN_API_URL,
+    name: "CoinGecko's Pro api",
+    requestLog: recentProRequests,
+    requestsPerWindow: PRO_REQUESTS_PER_WINDOW,
+    historySeconds: null,
+    pageSpanSeconds: PRO_PAGE_SPAN_SECONDS,
+    keyHeaders: () => ({ [COINGECKO_PRO_KEY_HEADER]: paidKey }),
+  };
+}
+
+/**
+ * Completes a caller's settings for GeckoTerminal: the api its requests go
+ * to, chosen by `paidKey` (`apiTerms`), with that api's name, for the
+ * error of a request that runs out of time, the process's budget of
+ * requests to it, and the request settings of `requestSettings`. A test
+ * hands in an api's address, a clock and a record of its own.
+ *
+ * @param {Partial<GeckoTerminalSettings> & {paidKey?: (string|null)}} [settings={}] - The caller's settings, and, to ask CoinGecko's Pro api, `paidKey`, a key of one of CoinGecko's paid plans; null or absent for none
  * @returns {GeckoTerminalSettings} The completed settings
+ * @throws {TypeError} When `paidKey` is neither text that is not empty, null nor absent
  */
 export function geckoTerminalSettings(settings = {}) {
+  const { paidKey = null, ...caller } = settings;
+  if (paidKey !== null && (typeof paidKey !== "string" || paidKey === "")) {
+    throw new TypeError(
+      "A paid plan's key is text that is not empty, or null for none",
+    );
+  }
   const completed = {
-    apiUrl: GECKO_TERMINAL_API_URL,
-    name: "GeckoTerminal",
+    ...apiTerms(paidKey ?? undefined),
     now: () => Date.now(),
-    requestLog: recentRequests,
-    ...requestSettings(settings),
+    ...requestSettings(caller),
   };
   return { ...completed, beforeTry: () => waitForBudget(completed) };
 }
@@ -137,12 +226,17 @@ export function geckoTerminalSettings(settings = {}) {
 async function askGeckoTerminal(url, settings, forCandles = false) {
   const response = await fetchWithRetries(
     url,
-    { headers: { Accept: "application/json" } },
+    {
+      headers: {
+        Accept: "application/json",
+        ...(settings.keyHeaders?.() ?? {}),
+      },
+    },
     settings,
   );
   if (forCandles && response.status === 401) return { status: 401, body: null };
   if (!response.ok) {
-    throw new Error(`GeckoTerminal answered ${response.status} for ${url}`);
+    throw new Error(`${settings.name} answered ${response.status} for ${url}`);
   }
   return { status: response.status, body: await response.json() };
 }
@@ -368,29 +462,89 @@ export async function candlePage(query, settings) {
 
 /**
  * The before-time of the oldest page `fetchCandles` asks: a day inside
- * the last 180 days.
+ * the api's history, the last 180 days of GeckoTerminal's own api, or no
+ * edge for an api whose settings give `historySeconds` as null, as those
+ * of CoinGecko's Pro api do. Settings that give none, as a caller's own
+ * may, keep the 180 days.
  *
- * @param {GeckoTerminalSettings} settings - How GeckoTerminal is asked, for its clock
- * @returns {number} The time, in unix seconds
+ * @param {GeckoTerminalSettings} settings - How GeckoTerminal is asked, for its clock and its history
+ * @returns {number} The time, in unix seconds, or -Infinity for no edge
  */
 function oldestBeforeSeconds(settings) {
-  return (
-    Math.floor(settings.now() / 1000) -
-    PUBLIC_HISTORY_SECONDS +
-    EDGE_MARGIN_SECONDS
-  );
+  const history =
+    settings.historySeconds === undefined
+      ? PUBLIC_HISTORY_SECONDS
+      : settings.historySeconds;
+  if (history === null) return -Infinity;
+  return Math.floor(settings.now() / 1000) - history + EDGE_MARGIN_SECONDS;
+}
+
+/**
+ * The most candles one page of `fetchCandles` asks for: the query's limit,
+ * or a thousand, cut, for an api whose pages cover a span of time no
+ * longer than its settings give, to the candles of the timeframe that fit
+ * in that span.
+ *
+ * @param {CandleQuery} query - What to ask for
+ * @param {GeckoTerminalSettings} settings - How GeckoTerminal is asked, for its pages' span
+ * @returns {number} The most candles a page asks for
+ */
+function pageLimit(query, settings) {
+  const asked = query.limit ?? CANDLES_PER_REQUEST;
+  const span = settings.pageSpanSeconds ?? null;
+  if (span === null) return asked;
+  return Math.min(asked, Math.floor(span / TIMEFRAME_SECONDS[query.timeframe]));
+}
+
+/**
+ * The before-time of the next page of `fetchCandles`, or null when the
+ * pages are done.
+ *
+ * - For an api whose pages cover no span of their own, GeckoTerminal's:
+ *   the open time of the page's oldest candle, never older than the edge
+ *   of the history; the pages are done once a page comes back short or
+ *   with no candle, once it reaches the earliest time, or once the next
+ *   before-time would be no older than the last.
+ * - For an api whose pages cover a span, CoinGecko's Pro api: the open
+ *   time of the page's oldest candle, or, for a page with no candle, the
+ *   before-time a span back; a short page is no end, since days with no
+ *   trade can leave a span short of the page's limit. The pages are done
+ *   once the next before-time is at or before the earliest time, or no
+ *   older than the last.
+ *
+ * @param {CandlePage} page - The page just given
+ * @param {Object} paging - Where the pages stand
+ * @param {number} paging.before - The page's before-time, in unix seconds
+ * @param {number} paging.limit - The most candles a page asks for
+ * @param {number} paging.edge - The oldest before-time the history allows, or -Infinity for no edge
+ * @param {(number|null)} paging.span - The span one page covers, in seconds, or null for none
+ * @param {number} paging.earliestSeconds - The earliest open time wanted, in unix seconds
+ * @returns {(number|null)} The next before-time, in unix seconds, or null when the pages are done
+ */
+function nextBeforeSeconds(
+  page,
+  { before, limit, edge, span, earliestSeconds },
+) {
+  const opens = page.candles.map((candle) => candle[0]);
+  if (span === null) {
+    if (page.received < limit || opens.length === 0) return null;
+    const oldest = Math.min(...opens);
+    const next = Math.max(oldest, edge);
+    return oldest <= earliestSeconds || next >= before ? null : next;
+  }
+  const next = opens.length === 0 ? before - span : Math.min(...opens);
+  return next <= earliestSeconds || next >= before ? null : next;
 }
 
 /**
  * Asks GeckoTerminal for every candle of a pool that opened from one time
  * to another, page by page back from the later, as far back as the
- * edge of the last 180 days.
+ * edge of the api's history: the last 180 days of GeckoTerminal's own
+ * api, and none for CoinGecko's Pro api.
  *
  * Each page's before-time is the open time of the oldest candle the page
  * before gave, so no candle is skipped, and never older than the edge of
- * the 180 days. The pages stop once they reach the earlier
- * time, once a page comes back short, or
- * once the next before-time would be no older than the last.
+ * the history (`nextBeforeSeconds`).
  *
  * @param {CandleQuery} query - What to ask for; its beforeSeconds is ignored
  * @param {number} earliestSeconds - The earliest open time wanted, in unix seconds
@@ -405,7 +559,7 @@ export async function fetchCandles(
   latestSeconds,
   settings,
 ) {
-  const limit = query.limit ?? CANDLES_PER_REQUEST;
+  const limit = pageLimit(query, settings);
   const edge = oldestBeforeSeconds(settings);
   const byOpen = new Map();
   let pool = { base: null, quote: null };
@@ -420,10 +574,14 @@ export async function fetchCandles(
     );
     if (first) pool = { base: page.base, quote: page.quote };
     for (const candle of page.candles) byOpen.set(candle[0], candle);
-    if (page.received < limit || page.candles.length === 0) break;
-    const oldest = Math.min(...page.candles.map((candle) => candle[0]));
-    const next = Math.max(oldest, edge);
-    if (oldest <= earliestSeconds || next >= before) break;
+    const next = nextBeforeSeconds(page, {
+      before,
+      limit,
+      edge,
+      span: settings.pageSpanSeconds ?? null,
+      earliestSeconds,
+    });
+    if (next === null) break;
     before = next;
   }
   const candles = [...byOpen.values()]

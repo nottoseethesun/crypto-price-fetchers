@@ -1,6 +1,6 @@
 /**
  * How the values of a row are checked and written as the text of a csv
- * cell: amounts, prices, times, hashes and addresses.
+ * cell: amounts, prices and times.
  * @module summ-csv/values
  *
  * What: a row holds its values in the forms a program has them in, and a
@@ -11,7 +11,8 @@
  * of the token's smallest units and its decimals, which a JavaScript
  * number cannot always hold. A time is written as Summ's
  * `YYYY-MM-DD HH:MM:SS`, in UTC. A transaction hash or an address is
- * checked against its chain's form, which the settings describe.
+ * checked against its chain's style, EVM or SVM, by the checks of
+ * `lib/address-styles.js`.
  *
  * How: an amount comes as decimal text, which is trimmed of the zeros
  * that change nothing, or as `{raw, decimals}`, whose digits are cut at
@@ -19,9 +20,7 @@
  * JavaScript number. A price may come as a JavaScript number, as a price
  * service gives one; its shortest text, which `String` gives, is spread
  * out of exponent form by moving its decimal point, which changes no
- * digit. A chain's form names a prefix, an alphabet and a length (or a
- * least and a most length), such as `0x`, `hex` and `64` for a
- * PulseChain transaction hash.
+ * digit.
  *
  * Fit: `summ-csv/rules.js` checks a row's values with these functions,
  * and `summ-csv/index.js` writes them with them, once every check has
@@ -41,18 +40,6 @@ const SUMM_TIME = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
  * such as `Date.now()`, is one.
  */
 const LAST_SECOND = 253402300799;
-
-/** The characters of each alphabet a chain's form may name. */
-const ALPHABETS = Object.freeze({
-  hex: { characters: /^[0-9a-fA-F]+$/, name: "hex digits" },
-  base58: {
-    characters: /^[1-9A-HJ-NP-Za-km-z]+$/,
-    name: "base58 characters",
-  },
-});
-
-/** The names of the alphabets a chain's form may name. */
-export const ALPHABET_NAMES = Object.freeze(Object.keys(ALPHABETS));
 
 /**
  * Whether a cell is left empty: a value that is absent, `null` or empty
@@ -230,74 +217,6 @@ export function isSummTimestamp(text) {
   return (
     Number.isFinite(milliseconds) && timestampText(milliseconds / 1000) === text
   );
-}
-
-/**
- * The alphabet a form names.
- *
- * @param {{alphabet: string}} form - A chain's form, from the settings
- * @returns {{characters: RegExp, name: string}} The alphabet
- * @throws {Error} When the settings name an alphabet this module does not
- *   know, since no text could then be checked against the form
- */
-function alphabetOf(form) {
-  if (!Object.hasOwn(ALPHABETS, form.alphabet))
-    throw new Error(
-      `The settings name an alphabet the utility does not know: "${form.alphabet}" (it knows ${Object.keys(ALPHABETS).join(", ")})`,
-    );
-  return ALPHABETS[form.alphabet];
-}
-
-/**
- * Whether text has a chain's form: its prefix, then characters of its
- * alphabet only, as many as its length, or from its least to its most
- * length.
- *
- * @param {string} text - A hash or an address
- * @param {{prefix: string, alphabet: string, length?: number,
- *   minLength?: number, maxLength?: number}} form - The form, from the
- *   settings
- * @returns {boolean} Whether the text has the form
- */
-export function fitsForm(text, form) {
-  const alphabet = alphabetOf(form);
-  if (!text.startsWith(form.prefix)) return false;
-  const body = text.slice(form.prefix.length);
-  const least = form.length ?? form.minLength;
-  const most = form.length ?? form.maxLength;
-  return (
-    body.length >= least &&
-    body.length <= most &&
-    alphabet.characters.test(body)
-  );
-}
-
-/**
- * A form in words, for a message: `0x and 64 hex digits`.
- *
- * @param {{prefix: string, alphabet: string, length?: number,
- *   minLength?: number, maxLength?: number}} form - The form
- * @returns {string} The form in words
- */
-export function formText(form) {
-  const count =
-    form.length === undefined
-      ? `${form.minLength} to ${form.maxLength}`
-      : `${form.length}`;
-  const characters = `${count} ${alphabetOf(form).name}`;
-  return form.prefix === "" ? characters : `${form.prefix} and ${characters}`;
-}
-
-/**
- * Whether a form's alphabet is one whose letters mean the same in either
- * case, as hex digits do, so that its text is written in lower case.
- * base58 is not: its `a` and `A` are different characters.
- *
- * @param {{alphabet: string}} form - The form
- * @returns {boolean} Whether case changes nothing in it
- */
-export function caseFree(form) {
-  return form.alphabet === "hex";
 }
 
 /**

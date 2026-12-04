@@ -82,14 +82,14 @@ scan. A file a tool writes when no option names one goes in its own
 | The Node versions | `bin/end-user/crypto-price-fetchers.js`, `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js` | Each Sheets script as a Node module and a command line, through the runner. |
 | The build step | `build/tools/build.js`, `build/tools/apps-script-build/`, `build/tools/audit-dex-screener.js` | Joins the Sheets scripts, and, when asked, the Google Sheets functions that DEX Screener publishes, into one file with the saved api keys set at its end, on the clipboard, for one paste into Apps Script; and audits DEX Screener's files. |
 | The install of the operating system's programs | `install/install-os-dependencies.js`, `install/os-dependencies.js` | `npm run os-dependencies`: says which of the programs the tools use from the computer's operating system, rather than from npm, is installed, today the build's clipboard tool, and installs what is missing: with Homebrew, or, without it, it recommends Homebrew and offers apt. The build offers the same install when it finds no clipboard tool. |
-| crypto-price-filler | `fetch-from-any-exchange/crypto-price-filler/`, started by `bin/end-user/crypto-price-filler.js` and `bin/end-user/backfill.js` | A Node tool that fills a CSV's price columns, row by row, from the pools' price services and the any-time script's sources. A package of its own. |
-| The price clients | `dex-prices/` | Moralis, GeckoTerminal and DexTools, which price a token from a blockchain's pools, and the one loop that sends a refused request again. |
+| crypto-price-filler | `fetch-from-any-exchange/crypto-price-filler/`, started by `bin/end-user/crypto-price-filler.js`, `bin/end-user/backfill.js` and `bin/end-user/summ-price-filler.js` | A Node tool that fills a CSV's price columns, row by row, from the pools' price services and the any-time script's sources. A package of its own. It holds the Summ price filler, in `summ-price-filler/`, a command that prices a csv file for Summ whose rows hold many tokens, each row by its own token at its own time ([crypto-price-filler](#crypto-price-filler)). |
+| The price clients | `dex-prices/` | Moralis, GeckoTerminal and DexTools, which price a token from a blockchain's pools, GeckoTerminal through CoinGecko's Pro api when it is given the key of a paid plan, and the one loop that sends a refused request again. |
 | The key store | `api-key-store/`, `bin/end-user/manage-api-keys.js`, `bin/unlock-api-keys.sh` | Api keys kept encrypted with a password. |
 | The lint rules | `eslint-rules/` | `no-secret-logging.js`, the security lint's, refuses printing a name that may hold a secret; `no-or-default.js`, the lint's, refuses a default made with `\|\|`. |
 | The versions tool | `bin/github-project-deps.js`, `github-project-deps/` | The bin `github-project-deps`, which sets a project's dependencies from GitHub to their projects' main branch or latest release. |
 | The actionlint runner | `bin/run-actionlint.js`, `actionlint/` | The bin `run-actionlint`, which runs actionlint from its official release, refused unless its SHA-256, and the program's in it, are the ones this repo pins. |
 | The Summ CSV writer | `bin/summ-csv.js`, `summ-csv/` | Writes the CSV files the owner imports into Summ, once every row has passed its rules: `npm run summ-csv`, the bin `summ-csv`, and `writeSummCsv` for a program. |
-| The shared helpers | `lib/` | Code more than one part uses, exported by the package's name for the projects that install this repo (`exports` in package.json): `messageOf`, which gives the message of something thrown (`crypto-price-fetchers/lib/message-of`); the checks of a command line's help, every option its examples use listed in it among them, and of its help into a closed pipe, each help run with the command line's own environment laid over the one it runs in (`…/lib/command-line-help`); for tests, `STAND_IN_SETTINGS_PRELOAD`, a preload for `node --import` that makes a program a test starts read settings files of the test's own, and find them there, each by its full path, through any link, in place of those beside its code, and `standInSettings`, the environment variable that hands them, so no test reads the owner's `config.json` (`…/lib/stand-in-settings`); `endQuietlyWhenOutputCloses`, which ends a command line quietly when the program reading its output stops (`…/lib/closed-output`); `dayStartSeconds`, a day of the calendar written YYYY-MM-DD as the start of that day in UTC, refusing a day the calendar does not have (`…/lib/calendar-day`); `isHttpUrl` (`…/lib/http-url`); the checks of a repo's tracked files: EVM addresses in EIP-55's form, the npm targets and test files the docs must name, the links in the docs, which must point at files, folders and headings the repo keeps, and the paths in their code spans that start at the doc's own folder, which must point at files and folders it keeps, and the `config-example.json` beside every `config.json` (`…/lib/repo-checks`); `fetchWithinTimeLimit`, which sends a request and reads its whole answer within a time limit, naming the service when the time runs out (`…/lib/time-limited-fetch`): the price clients, the runner, the key store's checks and the downloads of actionlint and of DEX Screener's files send their requests through it; the checks of a settings file against its JSON Schema: the kinds of value, with the words of a refusal (`…/lib/settings-schema`), and `readSettingsFile`, which reads a settings file and checks it against its schema (`…/lib/settings-file`), as [Settings Files](#settings-files) describes; `checkConflicts`, which refuses a typed option that conflicts with one a settings file sets (`…/lib/option-conflicts`); `newFileRefusal`, which says why a folder refuses a new file, by making one there and removing it, for a command line that checks the folders of the files it writes before it asks a service anything (`…/lib/new-file`); `fileToWriteArgument`, which refuses, as commander parses the option that names a file a command line will write, an empty name, a missing folder, a folder, and a folder that takes no new file (`…/lib/file-to-write`); and `fileToReadArgument`, which refuses in the same way, for the option that names a file a command line will read, an empty name and a path at which no file is, a folder among them (`…/lib/file-to-read`). Two more serve this repo's parts alone, and are not exported: `askLine`, which asks a question at the terminal and gives the line typed (`lib/ask-line.js`), and the desktop's clipboard tool, found, handed text, and the package that holds one named (`lib/clipboard.js`). |
+| The shared helpers | `lib/` | Code more than one part uses, exported by the package's name for the projects that install this repo (`exports` in package.json): `messageOf`, which gives the message of something thrown (`crypto-price-fetchers/lib/message-of`); the checks of a command line's help, every option its examples use listed in it among them, and of its help into a closed pipe, each help run with the command line's own environment laid over the one it runs in (`…/lib/command-line-help`); for tests, `STAND_IN_SETTINGS_PRELOAD`, a preload for `node --import` that makes a program a test starts read settings files of the test's own, and find them there, each by its full path, through any link, in place of those beside its code, and `standInSettings`, the environment variable that hands them, so no test reads the owner's `config.json` (`…/lib/stand-in-settings`); `endQuietlyWhenOutputCloses`, which ends a command line quietly when the program reading its output stops (`…/lib/closed-output`); `dayStartSeconds`, a day of the calendar written YYYY-MM-DD as the start of that day in UTC, refusing a day the calendar does not have (`…/lib/calendar-day`); `isHttpUrl` (`…/lib/http-url`); the checks of a repo's tracked files: EVM addresses in EIP-55's form, the npm targets and test files the docs must name, the links in the docs, which must point at files, folders and headings the repo keeps, and the paths in their code spans that start at the doc's own folder, which must point at files and folders it keeps, and the `config-example.json` beside every `config.json` (`…/lib/repo-checks`); `fetchWithinTimeLimit`, which sends a request and reads its whole answer within a time limit, naming the service when the time runs out (`…/lib/time-limited-fetch`): the price clients, the runner, the key store's checks and the downloads of actionlint and of DEX Screener's files send their requests through it; the checks of a settings file against its JSON Schema: the kinds of value, with the words of a refusal (`…/lib/settings-schema`), and `readSettingsFile`, which reads a settings file and checks it against its schema (`…/lib/settings-file`), as [Settings Files](#settings-files) describes; `checkConflicts`, which refuses a typed option that conflicts with one a settings file sets (`…/lib/option-conflicts`); `newFileRefusal`, which says why a folder refuses a new file, by making one there and removing it, for a command line that checks the folders of the files it writes before it asks a service anything (`…/lib/new-file`); `fileToWriteArgument`, which refuses, as commander parses the option that names a file a command line will write, an empty name, a missing folder, a folder, and a folder that takes no new file (`…/lib/file-to-write`); and `fileToReadArgument`, which refuses in the same way, for the option that names a file a command line will read, an empty name and a path at which no file is, a folder among them (`…/lib/file-to-read`). Three more serve this repo's parts alone, and are not exported: `askLine`, which asks a question at the terminal and gives the line typed (`lib/ask-line.js`); the desktop's clipboard tool, found, handed text, and the package that holds one named (`lib/clipboard.js`); and the styles of addresses and transaction hashes, EVM and SVM, each with its checks (`lib/address-styles.js`), which the Summ CSV writer, the Summ price filler (`summ-price-filler/token-match.js`), the settings formats `eip55-address` and `svm-address`, and the check of a repo's tracked files use. |
 
 ---
 
@@ -399,6 +399,50 @@ the Node version's schemas before its first row
 (`checkExchangeSettings`, `sources/exchange.js`), and a file they refuse
 ends the run there, with exit code 1, as its own settings files do.
 
+The Summ price filler, `summ-price-filler/`, started by
+`bin/end-user/summ-price-filler.js`, prices a csv file for Summ whose rows
+hold many tokens, where the filler prices a file of one token. It finds
+each row's token in the same token list, `supported-tokens.json`
+(`token-match.js`). It asks that token's price at the time in the row's
+`Timestamp (UTC)`, in the filler's order of sources, through
+`getCryptoPriceAndSource` (`sources/price.js`), which gives the price with
+the name of the source that gave it; the run's cache keeps the source
+beside each price. Then it writes the file again through the Summ CSV
+writer. [Prices for a File for Summ](price-determination-rules.md#5-prices-for-a-file-for-summ-the-summ-price-filler)
+says which price each row gets, and
+[the filler's README](../fetch-from-any-exchange/crypto-price-filler/README.md#usage-of-summ-price-fillerjs)
+how to run it. A run goes in these steps:
+
+1. Commander reads and checks the options.
+2. `readStartUpSettings` (`start-up.js`) reads each settings file the run
+   reads, each checked against its JSON Schema: the Summ price filler's own
+   (`config.js`), `summ-csv/settings.json`, the token list, the filler's
+   settings, which its pool source reads, the any-time script's settings, and
+   the `apiKeys` of the repo's top settings files. It then checks that each
+   token that `summ-csv/settings.json` names in a chain's
+   `referencePriceTokens` (the token that prices a currency, other than the
+   fiat ones, in which the input may state a reference price for the run to
+   turn into USD; [The Summ CSV Writer](#the-summ-csv-writer)) is in the
+   token list, on the network the chain's `geckoterminalNetwork` names, with
+   a contract the chain's style takes, and that no two tokens share a
+   contract on a network a chain's `geckoterminalNetwork` names, since a row
+   of that contract would match neither. When any file
+   has a problem, every problem of them all is listed at once and the run
+   stops.
+   The settings' `priceTarget` is the mode when `--mode` is not typed.
+3. A file at `--output` stops the run unless `--replace` is typed. The
+   input is read (`summ-file.js`), each row is planned (`price-plan.js`),
+   and summ-csv checks the rows as they will be written, so a problem stops
+   the run before any price is asked, each named by its line in the input.
+4. With a price to ask, the keys are opened as the filler opens them. For
+   a high or a low, with no CoinPaprika key saved and a token to price that
+   has a CoinPaprika id, the run then asks whether to go on without
+   CoinPaprika's prices.
+5. Each token's price at each time is asked once.
+6. The prices go into the rows, which `writeSummCsv` writes with the input
+   as the template, so the header is kept as the input has it, and the run
+   prints a report (`report.js`).
+
 ---
 
 ## Prices of Tokens That Trade in Pools
@@ -419,8 +463,32 @@ their clients:
 - GeckoTerminal (`geckoterminal.js`) gives a pool's candles. The pool is,
   of the first pools GeckoTerminal ranks for the
   token, the deepest that traded in the last day and holds the token on
-  one of its sides. The client keeps every caller in the
-  process within one budget of twenty a minute.
+  one of its sides. The settings a caller gives choose the api the client
+  asks (`geckoTerminalSettings`):
+  - Without a key, GeckoTerminal's own api. `fetchCandles` asks no page
+    older than 180 days, and the client keeps every such caller in the
+    process within one budget of 20 requests in any 60 seconds.
+  - With `paidKey`, the key of one of CoinGecko's paid plans, CoinGecko's
+    Pro api, at the same paths after `/onchain`. The key goes in the
+    `x-cg-pro-api-key` header, never in a url. The settings keep it only
+    inside a function that makes the header, which `JSON.stringify` leaves
+    out, and an error names "CoinGecko's Pro api", never the key. A
+    `paidKey` that is neither text that is not empty nor null is refused
+    with a TypeError. `fetchCandles` pages back with no edge, as far as the
+    earliest time asks, and a page asks for no more candles than 180 days
+    hold, so a page of day candles asks for 180; a page that comes back
+    short is no end, and one with no candle steps back the 180 days, so a
+    stretch with no trade does not end the pages. The client keeps every
+    such caller in the process within a budget of its own, 250 requests in
+    any 60 seconds, a rate the code takes to be within what any paid plan
+    allows, since the key's plan is not known to it, with room left for the
+    any-time script's requests for coins' prices, which are sent with the
+    same key.
+    `api-key-store/services.js` takes the Pro api's address and the header
+    from the client (`COINGECKO_PRO_API_URL`, `COINGECKO_PRO_KEY_HEADER`),
+    so the key store checks a paid plan's key where the client sends it.
+  - At either api, a 401 for a page of candles is read as a page out of
+    reach, with no candles, and throws no error.
 - DexTools (`dextools.js`) gives a token's price now. It needs a key,
   which it sends at the path of the plan the caller names, the standard
   plan unless another is named.
@@ -441,7 +509,11 @@ their clients:
   a pool's missing liquidity or volume as 0.
 
 crypto-price-filler's pool sources use these clients, and other repos
-install them from this one.
+install them from this one. Its GeckoTerminal source
+(`sources/geckoterminal.js`) gives the client the run's CoinGecko key as
+`paidKey` when the key store opened a paid plan's key for the run, and asks
+GeckoTerminal's own api, without a key, when the run has no CoinGecko key or
+a Demo key.
 
 ---
 
@@ -512,21 +584,29 @@ The utility works in three steps, each in a module of its own:
    names one twice, or names one Summ's import does not have.
 2. **The rules.** `rules.js` checks each row: its shape, the columns every
    row fills, one token per row, the forms of times and amounts, gas in the
-   chain's own coin, and, for a row on a blockchain, the forms of its hash
-   and addresses and a contract address on every token. A chain's facts,
-   its own coin and those forms, come from `settings.json`, by Summ's name
-   for the chain, so a chain is added there, with no change to the code;
-   the file is checked against its schema (`SUMM_CSV_SETTINGS_SCHEMA`) as
-   it is read. A
-   last rule reads the cells that would be written and refuses a
-   transaction's gas on a second row.
+   chain's own coin, and, for a row on a blockchain, its hash and
+   addresses, each held to the check of the chain's style, EVM or SVM, which
+   a library makes (`lib/address-styles.js`;
+   [Technology Choices](#technology-choices)), and a contract address on
+   every token. A chain's facts, its own coin and the style of its hashes
+   and addresses, come from `settings.json`, by Summ's name for the chain,
+   so a chain is added there, with no change to the code; the file is
+   checked against its schema (`SUMM_CSV_SETTINGS_SCHEMA`) as it is read. A
+   chain may also name the id GeckoTerminal gives it
+   (`geckoterminalNetwork`) and the tokens that price a reference price's
+   currencies (`referencePriceTokens`, each by its contract): the rules
+   read neither, and the Summ price filler reads both
+   ([crypto-price-filler](#crypto-price-filler)). A last rule reads the
+   cells that would be written and refuses a transaction's gas on a second
+   row.
 3. **The cells.** `values.js` writes each value as text at the file's edge:
    an amount, kept by a program as a
    whole number of the token's smallest units and its decimals, as plain
    decimal text cut by the text alone, never through a JavaScript number;
-   a time as Summ's `YYYY-MM-DD HH:MM:SS`; and, on a chain whose hashes
-   and addresses are hex, each in lower case, which `index.js` does where
-   `values.js` says a form's case means nothing.
+   a time as Summ's `YYYY-MM-DD HH:MM:SS`; and, on a chain of the EVM style,
+   whose hex means the same in either letter case, each hash and address in
+   lower case, which `index.js` does where the chain's style says its case
+   means nothing (`caseFree` in `lib/address-styles.js`).
 
 `index.js` puts the steps together, as `summCsvText` and `writeSummCsv`,
 and writes over an existing file only when the call says so, through a
@@ -570,8 +650,9 @@ crypto-price-filler/config.json → BACKFILL_LOWEST must be true or false; it is
 
 - `compileSettingsSchema` compiles a schema with the formats code checks,
   since JSON Schema cannot: `http-url`, an http or https url
-  (`lib/http-url.js`), and `eip55-address`, an address in EIP-55's form
-  (`lib/repo-checks.js`).
+  (`lib/http-url.js`); `eip55-address`, an EVM address in EIP-55's form;
+  and `svm-address`, an SVM address, base58 that decodes to 32 bytes
+  (`lib/address-styles.js`).
 - `KINDS` holds the kinds of value the settings files share, each a schema
   whose `description` is the words a refusal uses, such as "a whole number
   above 0". The two kinds of a time limit, in seconds and in milliseconds,
@@ -611,8 +692,9 @@ The settings files of this repo, and the schemas they are held to:
 | `api-keys.json`, the key file | `KEY_FILE_SCHEMA` in `api-key-store/key-file.js`: each key's entry an object; for each service whose keys come in types, CoinGecko's, the type of its key, `"demo"` or `"paid"`, with the key and only with it; the order of priority, `priority`, a list of services' names, each once; and no other entry. It is checked as the file is read and before it is written | The key store, for any project |
 | A Node version's `config-example.json`, its shipped defaults, and its `config.json`, in its tool's folder: `crypto-price-fetchers/`, `fetch-from-any-exchange/` | `CONFIG_SCHEMAS` in the Node version (`bin/end-user/crypto-price-fetchers.js`, `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`), which it passes to the runner and the build as `configSchemas`: for each config object it names, every field the script reads each time it is called, of its kind of value. An api key, a key's type or the order of priority, which the key store sets, and a field the script reads as it loads, which a value laid after the load does not reach, are refused. The runner's `configSchemaProblems` (`apps-script-runner/config-schema-check.js`) holds each schema to its script: it loads the script with each config object watched, and names a field a schema names that the script reads as it loads, that the key store sets or that the object lacks, a field read only when called that no schema names, and a value of the script's own that its schema refuses; `test/config-schemas.test.js` runs it on each Node version | The runner, before the script opens (`apps-script-runner/config-file.js`), and the build step, before its first question |
 | `crypto-price-filler/config-example.json`, `crypto-price-filler/config.json` | `SETTINGS_SCHEMA` in `config.js` | crypto-price-filler |
-| `crypto-price-filler/supported-tokens.json` | `SUPPORTED_TOKENS_SCHEMA` in `supported-tokens.js` | crypto-price-filler |
-| `summ-csv/settings.json` | `SUMM_CSV_SETTINGS_SCHEMA` in `summ-csv/index.js` | The Summ CSV writer |
+| `crypto-price-filler/summ-price-filler/config-example.json`, `crypto-price-filler/summ-price-filler/config.json` | `SETTINGS_SCHEMA` in `summ-price-filler/config.js`: `pricedTypes`, one or more of the types Summ's csv import takes, each once, and `priceTarget`, `high`, `low` or `close` | The Summ price filler (`loadSummPriceFillerConfig`) |
+| `crypto-price-filler/supported-tokens.json` | `SUPPORTED_TOKENS_SCHEMA` in `supported-tokens.js`, in which a token's `contract` is an EVM address in EIP-55's case or, on an SVM chain such as Solana or X1, the token's mint, an SVM address | crypto-price-filler, and the Summ price filler |
+| `summ-csv/settings.json` | `SUMM_CSV_SETTINGS_SCHEMA` in `summ-csv/index.js` | The Summ CSV writer, and the Summ price filler |
 
 Each kind of `config.json` ships with a `config-example.json` beside it,
 which git keeps and never ignores: the file's settings, each with its
@@ -623,9 +705,11 @@ line's options among them: a program reads its example as its shipped
 defaults, which must hold every setting it reads, and lays its
 `config.json` over it, so that file needs only the settings that differ
 (`readLaidConfig` in `apps-script-runner/config-file.js`, `loadConfig` in
-crypto-price-filler's `config.js`, `readNeededKeys` in the key store).
+crypto-price-filler's `config.js`, `loadSummPriceFillerConfig` in the Summ
+price filler's `config.js`, `readNeededKeys` in the key store).
 crypto-price-filler lays its settings under the options a run does not
-type (`takeOptionSettings` in its `commander.js`). The runner keeps its own
+type (`takeOptionSettings` in its `commander.js`), and the Summ price
+filler its `priceTarget` under `--mode`. The runner keeps its own
 shipped defaults, the time limit on a script's request and how long its
 cache keeps a value a script puts there without a time of its own, in
 `apps-script-runner/config-example.json`. A Sheets script runs in a
@@ -727,11 +811,16 @@ there, should a project ever need something built from this repo.
   run decides what runs.
   Node's zlib opens the archive, and `actionlint/index.js` reads the tar
   file inside, so the download and unpacking add no package either.
-- **@noble/hashes**, a package of hash functions written in JavaScript,
-  for the Keccak-256 hash that an address's EIP-55 checksum is made from
-  (`lib/repo-checks.js`): Node's `crypto` offers SHA3-256, which pads its
-  input otherwise and so gives another hash. It is a dependency, since the
-  projects that install this repo run the check in their tests.
+- **ethers**, a library for EVM chains, for the check of an EVM address,
+  which takes an address in one letter case or in mixed case with EIP-55's
+  checksum, for the check of a transaction hash, and for writing an address
+  in EIP-55's case (`lib/address-styles.js`). **@solana/addresses** and
+  **@solana/keys**, for the check that base58 text decodes to an SVM
+  address, 32 bytes, or to a transaction signature, 64 bytes. The three
+  are dependencies, since the projects that install this repo use the
+  Summ CSV writer, the settings formats and the check of a repo's tracked
+  files, which call them. ethers names `ws` 8.21.0, and `overrides` in
+  `package.json` sets the `ws` that ethers uses to `^8.23.0`.
 - **Node's `crypto`**, its built-in module of ciphers and hashes, for the
   key store: no package between the password
   and the cipher.

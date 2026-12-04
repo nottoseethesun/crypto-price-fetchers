@@ -38,7 +38,9 @@ It prices two kinds of token, each where it trades:
   `supported-tokens.json` names, and skipped where the entry names none:
   HEX on PulseChain names none at MEXC. GeckoTerminal's candle of a minute
   or an hour gives no price before that minute or hour is over. The
-  token's entry also names its contract and its chain's ids.
+  token's entry also names its contract and its chain's ids. The contract
+  is an EVM address in EIP-55's case or, on an SVM chain such as Solana or
+  X1, the token's mint, an SVM address.
 
 The order of the sources, and what each gives, is in
 [The Order of the Filler's Sources](../../docs/price-determination-rules.md#the-order-of-the-fillers-sources).
@@ -52,6 +54,13 @@ The order of the sources, and what each gives, is in
   the higher of the two or the lower, asking no service; started by the
   repo's `bin/end-user/backfill.js`, which
   [the repo's README](../../README.md#backfilljs-1) covers
+- `summ-price-filler/` - The Summ price filler: for a csv file for Summ
+  whose rows hold many tokens, where `index.js` prices a file of one, it
+  fills each row's USD reference price from the row's own token at its own
+  time, from the same token list and sources, and writes the file again
+  through the Summ CSV writer, `summ-csv/`; started by the repo's
+  `bin/end-user/summ-price-filler.js`
+  ([Usage of summ-price-filler.js](#usage-of-summ-price-fillerjs))
 
 ## Prerequisites
 
@@ -59,10 +68,11 @@ NodeJS 24+
 
 ## Installation
 
-The tool uses four parts of crypto-price-fetchers, the repo this folder is
+The tool uses five parts of crypto-price-fetchers, the repo this folder is
 in: the runner, which runs a Sheets script under Node, the key store,
-which keeps the api keys encrypted, the price clients (`dex-prices/`) and
-the shared helpers (`lib/`). All come from the repo's top folder,
+which keeps the api keys encrypted, the price clients (`dex-prices/`), the
+Summ CSV writer (`summ-csv/`), which the Summ price filler writes its file
+through, and the shared helpers (`lib/`). All come from the repo's top folder,
 so the tool needs the packages of both folders, which npm installs. From the repo's top folder:
 
 ```bash
@@ -91,6 +101,16 @@ Both files are checked against the script's Node version's schemas
 (`CONFIG_SCHEMAS` in the repo's `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`)
 before the first row, and a problem stops the run the same way.
 
+The Summ price filler has settings of its own, laid over in the same way:
+`summ-price-filler/config-example.json` holds them as committed, and your
+own `summ-price-filler/config.json`, which git ignores, needs only those
+that differ. `pricedTypes` lists the types of rows it prices, each a type
+Summ's csv import takes, and `priceTarget`, `high`, `low` or `close`, is
+the price it takes when `--mode` is not typed. Both files are checked
+against a JSON Schema (`SETTINGS_SCHEMA` in `summ-price-filler/config.js`),
+as the run starts, with every other settings file it reads, and a problem
+in any stops the run, with every problem listed.
+
 The api keys are no settings: the CoinGecko, CoinPaprika and Moralis keys
 are kept in `api-keys.json` at the repo's top, encrypted with a password you
 choose, by the repo's key store, whose key manager `npm run api-keys` runs.
@@ -109,8 +129,13 @@ it takes a past day's close, but no
 high or low: a run with `--mode high` or `--mode low`, for a token
 with a CoinPaprika id, says so and asks whether to go on without CoinPaprika's
 prices. y goes on, and a row no other source prices gets `Error`; Enter or
-n stops the run, with exit code 1, before any price is asked for. See
-[The api keys](../../README.md#3-the-api-keys) in the repo's README.
+n stops the run, with exit code 1, before any price is asked for. With the
+key of one of CoinGecko's paid plans saved, the pools and their candles are
+asked through CoinGecko's Pro api, for which the client sets no 180-day
+edge; with no CoinGecko key, or a Demo key, GeckoTerminal's own api is
+asked, without a key
+([GeckoTerminal](../../docs/price-determination-rules.md#geckoterminal)).
+See [The api keys](../../README.md#3-the-api-keys) in the repo's README.
 
 ## Run
 
@@ -172,6 +197,34 @@ and after it, and `--backfill-lowest` with the lower:
 ```bash
 node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv --backfill-highest
 ```
+
+### Usage of summ-price-filler.js
+
+A csv file for Summ whose rows hold many tokens is priced by the Summ price
+filler, in one run, each row by its own token:
+
+```bash
+npm run summ-price-filler -- --input fetch-from-any-exchange/crypto-price-filler/input/wallet.csv --output fetch-from-any-exchange/crypto-price-filler/output/csv/wallet-priced.csv
+```
+
+Run from the repo's top folder, this prices the rows of `wallet.csv`, a csv
+file for Summ in this folder's `input/`, each by its own token at its
+`Timestamp (UTC)`, and writes the file, with the header the input has, to
+`wallet-priced.csv` in this folder's `output/csv/`, then prints a report: the
+rows priced and the reference prices turned into USD, by source, and the rows
+given no price by this run, or kept as they were. It reads the csv file at
+`--input`; its own settings, and the filler's and the any-time script's,
+which its sources read; this folder's `supported-tokens.json`; the Summ CSV
+writer's `summ-csv/settings.json`; and, when it has a price to ask, the
+saved api keys. It writes one file, at `--output`, and writes over a file
+already there only with `--replace`. The tool is the repo's
+`bin/end-user/summ-price-filler.js`, which `npm run summ-price-filler` runs.
+
+`node bin/end-user/summ-price-filler.js --help` lists all its options, with
+examples and its exit codes. [Prices for a File for Summ](../../docs/price-determination-rules.md#5-prices-for-a-file-for-summ-the-summ-price-filler)
+says which price each row gets, and
+[crypto-price-filler](../../docs/architecture.md#crypto-price-filler) in
+the architecture doc how a run goes.
 
 ## Development
 

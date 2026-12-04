@@ -11,7 +11,9 @@
  * run's order of priority (`npm run api-keys -- rank`); GeckoTerminal
  * right after Moralis; and MEXC right before the first of CoinGecko and
  * CoinPaprika (`FILLER_SOURCES`).
- * Handles caching and verbose logging.
+ * Handles caching and verbose logging. `getCryptoPrice` gives the price,
+ * and `getCryptoPriceAndSource` the price with the name of the source that
+ * gave it, which the Summ price filler reports (`summ-price-filler/`).
  *
  * @module price
  * @author Christopher M. Balz with Grok and Claude.ai
@@ -144,6 +146,16 @@ function storeInCache(cacheKey, price, testCache) {
 }
 
 /**
+ * The key under which the run's cache keeps the name of the source that
+ * gave a price, beside the price's own key.
+ * @param {string} cacheKey - The price's key
+ * @returns {string} The source's key
+ */
+function sourceKeyOf(cacheKey) {
+  return `${cacheKey}_source`;
+}
+
+/**
  * Attempts to fetch price from Moralis, for a token that trades in pools
  * and names Moralis's id for its chain.
  * @param {import('./moralis.js').PoolToken|null} poolToken - The token's pool facts, or null
@@ -227,7 +239,15 @@ async function tryExchangeSource(
 }
 
 /**
- * Fetches historical crypto price for a given token, date/time, and target (high/low/close).
+ * A price, and the source that gave it.
+ * @typedef {Object} PriceAndSource
+ * @property {number|null} price - The price in USD, or null when no source gave one
+ * @property {string|null} source - The source's name, such as 'GeckoTerminal', as `FILLER_SOURCES` names it; null when no source gave the price, or for a price from a test's own cache
+ */
+
+/**
+ * Fetches historical crypto price for a given token, date/time, and target
+ * (high/low/close), and says which source gave it.
  *
  * A price kept in the cache comes first. Then the sources, in the order
  * `sourceOrder` gives:
@@ -242,7 +262,9 @@ async function tryExchangeSource(
  * The last three are the Sheets script's price sources (`exchange.js`);
  * each is skipped when the token's entry names no id for it. When the
  * script's sources cannot be opened, so the order cannot be had, the price
- * is null, and nothing is cached.
+ * is null, and nothing is cached. The run's cache keeps the source's name
+ * beside each price, so a price from the cache names the source that gave
+ * it.
  *
  * @param {string} token - Token symbol (e.g. 'xtm', 'grc')
  * @param {string} dateStr - Date/time string in 'yyyy-MM-dd HH:mm:ss' format
@@ -250,10 +272,10 @@ async function tryExchangeSource(
  * @param {string} [target='high'] - Price target: 'high', 'low', 'close'
  * @param {boolean} [verbose=false] - Enable verbose logging
  * @param {Object} [testCache=null] - Optional test cache object (for unit tests)
- * @returns {Promise<number|null>} Price in USD, or null if unavailable
+ * @returns {Promise<PriceAndSource>} The price in USD and its source, each null when no source gave a price
  * @throws {Error} When the time zone is not a full name or UTC (see utils/date.js)
  */
-export async function getCryptoPrice(
+export async function getCryptoPriceAndSource(
   token,
   dateStr,
   tz,
@@ -279,7 +301,7 @@ export async function getCryptoPrice(
 
   if (utcMs === null) {
     logv(verbose, 1, `Invalid date/time: "${dateStr}"`);
-    return null;
+    return { price: null, source: null };
   }
 
   if (utcMs > Date.now()) {
@@ -288,14 +310,15 @@ export async function getCryptoPrice(
       1,
       `Skipping future date: ${dateStr} (${new Date(utcMs).toISOString()})`,
     );
-    return null;
+    return { price: null, source: null };
   }
 
   // Check cache
   const cacheKey = generateCacheKey(token, utcMs, target);
   const cachedPrice = checkCache(cacheKey, testCache, verbose);
   if (cachedPrice !== undefined) {
-    return cachedPrice;
+    const source = testCache ? null : (getCache(sourceKeyOf(cacheKey)) ?? null);
+    return { price: cachedPrice, source };
   }
 
   logv(verbose, 1, `Cache MISS for "${cacheKey}" - fetching price`);
@@ -305,7 +328,7 @@ export async function getCryptoPrice(
     order = await sourceOrder(verbose);
   } catch (err) {
     logv(verbose, 1, `The sources' order could not be had: ${err.message}`);
-    return null;
+    return { price: null, source: null };
   }
   logv(verbose, 1, `Sources, in order: ${order.join(", ")}`);
   const askSource = {
@@ -340,14 +363,51 @@ export async function getCryptoPrice(
       ),
   };
   let price = null;
+  let source = null;
   for (const name of order) {
     price = await askSource[name]();
-    if (price !== null) break;
+    if (price !== null) {
+      source = name;
+      break;
+    }
   }
 
   // Cache and return
   storeInCache(cacheKey, price, testCache);
+  if (!testCache) setCache(sourceKeyOf(cacheKey), source);
   logv(verbose, 1, `[getCryptoPrice] Final price: ${price ?? "null"}`);
 
+  return { price, source };
+}
+
+/**
+ * Fetches historical crypto price for a given token, date/time, and target
+ * (high/low/close): the price `getCryptoPriceAndSource` gives, alone.
+ *
+ * @param {string} token - Token symbol (e.g. 'xtm', 'grc')
+ * @param {string} dateStr - Date/time string in 'yyyy-MM-dd HH:mm:ss' format
+ * @param {string} tz - Time zone the date is in, named in full (e.g. 'America/Chicago') or 'UTC'
+ * @param {string} [target='high'] - Price target: 'high', 'low', 'close'
+ * @param {boolean} [verbose=false] - Enable verbose logging
+ * @param {Object} [testCache=null] - Optional test cache object (for unit tests)
+ * @returns {Promise<number|null>} Price in USD, or null if unavailable
+ * @throws {Error} When the time zone is not a full name or UTC (see utils/date.js)
+ */
+export async function getCryptoPrice(
+  token,
+  dateStr,
+  tz,
+  target = "high",
+  verbose = false,
+  testCache = null,
+) {
+  const { price } = await getCryptoPriceAndSource(
+    token,
+    dateStr,
+    tz,
+    target,
+    verbose,
+    testCache,
+  );
   return price;
 }

@@ -10,7 +10,9 @@ and each decides its price by rules of its own:
   time.
 - crypto-price-filler, a program run from a terminal, prices every row of
   a CSV file at the row's own time, such as each payout in a year of a
-  miner's payouts. Its backfill fills the rows no service priced.
+  miner's payouts. Its backfill fills the rows no service priced. Its
+  Summ price filler prices a csv file for Summ whose rows hold many
+  tokens, each at its own time ([section 5](#5-prices-for-a-file-for-summ-the-summ-price-filler)).
 
 The cells are those of Google Sheets, whose functions here are scripts in
 Apps Script. The build step, `npm run build apps-script`,
@@ -78,6 +80,9 @@ instead.
     - [MEXC, CoinGecko and CoinPaprika in the Filler](#mexc-coingecko-and-coinpaprika-in-the-filler)
   - [What a Row Gets](#what-a-row-gets)
   - [Backfill: Prices for the Rows No Service Priced](#backfill-prices-for-the-rows-no-service-priced)
+- [5. Prices for a File for Summ: the Summ Price Filler](#5-prices-for-a-file-for-summ-the-summ-price-filler)
+  - [The Token of a Row](#the-token-of-a-row)
+  - [The Price a Row Gets](#the-price-a-row-gets)
 
 ## 1. Candles, Periods and Cells
 
@@ -615,14 +620,22 @@ hour:
   from that pool.
 - The candle: that of the minute that holds the row's time, or, when
   nothing traded in that minute, so that GeckoTerminal made no candle of
-  it, that of the hour that holds it. The candle gives its high, low or
+  it, that of the hour that holds it. The filler asks for the newest
+  candle that opened before the period's last second, and takes it only
+  if it opened when the period began. The candle gives its high, low or
   close, in USD. When nothing traded in that hour either, GeckoTerminal
   gives no price.
 - While the minute, or the hour the filler would ask for, is not over,
   GeckoTerminal gives no price.
-- The filler asks GeckoTerminal's public api back from the end of the
-  row's minute or hour, and a row older than about 180 days gets no price
-  from it.
+- With no CoinGecko key saved, or a Demo key, the filler asks
+  GeckoTerminal's own api, back from the end of the row's minute or hour,
+  and a row older than about 180 days gets no price from it. With a key of
+  one of CoinGecko's paid plans, as the key store opened it for the run,
+  the filler asks CoinGecko's Pro api in its place, at the same paths and
+  with the key in a header, and the client sets no 180-day edge for it
+  ([Prices of Tokens That Trade in Pools](architecture.md#prices-of-tokens-that-trade-in-pools)).
+  At either api, a refusal of the request for a candle, status 401, gives
+  no price.
 
 #### MEXC, CoinGecko and CoinPaprika in the Filler
 
@@ -681,3 +694,75 @@ a file a run wrote. The two can never be on together.
 A backfilled price is a neighbouring row's price, not a price at the
 row's own time. The filler's help suggests the higher for tax estimates,
 since it gives the higher income, and the lower for budgeting.
+
+## 5. Prices for a File for Summ: the Summ Price Filler
+
+The Summ price filler, `bin/end-user/summ-price-filler.js`, prices a csv
+file for Summ whose rows hold many tokens, each row by its own token at its
+own `Timestamp (UTC)`, and writes the file again with the reference prices
+filled in USD, in the columns `Reference Price Per Unit` and
+`Reference Price Currency`. Its code is in
+`fetch-from-any-exchange/crypto-price-filler/summ-price-filler/`, and its
+own settings in that folder's `config.json`, laid over the
+`config-example.json` beside it: `pricedTypes`, the types of rows priced,
+and `priceTarget`, the price taken when `--mode` is not typed. It takes
+each price from crypto-price-filler's sources, in
+[their order](#the-order-of-the-fillers-sources), for the tokens
+crypto-price-filler's list names. [How a run goes](architecture.md#crypto-price-filler)
+is in the architecture doc. A run ends with a report, which names each row
+this run gave no price by its line in the input, with why.
+
+### The Token of a Row
+
+The list keys each token by a symbol of its own, and two tokens may share
+what a row names: `phex` and `hex`, HEX on PulseChain and on Ethereum, share
+one contract, and `drkr`, `drkr-a3f3` and `drkr-d091` are three tokens
+whose symbol is DRKR. So a row is matched to its token like this:
+
+- A row that names a contract is matched by the contract and its chain,
+  never by its symbol: the `geckoterminalNetwork` that
+  `summ-csv/settings.json` gives the row's chain must be the token's
+  `geckoterminal_network`, and the row's contract the token's `contract`, in
+  any letter case on a chain of the EVM style and exactly on one of the SVM
+  style.
+- A row that names no contract, such as one of a chain's own coin, PLS, or
+  one on no chain, is matched by its Base Currency: the token the list
+  keys under that symbol in lower case, such as `pls` or `btc`.
+- The currency of a reference price, such as DAI, is matched by the token
+  whose contract the row's chain names for it in `referencePriceTokens`, by
+  that contract and the chain, as a row that names a contract is.
+
+A row whose token the list does not hold gets no price.
+
+### The Price a Row Gets
+
+Each row is planned in this order, and the first case that fits decides:
+
+1. A reference price in a currency that the `referencePriceCurrencies` of
+   `summ-csv/settings.json` do not take, USD alone as shipped, such as `25`
+   `DAI`, is turned into USD, whatever the row's type. The amount is
+   multiplied by the price of the token that the row's chain names for that
+   currency in `referencePriceTokens`, the DAI bridged from Ethereum for
+   PulseChain as shipped, at the row's time, in the price `--mode` names,
+   or the settings' `priceTarget` when it is not typed, as in case 4, and
+   the product is kept to 15 significant digits. When no token prices that currency on the row's
+   chain, or no source gives that token's price at that time, the row's
+   reference price is left out, and the report says what it was. A row
+   with no amount above zero is kept, for summ-csv's check to refuse.
+2. A row of a type the settings' `pricedTypes` do not name is kept as it
+   is. As shipped they name income, buy, sell, outgoing-gift, airdrop,
+   staking, mining and interest.
+3. A row with a reference price already is kept as it is, unless the run
+   is given `--overwrite`.
+4. Any other row gets the price of its token at its `Timestamp (UTC)`, in
+   the filler's order of sources: the high, low or close that `--mode`
+   names, or, when it is not typed, the settings' `priceTarget`, `close` as
+   shipped.
+
+A row of the fourth case that no source priced keeps its reference price:
+an empty one, or, run with `--overwrite`, the USD one it had. A source's
+answer that is not a number above zero, such as a candle's low of 0,
+counts as no price; the order of sources stops at the source that gave it,
+so the sources after it are not asked. A price is
+written as a number, which summ-csv writes as plain decimal text, never in
+exponent form.

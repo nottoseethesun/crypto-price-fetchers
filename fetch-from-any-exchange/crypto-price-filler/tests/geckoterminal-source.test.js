@@ -9,8 +9,14 @@
  * committed ones, whatever a `config.json` holds.
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { getPriceFromGeckoTerminal } from "../sources/geckoterminal.js";
+import { setApiKey } from "../../../api-key-store/index.js";
+import {
+  COINGECKO_ONCHAIN_API_URL,
+  COINGECKO_PRO_KEY_HEADER,
+  GECKO_TERMINAL_API_URL,
+} from "../../../dex-prices/geckoterminal.js";
 import { clearCache } from "../utils/cache.js";
 import { answerWith, requests } from "./helpers/stand-in-fetch.js";
 import { reply } from "./helpers/sheets-script.js";
@@ -120,7 +126,7 @@ beforeEach(() => {
 });
 
 describe("getPriceFromGeckoTerminal", () => {
-  it("reads the minute's candle of the deepest pool that traded in the last day, from pHEX's side", async () => {
+  it("reads the minute's candle of the deepest pool that traded in the last day, from pHEX's side, asked as the newest that opened before the minute's last second", async () => {
     answerWith(geckoAnswering(() => [MINUTE_CANDLE]));
     expect(await getPriceFromGeckoTerminal(PHEX, TIME_MS, "close")).toBe(
       0.0042,
@@ -132,7 +138,7 @@ describe("getPriceFromGeckoTerminal", () => {
       `/api/v2/networks/pulsechain/pools/${TRADING_POOL}/ohlcv/minute`,
     );
     expect(candleRequest.searchParams.get("before_timestamp")).toBe(
-      String(MINUTE_OPEN + 60),
+      String(MINUTE_OPEN + 59),
     );
     expect(candleRequest.searchParams.get("currency")).toBe("usd");
     expect(candleRequest.searchParams.get("token")).toBe("base");
@@ -193,6 +199,59 @@ describe("getPriceFromGeckoTerminal", () => {
     expect(await getPriceFromGeckoTerminal(PHEX, TIME_MS, "close")).toBeNull();
     expect(await getPriceFromGeckoTerminal(PHEX, TIME_MS, "close")).toBeNull();
     expect(requests).toHaveLength(1);
+  });
+
+  describe("with the run's CoinGecko key", () => {
+    /** A made-up key, which no service takes. */
+    const MADE_UP_KEY = "made-up-key-for-a-test";
+
+    afterEach(() => {
+      setApiKey("coingecko", null);
+    });
+
+    it("asks CoinGecko's Pro api, with the key in its header and never in a url, when the key is a paid plan's", async () => {
+      setApiKey("coingecko", MADE_UP_KEY, "paid");
+      answerWith(geckoAnswering(() => [MINUTE_CANDLE]));
+      expect(await getPriceFromGeckoTerminal(PHEX, TIME_MS, "close")).toBe(
+        0.0042,
+      );
+      expect(requests).toHaveLength(2);
+      for (const request of requests) {
+        expect(request.url.startsWith(`${COINGECKO_ONCHAIN_API_URL}/`)).toBe(
+          true,
+        );
+        expect(request.headers[COINGECKO_PRO_KEY_HEADER]).toBe(MADE_UP_KEY);
+        expect(request.url.includes(MADE_UP_KEY)).toBe(false);
+      }
+    });
+
+    it("asks GeckoTerminal's own api, without the key, when the key is a Demo key", async () => {
+      setApiKey("coingecko", MADE_UP_KEY, "demo");
+      answerWith(geckoAnswering(() => [MINUTE_CANDLE]));
+      expect(await getPriceFromGeckoTerminal(PHEX, TIME_MS, "close")).toBe(
+        0.0042,
+      );
+      for (const request of requests) {
+        expect(request.url.startsWith(`${GECKO_TERMINAL_API_URL}/`)).toBe(true);
+        expect(request.headers[COINGECKO_PRO_KEY_HEADER]).toBeUndefined();
+      }
+    });
+
+    it("names CoinGecko's Pro api when verbose, as the api that refused a candle out of reach", async () => {
+      setApiKey("coingecko", MADE_UP_KEY, "paid");
+      answerWith((url) =>
+        url.includes("/ohlcv/")
+          ? reply(401, {})
+          : geckoAnswering(() => [])(url),
+      );
+      const printed = logLines();
+      expect(
+        await getPriceFromGeckoTerminal(PHEX, TIME_MS, "close", true),
+      ).toBeNull();
+      expect(printed.mock.calls.map(([line]) => line)).toContain(
+        "[VERBOSE:1] CoinGecko's Pro api refused the candle request (401)",
+      );
+    });
   });
 
   it("gives null, and says why when verbose, when the stand-in GeckoTerminal answers with an error", async () => {
