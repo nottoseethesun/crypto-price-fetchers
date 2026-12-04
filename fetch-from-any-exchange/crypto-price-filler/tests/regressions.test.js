@@ -73,6 +73,12 @@ vi.mock("../../../dex-prices/geckoterminal.js", async (importOriginal) => {
   };
 });
 
+// The committed token list, with the tests' own entry for XTM, which names MEXC's XTM
+vi.mock("../supported-tokens.js", async (importOriginal) => {
+  const runs = await import("./helpers/regression-runs.js");
+  return runs.supportedTokensWithMexcXtm(importOriginal);
+});
+
 // The committed settings, read afresh for this file, whatever a config.json holds
 vi.mock("../config.js", async () => {
   const { readFileSync } = await import("node:fs");
