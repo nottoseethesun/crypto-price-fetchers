@@ -198,7 +198,11 @@ A new clone installs both packages, by the two `npm ci` lines of
 
 ## Known Bugs
 
-None is known. A bug found in committed code gets a test in
+| Bug | Its test, in crypto-price-filler's `tests/known-bugs.test.js` |
+| --- | --- |
+| `getCryptoPrice` (`sources/price.js`) takes a source's answer of 0, such as a candle's low, as the price, and asks no later source | getCryptoPrice › passes over a source's answer of 0, which is no price, and takes the next source's |
+
+A bug found in committed code gets a test in
 crypto-price-filler's `tests/known-bugs.test.js`, declared with `it.fails`,
 so it passes while the bug is present, and a row here, in a table of the
 bug and its test's name. The test goes in a commit of its own, before the
