@@ -97,7 +97,7 @@ that hold no key and none of the owner's own settings.
 | `fetch-from-any-exchange/crypto-price-filler/summ-price-filler/config.json` | no | The owner's settings for the Summ price filler, laid over its `config-example.json`. |
 | `fetch-from-any-exchange/crypto-price-filler/input/`, `summ-csv/input/` | `.gitkeep` alone | The owner's files a tool reads: the filler's dated rows, the csv file for Summ that the Summ price filler prices (its examples keep it there), and the Summ CSV writer's rows and template. |
 | `fetch-from-any-exchange/crypto-price-filler/output/csv/`, `summ-csv/output/csv/` | `.gitkeep` alone | The csv files the tool writes: the filler's `output.csv` when no `--output` is given, the file the Summ price filler writes at its `--output` (its examples write it there), and the Summ CSV writer's file at `--out` in its examples. |
-| `dist/apps-script/` | no | `crypto-price-fetchers.gs`, the one file `npm run build apps-script` writes when there is no clipboard tool: it holds the api keys in the clear, readable by the owner alone. The lint, the security lint and the secret scan, below, pass over the folder. |
+| `dist/apps-script/` | no | `crypto-price-fetchers.gs`, the one file `npm run build apps-script` writes, with `--file` or when there is no clipboard tool: it holds the api keys in the clear, readable by the owner alone. The lint, the security lint and the secret scan, below, pass over the folder. |
 
 A folder git keeps by its `.gitkeep` alone holds the owner's own data:
 git ignores everything in it but that empty file, which keeps the folder
@@ -761,7 +761,7 @@ things are this repo's own:
 `npm run build apps-script`, the build step, joins the Sheets scripts into
 `crypto-price-fetchers.gs`, the one file the owner pastes into a
 spreadsheet's Apps Script project, on the clipboard, or in
-`dist/apps-script/` when there is no clipboard tool; [The Build Step](architecture.md#the-build-step)
+`dist/apps-script/` with `--file` or when there is no clipboard tool; [The Build Step](architecture.md#the-build-step)
 in `docs/architecture.md` says how it works. When the owner asks, it also
 compiles DEX Screener's Google Sheets functions into that file.
 

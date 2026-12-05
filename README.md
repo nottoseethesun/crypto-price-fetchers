@@ -616,7 +616,7 @@ folders but the folders. The examples below keep your files there.
 
 The one file a spreadsheet runs, `crypto-price-fetchers.gs`, is not in
 `bin/end-user/`: `npm run build apps-script` makes it, and puts it on the
-clipboard, or, when no clipboard tool is installed, in
+clipboard, or, with `--file` or when no clipboard tool is installed, in
 `dist/apps-script/`, from where you paste it into the spreadsheet
 ([Install in Google Sheets](#4-install-in-google-sheets)).
 
@@ -913,6 +913,17 @@ typed when the build asks for it:
 
 ```bash
 npm run build apps-script
+```
+
+With `--file`, the build writes the file to
+`dist/apps-script/crypto-price-fetchers.gs`, which only you can read, in
+place of the clipboard, and prints its path: for a paste that failed
+once the clipboard was cleared, or to read the file. It says first that
+the api keys in it are written to disk in the clear; delete the file
+once it is pasted.
+
+```bash
+npm run build apps-script -- --file
 ```
 
 ### crypto-price-fetchers.js

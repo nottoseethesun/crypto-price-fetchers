@@ -66,8 +66,8 @@ programs the tools use in `install/`, each of those run through its npm
 target, a developer's own tools, run by hand with `node`, in
 `util/dev-tools/`, a spreadsheet's one-time migrations, run from Apps
 Script's editor, in `util/migration/`, and the code the programs share in
-folders of its own; the file the build writes when there is no clipboard
-goes to `dist/apps-script/`, which git ignores.
+folders of its own; the file the build writes, with `--file` or when there
+is no clipboard, goes to `dist/apps-script/`, which git ignores.
 
 The owner's own files for a tool that reads them, crypto-price-filler or
 the Summ CSV writer, are kept in its folder's `input/`, and it writes its
@@ -393,6 +393,8 @@ file that holds them all, with the keys written in, for one paste.
   it on a yes. Declined, failed, or with no install to offer, it warns
   that the keys go to disk in the clear, then writes the file to
   `dist/apps-script/`, which git ignores, readable by the owner alone.
+  With `--file`, it writes the file there in any case, after the same
+  warning, and looks for no clipboard tool.
 
 No line it prints holds a key.
 

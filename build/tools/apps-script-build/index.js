@@ -60,6 +60,8 @@
  *   in the clear, then writes the file to `dist/apps-script/` at the
  *   repo's top, which git ignores, readable by its owner alone, and prints
  *   its path.
+ * - With `--file`, the run writes the file there in any case, after the
+ *   same warning, and looks for no clipboard tool.
  * - No line printed holds any character of a key: the file's text goes
  *   only to the clipboard or to that file.
  *
@@ -171,9 +173,10 @@ includes them. The keys come from the repo's key file (npm run api-keys
 saves them), opened with the password in API_KEYS_PASSWORD (source
 ./bin/unlock-api-keys.sh keeps it for a terminal), or else one asked for. No
 line printed shows a key: the file goes to the clipboard, which is cleared
-once you press Enter, or, with no clipboard tool installed and none
-installed when offered, to ${BUILD_FOLDER}/${BUILT_FILE_NAME}, which only
-you can read.
+once you press Enter, or to ${BUILD_FOLDER}/${BUILT_FILE_NAME}, which
+only you can read, with --file, or with no clipboard tool installed and
+none installed when offered; the build then says first that the api keys
+in it are written to disk in the clear.
 
 Examples:
   Build the one file to paste into a spreadsheet; at the question, Enter
@@ -183,6 +186,9 @@ Examples:
   not ask for it:
     $ source ./bin/unlock-api-keys.sh
     $ npm run build apps-script
+  Write the file to ${BUILD_FOLDER}/${BUILT_FILE_NAME} in place of the
+  clipboard, as when a paste failed once the clipboard was cleared:
+    $ npm run build apps-script -- --file
 
 Exit codes: 0 once the file is on the clipboard or written; 1 when a
 settings file is refused, DEX Screener's functions cannot be downloaded,
@@ -471,13 +477,19 @@ function writeFile(built, run) {
 }
 
 /**
- * Builds the file and hands it over.
+ * Builds the file and hands it over: on the clipboard, or to the build
+ * folder's file when asked for one or when there is no clipboard tool.
  *
  * @param {Object} run - The run (`runBuild`)
+ * @param {boolean} toFile - Whether `--file` asks for the file in place of the clipboard
  * @returns {Promise<number>} The exit code
  */
-async function buildAppsScript(run) {
+async function buildAppsScript(run, toFile) {
   const built = await buildText(run);
+  if (toFile) {
+    writeFile(built, run);
+    return 0;
+  }
   const tool = await clipboardTool(run);
   if (tool === null) writeFile(built, run);
   else await copyFile(built, tool, run);
@@ -551,12 +563,16 @@ export async function runBuild(argv, project, deps = {}) {
   program
     .command("apps-script")
     .description(
-      "gives every Sheets script of the repo as one file, with the saved api keys set in it, on the clipboard, with how to paste it into a spreadsheet",
+      "gives every Sheets script of the repo as one file, with the saved api keys set in it, on the clipboard or, with --file, in a file, with how to paste it into a spreadsheet",
+    )
+    .option(
+      "--file",
+      `write the file to ${BUILD_FOLDER}/${BUILT_FILE_NAME}, which only you can read, in place of the clipboard, and print its path; the api keys in it go to disk in the clear`,
     )
     .allowExcessArguments(false)
     .addHelpText("after", HELP_AFTER)
-    .action(async () => {
-      exitCode = await buildAppsScript(run);
+    .action(async (options) => {
+      exitCode = await buildAppsScript(run, options.file === true);
     });
   try {
     await program.parseAsync(argv);

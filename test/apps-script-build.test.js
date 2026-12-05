@@ -471,6 +471,22 @@ describe("npm run build apps-script, with no clipboard tool installed", () => {
     assert.equal(result.copies[0].tool, "wl-copy");
   });
 
+  it("with --file, writes the file readable by its owner alone on a desktop with a clipboard tool too, saying first that the keys go to disk in the clear, and copies nothing", async () => {
+    const file = path.join(project.top, BUILD_FOLDER, BUILT_FILE_NAME);
+    fs.rmSync(file, { force: true });
+    const result = await build(["apps-script", "--file"]);
+    assert.equal(result.exitCode, 0, result.output);
+    assert.deepEqual(result.copies, []);
+    const warning = result.stdout.indexOf("written to disk in the clear");
+    assert.ok(warning >= 0 && warning < result.stdout.indexOf(file));
+    assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+    assert.match(
+      fs.readFileSync(file, "utf8"),
+      /\nDEXTOOLS_CONFIG\.API_KEY = "dex-key-3";\n/,
+    );
+    assertNoKey(result.output);
+  });
+
   it("declined, says the keys go to disk in the clear, then writes the file readable by its owner alone", async () => {
     const result = await build(["apps-script"], {
       installed: ["apt"],
