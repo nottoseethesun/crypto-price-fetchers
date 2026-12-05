@@ -23,11 +23,12 @@
  *   built file, and the runner hands it to the Node version; a copy pasted
  *   without the build has none, and says so in the cell.
  * - The services are asked in the order of priority for current values
- *   (`CURRENT_CONFIG.PRIORITY`), on X1 after x1.ninja, which needs the
- *   pool; a service that cannot price what the cell names is passed over
- *   (`CURRENT_SOURCES`): DexTools, DEX Screener and Moralis price an
- *   address, CoinGecko an address or the CoinGecko id the token list gives
- *   a symbol, and CoinPaprika the CoinPaprika id it gives one. Moralis is
+ *   (`CURRENT_CONFIG.PRIORITY`), after x1.ninja on X1 when the cell names
+ *   a pool; a service that cannot price what the cell names is passed over
+ *   (`CURRENT_SOURCES`): DexTools prices an address on any chain but X1;
+ *   DEX Screener and Moralis an address on a chain of `CURRENT_CHAINS`;
+ *   CoinGecko such an address, or the CoinGecko id the token list's entry
+ *   gives; and CoinPaprika the CoinPaprika id the entry gives. Moralis is
  *   asked only with a key.
  * - Each request goes through crypto-price-fetchers.gs's script lock and
  *   spacing, as DexTools' own requests do, so the script sends one request
@@ -36,13 +37,16 @@
  *   its requests together, no longer than DEXTOOLS_CONFIG.LOCK_WAIT_MS
  *   (`underScriptLock`).
  * - The first number above 0 is kept for the cell's seconds and given. A
- *   service that has no data, or answers 400 or 404, passes the cell to
- *   the next. Apps Script's refusal for its daily quota stops the call with
- *   the quota's message; else, when no service gave a number, a service
- *   refused as one too many (429) or kept busy gives the busy message, and
- *   one that failed otherwise `⚠️ API error – check logs`; else 0.
- * - No service is started once the call has used `CURRENT_CALL_BUDGET_MS`,
- *   so the call ends within the 30 seconds Sheets gives a cell.
+ *   service that has no data passes the cell to the next: DexTools and
+ *   x1.ninja count an answer with any status below 500 but 200 as no data,
+ *   as dexToolsGetTokenPrice does, and the other services an answer of 400
+ *   or 404 (`currentJson`). Apps Script's refusal for its daily quota stops
+ *   the call with the quota's message; else, when no service gave a
+ *   number, one kept busy by the lock, or one of `currentJson`'s refused
+ *   as one too many (429), gives the busy message, and one that failed
+ *   otherwise `⚠️ API error – check logs`; else 0.
+ * - No service is started once the call has used `CURRENT_CALL_BUDGET_MS`;
+ *   the call then gives the busy message when no service gave a number.
  *
  * @see https://github.com/nottoseethesun/crypto-price-fetchers
  */
@@ -89,7 +93,7 @@ const CURRENT_APIS = Object.freeze({
   COINPAPRIKA_PRO: "https://api-pro.coinpaprika.com/v1",
 });
 
-/** The header CoinGecko takes each type of key in. Not a setting. */
+/** The header the script sends each type of CoinGecko key in. Not a setting. */
 const CURRENT_COINGECKO_HEADERS = Object.freeze({
   demo: "x-cg-demo-api-key",
   paid: "x-cg-pro-api-key",
@@ -97,11 +101,11 @@ const CURRENT_COINGECKO_HEADERS = Object.freeze({
 
 /**
  * The chains asked of other services than DexTools, by the name DexTools
- * gives them, the cell's first argument: each one's id at DEX Screener, its
- * platform at CoinGecko, its chain at Moralis, and its network at
- * GeckoTerminal, by which the token list names a token's chain. On a chain
- * not here, DexTools, and the services that price a symbol by its id, are
- * asked. Not a setting.
+ * gives them, the cell's first argument: each one's id in DEX Screener's
+ * urls, its platform in CoinGecko's, its chain in Moralis's, and its
+ * network as the token list names a token's chain
+ * (`geckoterminal_network`). On a chain not here, DexTools, and the
+ * services that price a symbol by its id, are asked. Not a setting.
  */
 const CURRENT_CHAINS = Object.freeze({
   ether: Object.freeze({
@@ -200,7 +204,7 @@ function getTokenCurrentPrice(
  *
  * @param {string} blockchain - The chain, as DexTools names it, such as "pulse", or "x1"
  * @param {string} token - The token's EVM or SVM address, or the symbol of a token in the token list, such as "btc"
- * @param {string|Array<Array<string>>} [poolAddresses=[]] - A pool's address, as text, a cell, or [[poolAddress, unused]]; x1.ninja reads it on X1
+ * @param {string|Array<Array<string>>} [poolAddresses=[]] - A pool's address, as text, a cell, or [[poolAddress, unused]]; DEX Screener reads it, and x1.ninja on X1
  * @param {number} [cacheSeconds] - The seconds to keep the answer, a whole number from 1 to 21600
  * @return {number|string} The FDV in USD, 0 when no service has data, or a message
  */
@@ -550,7 +554,7 @@ function askX1Ninja(kind, target, call) {
 }
 
 /**
- * DEX Screener, which takes no key: of the pairs that hold the token, or of
+ * DEX Screener, asked without a key: of the pairs that hold the token, or of
  * the pool the cell names, the deepest; its price of the token, worked out
  * from the base's when the token is the quote, or, for the FDV, the FDV of
  * a pair the token is the base of.
@@ -603,10 +607,11 @@ function sameAddress(text, address, evm) {
 }
 
 /**
- * CoinGecko: by the CoinGecko id the token list gives, its markets, which
- * hold the price and the FDV; else by the address, its price of a
- * platform's token, or the token's facts, which hold the FDV. A paid
- * plan's key goes to the Pro api, a Demo key to the public one.
+ * CoinGecko: by the CoinGecko id the token list gives, its markets, from
+ * which the script reads the price and the FDV; else by the address, its
+ * price of a platform's token, or the token's facts, from which it reads
+ * the FDV. A paid plan's key goes to the Pro api, a Demo key to the public
+ * one.
  *
  * @param {string} kind - "price" or "fdv"
  * @param {Object} target - The target
@@ -647,7 +652,7 @@ function currentCoinGeckoAccess() {
 
 /**
  * CoinGecko by a token's address on a platform: its price of the token, or
- * the token's facts, which hold its FDV.
+ * the token's facts, from which the script reads its FDV.
  *
  * @param {string} kind - "price" or "fdv"
  * @param {Object} target - The target
@@ -674,8 +679,8 @@ function askCoinGeckoByAddress(kind, target, access, call) {
 }
 
 /**
- * Moralis, with its key: an EVM token's price, or its facts, which may
- * hold its FDV; a Solana token's price, and no FDV.
+ * Moralis, with its key: an EVM token's price, or its metadata, from which
+ * the script reads its FDV; a Solana token's price, and no FDV.
  *
  * @param {string} kind - "price" or "fdv"
  * @param {Object} target - The target

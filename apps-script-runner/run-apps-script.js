@@ -97,7 +97,7 @@ function isTextByName(value) {
  *
  * @param {Object} options - The options given
  * @param {string} [defaultsFile] - The runner's shipped defaults: `config-example.json` beside the runner, unless a test names another (`readRunnerDefaults`)
- * @returns {{config: Object, fetchFunction: function, onLog: ?function, requestTimeoutMs: number, scriptProperties: Object<string, string>}} The options to use
+ * @returns {{config: Object, fetchFunction: function, onLog: ?function, requestTimeoutMs: number, scriptProperties: Object<string, string>, libraries: Array<{global: string, module: (string|URL), names: string[]}>}} The options to use
  * @throws {TypeError} When an option is of the wrong kind
  * @throws {Error} When no time limit is given and the shipped defaults cannot be read (`readRunnerDefaults`)
  */
@@ -306,7 +306,8 @@ function startCall(session, name, args) {
  * @param {Object<string, string>} [options.scriptProperties={}] - The script's Script Properties as it opens, such as an api key it reads with `PropertiesService.getScriptProperties().getProperty(...)`
  * @param {Array<{global: string, module: (string|URL), names: string[]}>} [options.libraries=[]] - Libraries the script reads as globals: each global holds the functions named of the module at the path or file url given, as the build step's compiled part of the module declares it in the sheet
  * @returns {Promise<{call: function(string, ...*): Promise<*>, close: function(): Promise<void>}>} The open script: `call(name, ...args)` calls a function, `close()` stops the script
- * @throws {Error} When the script cannot be read, does not compile, throws as it loads, or the config names an object or field the script lacks
+ * @throws {TypeError} When an option is of the wrong kind, `libraries` among them (`readOptions`)
+ * @throws {Error} When the script cannot be read, does not compile, throws as it loads, or the config names an object or field the script lacks; or a library's module cannot be imported, or exports no function it names
  */
 export async function openAppsScript(scriptPath, options = {}) {
   const settings = readOptions(options);

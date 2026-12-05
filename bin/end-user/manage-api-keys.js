@@ -15,7 +15,7 @@
  * How: the manager is the key store's (`api-key-store/key-manager.js`),
  * run with the repo's top folder, two above this one, as the project's
  * top folder, and with a note on CoinGecko for its question of the order
- * of priority (`RANKING_NOTES`).
+ * of priority for historical values (`RANKING_NOTES`).
  */
 
 import { fileURLToPath } from "node:url";

@@ -1,6 +1,7 @@
 /**
  * Tests that guard fixed bugs of the current-price script,
- * `crypto-price-fetchers/src/crypto-price-fetchers.gs`, and of the menu,
+ * `crypto-price-fetchers/src/crypto-price-fetchers.gs` with
+ * `crypto-price-fetchers-current.gs`, and of the menu,
  * each running in the test's thread: a cell's own cache seconds, the
  * script's cache, the pool a cell names, what a request with no answer
  * gives and the time it keeps, what an answer with a status of 500 or
@@ -299,16 +300,22 @@ describe("getTokenCurrentPrice and getTokenCurrentFDV, the ranked services", () 
   });
 
   it("read DexTools' FDV from every field dexToolsGetTokenFDV reads, its metrics' among them", () => {
-    const script = loadSheetsScript(
-      CURRENT_PRICE_SCRIPTS,
-      (url) =>
-        url.endsWith("/info") ? { data: { metrics: { fdv: 5000000 } } } : null,
-      {
-        config: { CURRENT_CONFIG: { PRIORITY: ["dextools"] } },
-        services: { ADDRESS_CHECKS },
-      },
-    );
-    expect(script.dexToolsGetTokenFDV("ether", USDC)).toBe(5000000);
-    expect(script.getTokenCurrentFDV("ether", USDC)).toBe(5000000);
+    for (const info of [
+      { fdv: 5000000 },
+      { fullyDilutedValue: 5000000 },
+      { fdvUsd: 5000000 },
+      { metrics: { fdv: 5000000 } },
+    ]) {
+      const script = loadSheetsScript(
+        CURRENT_PRICE_SCRIPTS,
+        (url) => (url.endsWith("/info") ? { data: info } : null),
+        {
+          config: { CURRENT_CONFIG: { PRIORITY: ["dextools"] } },
+          services: { ADDRESS_CHECKS },
+        },
+      );
+      expect(script.dexToolsGetTokenFDV("ether", USDC)).toBe(5000000);
+      expect(script.getTokenCurrentFDV("ether", USDC)).toBe(5000000);
+    }
   });
 });

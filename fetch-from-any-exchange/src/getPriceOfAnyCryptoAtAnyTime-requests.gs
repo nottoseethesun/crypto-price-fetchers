@@ -191,7 +191,10 @@ function configuredKey(key) {
  * What a cell shows when the call got no script lock in its tries, or no
  * source gave a price and a request was cut short: refused as one too many
  * past what the call could wait out, answered with a server error or a
- * request timeout, given no response, or not sent for want of time. The menu's Clean up errors runs again each cell that shows
+ * request timeout, given no response, or not sent for want of time; a
+ * request refused for the daily quota, or not sent while the script keeps
+ * that refusal, gives the quota's message instead
+ * (`EXCHANGE_QUOTA_MESSAGES`). The menu's Clean up errors runs again each cell that shows
  * one of them: with the menu, while its timer is off; while its timer is
  * on; and without the menu, as in the script's Node version.
  *
@@ -243,10 +246,9 @@ function exchangeMessageOf(messages) {
 }
 
 /**
- * The start of the error UrlFetchApp throws once the project has used up
- * Apps Script's daily quota of requests, as in "Service invoked too many
- * times for one day: urlfetch.". No request of the project gets an answer
- * until Apps Script gives the quota back.
+ * The start of the error the script reads as Apps Script's refusal for
+ * its daily quota of requests, as in "Service invoked too many times for
+ * one day: urlfetch.".
  *
  * @type {string}
  */
@@ -254,9 +256,8 @@ const EXCHANGE_QUOTA_REFUSAL = "Service invoked too many times for one day";
 
 /**
  * How long, in seconds, the script keeps a refusal for the daily quota and
- * sends no request: the other cells skip the requests that would only be
- * refused again, and the first request after it finds whether the quota is
- * back. Not a setting.
+ * sends no request, from any cell; the first request after it is sent as
+ * any other, and a new refusal is kept again. Not a setting.
  *
  * @type {number}
  */
@@ -264,8 +265,9 @@ const EXCHANGE_QUOTA_PAUSE_SECONDS = 3600;
 
 /**
  * The key, in the script cache, of a refusal for the daily quota. The
- * quota is the project's, so the current-price script keeps and reads the
- * same key (`DEXTOOLS_QUOTA_CACHE_KEY`), and the menu's timer reads it.
+ * current-price script keeps and reads the same key
+ * (`DEXTOOLS_QUOTA_CACHE_KEY`), so a refusal either script meets holds
+ * both, and the menu's timer reads it.
  *
  * @type {string}
  */

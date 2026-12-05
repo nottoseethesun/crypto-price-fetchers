@@ -191,7 +191,8 @@ Examples:
 
 Exit codes: 0 once the file is on the clipboard or written; 1 when a
 settings file is refused, DEX Screener's functions cannot be downloaded,
-checked or compiled, the keys cannot be opened, a service refuses its key,
+checked or compiled, a script's library cannot be compiled, the keys
+cannot be opened, a service refuses its key,
 the parts do not make one Apps Script project, the clipboard tool fails or
 the file cannot be written, or the arguments are wrong.`;
 
@@ -312,7 +313,7 @@ function preambleOf(run, parts) {
  *
  * @param {Object} run - The run (`runBuild`)
  * @returns {Promise<{text: string, holdsKeys: boolean, withDexScreener: boolean}>} The text, whether it holds a key, and whether DEX Screener's functions are in it
- * @throws {Error} When a script's shipped defaults or config.json break its Node version's schemas, DEX Screener's functions cannot be had, the keys cannot be opened, a service refuses its key, or the parts do not make one project
+ * @throws {Error} When a script's shipped defaults or config.json break its Node version's schemas, DEX Screener's functions cannot be had, a script's library cannot be compiled, the keys cannot be opened, a service refuses its key, or the parts do not make one project
  */
 async function buildText(run) {
   const configs = run.scripts.map((spec) =>

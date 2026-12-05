@@ -26,7 +26,7 @@
  * crypto-price-filler's pool sources, tries again the same way. A Sheets
  * script runs in Apps Script, which cannot load a Node module, so the
  * centralized-any-time script keeps a loop of its own, `fetchWithRetries`
- * in `fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs`, which the filler
+ * in `fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-requests.gs`, which the filler
  * also runs for MEXC, CoinGecko and CoinPaprika.
  */
 

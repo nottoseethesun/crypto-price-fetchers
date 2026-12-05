@@ -11,10 +11,11 @@
  * script does with the answers the tests give, and not whether a service
  * still answers that way. This check asks the services themselves, run by
  * hand: DEX Screener, CoinGecko's public api and CoinPaprika's free server,
- * which take no key, so it opens no key and reads no key file. It runs on
- * the repo's shipped settings, `crypto-price-fetchers/config-example.json`,
- * so it reads no file of the owner's. DexTools, Moralis and x1.ninja, which
- * take a key, are not asked.
+ * which the script asks without a key, so it opens no key and reads no key
+ * file. It runs on the repo's shipped settings,
+ * `crypto-price-fetchers/config-example.json`, so it reads no file of the
+ * owner's. DexTools, Moralis and x1.ninja, which the script asks with a
+ * key, are not asked.
  *
  * How:
  *
@@ -50,7 +51,7 @@ import { openCryptoPriceFetchers } from "../../bin/end-user/crypto-price-fetcher
 import { endQuietlyWhenOutputCloses } from "../../lib/closed-output.js";
 import { messageOf } from "../../lib/message-of.js";
 
-/** The services the check asks, by their names in the order of priority for current values: those that take no key. */
+/** The services the check asks, by their names in the order of priority for current values: those the script asks without a key. */
 const CHECKED_SERVICES = Object.freeze([
   "dexscreener",
   "coingecko",
@@ -230,7 +231,7 @@ function programOf(io) {
   return new Command()
     .name("current-services-check")
     .description(
-      "Asks DEX Screener, CoinGecko's public api and CoinPaprika's free server, which take no key, one at a time, for a few tokens' price and FDV, through the current-price script's getTokenCurrentPrice and getTokenCurrentFDV, and prints each service's numbers side by side.",
+      "Asks DEX Screener, CoinGecko's public api and CoinPaprika's free server, which the script asks without a key, one at a time, for a few tokens' price and FDV, through the current-price script's getTokenCurrentPrice and getTokenCurrentFDV, and prints each service's numbers side by side.",
     )
     .exitOverride()
     .configureOutput({

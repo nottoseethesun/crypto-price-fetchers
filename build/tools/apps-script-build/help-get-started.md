@@ -26,8 +26,9 @@ cells by itself needs that, to run cells again on its timer.
 ### 2. Know that busy cells run again by themselves
 
 Once Refresh has run, Retry busy cells by itself is
-on: every 5 minutes, each cell that shows a busy message, the daily quota's
-message or `#ERROR!` runs again. The item in the menu says whether it is on: "Retry busy cells by
+on: every 5 minutes, each cell that shows a busy message or `#ERROR!` runs
+again, and one that shows the daily quota's message once the hour in which
+no cell sends a request is over; the timer runs no cell during that hour. The item in the menu says whether it is on: "Retry busy cells by
 itself is 🟢 ON (turn off)" or "Retry busy cells by itself is 🔴 OFF (turn on)".
 Choose the item to change it.
 

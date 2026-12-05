@@ -1,5 +1,6 @@
 /**
- * The price services a project may rank, and the jobs each can do: give a
+ * The price services a project may rank, and the jobs the programs ask each
+ * to do: give a
  * token's value now (`current`: its price or its fully diluted value) or
  * at a past time (`historical`).
  * @module api-key-store/price-services
@@ -8,9 +9,10 @@
  * their orders of priority, with their words in messages
  * (`PRICE_JOB_WORDS`). `PRICE_SERVICES` holds each service a project's
  * settings may list under `priceServices`, by the name it is listed under:
- * its name in messages and the jobs it can do. A service may take no key,
- * as DEX Screener does, so the list stands apart from the services whose
- * keys the store keeps (`services.js`).
+ * its name in messages and the jobs the programs ask it to do. The programs
+ * may ask a service without a key, as they ask DEX Screener, so the list
+ * stands apart from the services whose keys the store keeps
+ * (`services.js`).
  *
  * Fit: `project-keys.js` holds a project's `priceServices` to these, and
  * the manager names them as it asks for each job's order of priority
@@ -32,7 +34,7 @@ export const PRICE_JOB_WORDS = Object.freeze({
  * @typedef {Object} PriceService
  * @property {string} service - Its name in `priceServices` and the key file, such as 'dexscreener'
  * @property {string} name - Its name in messages, such as 'DEX Screener'
- * @property {ReadonlyArray<string>} jobs - The jobs of `PRICE_JOBS` it can do
+ * @property {ReadonlyArray<string>} jobs - The jobs of `PRICE_JOBS` the programs ask it to do
  */
 
 /** The price services, by the name `priceServices` lists them under. */
@@ -65,7 +67,7 @@ export const PRICE_SERVICES = Object.freeze({
 });
 
 /**
- * The names of the price services that can do a job.
+ * The names of the price services the programs ask to do a job.
  *
  * @param {string} job - A job of `PRICE_JOBS`
  * @returns {Array<string>} Their names, as `priceServices` lists them

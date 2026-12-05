@@ -40,10 +40,11 @@
  * - `⌛ Daily request quota used up: Clean up errors later`, or, while the
  *   menu's Retry busy cells by itself is on,
  *   `⌛ Daily request quota used up: retrying by itself`, when Apps Script
- *   refused the request because the project has used up its daily quota
- *   of requests, which every cell of the spreadsheet shares: for an hour
- *   after, no cell sends a request and the timer runs no cell again,
- *   though a cell still gives a number the script keeps for it;
+ *   refused a request with its error for the daily quota of requests
+ *   ("Service invoked too many times for one day"): the script keeps the
+ *   refusal for an hour, in which no cell sends a request and the timer
+ *   runs no cell again, though a cell still gives a number the script
+ *   keeps for it;
  * - `⚠️ API error – check logs`, when the request got no answer, as when
  *   the network fails, when the service failed, with a status of 500 or
  *   above, or when its answer cannot be read; the cell asks again the
@@ -123,8 +124,9 @@
  * - `⌛ Busy: retrying by itself`: nothing to do; the menu's timer runs the
  *   cell again within 5 minutes.
  * - `⌛ Daily request quota used up: …`: wait. No cell sends a request for
- *   an hour; then the next request finds whether Apps Script has given the
- *   quota back, and the menu's timer, while it is on, runs the cell again.
+ *   an hour; then a cell sends its request again, a new refusal keeping
+ *   the cells waiting another hour, and the menu's timer, while it is on,
+ *   runs the cell again.
  * - `#ERROR!`: choose Clean up errors in the Crypto Price Fetchers menu.
  * - To see what the services answered, open Extensions > Apps Script,
  *   choose `testDexToolsVerbose` in the list of functions at the top, and
@@ -151,7 +153,10 @@
  *   list, `supported-tokens.json`, such as `btc`, for a coin with no
  *   address, as Bitcoin. A symbol's entry gives the token's ids, and its
  *   address and chain when it has one, so the chain is then not read.
- * - `pool` and `seconds`: as for dexToolsGetTokenPrice.
+ * - `pool`: a pool, written as for dexToolsGetTokenPrice, which DEX
+ *   Screener reads, and DexTools for a price; on X1, x1.ninja is asked
+ *   first, for that pool.
+ * - `seconds`: as for dexToolsGetTokenPrice.
  *
  * A service that cannot price what the cell names is passed over: a
  * symbol with no address is priced only by CoinGecko and CoinPaprika,
@@ -159,11 +164,18 @@
  * key is saved. Each function gives one of these:
  *
  * - a number, in USD;
- * - 0, when no service asked has data;
- * - when no service gave a number and one failed: the daily quota's
- *   message, as for dexToolsGetTokenPrice, which stops the call; else a
- *   busy message, when one was busy or refused the request as one too
- *   many; else `⚠️ API error – check logs`;
+ * - 0, when every service asked had no data: DexTools and x1.ninja count
+ *   an answer with any status below 500 but 200 as no data, as
+ *   dexToolsGetTokenPrice does, and the other services an answer of 400
+ *   or 404;
+ * - the daily quota's message, as for dexToolsGetTokenPrice, when Apps
+ *   Script refused a request for its daily quota, which stops the call;
+ * - a busy message, when no service gave a number and one was kept busy
+ *   by other cells, or DEX Screener, CoinGecko, Moralis or CoinPaprika
+ *   refused the request as one too many (429), or the call's 15 seconds
+ *   ran out before every service was asked;
+ * - `⚠️ API error – check logs`, when no service gave a number and one
+ *   failed otherwise;
  * - `Unknown token "…": …`, when `token` is neither an address nor a
  *   symbol the token list names; the script then asks nothing;
  * - the message on cache seconds, as for dexToolsGetTokenPrice.
@@ -366,10 +378,9 @@ function dexToolsMessageOf(messages) {
 }
 
 /**
- * The start of the error UrlFetchApp throws once the project has used up
- * Apps Script's daily quota of requests, as in "Service invoked too many
- * times for one day: urlfetch." (`EXCHANGE_QUOTA_REFUSAL` in the any-time
- * script).
+ * The start of the error the script reads as Apps Script's refusal for
+ * its daily quota of requests, as in "Service invoked too many times for
+ * one day: urlfetch." (`EXCHANGE_QUOTA_REFUSAL` in the any-time script).
  *
  * @type {string}
  */
@@ -385,9 +396,10 @@ const DEXTOOLS_QUOTA_REFUSAL = "Service invoked too many times for one day";
 const DEXTOOLS_QUOTA_PAUSE_SECONDS = 3600;
 
 /**
- * The key, in the script cache, of a refusal for the daily quota: the
- * quota is the project's, so the any-time script keeps and reads the same
- * key (`EXCHANGE_QUOTA_CACHE_KEY`), and the menu's timer reads it.
+ * The key, in the script cache, of a refusal for the daily quota. The
+ * any-time script keeps and reads the same key (`EXCHANGE_QUOTA_CACHE_KEY`),
+ * so a refusal either script meets holds both, and the menu's timer reads
+ * it.
  *
  * @type {string}
  */

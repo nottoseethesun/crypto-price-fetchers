@@ -16,11 +16,12 @@
  * into one script: one bundle, ES2020, minified, with the packages'
  * license comments kept, whose code runs inside a function of its own and
  * whose one top-level name is the global, `var <global> = (() => …)();`.
- * esbuild leaves out what the functions named do not use, such as a
- * package's code that would ask for a browser's or Node's own services.
+ * The compile's entry exports only the functions named. The build's tests
+ * load the built file with the Apps Script services alone
+ * (`test/apps-script-build.test.js`).
  *
- * Fit: the build (`index.js`) puts each part before the scripts' own
- * files, so a script finds its library whenever a cell calls it.
+ * Fit: the build (`index.js`) puts each part after the menu and before the
+ * scripts' own files.
  */
 
 import path from "node:path";

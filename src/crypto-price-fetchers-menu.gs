@@ -11,7 +11,8 @@
  *   Script project. This file is that file's first
  *   part: the Crypto Price Fetchers menu, which `onOpen` builds each time
  *   the spreadsheet opens, and what its items do. They run the price cells
- *   again, clear cells stuck on #ERROR! or on a busy message, freeze
+ *   again, clear cells stuck on #ERROR!, a busy message or the daily
+ *   quota's message, freeze
  *   historical prices, keep a timer that runs busy cells again, and show
  *   the User Manual, a page the build makes from the help section below and
  *   those of the other scripts' headers, and Help, a page of questions and
@@ -97,8 +98,7 @@
  *     what Clean up errors does, with its message in the log only, save
  *     while the price scripts keep Apps Script's refusal for its daily
  *     quota of requests (`EXCHANGE_QUOTA_CACHE_KEY`, in the script cache):
- *     a cell run then would only be refused, so the run waits for the
- *     timer's first run after the refusal is no longer kept. While the
+ *     the timer then runs no cell until the refusal is no longer kept. While the
  *     timer is on, the script property `RETRY_PROPERTY` is "on", which the
  *     price scripts read to choose their busy and quota messages.
  *   - A cell runs again when its formula is broken and put back
@@ -131,7 +131,7 @@
  *
  *   No Node version of the scripts loads this file, since nothing here
  *   gives a price. The repo's tests load it, with the scripts whose busy
- *   messages it reads, against a stand-in of the spreadsheet
+ *   and daily quota messages it reads, against a stand-in of the spreadsheet
  *   (`test/helpers/stand-in-spreadsheet.js`).
  *
  * PROJECT & LICENSE INFORMATION
@@ -195,7 +195,8 @@ const HELP_PAGE = { HTML: UNBUILT_PAGE_HTML };
 
 /**
  * The script property that is "on" while the timer of Retry busy cells by
- * itself is on. The price scripts read it to choose their busy message.
+ * itself is on. The price scripts read it to choose their busy and daily
+ * quota messages.
  */
 const RETRY_PROPERTY = "retryBusyCells";
 
@@ -382,7 +383,7 @@ function toggleRetryBusyCells() {
   buildMenu_();
   SpreadsheetApp.getActiveSpreadsheet().toast(
     on
-      ? `On. Every ${RETRY_EVERY_MINUTES} minutes, each cell that shows a busy message or #ERROR! runs again.`
+      ? `On. Every ${RETRY_EVERY_MINUTES} minutes, each cell that shows a busy message, the daily quota's message or #ERROR! runs again; no cell runs in the hour after Apps Script's refusal for its daily quota.`
       : "Off. A busy cell waits for Clean up errors.",
     "Retry busy cells by itself",
     10,
@@ -435,8 +436,7 @@ function startRetryTimerOnce_() {
 /**
  * What the timer of Retry busy cells by itself runs: what Clean up errors
  * does, with its message in the log only; nothing while the price scripts
- * keep Apps Script's refusal for its daily quota, when a cell run would
- * only be refused.
+ * keep Apps Script's refusal for its daily quota.
  *
  * @return {void}
  */
@@ -456,7 +456,8 @@ function retryBusyCells() {
 
 /**
  * The Clean up errors item: runs again every cell, in every tab, that
- * calls one of the price functions and shows #ERROR! or a busy message.
+ * calls one of the price functions and shows #ERROR!, a busy message or
+ * the daily quota's message.
  *
  * @return {void}
  */

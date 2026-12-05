@@ -455,6 +455,24 @@ describe("the key manager's order of priority", () => {
     });
   });
 
+  it("rank asks nothing for a project whose lists of price services each hold fewer than two, and says so of those lists", async () => {
+    const lone = makeProject(["alpha", "beta"], {
+      current: ["dexscreener"],
+      historical: ["coingecko"],
+    });
+    const result = await runManager(
+      ["rank"],
+      { projectTop: lone, known: KNOWN },
+      { env: { API_KEYS_FILE_PATH: path.join(lone, "api-keys.json") } },
+    );
+    assert.deepEqual(result, {
+      exitCode: 0,
+      stdout:
+        "Each of the project's lists of price services holds fewer than two, so none needs an order of priority.\n",
+      stderr: "",
+    });
+  });
+
   it("rank answers --help with how to type an order, an example and its exit codes", async () => {
     const result = await manage(["rank", "--help"], {});
     assert.equal(result.exitCode, 0);

@@ -1,6 +1,6 @@
 /**
  * Tests of the pair the Sheets script finds for a coin in MEXC's list of
- * pairs, a large answer, which it keeps for 6 hours, as it keeps the
+ * pairs, which it keeps for 6 hours, as it keeps the
  * answer that MEXC lists none, so the list is asked for once in that time
  * for each coin.
  * @module tests/mexc-pairs.test
@@ -95,7 +95,7 @@ function mexcListingXtm(url) {
 }
 
 describe("the pair MEXC lists for a coin (mexcPairOf)", () => {
-  it("is asked for once, in MEXC's list of pairs, and kept for 6 hours, the most Apps Script's cache keeps a value, as is the answer that MEXC lists none", () => {
+  it("is asked for once, in MEXC's list of pairs, and kept for 6 hours, as is the answer that MEXC lists none", () => {
     const { script, lists, pairsKept } = scriptAnswering(mexcListingXtm);
     expect(script.getPriceFromMEXC("XTM", TIME_MS, "high")).toBe(1.5);
     expect(script.getPriceFromMEXC("xtm", TIME_MS + 60000, "low")).toBe(0.8);
@@ -113,7 +113,7 @@ describe("the pair MEXC lists for a coin (mexcPairOf)", () => {
     ]);
   });
 
-  it("is not kept when the request for the list fails, or the answer lists no pair, which only a broken answer does, so the next call asks again", () => {
+  it("is not kept when the request for the list fails, or the answer lists no pair, which the script takes for a failed answer, so the next call asks again", () => {
     for (const failing of [() => reply(500, {}), () => ({ symbols: [] })]) {
       const { script, lists, pairsKept } = scriptAnswering((url) =>
         url.includes("/exchangeInfo") ? failing() : null,

@@ -4,7 +4,7 @@
  * @module test/helpers/apps-script-build-run
  *
  * `makeBuildProject` makes the project: its top is a temp folder, whose
- * shipped defaults, config-example.json, list the four services the
+ * shipped defaults, config-example.json, list the five services the
  * scripts send keys to, and whose
  * key file it saves with the keys in `KEYS`; the scripts are the repo's,
  * each reading a config.json in that folder, which a test writes when it

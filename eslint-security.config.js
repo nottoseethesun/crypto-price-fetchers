@@ -18,8 +18,9 @@
  *
  * It passes over `dist/`, as the main lint does: the build step writes
  * the file to paste there when there is no clipboard, and that file holds
- * the api keys and the compiled code of DEX Screener, zod and lodash,
- * which are not this repo's.
+ * the api keys and compiled code: this repo's address checks, with ethers
+ * and `@solana/addresses`, and, when asked for, DEX Screener's, with zod
+ * and lodash.
  */
 
 import noSecrets from "eslint-plugin-no-secrets";

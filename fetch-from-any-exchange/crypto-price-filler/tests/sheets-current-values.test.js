@@ -61,7 +61,7 @@ const TOKENS = Object.freeze({
   },
 });
 
-/** Apps Script's error once the project has used up its daily quota of requests. */
+/** Apps Script's error for its daily quota of requests, which the stand-in throws. */
 const QUOTA_ERROR = "Service invoked too many times for one day: urlfetch.";
 
 /**
@@ -223,16 +223,36 @@ describe("the order of priority for current values", () => {
     expect(keyed.asked.at(-1).headers["X-API-Key"]).toBe("made-up-moralis-key");
   });
 
-  it("asks x1.ninja first on X1, for the pool the cell names, and not without one", () => {
+  it("asks x1.ninja first on X1, for the pool the cell names, before the ranked services, and not without one", () => {
     const pool = "CAJeVEoSm1QQZccnCqYu9cnNF7TTD2fcUA3E5HQoxRvR";
-    const { script, asked } = load({
-      x1ninja: () => ({ pool: { address: pool, priceUsd: "0.35", fdv: 9e8 } }),
-    });
+    const tokens = {
+      ...TOKENS,
+      wxnt: {
+        name: "Wrapped XNT",
+        coingecko_id: "wrapped-xnt",
+        coinpaprika_id: null,
+        contract: WSOL,
+        geckoterminal_network: "x1-network",
+      },
+    };
+    let x1Price = "0.35";
+    const { script, asked } = load(
+      {
+        x1ninja: () => ({
+          pool: { address: pool, priceUsd: x1Price, fdv: 9e8 },
+        }),
+        coingecko: () => [{ current_price: 0.34 }],
+      },
+      { SUPPORTED_TOKENS: tokens },
+    );
     expect(script.getTokenCurrentPrice("x1", WSOL, pool)).toBe(0.35);
     expect(script.getTokenCurrentFDV("x1", WSOL, [[pool, 0]])).toBe(9e8);
     expect(servicesOf(asked)).toEqual(["x1ninja", "x1ninja"]);
-    expect(script.getTokenCurrentPrice("x1", WSOL)).toBe(0);
-    expect(asked).toHaveLength(2);
+    x1Price = "0";
+    expect(script.getTokenCurrentPrice("x1", WSOL, pool, 60)).toBe(0.34);
+    expect(servicesOf(asked).slice(2)).toEqual(["x1ninja", "coingecko"]);
+    expect(script.getTokenCurrentPrice("x1", WSOL, [], 120)).toBe(0.34);
+    expect(servicesOf(asked).slice(4)).toEqual(["coingecko"]);
   });
 });
 
@@ -275,7 +295,9 @@ describe("getTokenCurrentPrice and getTokenCurrentFDV, when services fail", () =
     );
     expect(asked).toHaveLength(1);
   });
+});
 
+describe("getTokenCurrentPrice and getTokenCurrentFDV: the number kept", () => {
   it("keep a number above 0 for the cell's seconds, and give it again without asking", () => {
     const { script, asked } = load({ dextools: DEXTOOLS(1.5) });
     expect(script.getTokenCurrentPrice("ether", USDC, [], 60)).toBe(1.5);

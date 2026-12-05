@@ -85,7 +85,7 @@ function writtenConfig(script, name) {
  * historical and current values.
  *
  * @param {string[]} services - The services, as config.json names them
- * @returns {Object<string, *>} The keys, the types and the order
+ * @returns {Object<string, *>} The keys, the types and the orders
  */
 function openedKeys(services) {
   return {

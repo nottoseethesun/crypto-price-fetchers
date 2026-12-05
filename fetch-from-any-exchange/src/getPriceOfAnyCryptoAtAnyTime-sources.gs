@@ -7,8 +7,8 @@
  * The repo's build step, `npm run build apps-script` (npm is the package
  * manager of Node, the program that runs JavaScript outside a browser),
  * joins it with
- * getPriceOfAnyCryptoAtAnyTime.gs and
- * getPriceOfAnyCryptoAtAnyTime-requests.gs into the one file pasted into a
+ * getPriceOfAnyCryptoAtAnyTime.gs, getPriceOfAnyCryptoAtAnyTime-requests.gs
+ * and getPriceOfAnyCryptoAtAnyTime-tests.gs into the one file pasted into a
  * spreadsheet's project in Apps Script, Google's platform for scripts that
  * run inside its apps, such as Google Sheets, its spreadsheet app. These
  * functions read
@@ -161,12 +161,12 @@ function mexcSkips(token) {
   return new Set(["grc"]).has(token.toLowerCase());
 }
 
-/** How long the script keeps a coin's MEXC pair, or that MEXC lists none, in seconds: 6 hours, the most Apps Script's cache keeps a value. Not a setting. */
+/** How long the script keeps a coin's MEXC pair, or that MEXC lists none, in seconds: 6 hours. Not a setting. */
 const MEXC_PAIR_CACHE_SECONDS = 21600;
 
 /**
- * A coin's pair at MEXC (findMEXCTradingPair), from MEXC's list of pairs,
- * a large answer: kept for MEXC_PAIR_CACHE_SECONDS, as is the answer that
+ * A coin's pair at MEXC (findMEXCTradingPair), from MEXC's list of pairs
+ * (fetchMEXCSymbols): kept for MEXC_PAIR_CACHE_SECONDS, as is the answer that
  * MEXC lists none, so the list is asked for once in that time for each
  * coin, and a pair MEXC lists in that time is found once the kept answer
  * runs out. A failed request for the list keeps nothing.
@@ -190,7 +190,7 @@ function mexcPairOf(token) {
   return pair;
 }
 
-/** MEXC's list of pairs, or null when the request fails or the answer lists none, which only a broken answer does */
+/** MEXC's list of pairs, or null when the request fails or the answer lists no pair, which the script takes for a failed answer, keeping nothing */
 function fetchMEXCSymbols() {
   const url = CONFIG.EXCHANGE_BASE_URL + "/exchangeInfo";
   const label = "MEXC exchangeInfo";

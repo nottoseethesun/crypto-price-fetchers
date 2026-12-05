@@ -4,7 +4,7 @@
  * @module test/crypto-price-fetchers-menu.test
  *
  * The menu's file runs unchanged under Node, with the price scripts whose
- * busy messages it reads, as in the built file, the runner's services, and
+ * busy and daily quota messages it reads, as in the built file, the runner's services, and
  * a spreadsheet held in memory (`helpers/stand-in-spreadsheet.js`), which
  * records each formula written, each flush and each message. The runner's
  * sleep is replaced by one that records each wait and returns at once.
@@ -427,7 +427,7 @@ describe("Refresh", () => {
 });
 
 describe("Clean up errors", () => {
-  it("runs again only the cells that show #ERROR! or a busy message and whose own formula calls a price function", () => {
+  it("runs again the cells that show #ERROR! or a busy message whose own formula calls a price function, and neither a cell that shows a number nor one whose formula calls no price function", () => {
     const shown = (formula, display) => ({ formula, display });
     const { script, sheet } = loadMenu({
       tabs: {

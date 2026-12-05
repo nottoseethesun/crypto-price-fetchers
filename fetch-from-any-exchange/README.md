@@ -54,8 +54,8 @@ one:
 - [`getPriceOfAnyCryptoAtAnyTime-requests.gs`](src/getPriceOfAnyCryptoAtAnyTime-requests.gs):
   the requests the price sources send, each sent again after a refusal as
   one too many, within the time a call may use, and what a cell shows
-  when a request is cut short, or refused because the project has used up
-  Apps Script's daily quota of requests.
+  when a request is cut short, or refused with Apps Script's error for its
+  daily quota of requests.
 - [`getPriceOfAnyCryptoAtAnyTime-sources.gs`](src/getPriceOfAnyCryptoAtAnyTime-sources.gs):
   the price sources.
 - [`getPriceOfAnyCryptoAtAnyTime-tests.gs`](src/getPriceOfAnyCryptoAtAnyTime-tests.gs):
@@ -72,7 +72,7 @@ a key. The menu's Refresh & freeze historical prices item runs a tab's
 
 The help section of the header of
 [`getPriceOfAnyCryptoAtAnyTime.gs`](src/getPriceOfAnyCryptoAtAnyTime.gs),
-which the spreadsheet shows under Crypto Price Fetchers > Help, says how
+which the spreadsheet shows under Crypto Price Fetchers > User Manual, says how
 to call the function; the rest of the header covers its settings and
 data sources.
 

@@ -7,7 +7,7 @@
  *   high, low or close, for use directly in Google Sheets, Google's
  *   spreadsheet app.
  * @author Christopher M. Balz, with Grok and Claude
- * @lastModified December 2, 2026
+ * @lastModified December 5, 2026
  *
  * OVERVIEW
  * --------
@@ -210,12 +210,12 @@
  *   menu, which runs the cell again.
  * - `⌛ Daily request quota used up: Clean up errors later`, or
  *   `⌛ Daily request quota used up: retrying by itself` while the menu's
- *   Retry busy cells by itself is on: Apps Script refused a request
- *   because the project has used up its daily quota of requests, which
- *   every cell of the spreadsheet shares. For an hour after, no cell sends
- *   a request and the timer runs no cell again, though a cell still gives
- *   a price the script keeps for it; then the next request finds whether
- *   the quota is back.
+ *   Retry busy cells by itself is on: Apps Script refused a request with
+ *   its error for the daily quota of requests ("Service invoked too many
+ *   times for one day"). The script keeps the refusal for an hour, in which
+ *   no cell sends a request and the timer runs no cell again, though a
+ *   cell still gives a price the script keeps for it; then a cell sends its
+ *   request again, and a new refusal keeps the cells waiting another hour.
  * - `Invalid token: …`: give `token` as text, the coin's symbol, such
  *   as "btc".
  * - `Unknown time zone`, or `Invalid` with a part of the date: check
@@ -296,14 +296,18 @@
  * None asks for the current price, which would put today's price on a
  * past date. A request a provider refuses as one too many (status 429) is
  * sent again after each wait in RETRY_DELAYS_MS, while the wait fits in
- * the call's budget, CALL_BUDGET_MS, below; a request that gets no
+ * the call's budget, CALL_BUDGET_MS, in
+ * getPriceOfAnyCryptoAtAnyTime-requests.gs; a request that gets no
  * response at all, as on a timeout or a refused connection,
  * is a failed one, as a refusal is, and the next
  * provider answers. Such a request, an answer with a server error (5xx)
  * or a request timeout (408), a refusal the call cannot wait out and a
- * request it has no time to send are cut short (CALL, below): when no provider then gives a price, the
- * cell shows the busy message, and no provider's silence is kept as no
- * data.
+ * request it has no time to send are cut short (CALL, in
+ * getPriceOfAnyCryptoAtAnyTime-requests.gs), as are a request Apps Script
+ * refuses for its daily quota and one not sent while the script keeps that
+ * refusal: when no provider then gives a price, the cell shows the busy
+ * message, or, after the quota's refusal, the quota's message, and no
+ * provider's silence is kept as no data.
  *
  *   1. MEXC       - Primary. Real OHLCV candles (1-minute for about the
  *                   last 30 days, else 1-hour; up to the year when
@@ -812,7 +816,8 @@ const SHEET_SOURCES = Object.freeze([
  * the coin in the part of it already over, without asking a source ranked
  * after it, or CoinPaprika's UTC day, which the script asks nothing of, nor
  * any source ranked after it, until the
- * day is over; or else null, which the caller shows as busy when a
+ * day is over; or else null, which the caller shows as busy, or as the
+ * quota's message after Apps Script's refusal for its daily quota, when a
  * request of the call was cut short, and as no data otherwise. So a
  * time's price comes from the highest-ranked source that has one. A source
  * gives no price from a period not over; when CoinGecko has none of the
@@ -821,8 +826,8 @@ const SHEET_SOURCES = Object.freeze([
  * (`coinPaprikaCanGive`), so for those it is not asked, the script goes on
  * to the next source, and, when none gives a price, the message says
  * CoinPaprika needs a key, save for a token in the skip list
- * (`coinPaprikaSkips`), or the caller shows busy when a request of the
- * call was cut short.
+ * (`coinPaprikaSkips`), or the caller shows busy, or the quota's message,
+ * when a request of the call was cut short.
  * For a token in the skip list (`coinPaprikaSkips`), the
  * script asks CoinPaprika nothing, and the cell says no source has a
  * price.
@@ -877,8 +882,8 @@ const KEY_NEEDED = "keyNeeded";
  * `fetchPriceFromProviders` describes: ask it (ASK_SOURCE), pass over it
  * (SKIP_SOURCE), pass over it for want of a key (KEY_NEEDED), or end the
  * loop with a result: the message that says when to ask again, or null,
- * which the caller shows as busy, when a request of the call was cut
- * short. MEXC, asked first, comes before any request of the call. The count of
+ * which the caller shows as busy, or as the quota's message, when a
+ * request of the call was cut short. MEXC, asked first, comes before any request of the call. The count of
  * requests cut short is read at each check, since the request for
  * CoinGecko's prices so far, asked here, may itself be cut short.
  *

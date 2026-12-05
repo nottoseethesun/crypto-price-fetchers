@@ -4,8 +4,10 @@
  * `apiKeys`, from its shipped `config-example.json`, or from the owner's
  * `config.json` in their place, or from the file `PROJECT_CONFIG_FILE_PATH`
  * names in place of that one; the refusals of either file, a key of the
- * owner's that the shipped defaults do not hold among them; the key file's
- * name, and git's ignoring it; and this project's own list.
+ * owner's that the shipped defaults do not hold among them; the price
+ * services its settings list for each job, under `priceServices`, and
+ * their refusals; the key file's name, and git's ignoring it; and this
+ * project's own list.
  * @module test/project-keys.test
  *
  * Each project folder is a temp folder of its own
@@ -219,7 +221,7 @@ describe("a project's key list and key file", () => {
     );
   });
 
-  it("list in this project's config-example.json the services its programs use, in the order of priority they keep until the owner ranks them", () => {
+  it("list in this project's config-example.json the services whose keys its programs use, in the order the key manager numbers them in", () => {
     assert.deepEqual(
       readNeededKeys(REPO_TOP, SERVICES, SHIPPED_ONLY).map(
         (service) => service.service,

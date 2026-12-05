@@ -205,7 +205,7 @@ function ownKeysSchema(services, shipped) {
  * @param {Object<string, import('./services.js').Service>} [services=SERVICES] - The services known
  * @param {Object<string, string>} [env=process.env] - The environment, for `PROJECT_CONFIG_FILE_PATH` (`projectConfigFileFor`)
  * @returns {Array<import('./services.js').Service>} The services, in the order listed
- * @throws {Error} When the shipped defaults are missing or hold no `apiKeys`, a file cannot be read or is not JSON, an `apiKeys` is not a list of known services, each once, or the owner's file holds a key the shipped defaults do not, every problem listed
+ * @throws {Error} When the shipped defaults are missing or hold no `apiKeys`, a file cannot be read or is not JSON, an `apiKeys` is not a list of known services, each once, a `priceServices` breaks its schema, or the owner's file holds a key the shipped defaults do not, every problem listed
  */
 export function readNeededKeys(
   projectTop,

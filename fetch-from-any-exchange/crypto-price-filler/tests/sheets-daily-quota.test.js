@@ -23,7 +23,7 @@ import {
   SHEETS_SCRIPT_PATH,
 } from "./helpers/regression-runs.js";
 
-/** Apps Script's error once the project has used up its daily quota of requests. */
+/** Apps Script's error for its daily quota of requests, which the stand-in throws. */
 const QUOTA_ERROR = "Service invoked too many times for one day: urlfetch.";
 
 /** The key both scripts keep a refusal for the daily quota under. */

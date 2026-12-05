@@ -10,7 +10,7 @@ of its functions ask DexTools, for chains such as PulseChain, Ethereum
 and Solana, and x1.ninja for X1. Two more ask the price services in the
 order of priority for current values, which `npm run api-keys -- rank`
 saves: DexTools, DEX Screener, CoinGecko, Moralis and CoinPaprika, as
-shipped, and x1.ninja first for X1. They take a token's address, or the
+shipped, and x1.ninja first for X1, when the cell names a pool. They take a token's address, or the
 symbol of a token in the repo's token list,
 [`supported-tokens.json`](../fetch-from-any-exchange/crypto-price-filler/supported-tokens.json),
 such as `btc` for a coin with no address.
@@ -28,8 +28,9 @@ The tool runs in Google Sheets, as Apps Script, and on Node (the repo's
 ### 1. Google Apps Script (`crypto-price-fetchers.gs`)
 
 [`src/crypto-price-fetchers.gs`](src/crypto-price-fetchers.gs) gives a
-spreadsheet two functions: `=dexToolsGetTokenPrice()`, a token's price,
-and `=dexToolsGetTokenFDV()`, its fully diluted value.
+spreadsheet `=dexToolsGetTokenPrice()`, a token's price,
+`=dexToolsGetTokenFDV()`, its fully diluted value, and
+`=getSeaCreatureSize()`, the sea creature size of a holding.
 [`src/crypto-price-fetchers-current.gs`](src/crypto-price-fetchers-current.gs)
 gives two more, `=getTokenCurrentPrice()` and `=getTokenCurrentFDV()`,
 which ask the services in the order of priority for current values. The

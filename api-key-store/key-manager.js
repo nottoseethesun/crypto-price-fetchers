@@ -327,9 +327,10 @@ async function enterKeysThenRank(run, services) {
 }
 
 /**
- * Lists the services the project uses, numbered in their order of
- * priority, each with its key saved or not, asks for each key not saved,
- * and then for an order of priority when none is saved.
+ * Lists the services the project uses, each with its key saved or not,
+ * numbered in their order of priority for a project that ranks one list,
+ * else in the order `apiKeys` lists them in; asks for each key not saved,
+ * and then for each order of priority not saved.
  *
  * @param {Object} run - The run (`runKeyManager`)
  * @returns {Promise<number>} The exit code
@@ -392,10 +393,13 @@ function setOne(run, service) {
  * @returns {Promise<number>} The exit code
  */
 async function rankServices(run) {
-  const lists = rankedLists(run).filter((list) => list.services.length > 1);
+  const all = rankedLists(run);
+  const lists = all.filter((list) => list.services.length > 1);
   if (lists.length === 0) {
     run.io.stdout.write(
-      "The project's apiKeys lists fewer than two services, so they need no order of priority.\n",
+      all.some((list) => list.job !== null)
+        ? "Each of the project's lists of price services holds fewer than two, so none needs an order of priority.\n"
+        : "The project's apiKeys lists fewer than two services, so they need no order of priority.\n",
     );
     return 0;
   }
@@ -519,8 +523,8 @@ export async function runKeyManager(argv, project, deps = {}) {
     .name("manage-api-keys")
     .description(
       `Lists the api keys of the services the project's apiKeys names, in ${PROJECT_SHIPPED_FILE} or the ${PROJECT_CONFIG_FILE} beside it, each saved or not, ` +
-        "in their order of priority, asks for each one not saved, keeping it encrypted, " +
-        "and asks for an order of priority when none is saved.",
+        "numbered in their order of priority for a project that ranks one list, else in the order apiKeys lists them in; " +
+        "asks for each one not saved, keeping it encrypted, and asks for each order of priority not saved.",
     )
     .exitOverride()
     .configureOutput({

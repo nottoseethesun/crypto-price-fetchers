@@ -5,7 +5,8 @@ and each decides its price by rules of its own:
 
 - `dexToolsGetTokenPrice` and `dexToolsGetTokenFDV`, which a cell of a
   spreadsheet calls, give a token's price now, and its fully diluted
-  value.
+  value; `getTokenCurrentPrice` and `getTokenCurrentFDV` give the same
+  from the price services in the order of priority for current values.
 - `getCryptoPrice`, which a cell calls too, gives a coin's price at a past
   time.
 - crypto-price-filler, a program run from a terminal, prices every row of
@@ -103,7 +104,8 @@ adds a menu to the spreadsheet, Crypto Price Fetchers, whose items run
 cells again:
 
 - Clean up errors runs again every cell, in every tab, that calls one of
-  the scripts' functions and shows `#ERROR!` or a busy message.
+  the scripts' functions and shows `#ERROR!`, a busy message or the daily
+  quota's message.
 - Refresh runs again every cell, in every tab, that asks for a price now
   (section 2), or calls a DEX Screener function.
 - Refresh & freeze historical prices runs again every cell of the open
@@ -157,8 +159,8 @@ The third argument can name one pool:
 | A number, in USD | The service gave a price or FDV. |
 | 0 | The service has no data for the token or pool, or refused the request with a status below 500; for the ranked services, no service asked has data. |
 | `Unknown token "…": …` | The ranked services' token is neither an EVM or SVM address nor the symbol of a token in the token list; the script asks nothing. |
-| `⌛ Busy: Clean up errors`, or `⌛ Busy: retrying by itself` while the menu's Retry busy cells by itself is on | Other cells kept the script busy for more than 20 seconds ([Taking Turns for a Price Now](#taking-turns-for-a-price-now)). |
-| `⌛ Daily request quota used up: Clean up errors later`, or `⌛ Daily request quota used up: retrying by itself` while the menu's Retry busy cells by itself is on | Apps Script refused the request because the project has used up its daily quota of requests. For an hour, no cell of either script sends a request, though a cell still gives a number the script keeps for it. |
+| `⌛ Busy: Clean up errors`, or `⌛ Busy: retrying by itself` while the menu's Retry busy cells by itself is on | Other cells kept the script busy for more than 20 seconds ([Taking Turns for a Price Now](#taking-turns-for-a-price-now)); for the ranked services, also DEX Screener, CoinGecko, Moralis or CoinPaprika refusing the request as one too many (429), or the call's 15 seconds running out before every service was asked. |
+| `⌛ Daily request quota used up: Clean up errors later`, or `⌛ Daily request quota used up: retrying by itself` while the menu's Retry busy cells by itself is on | Apps Script refused a request with its error for the daily quota of requests (`Service invoked too many times for one day`). For an hour, no cell of either script sends a request, though a cell still gives a number the script keeps for it. |
 | `⚠️ API error – check logs` | The request got no answer, the service failed with a status of 500 or above, or its answer could not be read. |
 | `Cache seconds must be a whole number from 1 to 21600, not …` | The fourth argument is another value; the script asks nothing. |
 | `#ERROR!` | Google stopped the call after 30 seconds. The request has no time limit of its own, so a slow answer after a long wait for the lock can take the call past 30 seconds. |
@@ -223,16 +225,16 @@ CoinGecko, Moralis, then CoinPaprika, until the owner ranks them. A cell:
    number above 0 a service gives:
    - DexTools, on any chain but X1: the token's price, or the pool's when
      the cell names one, and the token's FDV, as above.
-   - DEX Screener, which takes no key: of the pairs that hold the token,
+   - DEX Screener, asked without a key: of the pairs that hold the token,
      or the pool the cell names, the one with the most liquidity; its
      price of the token, worked out from the pair's price when the token
      is its quote token; and the FDV of the deepest pair the token is the
      base token of.
    - CoinGecko: by the CoinGecko id the token list gives, its markets'
      price and FDV; else, by the address, its price of the token and the
-     FDV its facts on the token give.
-   - Moralis: an EVM token's price, and the FDV its facts on the token
-     give; a Solana token's price, and no FDV.
+     FDV the script reads from its facts on the token.
+   - Moralis: an EVM token's price, and the FDV the script reads from its
+     metadata of the token; a Solana token's price, and no FDV.
    - CoinPaprika: by the CoinPaprika id the token list gives, its
      ticker's price, and, for the FDV, that price times the coin's most
      supply, or its total supply when it names no most.
@@ -241,14 +243,17 @@ CoinGecko, Moralis, then CoinPaprika, until the owner ranks them. A cell:
    for DexTools, a service prices an address only on the chains the
    script knows (`CURRENT_CHAINS`); a symbol with no address is priced
    only by CoinGecko and CoinPaprika, by its ids; and Moralis is asked
-   only with a key. An
-   answer of 400 or 404 is no data.
+   only with a key. An answer of 400 or 404 is no data, and so, from
+   DexTools or x1.ninja, is one with any status below 500 but 200, as for
+   the two functions above.
 4. When no service gave a number: Apps Script's refusal for its daily
-   quota stops the call with the quota's message; else a service kept
-   busy, or one that refused the request as one too many (429), gives
-   the busy message, and one that failed otherwise
-   `⚠️ API error – check logs`; else 0. No service is started once the
-   call has used 15 seconds (`CURRENT_CALL_BUDGET_MS`).
+   quota stops the call with the quota's message; else the busy message
+   comes when a service was kept busy by other cells, when DEX Screener,
+   CoinGecko, Moralis or CoinPaprika refused the request as one too many
+   (429), or when the call used its 15 seconds (`CURRENT_CALL_BUDGET_MS`)
+   before every service was asked, since no service is started after
+   them; else `⚠️ API error – check logs` when one failed otherwise; else
+   0.
 
 ## 3. A Past Price: getCryptoPrice
 
@@ -511,7 +516,7 @@ no price.
 | `No data available from any source; CoinPaprika gives average, high and low only with an api key` | No source had an average, a high or a low, and no CoinPaprika key is saved. |
 | `Too recent for a final price: ask again after …` | A period that holds the time is not over: MEXC's minute, CoinGecko's 24 hours or CoinPaprika's day (above). |
 | `⌛ Busy: Clean up errors`, or `⌛ Busy: retrying by itself` while the menu's Retry busy cells by itself is on | Other cells kept the call from its turn, or no source gave a price and a request of the call was cut short (below). |
-| `⌛ Daily request quota used up: Clean up errors later`, or `⌛ Daily request quota used up: retrying by itself` while the menu's Retry busy cells by itself is on | No source gave a price, and Apps Script refused a request of the call because the project has used up its daily quota of requests. For an hour, no cell of either script sends a request, though a cell still gives a price the script keeps for it; nothing is kept for the cell. |
+| `⌛ Daily request quota used up: Clean up errors later`, or `⌛ Daily request quota used up: retrying by itself` while the menu's Retry busy cells by itself is on | No source gave a price, and Apps Script refused a request of the call with its error for the daily quota of requests. For an hour, no cell of either script sends a request, though a cell still gives a price the script keeps for it; nothing is kept for the cell. |
 | `No data available for future dates` | The time is after now. |
 | `Unknown time zone …`, or a message that starts `Invalid` | The token, the time zone or the time cannot be read: a token that is not text gets `Invalid token: …`. |
 | `Error: …` | The script itself failed; the message says why. |
@@ -523,14 +528,16 @@ call has time for the wait. A request is cut short when it is refused as
 one too many on its last try, or when the call has no time left to wait;
 when it is answered with a server error (a status of 500 or above) or a
 request timeout (408); when it gets no answer, as on a timeout; or when the call has
-no time left to send it. Such a request says nothing of whether the
+no time left to send it. A request Apps Script refuses with its error for
+the daily quota, or one not sent while the script keeps that refusal, is
+cut short too. Such a request says nothing of whether the
 source has a price. So when no source gives one, the cell shows the busy
-message in place of `No data available from any source`, the "too
+message, or, after the quota's refusal, the quota's message, in place of `No data available from any source`, the "too
 recent" messages of CoinGecko and CoinPaprika, and the message that
 CoinPaprika needs a key; and the script keeps no answer for the cell, so
 the next run asks again. Clean up errors, in the Crypto Price Fetchers menu, runs
-again every cell that shows a busy message or `#ERROR!`
-([When a Cell Runs](#when-a-cell-runs)).
+again every cell that shows a busy message, the daily quota's message or
+`#ERROR!` ([When a Cell Runs](#when-a-cell-runs)).
 
 ### When a Past Price Stops Changing
 

@@ -44,8 +44,8 @@ each key, and saves it encrypted once its service takes it:
   the services `apiKeys` lists; or, when its settings name
   `priceServices`, a list for each job: current values, a price or an FDV
   now, and historical values, a price at a past time, each of the price
-  services that can do it (`price-services.js`), DEX Screener, which takes
-  no key, among them. While the key file holds no order that ranks a
+  services the programs ask to do it (`price-services.js`), DEX Screener,
+  which they ask without a key, among them. While the key file holds no order that ranks a
   list's services, the manager asks for one, the services numbered,
   typed as those numbers, highest priority first, with Enter alone keeping
   the order shown (`key-ranking.js`). The list of keys is numbered in the
@@ -57,7 +57,8 @@ each key, and saves it encrypted once its service takes it:
   GeckoTerminal too
   ([The Order of the Filler's Sources](../docs/price-determination-rules.md#the-order-of-the-fillers-sources)).
   Until one is saved, a program asks
-  them in the order `apiKeys` lists them in (`projectPriority`).
+  them in the order the settings list them in: `apiKeys` for a single
+  list, and `priceServices`' list for a job's (`projectPriorities`).
 - The key and the password are typed at a prompt that shows nothing of what
   is typed. Neither is ever a command-line argument, which shell history
   would keep.
@@ -226,4 +227,5 @@ what to do.
 
 The tests are in `../test/api-key-store.test.js`,
 `../test/key-prompts.test.js`, `../test/key-services.test.js`,
-`../test/key-ranking.test.js` and `../test/key-manager.test.js`.
+`../test/key-ranking.test.js`, `../test/key-manager.test.js` and
+`../test/project-keys.test.js`.

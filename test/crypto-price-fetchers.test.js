@@ -1,10 +1,12 @@
 /**
- * Tests for bin/end-user/crypto-price-fetchers.js, the Node version of
- * crypto-price-fetchers/src/crypto-price-fetchers.gs.
+ * Tests for bin/end-user/crypto-price-fetchers.js, the Node version of the
+ * current-price script, crypto-price-fetchers/src/crypto-price-fetchers.gs
+ * and crypto-price-fetchers-current.gs.
  * @module test/crypto-price-fetchers.test
  *
  * The real `.gs` runs under the real runner. Its requests go to a stand-in
  * fetch (`helpers/stand-in-web.js`) that answers for DexTools and x1.ninja,
+ * and, in a test of current-price, CoinGecko,
  * so the tests ask nothing outside the computer. Each test opens
  * the script afresh, so its first request never waits for the script's
  * spacing of calls, 0.7 seconds after the last one; a test that makes
@@ -505,8 +507,14 @@ describe("crypto-price-fetchers.js, the command line", () => {
     assert.equal(result.stderr, "");
   });
 
-  it("says, in its help and each command's, what a 0 it prints means, and lists the whole command's options in each command's", async () => {
-    for (const command of [[], ["price"], ["fdv"]]) {
+  it("says, in its help and each price command's, what a 0 it prints means, and lists the whole command's options in each command's", async () => {
+    for (const command of [
+      [],
+      ["price"],
+      ["fdv"],
+      ["current-price"],
+      ["current-fdv"],
+    ]) {
       const result = await run([...command, "--help"], {
         env: { API_KEYS_FILE_PATH: keyFile },
         ask: askNothing,

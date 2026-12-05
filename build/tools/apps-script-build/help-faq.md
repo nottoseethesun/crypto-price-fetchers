@@ -27,20 +27,24 @@ in time, and it does not run again by itself. Clean up errors runs it again.
 Yes, and they do once you have approved what the script may do (see How
 To Get Started). The menu then holds the item "Retry busy cells by itself
 is 🟢 ON (turn off)": every 5 minutes, each cell that shows a busy message or
-`#ERROR!` runs again, with no one choosing anything. Choose the item to
+`#ERROR!` runs again, with no one choosing anything, and one that shows the
+daily quota's message once the hour in which no cell sends a request is
+over. Choose the item to
 turn it off; it then reads "Retry busy cells by itself is 🔴 OFF (turn on)".
 
 ### A cell shows `⌛ Busy: retrying by itself`. What do I do?
 
 Nothing. Retry busy cells by itself is on, so the cell runs again within 5
-minutes. To run it sooner, choose Clean up errors.
+minutes, save in the hour after Apps Script's refusal for its daily quota,
+when the timer runs no cell. To run it sooner, choose Clean up errors.
 
 ### A cell shows `⌛ Daily request quota used up: …`. What do I do?
 
-Wait. Apps Script refused a request because the spreadsheet's project has
-used up its daily quota of requests, which every cell shares. For an hour,
-no cell sends a request, though a cell still gives a price the script
-keeps for it; then the next request finds whether the quota is back. While
+Wait. Apps Script refused a request with its error for the daily quota
+of requests. The script keeps the refusal for an hour, in which no cell
+sends a request, though a cell still gives a price the script keeps for
+it; then a cell sends its request again, and a new refusal keeps the
+cells waiting another hour. While
 Retry busy cells by itself is on, the cell runs again by itself once that
 hour is over; else choose Clean up errors then.
 
@@ -64,8 +68,10 @@ the log shows each request and its answer.
 
 ### A price now shows 0
 
-The service had no data for the token or pool, or refused the request. A 0
-keeps the sums of the sheet working, and you can type a number over it.
+The service had no data for the token or pool, or refused the request with
+a status below 500; for `getTokenCurrentPrice` and `getTokenCurrentFDV`, no
+service asked had data. A 0 keeps the sums of the sheet working, and you
+can type a number over it.
 
 ### How do I keep a past price from changing?
 

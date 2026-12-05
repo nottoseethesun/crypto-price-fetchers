@@ -67,7 +67,7 @@ function exampleOrder(count) {
  * @property {string} file - The key file
  * @property {{write: function(string): void}} stderr - Where the question and messages go
  * @property {function(string): Promise<?string>} askLine - Asks a question and gives the line typed, or null when the input ended first
- * @property {Object<string, string>} [notes={}] - A line to show below the list, by the name `apiKeys` lists the service it is about under, for each service listed that has one
+ * @property {Object<string, string>} [notes={}] - A line to show below the list, for each service listed that has one, by the name the list gives the service: as `apiKeys` lists it, or, in a job's list, as `priceServices` does
  */
 
 /**

@@ -1,8 +1,9 @@
 # The Developer's Tools
 
 `util/dev-tools/` holds tools for the repo's developer, run by hand with
-`node` from the repo's top folder: none runs in the gate, `npm run check`,
-or through an npm target. Each answers `--help`, and
+`node` from the repo's top folder: none runs through an npm target, and
+the gate, `npm run check`, runs only their help and their tests, against
+a stand-in web. Each answers `--help`, and
 [the command list](project-commands.md#commands-run-without-npm) gives its
 command, its flags and an example; this doc says when to run each, what it
 does, and how to read what it prints.
@@ -37,10 +38,11 @@ reads its answer, or when a cell's number looks wrong.
 
 ### What It Asks
 
-- It asks the three services that take no key: DEX Screener, CoinGecko's
-  public api and CoinPaprika's free server. So it opens no key and needs
-  no password. It does not ask DexTools, Moralis or x1.ninja, which take
-  a key, or CoinGecko's Pro api, which a paid plan's key reaches.
+- It asks the three services the script asks without a key: DEX
+  Screener, CoinGecko's public api and CoinPaprika's free server. So it
+  opens no key and needs no password. It does not ask DexTools, Moralis or
+  x1.ninja, which the script asks with a key, or CoinGecko's Pro api, to
+  which the script sends a paid plan's key.
 - For each service, it opens the script, unchanged, through its Node
   version, `bin/end-user/crypto-price-fetchers.js`, on the shipped
   settings, `crypto-price-fetchers/config-example.json`, so it reads no
@@ -75,7 +77,7 @@ node util/dev-tools/current-services-check.js
 
 | Option | What it does |
 | --- | --- |
-| `--case <text>`, or `-c` | Asks only for the tokens whose name holds the text, in any letter case, such as `usdc`. The names are those of the table above; the help lists them too. |
+| `--case <text>`, or `-c` | Asks only for the tokens whose name holds the text, in any letter case, such as `usdc`. The names are those the help lists under Tokens, which the first column of the check's lines shows. |
 | `--service <names...>`, or `-s` | Asks only the services named, of `dexscreener`, `coingecko` and `coinpaprika`, the names the order of priority gives them. |
 
 CoinGecko alone, as after it refused requests:

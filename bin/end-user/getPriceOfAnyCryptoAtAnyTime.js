@@ -11,8 +11,8 @@
  * itself, unchanged, through the shared runner (`../../apps-script-runner/`). The `.gs` file's header says
  * what the function takes and returns: the average of the high and the
  * low of the period around the time, or its high, low or close, from MEXC,
- * then CoinGecko and CoinPaprika in the order of priority their keys are
- * ranked in (`CONFIG.API_KEY_PRIORITY`), or a message for the cell when
+ * then CoinGecko and CoinPaprika in the order of priority for historical
+ * values (`CONFIG.API_KEY_PRIORITY`), or a message for the cell when
  * there is none.
  *
  * How:
@@ -275,10 +275,10 @@ export function keyConfig(apiKeys) {
 
 /**
  * What `npm run build apps-script` puts of this script in the one file it
- * gives for the sheet (`build/tools/apps-script-build/`): its three
+ * gives for the sheet (`build/tools/apps-script-build/`): its four
  * files, the in-editor tests included, the first one's header holding a
- * help section, with the
- * CoinGecko and CoinPaprika keys set at the end of the built file as
+ * help section, with the CoinGecko and CoinPaprika keys and the order of
+ * priority for historical values set at the end of the built file as
  * `keyConfig` sets them here.
  */
 export const APPS_SCRIPT_BUILD = Object.freeze({
@@ -416,7 +416,7 @@ function describeCommandLine(program, runCall) {
     .name("getPriceOfAnyCryptoAtAnyTime")
     .description(
       "A coin's USD price at a past time, from centralized exchanges (MEXC, then CoinGecko and CoinPaprika " +
-        "in the order of priority their keys are ranked in, npm run api-keys -- rank), " +
+        "in the order of priority for historical values, npm run api-keys -- rank), " +
         "worked out by getPriceOfAnyCryptoAtAnyTime.gs run under Node.",
     )
     .argument(

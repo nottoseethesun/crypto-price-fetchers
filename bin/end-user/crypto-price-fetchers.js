@@ -36,8 +36,11 @@
  *   `current-fdv`, CoinGecko's, Moralis's and CoinPaprika's too
  *   (`api-key-store/`). It opens them
  *   with the password in `API_KEYS_PASSWORD`, which `bin/unlock-api-keys.sh`
- *   keeps for a terminal, or asks for the password; with no key saved, the
- *   script sends the placeholder written in it, which the service refuses.
+ *   keeps for a terminal, or asks for the password. With no DexTools or
+ *   x1.ninja key saved, the script sends the placeholder written in it,
+ *   which the service refuses; with no CoinGecko or CoinPaprika key, it
+ *   asks CoinGecko's public api and CoinPaprika's free server without one;
+ *   and with no Moralis key, it does not ask Moralis.
  *   `npm run api-keys` saves the keys.
  * - `crypto-price-fetchers/config-example.json`, which git keeps, holds
  *   the shipped defaults of the fields of `DEXTOOLS_CONFIG` the script
@@ -54,7 +57,9 @@
  *   no setting.
  *
  * What differs from the sheet: it runs on this computer, so there is no
- * 30-second limit per call and no daily cap on requests. The cache and the
+ * 30-second limit per call, though getTokenCurrentPrice and
+ * getTokenCurrentFDV still start no service after their 15 seconds
+ * (`CURRENT_CALL_BUDGET_MS`), and no daily cap on requests. The cache and the
  * time of the last call, which spaces calls out, last while the script is
  * open: one run of the command line. The sheet's menu, which the build
  * step adds from `src/crypto-price-fetchers-menu.gs`, is not here.
@@ -125,7 +130,7 @@ export const SCRIPT_LIBRARIES = Object.freeze([
   }),
 ]);
 
-/** The services whose keys `current-price` and `current-fdv` open, besides x1.ninja's on x1. */
+/** The services whose keys `current-price` and `current-fdv` open off x1; on x1, all but DexTools', with x1.ninja's. */
 const CURRENT_KEYED_SERVICES = Object.freeze([
   "dextools",
   "coingecko",
@@ -264,7 +269,9 @@ What it prints:
   that no service asked had data: the script gives 0 then, so that a
   sheet's sums keep working. A request that got no answer, a service
   that failed, or an answer that cannot be read gives the script's
-  message instead, on stderr, with exit code 1. --verbose shows the
+  message instead, on stderr, with exit code 1; for current-price and
+  current-fdv, a service that fails passes the call to the next, and
+  the message comes when no service gave a number. --verbose shows the
   script's log, with what the service answered.`;
 
 /** The examples of the top command's help: one of each common use. */
@@ -378,7 +385,7 @@ function describeCommandLine(program, runCall) {
     .name("crypto-price-fetchers")
     .description(
       "A token's price or fully diluted value (FDV) in USD, from DexTools, or from x1.ninja for X1, or from the services in the order of priority for current values, or a holding's sea creature size, " +
-        "worked out by crypto-price-fetchers.gs run under Node.",
+        "worked out by crypto-price-fetchers.gs and crypto-price-fetchers-current.gs run under Node.",
     )
     .addHelpText("after", KEY_HELP)
     .addHelpText("after", RESULT_HELP)
@@ -431,7 +438,7 @@ function describeCommandLine(program, runCall) {
       )
       .argument(
         "<chain>",
-        "the chain's DexTools slug, such as ether, pulse, bsc or solana; or x1; unread for a token named by its symbol",
+        "the chain's DexTools slug, such as ether, pulse, bsc or solana; or x1; unread for a token named by a symbol whose entry gives its address",
         notEmpty,
       )
       .argument(
@@ -441,7 +448,7 @@ function describeCommandLine(program, runCall) {
       )
       .option(
         "-p, --pool <address>",
-        "a pool: DexTools and DEX Screener read it, and x1.ninja, which needs it on x1",
+        "a pool: DEX Screener reads it, DexTools too for a price, and x1.ninja, which needs it on x1",
         notEmpty,
       )
       .addHelpText("after", RESULT_HELP)
@@ -492,7 +499,7 @@ function checkPoolForX1(command) {
  *
  * @param {Object} deps - What a test replaces (`runCommandLine`)
  * @param {{name: string, args: Array, io: {stderr: {write: function(string): void}}}} call - The script function, its arguments, the chain first, and where messages go
- * @returns {Promise<{config: Object<string, Object>}>} The config values: none when no key is saved
+ * @returns {Promise<{config: Object<string, Object>}>} The config values: none for getSeaCreatureSize; else a field for each key saved, the order of priority for current values, and always `CURRENT_CONFIG`'s token list
  * @throws {Error} With `keyRefused` set, when the key cannot be opened or its service refuses it
  */
 async function openCallKey(deps, { name, args, io }) {

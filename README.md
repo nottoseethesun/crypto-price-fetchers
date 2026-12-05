@@ -115,14 +115,15 @@ its end, and the address checks the ranked functions use compiled in from
   they price.
 - `src/crypto-price-fetchers-menu.gs` adds the Crypto Price Fetchers menu
   to the spreadsheet. Its items run the price cells again, clear cells
-  stuck on `#ERROR!` or on a busy message, replace past prices' formulas
+  stuck on `#ERROR!`, a busy message or the daily quota's message, replace past prices' formulas
   with their numbers, run busy cells again on a timer, and show the User Manual, how to use
   each function, made from the help section of each script's header, and
   Help, a page of questions and answers.
 
-Once Apps Script refuses a request because the project has used up its
-daily quota of requests, no cell of either price script sends a request
-for an hour, and such a cell shows the quota's message.
+Once Apps Script refuses a request with its error for the daily quota of
+requests, `Service invoked too many times for one day`, the scripts keep
+the refusal for an hour, in which no cell of either price script sends a
+request, and such a cell shows the quota's message.
 
 The build can add the Google Sheets functions of DEX Screener, such as `DEX_SCREENER_PAIR_PROP`, downloaded from DEX Screener's repo; this
 repo holds none of their code.
@@ -361,7 +362,8 @@ order. The top `config-example.json` lists each job's services under
 `priceServices`, in the order the programs follow until you rank them:
 
 - Current values, a price or an FDV now: DexTools, DEX Screener,
-  CoinGecko, Moralis, then CoinPaprika. DEX Screener takes no key.
+  CoinGecko, Moralis, then CoinPaprika. The scripts ask DEX Screener
+  without a key.
 - Historical values, a price at a past time: Moralis, CoinGecko, then
   CoinPaprika. The any-time script asks CoinGecko and CoinPaprika in this
   order, in the sheet and under Node, and crypto-price-filler asks
@@ -457,7 +459,9 @@ out ([Configure](#configure)).
     cannot be left out while the script has the timer.
 11. **See that busy cells run again by themselves.** The first time an item
     runs, the script turns on the timer of Retry busy cells by itself: every
-    5 minutes, each cell that shows a busy message or `#ERROR!` runs again.
+    5 minutes, each cell that shows a busy message or `#ERROR!` runs again,
+    and one that shows the daily quota's message once the hour in which no
+    cell sends a request is over; the timer runs no cell during that hour.
     The menu's item says whether the timer is on: "Retry busy cells by
     itself is 🟢 ON (turn off)" or "Retry busy cells by itself is 🔴 OFF (turn
     on)". Choose the item to change it; once you turn it off, it stays off.
@@ -537,9 +541,8 @@ installs this repo takes its newest commit with this repo's bin
 1. In each spreadsheet that has the scripts, open Extensions > Apps
    Script, delete the script file `crypto-price-fetchers`, which holds your
    api keys, and reload the spreadsheet: the Crypto Price Fetchers menu is
-   gone. The script also kept the time of its last request to DexTools
-   or x1.ninja as a
-   script property, `lastDexToolsCall`, which Project Settings > Script
+   gone. The script also kept the time of its last request to a price
+   service as a script property, `lastDexToolsCall`, which Project Settings > Script
    Properties lists and can delete.
 2. In each terminal where `API_KEYS_PASSWORD` holds the password, run
    `unset API_KEYS_PASSWORD`, or close the terminal.
@@ -592,7 +595,7 @@ clipboard, or, when no clipboard tool is installed, in
 
 In a cell of a spreadsheet the file is pasted into, this gives USDC's
 price on Ethereum, about 1.00: a cell calls one of the file's functions by
-name, as it calls a built-in one. Crypto Price Fetchers > Help, in the
+name, as it calls a built-in one. Crypto Price Fetchers > User Manual, in the
 spreadsheet's menu bar, shows each function's full help.
 
 #### Usage of crypto-price-fetchers.gs
@@ -634,9 +637,9 @@ A cell shows 0 when the service has no data for the token or pool, or
 refused the request, with a status below 500, so that the sheet's sums
 keep working; `⌛ Busy: Clean up errors` when other cells kept
 the script busy for longer than it waits for them;
-`⌛ Daily request quota used up: Clean up errors later` when Apps Script refused the
-request because the project has used up its daily quota of requests,
-after which no cell sends a request for an hour;
+`⌛ Daily request quota used up: Clean up errors later` when Apps Script refused a
+request with its error for the daily quota of requests, after which the
+script keeps the refusal for an hour, in which no cell sends a request;
 `⚠️ API error – check logs` when the request got no answer, as when
 the network fails,
 when the service failed, with a status of 500 or above, or when its
@@ -664,12 +667,14 @@ above do.
   when the list has one, since one address can be on two chains, as on
   Ethereum and PulseChain. A symbol's entry gives its ids, and its address
   and chain when it has an address, so the cell's chain is then not read.
-- `pool` names a pool, as above, which DexTools and DEX Screener read; on
-  X1, x1.ninja is asked first, for that pool.
+- `pool` names a pool, as above, which DEX Screener reads, and DexTools
+  for a price; on X1, x1.ninja is asked first, for that pool.
 
-A service that cannot price what the cell names is passed over: a symbol
-with no address is priced only by CoinGecko and CoinPaprika, and Moralis
-is asked only with a key.
+A service that cannot price what the cell names is passed over: but for
+DexTools, a service prices an address only on the chains the script
+knows, `ether`, `pulse`, `bsc`, `base`, `polygon`, `arbitrum`,
+`avalanche`, `optimism` and `solana`; a symbol with no address is priced
+only by CoinGecko and CoinPaprika; and Moralis is asked only with a key.
 
 ```text
 =getTokenCurrentPrice("pulse", "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39")
@@ -748,17 +753,16 @@ kept the script busy, when no source gave a price and a
 request got no answer
 (refused as too many on its last try or past the 25 seconds the script
 allows a call, answered with a server error or a request timeout, or given
-no response), or when it cannot read
-`tz` or `dateStr`; Help lists each message.
+no response), when Apps Script refused a request with its error for the
+daily quota of requests, or when it cannot read
+`tz` or `dateStr`; the User Manual lists each message.
 
 ###### Notes
 
-- MEXC's list of pairs, in which the script finds a coin's pair, is a
-  large answer, so the script keeps the coin's pair it finds there, or
-  that MEXC lists none for the coin, for 6 hours, the most Apps Script's
-  cache keeps a value, and asks for the list once in that time for each
-  coin. So a pair MEXC lists for a coin within those hours is used only
-  once they are over.
+- The script keeps a coin's pair, which it finds in MEXC's list of pairs,
+  or that MEXC lists none for the coin, for 6 hours, and asks for the list
+  once in that time for each coin. So a pair MEXC lists for a coin within
+  those hours is used only once they are over.
 
 ##### The Menu
 
@@ -838,7 +842,7 @@ An empty cell counts as 0. A cell that holds text gives a message.
 ##### DEX Screener's Functions
 
 When the build included them, DEX Screener's own functions are in the
-sheet too, and Help describes them. A pair's price in USD, from DEX
+sheet too, and the User Manual describes them. A pair's price in USD, from DEX
 Screener's listing of a pair on PulseChain:
 
 ```text
@@ -878,7 +882,8 @@ from `API_KEYS_PASSWORD` or asked for; `current-price` and `current-fdv`
 send CoinGecko's, Moralis's and CoinPaprika's too. `--pool` names a pool:
 `price` then gives that pool's price, whatever token is named, and X1
 needs one for `price` and `fdv`; `current-price` and `current-fdv` hand it
-to DexTools and DEX Screener, and to x1.ninja, asked first on X1.
+to DEX Screener, `current-price` to DexTools too, and both to x1.ninja,
+asked first on X1.
 
 Bitcoin's price, by its symbol in the repo's token list, from the first
 service, in the order of priority for current values, that has one:
