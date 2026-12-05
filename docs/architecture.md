@@ -464,7 +464,8 @@ their clients:
   `poolsByLiquidity` gives, of the first pools GeckoTerminal ranks for a
   token, those that hold it on one of their sides, deepest first, without
   reading the last day's trading, and crypto-price-filler asks each in
-  turn for the candle of a row's time. The settings a caller gives choose the api the client
+  turn for the candle of a row's time, passing over one whose request
+  fails, with a 401 or any other error, until the last. The settings a caller gives choose the api the client
   asks (`geckoTerminalSettings`):
   - Without a key, GeckoTerminal's own api. `fetchCandles` asks no page
     older than 180 days, and the client keeps every such caller in the

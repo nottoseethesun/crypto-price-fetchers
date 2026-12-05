@@ -5,10 +5,12 @@
  *
  * What: `getPriceFromGeckoTerminal` gives the high, low or close, in USD,
  * of the candle that holds the row's time: the minute's candle, or the
- * hour's when nothing traded in that minute. It gives null while the
- * minute, or the hour it would ask for, is not over by the clock of the
- * client's settings, since that candle's prices can still change. A time
- * whose request for a candle is refused with a 401 gets null, and the
+ * hour's when nothing traded in that minute. By the clock of the client's
+ * settings, it gives null while the minute is not over, and asks for no
+ * hour's candle while the hour is not over, since such a candle's prices
+ * can still change. A pool whose request for a candle fails, with a 401
+ * or any other error, is passed over for the next pool; only when the
+ * last pool has no candle either does the source give null, and the
  * provider chain asks the next source.
  *
  * How: the pools are,
@@ -20,7 +22,8 @@
  * cache (`utils/cache.js`), under a key that leads with the chain. Each
  * pool in turn is asked for the candle of the time: the minute's, or, when
  * nothing traded in it in that minute, the hour's, asked only once the
- * hour is over; a pool with neither passes the time to the next. A period's
+ * hour is over; a pool with neither, or whose request for a candle fails,
+ * with a 401 or any other error, passes the time to the next. A period's
  * candle is asked as the newest candle of the token's side that opened
  * before the period's last second, and taken only if it opened when the
  * period began.
@@ -30,7 +33,8 @@
  * key a paid plan's, as the key store opened it, the client asks
  * CoinGecko's Pro api, with the key; with no CoinGecko key, or a Demo
  * key, GeckoTerminal's own api, without one.
- * An error is logged when verbose and answered with null.
+ * Any other error, such as one in listing the pools, is logged when
+ * verbose and answered with null.
  *
  * Fit: `sources/price.js` asks it for a token that names its contract and
  * GeckoTerminal's id for its chain in `supported-tokens.json`: right after
@@ -138,26 +142,76 @@ function timeframesOver(seconds, settings, verbose) {
  * @param {number} seconds - The time, in unix seconds
  * @param {Array<string>} timeframes - The timeframes to ask, in order (`timeframesOver`)
  * @param {Object} settings - How to ask GeckoTerminal (`geckoTerminalSettings`)
- * @returns {Promise<{candle: number[]}|{refused: true}|null>} The candle; or `refused` when the api refused the request with a 401, as it does every pool's for a time out of its reach; or null when the pool has no candle then
+ * @returns {Promise<{candle: number[]}|{failure: string}|null>} The candle; `failure`, what went wrong, when a request failed, with a 401 or any other error, so that the pool is passed over; or null when the pool has no candle then
  */
 async function candleFromPool(token, pool, seconds, timeframes, settings) {
   for (const timeframe of timeframes) {
-    const page = await candlePage(
-      {
-        network: token.network,
-        pool: pool.address,
-        timeframe,
-        token: pool.side,
-        beforeSeconds: periodEndSeconds(seconds, timeframe) - 1,
-        limit: 1,
-      },
-      settings,
-    );
-    if (page.outOfReach) return { refused: true };
+    let page;
+    try {
+      page = await candlePage(
+        {
+          network: token.network,
+          pool: pool.address,
+          timeframe,
+          token: pool.side,
+          beforeSeconds: periodEndSeconds(seconds, timeframe) - 1,
+          limit: 1,
+        },
+        settings,
+      );
+    } catch (error) {
+      return { failure: error.message };
+    }
+    if (page.outOfReach)
+      return { failure: `${settings.name} refused it (401)` };
     const candle = candleAt(page.candles, seconds, timeframe);
     if (candle !== null) return { candle };
   }
   return null;
+}
+
+/**
+ * The candle that holds a time, from the first of the pools, asked in
+ * their order, that has one (`candleFromPool`). A pool whose request
+ * fails, with a 401 or any other error, is passed over for the next, and
+ * said when verbose; the search ends only after the last pool.
+ *
+ * @param {import('./moralis.js').PoolToken} token - The token
+ * @param {Array<{address: string, side: string}>} pools - The pools to ask, in order (`poolsFor`)
+ * @param {number} seconds - The time, in unix seconds
+ * @param {Array<string>} timeframes - The timeframes to ask, in order (`timeframesOver`)
+ * @param {Object} settings - How to ask GeckoTerminal (`geckoTerminalSettings`)
+ * @param {boolean} verbose - Whether to log
+ * @returns {Promise<{candle: number[]}|{failed: number}>} The candle; or, when no pool gave one, how many of the pools' requests failed
+ */
+async function candleFromPools(
+  token,
+  pools,
+  seconds,
+  timeframes,
+  settings,
+  verbose,
+) {
+  let failed = 0;
+  for (const [index, pool] of pools.entries()) {
+    const found = await candleFromPool(
+      token,
+      pool,
+      seconds,
+      timeframes,
+      settings,
+    );
+    if (found === null) continue;
+    if ("candle" in found) return found;
+    failed += 1;
+    const next = index < pools.length - 1 ? "; asking the next pool" : "";
+    logv(
+      verbose,
+      1,
+      `GeckoTerminal: pool ${pool.address}'s candle request failed: ${found.failure}${next}`,
+    );
+  }
+  return { failed };
 }
 
 /**
@@ -189,25 +243,23 @@ export async function getPriceFromGeckoTerminal(
       );
       return null;
     }
-    for (const pool of pools) {
-      const found = await candleFromPool(
-        token,
-        pool,
-        seconds,
-        timeframes,
-        settings,
-      );
-      if (found === null) continue;
-      if ("refused" in found) {
-        logv(verbose, 1, `${settings.name} refused the candle request (401)`);
-        return null;
-      }
-      return candlePrice(found.candle, target);
-    }
+    const found = await candleFromPools(
+      token,
+      pools,
+      seconds,
+      timeframes,
+      settings,
+      verbose,
+    );
+    if ("candle" in found) return candlePrice(found.candle, target);
+    const failures =
+      found.failed > 0
+        ? `, ${found.failed} of whose candle requests failed`
+        : "";
     logv(
       verbose,
       1,
-      `GeckoTerminal has no candle for ${token.contract} then, in any of its ${pools.length} pools`,
+      `GeckoTerminal has no candle for ${token.contract} then, in any of its ${pools.length} pools${failures}`,
     );
     return null;
   } catch (err) {

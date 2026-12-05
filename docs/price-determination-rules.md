@@ -631,11 +631,12 @@ hour:
 - The candle: from each pool in turn, that of the minute that holds the
   row's time, or, when nothing traded in that minute in that pool, so that
   GeckoTerminal made no candle of it, that of the hour that holds it; a
-  pool with neither passes the row to the next. The filler asks for the
+  pool with neither, or whose request for a candle fails, with a 401 or
+  any other error, passes the row to the next. The filler asks for the
   newest candle that opened before the period's last second, and takes it
   only if it opened when the period began. The candle gives its high, low
-  or close, in USD. When no pool has either candle, GeckoTerminal gives no
-  price.
+  or close, in USD. Only when the last pool has no candle either does
+  GeckoTerminal give no price, and the filler goes on to the next source.
 - While the minute is not over, GeckoTerminal gives no price; while the
   hour is not over, the filler asks each pool for its minute only.
 - With no CoinGecko key saved, or a Demo key, the filler asks
@@ -645,8 +646,8 @@ hour:
   the filler asks CoinGecko's Pro api in its place, at the same paths and
   with the key in a header, and the client sets no 180-day edge for it
   ([Prices of Tokens That Trade in Pools](architecture.md#prices-of-tokens-that-trade-in-pools)).
-  At either api, a refusal of the request for a candle, status 401, gives
-  no price.
+  At either api, a pool whose request for a candle is refused, status
+  401, is passed over for the next pool, as on any other failed request.
 
 #### MEXC, CoinGecko and CoinPaprika in the Filler
 
