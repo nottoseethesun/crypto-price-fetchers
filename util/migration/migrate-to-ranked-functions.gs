@@ -8,9 +8,9 @@
  * It is no part of the file the build step gives. Paste it into the
  * spreadsheet's project in Apps Script, beside crypto-price-fetchers, as a
  * file of its own; run previewRankedFunctionMigration from the editor to
- * see what would change, then migrateToRankedFunctions to change it; then
- * delete the file. `util/migration/README.md`, in the repo, gives the
- * steps.
+ * see what would change, then migrateToRankedFunctions to change it. The
+ * file may be deleted afterwards. The repo's README, in its section
+ * Install in Google Sheets, gives the steps.
  *
  * How:
  *

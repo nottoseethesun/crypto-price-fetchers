@@ -305,7 +305,7 @@ function preambleOf(run, parts) {
  * asked, opens the keys, and joins the parts.
  *
  * @param {Object} run - The run (`runBuild`)
- * @returns {Promise<{text: string, holdsKeys: boolean, withDexScreener: boolean}>} The text, whether it holds a key, and whether DEX Screener's functions are in it
+ * @returns {Promise<{text: string, holdsKeys: boolean}>} The text, and whether it holds a key
  * @throws {Error} When a script's shipped defaults or config.json break its Node version's schemas, DEX Screener's functions cannot be had, a script's library cannot be compiled, the keys cannot be opened, a service refuses its key, or the parts do not make one project
  */
 async function buildText(run) {
@@ -385,7 +385,7 @@ async function buildText(run) {
     values,
     required: dexScreener?.required ?? [],
   });
-  return { text, holdsKeys, withDexScreener };
+  return { text, holdsKeys };
 }
 
 /**
@@ -417,35 +417,19 @@ async function clipboardTool(run) {
   return findClipboardTool(run.computer);
 }
 
-/**
- * How to paste the file, for a person at the spreadsheet.
- *
- * @param {boolean} withDexScreener - Whether DEX Screener's functions are in the file
- * @returns {string} The steps, indented
- */
-function pasteSteps(withDexScreener) {
-  const lines = [
-    `  1. In the spreadsheet: Extensions > Apps Script. Open the script file ${APPS_SCRIPT_FILE}`,
-    `     (Files, +, Script makes it; name it ${APPS_SCRIPT_FILE}), select all of its text,`,
-    "     paste over it, and save.",
-  ];
-  if (!withDexScreener) {
-    lines.push(
-      "     DEX Screener's own file, if you keep it, sets an onOpen of its own, so either menu can be the one that appears;",
-      "     build again and press Enter at the first question to have DEX Screener's functions under this menu.",
-    );
-  }
-  lines.push(
-    "  2. Reload the spreadsheet: the Crypto Price Fetchers menu appears, and its User Manual item says how to use each function.",
-  );
-  return lines.join("\n");
-}
+/** How to paste the file, for a person at the spreadsheet: the steps, indented. */
+const PASTE_STEPS = [
+  `  1. In the spreadsheet: Extensions > Apps Script. Open the script file ${APPS_SCRIPT_FILE}`,
+  `     (Files, +, Script makes it; name it ${APPS_SCRIPT_FILE}), select all of its text,`,
+  "     paste over it, and save.",
+  "  2. Reload the spreadsheet: the Crypto Price Fetchers menu appears, and its User Manual item says how to use each function.",
+].join("\n");
 
 /**
  * Puts the file on the clipboard, says how to paste it, waits for Enter,
  * and clears the clipboard.
  *
- * @param {{text: string, withDexScreener: boolean}} built - The file
+ * @param {{text: string}} built - The file
  * @param {{command: string, args: string[]}} tool - The clipboard tool
  * @param {Object} run - The run (`runBuild`)
  * @returns {Promise<void>} Settles once the clipboard is cleared
@@ -454,7 +438,7 @@ async function copyFile(built, tool, run) {
   await run.copy(tool, built.text);
   const lines = built.text.split("\n").length;
   run.say(`The script, ${lines} lines, is on your clipboard.`);
-  run.say(pasteSteps(built.withDexScreener));
+  run.say(PASTE_STEPS);
   await run.ask("Press Enter once it is pasted, to clear the clipboard. ");
   await run.copy(tool, "");
   run.say("The clipboard is cleared.");
@@ -464,7 +448,7 @@ async function copyFile(built, tool, run) {
  * Writes the file to the build folder, readable by its owner alone,
  * having said first when the api keys in it go to disk in the clear.
  *
- * @param {{text: string, holdsKeys: boolean, withDexScreener: boolean}} built - The file
+ * @param {{text: string, holdsKeys: boolean}} built - The file
  * @param {Object} run - The run (`runBuild`)
  * @returns {void}
  */
@@ -483,7 +467,7 @@ function writeFile(built, run) {
   fs.chmodSync(target, 0o600);
   run.say(`${target}:`);
   run.say("  Open it in a text editor, select all of its text, and copy it.");
-  run.say(pasteSteps(built.withDexScreener));
+  run.say(PASTE_STEPS);
 }
 
 /**

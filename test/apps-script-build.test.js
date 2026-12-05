@@ -226,7 +226,7 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     }
   });
 
-  it("answered n, leaves DEX Screener's functions and their help out, and says how to keep DEX Screener's own file", async () => {
+  it("answered n, leaves DEX Screener's functions and their help out", async () => {
     const result = await build(["apps-script"], {
       answer: (prompt) => (prompt.includes("DEX Screener") ? "n" : ""),
     });
@@ -235,8 +235,6 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     const file = result.copies[0].text;
     assert.ok(!file.includes("DEX_SCREENER_FUNCTIONS"));
     assert.ok(!file.includes("<h2>DEX Screener"));
-    assert.match(result.stdout, /either menu can be the one that appears/);
-    assert.ok(!result.stdout.includes("DEX Screener's own file."));
   });
 
   it("asks again on an answer that is neither y nor n, and takes y when the input ends", async () => {

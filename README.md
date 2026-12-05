@@ -431,9 +431,9 @@ out ([Configure](#configure)).
    none of their code. Before it uses that code, the build checks that
    each file is the one this repo pinned: it downloads the files from DEX
    Screener's repo at the commit the question names, compares each file's SHA-256 with the one written in this repo, and says the result; `npm run audit:dex-screener` runs the same
-   check on its own. Then it compiles the checked files into the file. The
-   step is optional: Enter, or y, includes them, and n leaves them out. If
-   the build fails, run it again and answer n.
+   check on its own. Then it compiles the checked files into the file.
+   Enter, or y, includes them, and n leaves them out. If the build fails,
+   run it again and answer n.
 2. **The password.** The build opens the saved keys as the tools do, with
    the password from `API_KEYS_PASSWORD`, or, when that holds none, asks
    for it.
@@ -491,7 +491,8 @@ out ([Configure](#configure)).
     3. Choose `migrateToRankedFunctions`, and click Run. It renames each
        call in every tab's formulas, keeping the arguments, and says how
        many formulas of each tab it changed.
-    4. Delete the file `migrate-to-ranked-functions`.
+    4. Optional: In the Files list at the left of Apps Script, delete
+       `migrate-to-ranked-functions`, which nothing else uses.
 
     Each renamed cell runs again, so for a while some may show a busy
     message, which the timer of step 10 runs again.
@@ -500,9 +501,6 @@ out ([Configure](#configure)).
 
 The menu's User Manual item says how to use each function, and its Help
 item answers common questions.
-
-To have DEX Screener's
-functions under the Crypto Price Fetchers menu, build with them included.
 
 The clipboard is reached through the desktop's own tool: wl-copy, xclip or
 xsel on Linux, pbcopy on macOS, clip on Windows. When none is installed,

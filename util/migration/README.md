@@ -33,10 +33,11 @@ passes.
 The README's [Install in Google Sheets](../../README.md#4-install-in-google-sheets),
 step 11, gives the steps: paste the file into a script file of its own in
 the spreadsheet's project, run `previewRankedFunctionMigration`, which
-writes nothing, then `migrateToRankedFunctions`, then delete the file.
+writes nothing, then `migrateToRankedFunctions`. Deleting the file
+afterwards is optional.
 
-The file's names are its own, so it can sit beside `crypto-price-fetchers`
-in the project while it runs; `test/migrate-to-ranked-functions.test.js`
+The file's names are its own, so it can stay beside `crypto-price-fetchers`
+in the project; `test/migrate-to-ranked-functions.test.js`
 loads the two together.
 
 ## What It Changes
