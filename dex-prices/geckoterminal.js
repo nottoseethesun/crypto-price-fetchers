@@ -17,6 +17,8 @@
  * the candle of that time.
  * `candlePage` gives up to a thousand of a pool's candles that opened
  * before a time, and `fetchCandles` every candle between two times.
+ * `nearestCandles` gives a pool's minute candles nearest a time no candle
+ * of its own holds, the one before it and the one after it.
  * `candleAt` and `priceAt` find a time's candle and price in a list of
  * candles, and `periodEndSeconds` says when the period that holds a time
  * ends, before which its candle can still change.
@@ -605,6 +607,63 @@ export function candleAt(candles, seconds, timeframe) {
   const step = TIMEFRAME_SECONDS[timeframe];
   const open = seconds - (seconds % step);
   return candles.find((candle) => candle[0] === open) ?? null;
+}
+
+/**
+ * The candles of a pool nearest a minute, one before it and one after it,
+ * for a time no candle of its own holds. The candle before is the newest
+ * minute candle that opened before the time's minute, whatever its
+ * distance. Only when it opened no more than `maxSeconds` before the
+ * minute is the candle after sought: the oldest minute candle that opened
+ * after the minute, no more than `maxSeconds` after it, whose minute is
+ * over by the client's clock, since the prices of a candle of a minute not
+ * over can still change.
+ *
+ * The candle before is one request: the newest candle that opened before
+ * the minute's first second (`limit` 1). The api pages only backward from
+ * a before-time, so the candle after is sought in windows forward from
+ * the minute's end, each of at most `CANDLES_PER_REQUEST` minutes, asked
+ * as one page of that many candles before the window's last second; a
+ * minute holds one candle at most, so the page holds every candle of its
+ * window.
+ *
+ * @param {{network: string, pool: string, token: (string|undefined)}} query - GeckoTerminal's id for the network, the pool's address, and the side of the pool to price: 'base', 'quote', or a token's address
+ * @param {number} seconds - The time, in unix seconds
+ * @param {number} maxSeconds - The most seconds either candle may open from the time's minute
+ * @param {GeckoTerminalSettings} settings - How to ask (`geckoTerminalSettings`)
+ * @returns {Promise<{before: (number[]|null), after: (number[]|null), outOfReach: boolean}>} The candle before, or null when the pool has none; the candle after, or null when the pool has none in reach, or when the candle before opened too long before to seek it; and whether a page was answered 401, which ends the search
+ * @throws {Error} When GeckoTerminal answers with another error, or gives no candle list
+ */
+export async function nearestCandles(query, seconds, maxSeconds, settings) {
+  const step = TIMEFRAME_SECONDS.minute;
+  const minute = seconds - (seconds % step);
+  const ask = (beforeSeconds, limit) =>
+    candlePage(
+      { ...query, timeframe: "minute", beforeSeconds, limit },
+      settings,
+    );
+  const first = await ask(minute - 1, 1);
+  if (first.outOfReach) return { before: null, after: null, outOfReach: true };
+  const before = first.candles.find((candle) => candle[0] < minute) ?? null;
+  if (before === null || minute - before[0] > maxSeconds)
+    return { before, after: null, outOfReach: false };
+  const lastOver = Math.floor(settings.now() / 1000) - step;
+  const lastOpen = Math.min(minute + maxSeconds, lastOver);
+  const windowSpan = CANDLES_PER_REQUEST * step;
+  for (let start = minute + step; start <= lastOpen; start += windowSpan) {
+    const end = Math.min(start + windowSpan - step, lastOpen);
+    const page = await ask(end + step - 1, CANDLES_PER_REQUEST);
+    if (page.outOfReach) return { before, after: null, outOfReach: true };
+    const after = page.candles
+      .filter((candle) => candle[0] >= start && candle[0] <= end)
+      .reduce(
+        (oldest, candle) =>
+          oldest === null || candle[0] < oldest[0] ? candle : oldest,
+        null,
+      );
+    if (after !== null) return { before, after, outOfReach: false };
+  }
+  return { before, after: null, outOfReach: false };
 }
 
 /**

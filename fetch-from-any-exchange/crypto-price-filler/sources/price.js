@@ -12,6 +12,10 @@
  * right after Moralis, or, with a paid plan's CoinGecko key, ranked as
  * CoinGecko, right before it; and MEXC right before the first source
  * ranked as CoinGecko or CoinPaprika (`fillerSources`).
+ * When no source gives a price, and the price asked for is the close, the
+ * mean of the closes of the nearest candles before and after the time is
+ * asked last (`getPriceFromNearestCandles`), for a token that trades in
+ * pools, under the name `NEAREST_CANDLES_SOURCE`.
  * Handles caching and verbose logging. `getCryptoPrice` gives the price,
  * and `getCryptoPriceAndSource` the price with the name of the source that
  * gave it, which the Summ price filler reports (`summ-price-filler/`).
@@ -23,7 +27,9 @@
 import { getApiKeyPriority } from "../../../api-key-store/index.js";
 import { getPriceFromMoralis } from "./moralis.js";
 import {
+  NEAREST_CANDLES_SOURCE,
   getPriceFromGeckoTerminal,
+  getPriceFromNearestCandles,
   usesPaidCoinGeckoKey,
 } from "./geckoterminal.js";
 import { exchangeSources } from "./exchange.js";
@@ -216,6 +222,27 @@ async function tryGeckoTerminal(poolToken, utcMs, target, verbose) {
 }
 
 /**
+ * Asks for the mean of the closes of the nearest candles before and after
+ * a time, for a token that trades in pools and names GeckoTerminal's id
+ * for its chain (`getPriceFromNearestCandles`).
+ * @param {import('./moralis.js').PoolToken|null} poolToken - The token's pool facts, or null
+ * @param {number} utcMs - UTC timestamp
+ * @param {boolean} verbose - Enable verbose logging
+ * @returns {Promise<number|null>} Price or null
+ */
+async function tryNearestCandles(poolToken, utcMs, verbose) {
+  if (poolToken === null || poolToken.network === null) {
+    logv(
+      verbose,
+      1,
+      "GeckoTerminal nearest candles skipped: no contract or network set",
+    );
+    return null;
+  }
+  return getPriceFromNearestCandles(poolToken, utcMs, verbose);
+}
+
+/**
  * Asks one of the Sheets script's price sources (`exchange.js`) for a
  * price, skipping it when the token's entry names no id for it.
  * @param {string} name - The source's name in log lines, such as 'MEXC'
@@ -282,10 +309,38 @@ async function firstPriceAboveZero(order, askSource, verbose) {
 }
 
 /**
+ * The first price the sources give, in order (`firstPriceAboveZero`); or,
+ * when none gives one and the target is the close, the mean of the
+ * nearest candles (`tryNearestCandles`), under `NEAREST_CANDLES_SOURCE`.
+ * @param {string[]} order - The sources' names, in the order to ask them
+ * @param {Object<string, function(): Promise<?number>>} askSource - Asks each source, by its name
+ * @param {import('./moralis.js').PoolToken|null} poolToken - The token's pool facts, or null
+ * @param {number} utcMs - UTC timestamp
+ * @param {string} target - Price target
+ * @param {boolean} verbose - Enable verbose logging
+ * @returns {Promise<{price: ?number, source: ?string}>} The price and its source, each null when none gave one
+ */
+async function priceFromSourcesOrNearest(
+  order,
+  askSource,
+  poolToken,
+  utcMs,
+  target,
+  verbose,
+) {
+  const found = await firstPriceAboveZero(order, askSource, verbose);
+  if (found.price !== null || target !== "close") return found;
+  const nearest = await tryNearestCandles(poolToken, utcMs, verbose);
+  return isPriceAboveZero(nearest)
+    ? { price: nearest, source: NEAREST_CANDLES_SOURCE }
+    : found;
+}
+
+/**
  * A price, and the source that gave it.
  * @typedef {Object} PriceAndSource
  * @property {number|null} price - The price in USD, or null when no source gave one
- * @property {string|null} source - The source's name, such as 'GeckoTerminal', as `fillerSources` names it; null when no source gave the price, or for a price from a test's own cache
+ * @property {string|null} source - The source's name, such as 'GeckoTerminal', as `fillerSources` names it, or `NEAREST_CANDLES_SOURCE` for the mean of the nearest candles; null when no source gave the price, or for a price from a test's own cache
  */
 
 /**
@@ -302,7 +357,12 @@ async function firstPriceAboveZero(order, askSource, verbose) {
  * - CoinGecko, under its coingecko_id
  * - CoinPaprika, under its coinpaprika_id
  *
- * The last three are the Sheets script's price sources (`exchange.js`);
+ * When none gives a price, and the target is the close, the mean of the
+ * closes of the nearest candles before and after the time comes last, for
+ * a token with a contract and a GeckoTerminal network, under the name
+ * `NEAREST_CANDLES_SOURCE`; an average of two closes is no high or low.
+ *
+ * MEXC, CoinGecko and CoinPaprika are the Sheets script's price sources (`exchange.js`);
  * each is skipped when the token's entry names no id for it. When the
  * script's sources cannot be opened, so the order cannot be had, the price
  * is null, and nothing is cached. An answer that is not a number above
@@ -407,9 +467,12 @@ export async function getCryptoPriceAndSource(
         verbose,
       ),
   };
-  const { price, source } = await firstPriceAboveZero(
+  const { price, source } = await priceFromSourcesOrNearest(
     order,
     askSource,
+    poolToken,
+    utcMs,
+    target,
     verbose,
   );
 

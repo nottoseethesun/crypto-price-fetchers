@@ -173,6 +173,11 @@
  *                        deepest first, for a row's candle, until one has it. What a
  *                        pool traded in the last 24 hours is not read. Default: 10.
  *
+ *   GECKOTERMINAL_NEAREST_CANDLES_MAX_MINUTES
+ *                        For the close of a row no source priced, the most minutes from the
+ *                        row's minute that a pool's nearest candles, the one before and the one
+ *                        after, may open; the mean of their closes prices the row. Default: 4320.
+ *
  *   BACKFILL_HIGHEST     Set to true to enable --backfill-highest by default. Default: false.
  *                        Fills each Error price with the highest of the two bracketing prices.
  *                        Use for conservative tax estimates (higher taxable income).

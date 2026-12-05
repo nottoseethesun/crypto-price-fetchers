@@ -214,8 +214,9 @@ Run from the repo's top folder, this prices the rows of `wallet.csv`, a csv
 file for Summ in this folder's `input/`, each by its own token at its
 `Timestamp (UTC)`, and writes the file, with the header the input has, to
 `wallet-priced.csv` in this folder's `output/csv/`, then prints a report: the
-rows priced and the reference prices turned into USD, by source, and the rows
-given no price by this run, or kept as they were. It reads the csv file at
+rows priced and the reference prices turned into USD, by source; each row
+priced by the mean of the nearest candles before and after its time, by its
+line; and the rows given no price by this run, or kept as they were. It reads the csv file at
 `--input`; its own settings, and the filler's and the any-time script's,
 which its sources read; this folder's `supported-tokens.json`; the Summ CSV
 writer's `summ-csv/settings.json`; and, when it has a price to ask, the

@@ -81,7 +81,9 @@ chain, or no source gives that token's price, the reference price is left
 out. Any other row that is given no price, because the list holds no
 token for it or no source prices it, keeps the reference price it had:
 none, or, with --overwrite, the USD one given. The report names each row
-given no price, with why. Every row is written through summ-csv, which
+given no price, with why, and each row priced by the mean of the closes
+of the candles nearest its time, before and after it, which only a close
+can be. Every row is written through summ-csv, which
 checks every row first: a file it would refuse stops the run before any
 price is asked.
 

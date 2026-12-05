@@ -10,7 +10,10 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { getPriceFromGeckoTerminal } from "../sources/geckoterminal.js";
+import {
+  getPriceFromGeckoTerminal,
+  getPriceFromNearestCandles,
+} from "../sources/geckoterminal.js";
 import { setApiKey } from "../../../api-key-store/index.js";
 import {
   COINGECKO_ONCHAIN_API_URL,
@@ -376,5 +379,122 @@ describe("getPriceFromGeckoTerminal", () => {
         line.startsWith("[VERBOSE:1] GeckoTerminal failed:"),
       ),
     ).toBe(true);
+  });
+});
+
+describe("getPriceFromNearestCandles", () => {
+  /**
+   * A minute candle that opened some minutes from the time's minute.
+   * @param {number} minutes - Minutes from MINUTE_OPEN, before it when below 0
+   * @param {number} close - Its close
+   * @returns {number[]} The candle
+   */
+  const candle = (minutes, close) => [
+    MINUTE_OPEN + minutes * 60,
+    close,
+    close,
+    close,
+    close,
+    1,
+  ];
+
+  /**
+   * Answers each pool's candle requests from its own minute candles, as
+   * GeckoTerminal pages them: the newest `limit` that opened before
+   * `before_timestamp`, newest first.
+   * @param {Object<string, Array<number[]>>} byPool - Each pool's candles, oldest first, by its address
+   * @returns {function(string): Array} The ohlcv list for a candle url
+   */
+  const pagesOf = (byPool) => (url) => {
+    const { pathname, searchParams } = new URL(url);
+    const before = Number(searchParams.get("before_timestamp"));
+    const limit = Number(searchParams.get("limit"));
+    return (byPool[pathname.split("/")[6]] ?? [])
+      .filter(([open]) => open < before)
+      .slice(-limit)
+      .reverse();
+  };
+
+  /** The deep pool's candles: one 120 minutes before the time, one 90 after. */
+  const BOTH = [candle(-120, 0.25), candle(90, 0.75)];
+
+  it("gives the mean of the closes of the nearest candles before and after the time, of the deepest pool that has both, and says so when verbose", async () => {
+    answerWith(
+      geckoAnswering(pagesOf({ [DEEP_IDLE_POOL]: BOTH, [TRADING_POOL]: [] })),
+    );
+    const printed = logLines();
+    expect(await getPriceFromNearestCandles(PHEX, TIME_MS, true)).toBe(0.5);
+    expect(printed.mock.calls.map(([line]) => line)).toContain(
+      `[VERBOSE:1] GeckoTerminal nearest candles: pool ${DEEP_IDLE_POOL} gives 0.5, the mean of the close 0.25 of the candle that opened at 2026-10-01 10:00 UTC, 120 minutes before the time's minute, and the close 0.75 of the one that opened at 2026-10-01 13:30 UTC, 90 minutes after it`,
+    );
+    expect(
+      candleRequests().every((one) => one.startsWith(DEEP_IDLE_POOL)),
+    ).toBe(true);
+  });
+
+  it("passes over a deeper pool whose candle before opened more than the setting's 4320 minutes before, saying how far, for the next pool that has both", async () => {
+    answerWith(
+      geckoAnswering(
+        pagesOf({
+          [DEEP_IDLE_POOL]: [candle(-4321, 0.1), candle(90, 0.9)],
+          [TRADING_POOL]: [candle(-4320, 0.25), candle(4320, 0.75)],
+        }),
+      ),
+    );
+    const printed = logLines();
+    expect(await getPriceFromNearestCandles(PHEX, TIME_MS, true)).toBe(0.5);
+    expect(printed.mock.calls.map(([line]) => line)).toContain(
+      `[VERBOSE:1] GeckoTerminal nearest candles: pool ${DEEP_IDLE_POOL}'s nearest candle before the time opened 4321 minutes before its minute, more than the 4320 allowed`,
+    );
+  });
+
+  it("passes over a deeper pool with no candle after the time within the setting, or whose request fails, for the next pool", async () => {
+    answerWith(
+      geckoAnswering(
+        pagesOf({
+          [DEEP_IDLE_POOL]: [candle(-120, 0.1)],
+          [TRADING_POOL]: BOTH,
+        }),
+      ),
+    );
+    expect(await getPriceFromNearestCandles(PHEX, TIME_MS)).toBe(0.5);
+    clearCache();
+    answerWith((url) =>
+      url.includes(`/pools/${DEEP_IDLE_POOL}/ohlcv/`)
+        ? reply(500, {})
+        : geckoAnswering(pagesOf({ [TRADING_POOL]: BOTH }))(url),
+    );
+    const printed = logLines();
+    expect(await getPriceFromNearestCandles(PHEX, TIME_MS, true)).toBe(0.5);
+    expect(
+      printed.mock.calls.some(([line]) =>
+        line.startsWith(
+          `[VERBOSE:1] GeckoTerminal nearest candles: pool ${DEEP_IDLE_POOL}'s request failed: GeckoTerminal answered 500 for `,
+        ),
+      ),
+    ).toBe(true);
+  });
+
+  it("gives null, saying so when verbose, when no pool has both candles", async () => {
+    answerWith(
+      geckoAnswering(
+        pagesOf({
+          [DEEP_IDLE_POOL]: [candle(-120, 0.1)],
+          [TRADING_POOL]: [candle(90, 0.9)],
+        }),
+      ),
+    );
+    const printed = logLines();
+    expect(await getPriceFromNearestCandles(PHEX, TIME_MS, true)).toBeNull();
+    const lines = printed.mock.calls.map(([line]) => line);
+    expect(lines).toContain(
+      `[VERBOSE:1] GeckoTerminal nearest candles: pool ${DEEP_IDLE_POOL}'s nearest candle before the time opened 120 minutes before its minute, but none within 4320 minutes after it`,
+    );
+    expect(lines).toContain(
+      `[VERBOSE:1] GeckoTerminal nearest candles: pool ${TRADING_POOL} has no candle before the time`,
+    );
+    expect(lines).toContain(
+      `[VERBOSE:1] GeckoTerminal nearest candles: none of the 2 pools that hold ${CONTRACT} has a candle within 4320 minutes before the time and one after it`,
+    );
   });
 });

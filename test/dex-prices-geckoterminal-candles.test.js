@@ -20,6 +20,7 @@ import {
   candlePage,
   candlePrice,
   fetchCandles,
+  nearestCandles,
   priceAt,
 } from "../dex-prices/geckoterminal.js";
 import {
@@ -320,5 +321,139 @@ describe("priceAt", () => {
     assert.equal(priceAt(candles, 3599, 86400), null);
     assert.equal(priceAt(candles, 10800 + 3600, 3600), null);
     assert.equal(priceAt([], 1, 86400), null);
+  });
+});
+
+describe("nearestCandles", () => {
+  /** A minute ten days ago, in unix seconds, in GeckoTerminal's own api's reach. */
+  const MINUTE = Math.floor(Date.now() / 60_000) * 60 - 10 * 24 * HOUR;
+
+  /** The most seconds either candle may open from the minute: 4320 minutes. */
+  const MAX = 4320 * 60;
+
+  /** The query of a pool's base side. */
+  const QUERY = { network: "pulsechain", pool: "0xpool", token: "base" };
+
+  /**
+   * A minute candle that opened some minutes from MINUTE, closing at a price.
+   * @param {number} minutes - Minutes from MINUTE, before it when below 0
+   * @param {number} close - Its close
+   * @returns {number[]} The candle
+   */
+  const candle = (minutes, close) => [
+    MINUTE + minutes * 60,
+    close,
+    close,
+    close,
+    close,
+    1,
+  ];
+
+  /**
+   * The search, against a stand-in pool of the candles given.
+   * @param {Array<number[]>} candles - The pool's candles, oldest first
+   * @param {function(Object): (Object|null)} [refuse] - Answers a request in place of the pool, or null to let the pool answer
+   * @returns {Promise<{found: Object, asked: Array<URLSearchParams>, settings: Object}>} What it found, and each request's parameters
+   */
+  async function search(candles, refuse = () => null) {
+    const { settings, fetch } = standIn(
+      (request) => refuse(request) ?? answerCandles(candles, request),
+    );
+    const found = await nearestCandles(QUERY, MINUTE + 25, MAX, settings);
+    return { found, asked: fetch.requests.map(paramsOf) };
+  }
+
+  it("finds the candle before in one request of one candle before the minute's first second, and the candle after in a window of 1000 minutes asked before its last second", async () => {
+    const { found, asked } = await search([
+      candle(-300, 1),
+      candle(-120, 2),
+      candle(90, 4),
+      candle(200, 5),
+    ]);
+    assert.deepEqual(found, {
+      before: candle(-120, 2),
+      after: candle(90, 4),
+      outOfReach: false,
+    });
+    assert.equal(asked.length, 2);
+    assert.equal(asked[0].get("limit"), "1");
+    assert.equal(asked[0].get("before_timestamp"), String(MINUTE - 1));
+    assert.equal(asked[1].get("limit"), String(CANDLES_PER_REQUEST));
+    assert.equal(asked[1].get("before_timestamp"), String(MINUTE + 60000 + 59));
+  });
+
+  it("gives no candle, and asks nothing more, when the pool has none before the minute", async () => {
+    const { found, asked } = await search([candle(90, 4)]);
+    assert.deepEqual(found, { before: null, after: null, outOfReach: false });
+    assert.equal(asked.length, 1);
+  });
+
+  it("gives the candle before, but seeks no candle after, when it opened more than the limit before the minute", async () => {
+    const { found, asked } = await search([candle(-4321, 2), candle(90, 4)]);
+    assert.deepEqual(found, {
+      before: candle(-4321, 2),
+      after: null,
+      outOfReach: false,
+    });
+    assert.equal(asked.length, 1);
+  });
+
+  it("finds the candle after in a later window when the first holds none, each window 1000 minutes at most", async () => {
+    const { found, asked } = await search([candle(-120, 2), candle(1500, 6)]);
+    assert.deepEqual(found.after, candle(1500, 6));
+    assert.deepEqual(
+      asked.slice(1).map((params) => Number(params.get("before_timestamp"))),
+      [MINUTE + 60000 + 59, MINUTE + 120000 + 59],
+    );
+  });
+
+  it("gives no candle after when none opened within the limit, asking windows up to the limit's last minute", async () => {
+    const { found, asked } = await search([candle(-120, 2), candle(4321, 6)]);
+    assert.deepEqual(found, {
+      before: candle(-120, 2),
+      after: null,
+      outOfReach: false,
+    });
+    assert.deepEqual(
+      asked.slice(1).map((params) => Number(params.get("before_timestamp"))),
+      [1, 2, 3, 4]
+        .map((n) => MINUTE + n * 60000 + 59)
+        .concat(MINUTE + MAX + 59),
+    );
+  });
+
+  it("takes no candle after whose minute is not over by the client's clock", async () => {
+    const after = candle(90, 4);
+    const { settings, fetch } = standIn((request) =>
+      answerCandles([candle(-120, 2), after], request),
+    );
+    settings.now = () => (after[0] + 30) * 1000;
+    const found = await nearestCandles(QUERY, MINUTE + 25, MAX, settings);
+    assert.equal(found.after, null);
+    assert.ok(
+      fetch.requests
+        .map(paramsOf)
+        .every(
+          (params) => Number(params.get("before_timestamp")) < after[0] + 59,
+        ),
+    );
+  });
+
+  it("reads a page answered 401 as out of reach, which ends the search", async () => {
+    const refused = { status: 401, text: '{"errors":[{"status":"401"}]}' };
+    const window = await search([candle(-120, 2), candle(90, 4)], (request) =>
+      paramsOf(request).get("limit") === "1" ? null : refused,
+    );
+    assert.deepEqual(window.found, {
+      before: candle(-120, 2),
+      after: null,
+      outOfReach: true,
+    });
+    const first = await search([candle(-120, 2)], () => refused);
+    assert.deepEqual(first.found, {
+      before: null,
+      after: null,
+      outOfReach: true,
+    });
   });
 });

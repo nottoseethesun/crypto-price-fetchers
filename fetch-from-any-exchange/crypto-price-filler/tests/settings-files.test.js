@@ -77,6 +77,25 @@ describe("config.js's settings", () => {
     );
   });
 
+  it("take GECKOTERMINAL_NEAREST_CANDLES_MAX_MINUTES, 4320 as committed, and refuse 0, a fraction or text, in the words of the other whole numbers", () => {
+    expect(
+      loadConfig({ ownFile: path.join(folder, "config.json") })
+        .GECKOTERMINAL_NEAREST_CANDLES_MAX_MINUTES,
+    ).toBe(4320);
+    for (const [value, shown] of [
+      [0, "0"],
+      [1.5, "1.5"],
+      ["three days", '"three days"'],
+    ]) {
+      const ownFile = writeFile("config.json", {
+        GECKOTERMINAL_NEAREST_CANDLES_MAX_MINUTES: value,
+      });
+      expect(() => loadConfig({ ownFile })).toThrow(
+        `crypto-price-filler/config.json → GECKOTERMINAL_NEAREST_CANDLES_MAX_MINUTES must be a whole number above 0; it is ${shown}`,
+      );
+    }
+  });
+
   it("take the columns a file needs from INPUT_COLUMNS, which a config.json sets whole", () => {
     expect(
       loadConfig({ ownFile: path.join(folder, "config.json") }).INPUT_COLUMNS,

@@ -512,7 +512,12 @@ their clients:
   token, those that hold it on one of their sides, deepest first, without
   reading the last day's trading, and crypto-price-filler asks each in
   turn for the candle of a row's time, passing over one whose request
-  fails, with a 401 or any other error, until the last. The settings a caller gives choose the api the client
+  fails, with a 401 or any other error, until the last.
+  `nearestCandles` gives a pool's minute candles nearest a time no candle
+  of its own holds, the one before it and the one after it, within a
+  number of minutes, of which crypto-price-filler prices a row no source
+  priced, by the mean of their closes
+  ([The Nearest Candles](price-determination-rules.md#the-nearest-candles-for-the-rows-no-source-priced)). The settings a caller gives choose the api the client
   asks (`geckoTerminalSettings`):
   - Without a key, GeckoTerminal's own api. `fetchCandles` asks no page
     older than 180 days, and the client keeps every such caller in the
