@@ -14,10 +14,13 @@
  * How:
  *
  * - The parts, in the order they run in Apps Script: the menu
- *   (`crypto-price-fetchers-menu.gs`), then the files of each Sheets
- *   script whose Node version exports a build spec, `APPS_SCRIPT_BUILD`
- *   (`APPS_SCRIPTS` below): crypto-price-fetchers.gs, with the DexTools and
- *   x1.ninja keys, and getPriceOfAnyCryptoAtAnyTime.gs with its
+ *   (`crypto-price-fetchers-menu.gs`); then the libraries the scripts read
+ *   as globals, each compiled with the packages it imports
+ *   (`script-libraries.js`), as the current-price script's address checks;
+ *   then the files of each Sheets script whose Node version exports a
+ *   build spec, `APPS_SCRIPT_BUILD` (`APPS_SCRIPTS` below): the
+ *   current-price script's two files, with the keys of the services it
+ *   asks, and getPriceOfAnyCryptoAtAnyTime.gs with its requests, its
  *   sources and its in-editor tests, with the CoinGecko and CoinPaprika
  *   keys.
  * - Each script's shipped defaults, the `config-example.json` its spec
@@ -88,6 +91,7 @@ import {
   runAtTerminal,
 } from "../../../install/os-dependencies.js";
 import { dexScreenerPart } from "./dex-screener.js";
+import { libraryPart } from "./script-libraries.js";
 import { DEX_SCREENER } from "./dex-screener-files.js";
 import { helpPage, helpSection } from "./help-page.js";
 
@@ -111,6 +115,7 @@ import { helpPage, helpSection } from "./help-page.js";
  * @property {string} shippedConfigFile - The config-example.json its Node version reads, its shipped defaults, which sets every field the schemas name
  * @property {string} defaultConfigFile - The config.json its Node version reads, laid over the shipped defaults, which may be missing
  * @property {Object<string, Object>} configSchemas - Each of its config objects' JSON Schema, by name, which both files are checked against
+ * @property {import('./script-libraries.js').ScriptLibrary[]} [libraries] - The libraries it reads as globals, which the build compiles into parts before the scripts' files (`script-libraries.js`)
  */
 
 /** The Sheets scripts the build joins, after the menu. */
@@ -232,19 +237,26 @@ async function askDexScreener(run) {
 }
 
 /**
- * The parts of the file, with their text, in the order they run.
+ * The parts of the file, with their text, in the order they run: the
+ * menu, the libraries the scripts read, the scripts' files, and DEX
+ * Screener's part.
  *
  * @param {Object} run - The run (`runBuild`)
  * @param {?{text: string}} dexScreener - DEX Screener's part, or null for none
+ * @param {Array<{name: string, source: string, help: boolean}>} libraries - The libraries' parts (`libraryPart`)
  * @returns {Array<{name: string, source: string, help: boolean}>} The parts
  */
-function partsOf(run, dexScreener) {
-  const files = [MENU_FILE, ...run.scripts.flatMap((spec) => spec.files)];
-  const parts = files.map((file) => ({
+function partsOf(run, dexScreener, libraries) {
+  const fileOf = (file) => ({
     name: path.relative(REPO_TOP, file.path).split(path.sep).join("/"),
     source: fs.readFileSync(file.path, "utf8"),
     help: file.help === true,
-  }));
+  });
+  const parts = [
+    fileOf(MENU_FILE),
+    ...libraries,
+    ...run.scripts.flatMap((spec) => spec.files).map(fileOf),
+  ];
   if (dexScreener !== null) {
     const { repo, commit } = run.dexScreenerVersion;
     parts.push({
@@ -334,7 +346,12 @@ async function buildText(run) {
     );
     values = layConfig(values, layConfig(configs[index], spec.keyConfig(keys)));
   }
-  const parts = partsOf(run, dexScreener);
+  const libraries = await Promise.all(
+    run.scripts
+      .flatMap((spec) => spec.libraries ?? [])
+      .map((library) => libraryPart(library)),
+  );
+  const parts = partsOf(run, dexScreener, libraries);
   const sections = parts
     .filter((part) => part.help)
     .map((part) => helpSection(part.source, part.name));

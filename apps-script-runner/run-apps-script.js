@@ -109,6 +109,7 @@ export function readOptions(options, defaultsFile) {
     options.requestTimeoutMs ??
     readRunnerDefaults(defaultsFile).requestTimeoutMs;
   const scriptProperties = options.scriptProperties ?? {};
+  const libraries = librariesOf(options);
   if (typeof config !== "object" || Array.isArray(config))
     throw new TypeError("config must be an object");
   if (typeof fetchFunction !== "function")
@@ -126,7 +127,52 @@ export function readOptions(options, defaultsFile) {
   }
   if (!isTextByName(scriptProperties))
     throw new TypeError("scriptProperties must be an object of strings");
-  return { config, fetchFunction, onLog, requestTimeoutMs, scriptProperties };
+  return {
+    config,
+    fetchFunction,
+    onLog,
+    requestTimeoutMs,
+    scriptProperties,
+    libraries,
+  };
+}
+
+/**
+ * The libraries a script reads as globals, from the options: none when
+ * they give none.
+ *
+ * @param {Object} options - The options (`openAppsScript`)
+ * @returns {Array<{global: string, module: (string|URL), names: string[]}>} The libraries
+ * @throws {TypeError} When they are not a list of libraries (`isLibrary`)
+ */
+function librariesOf(options) {
+  const libraries = options.libraries ?? [];
+  if (!Array.isArray(libraries) || !libraries.every(isLibrary)) {
+    throw new TypeError(
+      "libraries must be a list of {global, module, names}: a global's name, a module's path, and the names of the functions it exports",
+    );
+  }
+  return libraries;
+}
+
+/**
+ * Whether a value is a library a script reads as a global: the global's
+ * name, a module's path, and the names of the functions the module exports
+ * that the global holds.
+ *
+ * @param {*} library - The value
+ * @returns {boolean} Whether it is one
+ */
+function isLibrary(library) {
+  return (
+    typeof library === "object" &&
+    library !== null &&
+    typeof library.global === "string" &&
+    /^[A-Za-z_$][\w$]*$/.test(library.global) &&
+    (typeof library.module === "string" || library.module instanceof URL) &&
+    Array.isArray(library.names) &&
+    library.names.every((name) => typeof name === "string" && name !== "")
+  );
 }
 
 /**
@@ -258,6 +304,7 @@ function startCall(session, name, args) {
  * @param {?function({level: string, text: string}): void} [options.onLog=null] - Takes each line the script logs, or null to drop them
  * @param {number} [options.requestTimeoutMs] - How long a request may take before it counts as having no response: a whole number of milliseconds from 1 to 2147483647, as Node's timers keep; the runner's shipped default when absent (`readRunnerDefaults`)
  * @param {Object<string, string>} [options.scriptProperties={}] - The script's Script Properties as it opens, such as an api key it reads with `PropertiesService.getScriptProperties().getProperty(...)`
+ * @param {Array<{global: string, module: (string|URL), names: string[]}>} [options.libraries=[]] - Libraries the script reads as globals: each global holds the functions named of the module at the path or file url given, as the build step's compiled part of the module declares it in the sheet
  * @returns {Promise<{call: function(string, ...*): Promise<*>, close: function(): Promise<void>}>} The open script: `call(name, ...args)` calls a function, `close()` stops the script
  * @throws {Error} When the script cannot be read, does not compile, throws as it loads, or the config names an object or field the script lacks
  */
@@ -278,6 +325,14 @@ export async function openAppsScript(scriptPath, options = {}) {
         ),
       config: settings.config,
       scriptProperties: settings.scriptProperties,
+      libraries: settings.libraries.map((library) => ({
+        global: library.global,
+        module:
+          library.module instanceof URL
+            ? fileURLToPath(library.module)
+            : library.module,
+        names: [...library.names],
+      })),
       requestTimeoutMs: settings.requestTimeoutMs,
       logging: settings.onLog !== null,
       answerCounter: answerCounter.buffer,

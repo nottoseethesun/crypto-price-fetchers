@@ -200,10 +200,14 @@ order of priority for current values, which the build step writes into
 the script (`CURRENT_CONFIG.PRIORITY`): DexTools, DexScreener,
 CoinGecko, Moralis, then CoinPaprika, until the owner ranks them. A cell:
 
-1. Reads its token: an EVM address, an SVM address, or the symbol of a
-   token in the repo's token list, `supported-tokens.json`, which the
-   build step writes into the script too. Anything else gets
-   `Unknown token "…": …`, and no service is asked. A symbol's entry
+1. Reads its token: an EVM address, in one letter case or in mixed case
+   with EIP-55's checksum, an SVM address, or the symbol of a token in the
+   repo's token list, `supported-tokens.json`, which the build step writes
+   into the script too. Anything else gets `Unknown token "…": …`, and no
+   service is asked. The repo's `lib/address-styles.js` checks the
+   addresses, with ethers and `@solana/addresses`, compiled into the built
+   file; a copy pasted without the build has no such checks, and says so
+   in the cell. A symbol's entry
    gives the token's CoinGecko and CoinPaprika ids, and, when it has one,
    its address and its chain, so the cell's chain is then not read.
 2. Gives the number the script keeps for it, as the functions above do.
@@ -226,9 +230,10 @@ CoinGecko, Moralis, then CoinPaprika, until the owner ranks them. A cell:
      supply, or its total supply when it names no most.
 
    A service that cannot price what the cell names is passed over: but
-   for DexTools, a service asks only of the chains the script knows
-   (`CURRENT_CHAINS`), a symbol with no address is priced only by
-   CoinGecko and CoinPaprika, and Moralis is asked only with a key. An
+   for DexTools, a service prices an address only on the chains the
+   script knows (`CURRENT_CHAINS`); a symbol with no address is priced
+   only by CoinGecko and CoinPaprika, by its ids; and Moralis is asked
+   only with a key. An
    answer of 400 or 404 is no data.
 4. When no service gave a number: Apps Script's refusal for its daily
    quota stops the call with the quota's message; else a service kept

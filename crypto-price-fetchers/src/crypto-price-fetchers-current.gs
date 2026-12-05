@@ -12,11 +12,16 @@
  *
  * How:
  *
- * - The cell's token is an EVM address, an SVM address, or the symbol of a
- *   token in the repo's token list, `supported-tokens.json`, which the
- *   build step, and the Node version, lay over `CURRENT_CONFIG` with the
- *   order of priority and the keys; anything else gets a message, and no
- *   service is asked (`currentTarget`).
+ * - The cell's token is an EVM address, in one letter case or with
+ *   EIP-55's checksum, an SVM address, or the symbol of a token in the
+ *   repo's token list, `supported-tokens.json`, which the build step, and
+ *   the Node version, lay over `CURRENT_CONFIG` with the order of priority
+ *   and the keys; anything else gets a message, and no service is asked
+ *   (`currentTarget`). The addresses are checked by `ADDRESS_CHECKS`, the
+ *   repo's `lib/address-styles.js`, which uses ethers and
+ *   `@solana/addresses`: the build step compiles it into a part of the
+ *   built file, and the runner hands it to the Node version; a copy pasted
+ *   without the build has none, and says so in the cell.
  * - The services are asked in the order of priority for current values
  *   (`CURRENT_CONFIG.PRIORITY`), on X1 after x1.ninja, which needs the
  *   pool; a service that cannot price what the cell names is passed over
@@ -35,6 +40,10 @@
  *
  * @see https://github.com/nottoseethesun/crypto-price-fetchers
  */
+
+// Given by the build step's part of the address checks, lib/address-styles.js
+// compiled with ethers and @solana/addresses, or, under Node, by the runner:
+/* global ADDRESS_CHECKS */
 
 // Declared in crypto-price-fetchers.gs, in the same project:
 /* global CACHE, cacheSecondsOf, poolNamed, dexToolsAddress, withRateLimitProtection, fetchDexToolsPrice, fetchDexToolsTokenInfo, fetchX1NinjaPrice, fetchX1NinjaFDV, dexToolsBusyMessage, dexToolsQuotaMessage, DEXTOOLS_BUSY_MESSAGES, DEXTOOLS_QUOTA_MESSAGES, DEXTOOLS_QUOTA_CACHE_KEY, DEXTOOLS_QUOTA_REFUSAL, DEXTOOLS_QUOTA_PAUSE_SECONDS */
@@ -151,19 +160,12 @@ const CURRENT_CHAINS = Object.freeze({
   }),
 });
 
+/** What a cell shows in a copy pasted without the build step, which has no address checks. */
+const CURRENT_UNBUILT_MESSAGE =
+  "The address checks come with the build: paste the file npm run build apps-script gives";
+
 /** How long a call may use before it starts no other service, in milliseconds. Not a setting. */
 const CURRENT_CALL_BUDGET_MS = 15000;
-
-/**
- * The digits of base58, in which SVM addresses are written, in the order
- * of their values: of the characters from 0 to z, the digits but 0, the
- * capitals but I and O, and the small letters but l.
- */
-const BASE58_DIGITS = Array.from({ length: 75 }, (_, index) =>
-  String.fromCharCode(48 + index),
-)
-  .filter((character) => /[1-9A-HJ-NP-Za-km-z]/.test(character))
-  .join("");
 
 /**
  * Gives a token's current price in USD, from the first price service, in
@@ -216,6 +218,7 @@ function getTokenCurrentFDV(
  * @return {number|string} The value, 0, or a message
  */
 function currentValue(kind, blockchain, token, poolAddresses, cacheSeconds) {
+  if (typeof ADDRESS_CHECKS === "undefined") return CURRENT_UNBUILT_MESSAGE;
   const seconds = cacheSecondsOf(cacheSeconds);
   if (typeof seconds === "string") return seconds;
   const target = currentTarget(blockchain, token, poolAddresses);
@@ -272,9 +275,11 @@ function currentTarget(blockchain, token, poolAddresses) {
   const text = String(token ?? "").trim();
   const pool = poolNamed(poolAddresses);
   const given = String(blockchain ?? "").toLowerCase();
-  if (isEvmAddressText(text) || isSvmAddressText(text)) {
-    const address = isEvmAddressText(text) ? text.toLowerCase() : text;
-    return targetOn(given, address, null, pool, entryOfContract(address));
+  const evm = ADDRESS_CHECKS.isEvmAddress(text);
+  if (evm || ADDRESS_CHECKS.isSvmAddress(text)) {
+    const address = evm ? text.toLowerCase() : text;
+    const entry = entryOfContract(address, evm);
+    return targetOn(given, address, evm, null, pool, entry);
   }
   const symbol = text.toLowerCase();
   const tokens = CURRENT_CONFIG.SUPPORTED_TOKENS;
@@ -283,16 +288,15 @@ function currentTarget(blockchain, token, poolAddresses) {
   }
   const entry = tokens[symbol];
   if (typeof entry.contract !== "string") {
-    return targetOn(given, null, symbol, pool, entry);
+    return targetOn(given, null, false, symbol, pool, entry);
   }
   const chain = Object.keys(CURRENT_CHAINS).find(
     (name) =>
       CURRENT_CHAINS[name].geckoterminal === entry.geckoterminal_network,
   );
-  const address = isEvmAddressText(entry.contract)
-    ? entry.contract.toLowerCase()
-    : entry.contract;
-  return targetOn(chain ?? "", address, symbol, pool, entry);
+  const contractIsEvm = ADDRESS_CHECKS.isEvmAddress(entry.contract);
+  const address = contractIsEvm ? entry.contract.toLowerCase() : entry.contract;
+  return targetOn(chain ?? "", address, contractIsEvm, symbol, pool, entry);
 }
 
 /**
@@ -300,16 +304,18 @@ function currentTarget(blockchain, token, poolAddresses) {
  *
  * @param {string} chain - The chain, as DexTools names it
  * @param {?string} address - The token's address, lowercase for EVM, or null
+ * @param {boolean} evm - Whether the address is an EVM address, which compares in any case
  * @param {?string} symbol - The token's symbol in the token list, or null
  * @param {?string} pool - The pool, or null
  * @param {?Object} entry - The token list's entry, or null
  * @return {Object} The target
  */
-function targetOn(chain, address, symbol, pool, entry) {
+function targetOn(chain, address, evm, symbol, pool, entry) {
   return {
     chain,
     ids: CURRENT_CHAINS[chain] ?? null,
     address,
+    evm,
     symbol,
     pool,
     entry,
@@ -317,54 +323,20 @@ function targetOn(chain, address, symbol, pool, entry) {
 }
 
 /**
- * The token list's entry whose contract is an address, if any.
+ * The token list's entry whose contract is an address, if any: an EVM
+ * address matched in any case, an SVM address exactly. The list's
+ * contracts are held to their schema as the build reads the list, so they
+ * are compared, not checked again.
  *
  * @param {string} address - The address, lowercase for EVM
+ * @param {boolean} evm - Whether it is an EVM address
  * @return {?Object} The entry, or null
  */
-function entryOfContract(address) {
-  const entry = Object.values(CURRENT_CONFIG.SUPPORTED_TOKENS).find(
-    (one) =>
-      typeof one.contract === "string" &&
-      (isEvmAddressText(one.contract)
-        ? one.contract.toLowerCase() === address
-        : one.contract === address),
+function entryOfContract(address, evm) {
+  const entry = Object.values(CURRENT_CONFIG.SUPPORTED_TOKENS).find((one) =>
+    sameAddress(one.contract, address, evm),
   );
   return entry ?? null;
-}
-
-/**
- * Whether text is an EVM address: 0x and 40 hex digits. Its letters' case
- * is not checked against EIP-55's checksum, which needs Keccak-256, a hash
- * Apps Script does not give.
- *
- * @param {string} text - The text
- * @return {boolean} Whether it is
- */
-function isEvmAddressText(text) {
-  return /^0x[0-9a-fA-F]{40}$/.test(text);
-}
-
-/**
- * Whether text is an SVM address: base58 that stands for 32 bytes.
- *
- * @param {string} text - The text
- * @return {boolean} Whether it is
- */
-function isSvmAddressText(text) {
-  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(text)) return false;
-  const bytes = [];
-  for (const digit of text) {
-    let carry = BASE58_DIGITS.indexOf(digit);
-    for (let index = 0; index < bytes.length; index++) {
-      carry += bytes[index] * 58;
-      bytes[index] = carry % 256;
-      carry = Math.floor(carry / 256);
-    }
-    for (; carry > 0; carry = Math.floor(carry / 256)) bytes.push(carry % 256);
-  }
-  const leadingOnes = text.length - text.replace(/^1+/, "").length;
-  return bytes.length + leadingOnes === 32;
 }
 
 /**
@@ -581,9 +553,9 @@ function askDexScreener(kind, target) {
   const body = got.json;
   const pairs = Array.isArray(body) ? body : (body?.pairs ?? []);
   const isBase = (pair) =>
-    sameAddress(pair?.baseToken?.address, target.address);
+    sameAddress(pair?.baseToken?.address, target.address, target.evm);
   const isQuote = (pair) =>
-    sameAddress(pair?.quoteToken?.address, target.address);
+    sameAddress(pair?.quoteToken?.address, target.address, target.evm);
   const holding = pairs.filter((pair) =>
     isBase(pair) ? true : kind === "price" && isQuote(pair),
   );
@@ -599,18 +571,17 @@ function askDexScreener(kind, target) {
 }
 
 /**
- * Whether two addresses are one: EVM addresses in any case, SVM addresses
- * exactly.
+ * Whether a text is the same address as one the cell names: in any case
+ * for an EVM address, exactly for an SVM address.
  *
- * @param {*} one - An address
- * @param {*} other - Another
+ * @param {*} text - The text, such as an address a service gives
+ * @param {string} address - The address, lowercase for EVM
+ * @param {boolean} evm - Whether the address is an EVM address
  * @return {boolean} Whether they are one
  */
-function sameAddress(one, other) {
-  if (typeof one !== "string" || typeof other !== "string") return false;
-  return isEvmAddressText(one)
-    ? one.toLowerCase() === other.toLowerCase()
-    : one === other;
+function sameAddress(text, address, evm) {
+  if (typeof text !== "string") return false;
+  return evm ? text.toLowerCase() === address : text === address;
 }
 
 /**

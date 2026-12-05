@@ -110,6 +110,21 @@ const FUNCTION_NAMES = [
   "getSeaCreatureSize",
 ];
 
+/**
+ * The libraries the script reads as globals: `ADDRESS_CHECKS`, the
+ * address checks of `lib/address-styles.js`, which use ethers and
+ * `@solana/addresses`. The runner hands the script the module's functions
+ * themselves; the build compiles the module into a part of the built file
+ * that declares the same global (`build/tools/apps-script-build/script-libraries.js`).
+ */
+export const SCRIPT_LIBRARIES = Object.freeze([
+  Object.freeze({
+    global: "ADDRESS_CHECKS",
+    module: new URL("../../lib/address-styles.js", import.meta.url),
+    names: Object.freeze(["isEvmAddress", "isSvmAddress"]),
+  }),
+]);
+
 /** The services whose keys `current-price` and `current-fdv` open, besides x1.ninja's on x1. */
 const CURRENT_KEYED_SERVICES = Object.freeze([
   "dextools",
@@ -203,6 +218,7 @@ export const APPS_SCRIPT_BUILD = Object.freeze({
   shippedConfigFile: SHIPPED_CONFIG_FILE,
   defaultConfigFile: DEFAULT_CONFIG_FILE,
   configSchemas: CONFIG_SCHEMAS,
+  libraries: SCRIPT_LIBRARIES,
 });
 
 /**
@@ -224,6 +240,7 @@ export function openCryptoPriceFetchers(options = {}) {
     defaultConfigFile: DEFAULT_CONFIG_FILE,
     configSchemas: CONFIG_SCHEMAS,
     configOverlay: keyConfig(apiKeys),
+    libraries: SCRIPT_LIBRARIES,
   });
 }
 
@@ -468,8 +485,9 @@ function checkPoolForX1(command) {
 
 /**
  * Opens the keys a call sends: x1.ninja's for x1, DexTools' for any other
- * chain, and, for getTokenCurrentPrice and getTokenCurrentFDV, DexTools',
- * CoinGecko's, Moralis's and CoinPaprika's, with x1.ninja's on x1; and
+ * chain, and, for getTokenCurrentPrice and getTokenCurrentFDV,
+ * CoinGecko's, Moralis's and CoinPaprika's, with DexTools' on any chain
+ * but x1, where the script does not ask DexTools, and x1.ninja's on x1; and
  * gives the config values that hand them to the script.
  *
  * @param {Object} deps - What a test replaces (`runCommandLine`)
@@ -484,10 +502,14 @@ async function openCallKey(deps, { name, args, io }) {
     name === "getTokenCurrentPrice" || name === "getTokenCurrentFDV";
   const keys = await unlockProjectKeys({
     projectTop: PROJECT_TOP,
-    services: [
-      ...(current ? CURRENT_KEYED_SERVICES : [onX1 ? "x1ninja" : "dextools"]),
-      ...(current && onX1 ? ["x1ninja"] : []),
-    ],
+    services: current
+      ? [
+          ...CURRENT_KEYED_SERVICES.filter(
+            (service) => !onX1 || service !== "dextools",
+          ),
+          ...(onX1 ? ["x1ninja"] : []),
+        ]
+      : [onX1 ? "x1ninja" : "dextools"],
     env: deps.env,
     ask: deps.ask,
     say: (line) => io.stderr.write(`${line}\n`),
@@ -517,6 +539,7 @@ export function runCommandLine(argv, deps = {}) {
       describe: describeCommandLine,
       apiKeys: (call) => openCallKey(deps, call),
       textAnswers: ["getSeaCreatureSize"],
+      libraries: SCRIPT_LIBRARIES,
     },
     deps,
   );

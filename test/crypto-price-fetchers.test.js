@@ -417,6 +417,27 @@ describe("crypto-price-fetchers.js, the command line", () => {
     assert.equal(priceRequest.headers["x-api-key"], "dextools-key");
   });
 
+  it("refuses on current-price an EVM address whose EIP-55 checksum fails, through the address checks the runner hands the script, asking for no price", async () => {
+    const flipped = TOKEN.replace("Eeb39", "eeb39");
+    const result = await run([
+      "current-price",
+      "ether",
+      flipped,
+      "--config",
+      configFile,
+    ]);
+    assert.equal(result.exitCode, 1);
+    assert.match(
+      result.stderr,
+      /Unknown token "0x2b591e99afE9f32eAA6214f7B7629768c40eeb39"/,
+    );
+    assert.equal(
+      result.fetch.requests.filter((request) => request.url.endsWith("/price"))
+        .length,
+      0,
+    );
+  });
+
   it("prints a holding's sea creature size on stdout, with exit code 0, opening no key and asking nothing", async () => {
     const result = await run(["sea-creature-size", "0.0005"]);
     assert.equal(result.stdout, "🐬 Dabbing Dolphin\n");

@@ -51,6 +51,7 @@ import {
  * @param {?function({level: string, text: string}): void} [options.onLog] - Takes each line the script logs
  * @param {Object<string, Object>} [options.configOverlay={}] - Values laid over the config's, such as api keys opened from the key file
  * @param {Object<string, string>} [options.scriptProperties] - The script's Script Properties as it opens, such as an api key it reads
+ * @param {Array<{global: string, module: (string|URL), names: string[]}>} [options.libraries] - The libraries the script reads as globals (`openAppsScript`)
  * @returns {Promise<Object<string, function(...*): Promise<*>>>} The functions by name, and `close`
  * @throws {Error} When the shipped defaults, the `config` given or the config file break the schemas, a file cannot be read, or the script cannot be opened (`openAppsScript`)
  */
@@ -65,6 +66,7 @@ export async function openScriptFunctions(scriptPath, names, options) {
     fetch,
     onLog,
     scriptProperties,
+    libraries,
   } = options;
   const shipped = readShippedConfig(shippedConfigFile, configSchemas);
   if (config !== undefined && configSchemas !== undefined) {
@@ -88,6 +90,7 @@ export async function openScriptFunctions(scriptPath, names, options) {
     fetch,
     onLog,
     scriptProperties,
+    libraries,
   });
   const functions = { close: script.close };
   for (const name of names) {

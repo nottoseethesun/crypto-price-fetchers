@@ -57,6 +57,21 @@ const ADDRESSES_WRITTEN_OTHERWISE = Object.freeze([
     why: "a contract in lower case, to show supported-tokens.json's schema refuses an address not in EIP-55's form",
   },
   {
+    file: "test/apps-script-build.test.js",
+    address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eb48",
+    why: "USDC's contract with one letter's case flipped, to show the built file's compiled address checks refuse a mixed case whose EIP-55 checksum fails",
+  },
+  {
+    file: "test/crypto-price-fetchers.test.js",
+    address: "0x2b591e99afE9f32eAA6214f7B7629768c40eeb39",
+    why: "HEX's contract with one letter's case flipped, to show current-price refuses, through the address checks the runner hands the script, a mixed case whose EIP-55 checksum fails",
+  },
+  {
+    file: "test/run-apps-script.test.js",
+    address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eb48",
+    why: "USDC's contract with one letter's case flipped, to show a library the runner hands a script answers as its module does",
+  },
+  {
     file: "test/settings-schema.test.js",
     address: "0x2b591e99afe9f32eaa6214f7b7629768c40eeb39",
     why: "an address in lower case, to show the shared format refuses one not in EIP-55's form",

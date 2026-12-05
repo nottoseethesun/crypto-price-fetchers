@@ -3,6 +3,9 @@
  * Script service, or one way of passing values, and returns what it saw.
  */
 
+// A library the runner hands the script when a test names it:
+/* global CHECKS */
+
 const CONFIG = {
   BASE_URL: "http://placeholder.invalid",
   KEY: "placeholder",
@@ -65,6 +68,10 @@ function firstCell(cells) {
 
 function triesAreAnArray() {
   return CONFIG.TRIES instanceof Array;
+}
+
+function isEvmByLibrary(text) {
+  return CHECKS.isEvmAddress(text);
 }
 
 function readKey() {

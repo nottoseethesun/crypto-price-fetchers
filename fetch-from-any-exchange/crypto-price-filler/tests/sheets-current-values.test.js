@@ -10,13 +10,19 @@
  * (`helpers/sheets-script.js`), without the menu, so a busy message is the
  * one a copy without it gives, against a stand-in web that answers each
  * service by its host and records each url asked, with its headers. The
- * token list is the test's own, laid over `CURRENT_CONFIG` as the build
- * lays the repo's.
+ * script reads its address checks as the global `ADDRESS_CHECKS`, which
+ * here holds the repo's `lib/address-styles.js` itself, as the runner
+ * hands it. The token list is the test's own, laid over `CURRENT_CONFIG`
+ * as the build lays the repo's.
  */
 
 import { describe, it, expect } from "vitest";
 import { loadSheetsScript, reply } from "./helpers/sheets-script.js";
 import { CURRENT_PRICE_SCRIPTS } from "./helpers/regression-runs.js";
+import { isEvmAddress, isSvmAddress } from "../../../lib/address-styles.js";
+
+/** The address checks the script reads, as the runner hands them. */
+const ADDRESS_CHECKS = Object.freeze({ isEvmAddress, isSvmAddress });
 
 /** The hosts of each service the script asks. */
 const HOSTS = Object.freeze({
@@ -79,6 +85,7 @@ function load(answers, current = {}) {
     },
     {
       config: { CURRENT_CONFIG: { SUPPORTED_TOKENS: TOKENS, ...current } },
+      services: { ADDRESS_CHECKS },
     },
   );
   return { script, asked };
@@ -114,6 +121,28 @@ describe("getTokenCurrentPrice and getTokenCurrentFDV: the token a cell names", 
       );
     }
     expect(asked).toHaveLength(before);
+  });
+
+  it("refuse an EVM address in mixed case whose EIP-55 checksum fails, which the address checks of lib/address-styles.js find", () => {
+    const { script, asked } = load({ dextools: DEXTOOLS(1.5) });
+    const flipped = USDC.replace("eB48", "eb48");
+    expect(script.getTokenCurrentPrice("ether", flipped)).toMatch(
+      /^Unknown token "0xA0b8/,
+    );
+    expect(script.getTokenCurrentPrice("ether", USDC.toLowerCase())).toBe(1.5);
+    expect(asked).toHaveLength(1);
+  });
+
+  it("say, in a copy pasted without the build, which has no address checks, that they come with the build, asking nothing", () => {
+    const asked = [];
+    const script = loadSheetsScript(CURRENT_PRICE_SCRIPTS, (url) => {
+      asked.push(url);
+      return null;
+    });
+    expect(script.getTokenCurrentPrice("ether", USDC)).toBe(
+      "The address checks come with the build: paste the file npm run build apps-script gives",
+    );
+    expect(asked).toEqual([]);
   });
 
   it("read a symbol's address and chain from its entry, so the chain the cell names is not read", () => {
@@ -219,7 +248,10 @@ describe("getTokenCurrentPrice and getTokenCurrentFDV, when services fail", () =
         asked.push(url);
         throw new Error(QUOTA_ERROR);
       },
-      { config: { CURRENT_CONFIG: { PRIORITY: ["dexscreener", "dextools"] } } },
+      {
+        config: { CURRENT_CONFIG: { PRIORITY: ["dexscreener", "dextools"] } },
+        services: { ADDRESS_CHECKS },
+      },
     );
     expect(script.getTokenCurrentPrice("ether", USDC)).toBe(
       "⌛ Daily request quota used up: ask again later",

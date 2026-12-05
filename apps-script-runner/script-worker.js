@@ -4,8 +4,10 @@
  *
  * What: this file is the entry point of the worker thread that
  * `openAppsScript` starts. It loads the script's files named in
- * `workerData`, in order, with the Script Properties given there, applies
- * the config, and then answers each call the caller's thread posts.
+ * `workerData`, in order, with the Script Properties given there and the
+ * libraries named there, each a global that holds functions of a module
+ * this thread imports, applies the config, and then answers each call the
+ * caller's thread posts.
  *
  * How: a Sheets script calls `UrlFetchApp.fetch` and expects the response
  * back, synchronously, where Node's fetch returns a promise. So this thread
@@ -37,6 +39,7 @@
  */
 
 import fs from "node:fs";
+import { pathToFileURL } from "node:url";
 import {
   parentPort,
   receiveMessageOnPort,
@@ -144,12 +147,36 @@ function answerCall(context, { id, name, args }) {
 }
 
 /**
- * Loads the script, applies the config, and starts answering calls; posts
- * `ready`, or `failed` with the reason.
+ * The globals of the libraries the script reads: each library's global,
+ * holding the functions named of its module, which this thread imports.
  *
- * @returns {void}
+ * @param {Array<{global: string, module: string, names: string[]}>} libraries - The libraries
+ * @returns {Promise<Object<string, Object>>} The globals, by name
+ * @throws {Error} When a module cannot be imported, or exports no function of a name given
  */
-function start() {
+async function libraryGlobals(libraries) {
+  const globals = {};
+  for (const library of libraries) {
+    const loaded = await import(pathToFileURL(library.module).href);
+    const functions = {};
+    for (const name of library.names) {
+      if (typeof loaded[name] !== "function") {
+        throw new Error(`${library.module} exports no function ${name}`);
+      }
+      functions[name] = loaded[name];
+    }
+    globals[library.global] = Object.freeze(functions);
+  }
+  return globals;
+}
+
+/**
+ * Loads the script, with its libraries, applies the config, and starts
+ * answering calls; posts `ready`, or `failed` with the reason.
+ *
+ * @returns {Promise<void>} Settles once it has posted one
+ */
+async function start() {
   try {
     const services = createAppsScriptServices({
       fetchSync: fetchThroughCaller,
@@ -160,7 +187,8 @@ function start() {
       source: fs.readFileSync(filename, "utf8"),
       filename,
     }));
-    const context = loadAppsScript(files, services);
+    const globals = await libraryGlobals(workerData.libraries ?? []);
+    const context = loadAppsScript(files, { ...services, ...globals });
     applyConfig(context, workerData.config);
     parentPort.on("message", (call) => answerCall(context, call));
     parentPort.postMessage({ type: "ready" });

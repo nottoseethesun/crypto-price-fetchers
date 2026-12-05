@@ -143,8 +143,8 @@
  *
  * - `chain`: the chain as DexTools names it, such as `pulse`, `ether`,
  *   `bsc`, `base` or `solana`; or `x1`.
- * - `token`: the token's address, an EVM address, `0x` and 40 hex digits,
- *   whose letter case is not checked against its checksum, or an SVM
+ * - `token`: the token's address, an EVM address, `0x` and 40 hex digits
+ *   in one letter case, or in mixed case with EIP-55's checksum, or an SVM
  *   address, as on Solana; or the symbol of a token in the repo's token
  *   list, `supported-tokens.json`, such as `btc`, for a coin with no
  *   address, as Bitcoin. A symbol's entry gives the token's ids, and its

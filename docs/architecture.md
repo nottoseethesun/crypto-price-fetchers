@@ -103,8 +103,9 @@ current price and its fully diluted value, from DexTools, and from x1.ninja for 
 names the chain and the token, or a pool. With it,
 `crypto-price-fetchers-current.gs` gives the same from the price services
 in the order of priority for current values (`CURRENT_CONFIG.PRIORITY`),
-for an EVM or SVM address or the symbol of a token in the repo's token
-list, `supported-tokens.json`: DexTools, DexScreener, CoinGecko, Moralis
+for an EVM or SVM address, which `ADDRESS_CHECKS` checks, or the symbol
+of a token in the repo's token list, `supported-tokens.json`: DexTools,
+DexScreener, CoinGecko, Moralis
 and CoinPaprika, as shipped, each passed over when it cannot price what
 the cell names, and x1.ninja first on X1
 ([The Ranked Services](price-determination-rules.md#the-ranked-services-gettokencurrentprice-and-gettokencurrentfdv)).
@@ -265,6 +266,14 @@ blocks, so a program that uses the runner goes on with its other work.
 A script of several files loads as follows: every file is
 compiled first, so one that does not compile stops the load before any
 runs, then each runs, in order, in one scope (`load-apps-script.js`).
+A script may read libraries as globals: a Node version names each, a
+global's name, a module's path and the functions of the module the global
+holds (`libraries`), and the worker imports the module and hands the
+script those functions under that name before its files run. The
+current-price script reads `ADDRESS_CHECKS` so, the address checks of
+`lib/address-styles.js`, which use ethers and `@solana/addresses`; the
+build step compiles the same module into a part of the built file
+([The Build Step](#the-build-step)).
 
 The runner also lays a config over the script's config objects, such as an
 api key the script reads from `CONFIG`. A Node version's settings are its
@@ -318,10 +327,14 @@ there, and the scripts must work as one.
 file that holds them all, with the keys written in, for one paste.
 
 - **The parts**, in the order they run: the menu
-  (`src/crypto-price-fetchers-menu.gs`); then each script whose Node version
+  (`src/crypto-price-fetchers-menu.gs`); then the libraries the scripts
+  read as globals, each a module of this repo compiled with esbuild, with
+  the packages it imports, into one minified part whose one top-level name
+  is the global, as `ADDRESS_CHECKS`, of `lib/address-styles.js`
+  (`script-libraries.js`); then each script whose Node version
   exports a build spec, `APPS_SCRIPT_BUILD`, which names the script's
-  files in Apps Script's order, the services whose keys it sends, and the
-  function that lays the keys over its config:
+  files in Apps Script's order, the services whose keys it sends, the
+  libraries it reads, and the function that lays the keys over its config:
   `crypto-price-fetchers/src/crypto-price-fetchers.gs` and
   `crypto-price-fetchers-current.gs`, then the any-time script's four
   files, its in-editor tests included;

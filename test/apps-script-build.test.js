@@ -141,6 +141,7 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
       "crypto-price-fetchers/src/crypto-price-fetchers.gs",
       "crypto-price-fetchers/src/crypto-price-fetchers-current.gs",
       "fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-tests.gs",
+      "ADDRESS_CHECKS: isEvmAddress, isSvmAddress of lib/address-styles.js, compiled with the packages it imports",
     ]) {
       assert.ok(file.includes(`\n// ${name}\n`), name);
     }
@@ -192,6 +193,7 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     for (const name of [
       "onOpen",
       "dexToolsGetTokenPrice",
+      "getTokenCurrentPrice",
       "getCryptoPrice",
       "testGetCryptoPrice",
       "DEX_SCREENER_PAIR_PROP",
@@ -199,15 +201,32 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
       assert.equal(typeof context[name], "function", name);
     }
     assert.equal(context.DEX_SCREENER_PAIR_PROP(), 7);
+    assert.match(
+      context.getTokenCurrentPrice(
+        "ether",
+        "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eb48",
+      ),
+      /^Unknown token "0xA0b8/,
+    );
     const help = read("USER_MANUAL_PAGE.HTML");
     assert.match(read("HELP_PAGE.HTML"), /Questions and answers/);
     for (const heading of [
       "The Crypto Price Fetchers menu",
       "Current prices: dexToolsGetTokenPrice and dexToolsGetTokenFDV",
+      "Current values from the ranked services: getTokenCurrentPrice and getTokenCurrentFDV",
       "Past prices: getCryptoPrice",
       "DEX Screener's functions",
     ]) {
       assert.ok(help.includes(`<h2>${heading}</h2>`), heading);
+    }
+  });
+
+  it("lists the packages the address checks' part ships, ethers and @solana/addresses, as dependencies, which the gate's npm audit checks", () => {
+    const { dependencies } = JSON.parse(
+      fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+    );
+    for (const name of ["ethers", "@solana/addresses"]) {
+      assert.equal(typeof dependencies[name], "string", name);
     }
   });
 

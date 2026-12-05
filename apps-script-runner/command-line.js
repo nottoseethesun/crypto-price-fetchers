@@ -64,6 +64,7 @@ Exit codes:
  * @param {function|undefined} call.fetch - The fetch to do the script's requests, or undefined for Node's own
  * @param {function(Object): Promise<{config: (Object|undefined), scriptProperties: (Object|undefined)}>} call.apiKeys - Opens the api keys the call sends (`runScriptCommandLine`)
  * @param {string[]} call.textAnswers - The script functions whose answer is text, printed on stdout as a number is
+ * @param {Array<Object>|undefined} call.libraries - The libraries the script reads as globals (`openAppsScript`)
  * @param {{stdout: {write: function}, stderr: {write: function}}} call.io - Where output goes
  * @returns {Promise<number>} The exit code
  */
@@ -77,6 +78,7 @@ async function printCall({
   fetch,
   apiKeys,
   textAnswers,
+  libraries,
   io,
 }) {
   const options = command.optsWithGlobals();
@@ -95,6 +97,7 @@ async function printCall({
         ? (line) => io.stderr.write(`${line.level}: ${line.text}\n`)
         : null,
     scriptProperties: keys.scriptProperties ?? {},
+    libraries,
   });
   try {
     const value = await script.call(name, ...args);
@@ -124,6 +127,7 @@ async function printCall({
  * @param {function(Command, function(string, Array, Command): Promise<void>): void} spec.describe - Gives the program its name, description, arguments or commands; each action calls the function it is handed with the script function's name, its arguments, and the action's command
  * @param {function({name: string, args: Array, io: Object}): Promise<{config: (Object|undefined), scriptProperties: (Object|undefined)}>} [spec.apiKeys] - Opens the api keys the call sends, once the arguments are parsed and before the script opens, handed the call and where output goes; gives config values laid over the config file's, Script Properties, or both. None when absent
  * @param {string[]} [spec.textAnswers=[]] - The script functions whose answer is text, printed on stdout with exit code 0
+ * @param {Array<{global: string, module: (string|URL), names: string[]}>} [spec.libraries] - The libraries the script reads as globals (`openAppsScript`)
  * @param {Object} [deps] - What a test replaces
  * @param {function} [deps.fetch] - Does the script's web requests, in place of Node's fetch
  * @param {{write: function(string): void}} [deps.stdout=process.stdout] - Where output goes
@@ -140,6 +144,7 @@ export async function runScriptCommandLine(
     describe,
     apiKeys,
     textAnswers = [],
+    libraries,
   },
   deps = {},
 ) {
@@ -175,6 +180,7 @@ export async function runScriptCommandLine(
       fetch: deps.fetch,
       apiKeys: apiKeys ?? (async () => ({})),
       textAnswers,
+      libraries,
       io,
     });
   };

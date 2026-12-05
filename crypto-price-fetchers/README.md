@@ -40,7 +40,9 @@ The repo's build step, `npm run build apps-script`, puts the script, with the re
 menu, in one file to paste into a spreadsheet, with the keys saved in the
 repo that the script sends, DexTools', x1.ninja's, CoinGecko's, Moralis's
 and CoinPaprika's, the order of priority for current values and the token
-list set at its end: see
+list set at its end, and with the address checks of the repo's
+`lib/address-styles.js`, which use ethers and `@solana/addresses`,
+compiled in: see
 [Install in Google Sheets](../README.md#4-install-in-google-sheets) in the
 repo's README.
 

@@ -118,8 +118,9 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
 
 - None of DEX Screener's code is ever committed here: its repo carries no
   license ([The Build Step](docs/architecture.md#the-build-step)).
-- zod and lodash ship in the built file, so `package.json` lists them as
-  dependencies, never as development packages
+- zod and lodash ship in the built file, with DEX Screener's functions,
+  and ethers and `@solana/addresses` with the address checks, so
+  `package.json` lists them as dependencies, never as development packages
   ([Packages That Ship in the Built File](docs/engineering.md#packages-that-ship-in-the-built-file)).
 
 ## Docs
