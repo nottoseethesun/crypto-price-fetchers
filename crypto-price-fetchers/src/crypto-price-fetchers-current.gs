@@ -29,6 +29,12 @@
  *   address, CoinGecko an address or the CoinGecko id the token list gives
  *   a symbol, and CoinPaprika the CoinPaprika id it gives one. Moralis is
  *   asked only with a key.
+ * - Each request goes through crypto-price-fetchers.gs's script lock and
+ *   spacing, as DexTools' own requests do, so the script sends one request
+ *   at a time, MIN_SECONDS_BETWEEN_CALLS after the last, whichever service
+ *   it asks and whichever cell asks it; a call waits for the lock, for all
+ *   its requests together, no longer than DEXTOOLS_CONFIG.LOCK_WAIT_MS
+ *   (`underScriptLock`).
  * - The first number above 0 is kept for the cell's seconds and given. A
  *   service that has no data, or answers 400 or 404, passes the cell to
  *   the next. Apps Script's refusal for its daily quota stops the call with
@@ -46,7 +52,7 @@
 /* global ADDRESS_CHECKS */
 
 // Declared in crypto-price-fetchers.gs, in the same project:
-/* global CACHE, cacheSecondsOf, poolNamed, dexToolsAddress, withRateLimitProtection, fetchDexToolsPrice, fetchDexToolsTokenInfo, fetchX1NinjaPrice, fetchX1NinjaFDV, dexToolsBusyMessage, dexToolsQuotaMessage, DEXTOOLS_BUSY_MESSAGES, DEXTOOLS_QUOTA_MESSAGES, DEXTOOLS_QUOTA_CACHE_KEY, DEXTOOLS_QUOTA_REFUSAL, DEXTOOLS_QUOTA_PAUSE_SECONDS */
+/* global CACHE, DEXTOOLS_CONFIG, cacheSecondsOf, poolNamed, dexToolsAddress, withRateLimitProtectionWithin, fetchDexToolsPrice, fetchDexToolsTokenInfo, fetchX1NinjaPrice, fetchX1NinjaFDV, dexToolsBusyMessage, dexToolsQuotaMessage, DEXTOOLS_BUSY_MESSAGES, DEXTOOLS_QUOTA_MESSAGES */
 
 /**
  * What the build step, and the Node version, lay over this object: the
@@ -227,15 +233,15 @@ function currentValue(kind, blockchain, token, poolAddresses, cacheSeconds) {
   const cacheKey = `cur_${kind}_${target.chain}_${named}_${target.pool ?? "token"}_${seconds}s`;
   const cached = CACHE.get(cacheKey);
   if (cached) return Number(cached);
-  const startedMs = Date.now();
+  const call = { startedMs: Date.now() };
   let failure = null;
   for (const source of currentOrder(target)) {
-    if (Date.now() - startedMs > CURRENT_CALL_BUDGET_MS) {
+    if (Date.now() - call.startedMs > CURRENT_CALL_BUDGET_MS) {
       failure = worseFailure(failure, "busy");
       break;
     }
     console.log(`[CURRENT] Asking ${source.name} for the ${kind} of ${named}`);
-    const answer = source.ask(kind, target);
+    const answer = source.ask(kind, target, call);
     if ("value" in answer) {
       CACHE.put(cacheKey, String(answer.value), seconds);
       return answer.value;
@@ -344,7 +350,7 @@ function entryOfContract(address, evm) {
  * first; then those of the order of priority that can price the target.
  *
  * @param {Object} target - The target (`currentTarget`)
- * @return {Array<{name: string, can: function(Object): boolean, ask: function(string, Object): Object}>} The services
+ * @return {Array<{name: string, can: function(Object): boolean, ask: function(string, Object, Object): Object}>} The services
  */
 function currentOrder(target) {
   const ranked = CURRENT_CONFIG.PRIORITY.filter((name) =>
@@ -436,8 +442,8 @@ function answerOf(number) {
 
 /**
  * A service's answer, from what the DexTools script's lock and requests
- * gave (`withRateLimitProtection`): a number, or a message, read back as
- * the failure it says.
+ * gave (`withRateLimitProtectionWithin`): a number, or a message, read
+ * back as the failure it says.
  *
  * @param {number|string} given - What it gave
  * @return {Object} The answer
@@ -452,45 +458,51 @@ function answerOfProtected(given) {
 }
 
 /**
- * Asks a url for its json, as the script asks: no request while it keeps
- * Apps Script's refusal for its daily quota, and a new refusal kept for
- * DEXTOOLS_QUOTA_PAUSE_SECONDS, for every cell. A key goes only in a
- * header, so the url logged holds none.
+ * Sends a request through crypto-price-fetchers.gs's script lock and
+ * spacing (`withRateLimitProtectionWithin`), as DexTools' own requests
+ * go: the request waits for the lock only as long as the call has left of
+ * DEXTOOLS_CONFIG.LOCK_WAIT_MS, so a call's waits for the lock, all
+ * together, last no longer. What the lock gives in place of the request's
+ * own answer, a message for a lock not got in time, for Apps Script's
+ * refusal for its daily quota, kept or new, or for a request that threw,
+ * is read back as the failure it says.
+ *
+ * @param {{startedMs: number}} call - The call, for the script lock (`underScriptLock`)
+ * @param {function(): (number|Object)} request - Sends the request: a number, or an answer
+ * @return {Object} The answer
+ */
+function underScriptLock(call, request) {
+  const leftMs = DEXTOOLS_CONFIG.LOCK_WAIT_MS - (Date.now() - call.startedMs);
+  const given = withRateLimitProtectionWithin(Math.max(0, leftMs), request);
+  return typeof given === "object" && given !== null
+    ? given
+    : answerOfProtected(given);
+}
+
+/**
+ * Asks a url for its json, through the script lock (`underScriptLock`). A
+ * key goes only in a header, so the url logged holds none.
  *
  * @param {string} url - The url
  * @param {Object<string, string>} headers - The headers, a key's among them
  * @param {string} label - The service, in the log
- * @return {{json: *}|{none: true}|{failure: string}} The json; none for 400 or 404; or the failure: "quota", "busy" for 429, or "error"
+ * @param {{startedMs: number}} call - The call, for the script lock (`underScriptLock`)
+ * @return {{json: *}|{none: true}|{failure: string}} The json; none for 400 or 404; or the failure: "quota", "busy" for 429 or no lock in time, or "error"
  */
-function currentJson(url, headers, label) {
-  if (CACHE.get(DEXTOOLS_QUOTA_CACHE_KEY) !== null) return { failure: "quota" };
-  let response;
-  try {
-    response = UrlFetchApp.fetch(url, {
+function currentJson(url, headers, label, call) {
+  return underScriptLock(call, () => {
+    const response = UrlFetchApp.fetch(url, {
       method: "GET",
       headers: { Accept: "application/json", ...headers },
       muteHttpExceptions: true,
     });
-  } catch (err) {
-    if (String(err?.message).includes(DEXTOOLS_QUOTA_REFUSAL)) {
-      CACHE.put(DEXTOOLS_QUOTA_CACHE_KEY, "1", DEXTOOLS_QUOTA_PAUSE_SECONDS);
-      console.error(`[CURRENT] ${label}: Apps Script's daily quota is used up`);
-      return { failure: "quota" };
-    }
-    console.error(`[CURRENT] ${label} got no answer: ${err.message}`);
-    return { failure: "error" };
-  }
-  const code = response.getResponseCode();
-  console.log(`[CURRENT] ${label} ${url}: HTTP ${code}`);
-  if (code === 400 || code === 404) return { none: true };
-  if (code === 429) return { failure: "busy" };
-  if (code !== 200) return { failure: "error" };
-  try {
+    const code = response.getResponseCode();
+    console.log(`[CURRENT] ${label} ${url}: HTTP ${code}`);
+    if (code === 400 || code === 404) return { none: true };
+    if (code === 429) return { failure: "busy" };
+    if (code !== 200) return { failure: "error" };
     return { json: JSON.parse(response.getContentText()) };
-  } catch (err) {
-    console.error(`[CURRENT] ${label} gave no json: ${err.message}`);
-    return { failure: "error" };
-  }
+  });
 }
 
 /**
@@ -499,20 +511,19 @@ function currentJson(url, headers, label) {
  *
  * @param {string} kind - "price" or "fdv"
  * @param {Object} target - The target
+ * @param {{startedMs: number}} call - The call, for the script lock (`underScriptLock`)
  * @return {Object} The answer
  */
-function askDexTools(kind, target) {
-  return answerOfProtected(
-    withRateLimitProtection(() => {
-      if (kind === "price") {
-        const named = target.pool ?? target.address;
-        const isPool = target.pool !== null;
-        return fetchDexToolsPrice(target.chain, dexToolsAddress(named), isPool);
-      }
-      const info = fetchDexToolsTokenInfo(target.chain, target.address);
-      return info?.fdv ?? info?.fullyDilutedValue ?? info?.fdvUsd ?? 0;
-    }),
-  );
+function askDexTools(kind, target, call) {
+  return underScriptLock(call, () => {
+    if (kind === "price") {
+      const named = target.pool ?? target.address;
+      const isPool = target.pool !== null;
+      return fetchDexToolsPrice(target.chain, dexToolsAddress(named), isPool);
+    }
+    const info = fetchDexToolsTokenInfo(target.chain, target.address);
+    return info?.fdv ?? info?.fullyDilutedValue ?? info?.fdvUsd ?? 0;
+  });
 }
 
 /**
@@ -520,15 +531,14 @@ function askDexTools(kind, target) {
  *
  * @param {string} kind - "price" or "fdv"
  * @param {Object} target - The target
+ * @param {{startedMs: number}} call - The call, for the script lock (`underScriptLock`)
  * @return {Object} The answer
  */
-function askX1Ninja(kind, target) {
-  return answerOfProtected(
-    withRateLimitProtection(() =>
-      kind === "price"
-        ? fetchX1NinjaPrice(target.pool)
-        : fetchX1NinjaFDV(target.pool),
-    ),
+function askX1Ninja(kind, target, call) {
+  return underScriptLock(call, () =>
+    kind === "price"
+      ? fetchX1NinjaPrice(target.pool)
+      : fetchX1NinjaFDV(target.pool),
   );
 }
 
@@ -540,15 +550,16 @@ function askX1Ninja(kind, target) {
  *
  * @param {string} kind - "price" or "fdv"
  * @param {Object} target - The target
+ * @param {{startedMs: number}} call - The call, for the script lock (`underScriptLock`)
  * @return {Object} The answer
  */
-function askDexScreener(kind, target) {
+function askDexScreener(kind, target, call) {
   const chainId = target.ids.dexscreener;
   const url =
     target.pool === null
       ? `${CURRENT_APIS.DEXSCREENER}/tokens/v1/${chainId}/${target.address}`
       : `${CURRENT_APIS.DEXSCREENER}/latest/dex/pairs/${chainId}/${target.pool}`;
-  const got = currentJson(url, {}, "DexScreener");
+  const got = currentJson(url, {}, "DexScreener", call);
   if (!("json" in got)) return got;
   const body = got.json;
   const pairs = Array.isArray(body) ? body : (body?.pairs ?? []);
@@ -592,15 +603,16 @@ function sameAddress(text, address, evm) {
  *
  * @param {string} kind - "price" or "fdv"
  * @param {Object} target - The target
+ * @param {{startedMs: number}} call - The call, for the script lock (`underScriptLock`)
  * @return {Object} The answer
  */
-function askCoinGecko(kind, target) {
+function askCoinGecko(kind, target, call) {
   const access = currentCoinGeckoAccess();
   const id = target.entry?.coingecko_id;
   if (typeof id !== "string")
-    return askCoinGeckoByAddress(kind, target, access);
+    return askCoinGeckoByAddress(kind, target, access, call);
   const url = `${access.root}/coins/markets?vs_currency=usd&ids=${encodeURIComponent(id)}`;
-  const got = currentJson(url, access.headers, "CoinGecko");
+  const got = currentJson(url, access.headers, "CoinGecko", call);
   if (!("json" in got)) return got;
   const coin = Array.isArray(got.json) ? got.json[0] : null;
   return answerOf(
@@ -633,16 +645,17 @@ function currentCoinGeckoAccess() {
  * @param {string} kind - "price" or "fdv"
  * @param {Object} target - The target
  * @param {{root: string, headers: Object<string, string>}} access - Where and how to ask (`currentCoinGeckoAccess`)
+ * @param {{startedMs: number}} call - The call, for the script lock (`underScriptLock`)
  * @return {Object} The answer
  */
-function askCoinGeckoByAddress(kind, target, access) {
+function askCoinGeckoByAddress(kind, target, access, call) {
   const { root, headers } = access;
   const platform = target.ids.coingecko;
   const url =
     kind === "price"
       ? `${root}/simple/token_price/${platform}?contract_addresses=${target.address}&vs_currencies=usd`
       : `${root}/coins/${platform}/contract/${target.address}`;
-  const got = currentJson(url, headers, "CoinGecko");
+  const got = currentJson(url, headers, "CoinGecko", call);
   if (!("json" in got)) return got;
   if (kind === "fdv") {
     return answerOf(got.json?.market_data?.fully_diluted_valuation?.usd);
@@ -659,22 +672,23 @@ function askCoinGeckoByAddress(kind, target, access) {
  *
  * @param {string} kind - "price" or "fdv"
  * @param {Object} target - The target
+ * @param {{startedMs: number}} call - The call, for the script lock (`underScriptLock`)
  * @return {Object} The answer
  */
-function askMoralis(kind, target) {
+function askMoralis(kind, target, call) {
   const headers = { "X-API-Key": keyOf(CURRENT_CONFIG.MORALIS_API_KEY) };
   const chain = target.ids.moralis;
   if (chain === "solana") {
     if (kind !== "price") return { none: true };
     const url = `${CURRENT_APIS.MORALIS_SOLANA}/token/mainnet/${target.address}/price`;
-    const got = currentJson(url, headers, "Moralis");
+    const got = currentJson(url, headers, "Moralis", call);
     return "json" in got ? answerOf(got.json?.usdPrice) : got;
   }
   const url =
     kind === "price"
       ? `${CURRENT_APIS.MORALIS_EVM}/erc20/${target.address}/price?chain=${chain}`
       : `${CURRENT_APIS.MORALIS_EVM}/erc20/metadata?chain=${chain}&addresses%5B0%5D=${target.address}`;
-  const got = currentJson(url, headers, "Moralis");
+  const got = currentJson(url, headers, "Moralis", call);
   if (!("json" in got)) return got;
   if (kind === "price") return answerOf(got.json?.usdPrice);
   const facts = Array.isArray(got.json) ? got.json[0] : null;
@@ -688,9 +702,10 @@ function askMoralis(kind, target) {
  *
  * @param {string} kind - "price" or "fdv"
  * @param {Object} target - The target
+ * @param {{startedMs: number}} call - The call, for the script lock (`underScriptLock`)
  * @return {Object} The answer
  */
-function askCoinPaprika(kind, target) {
+function askCoinPaprika(kind, target, call) {
   const key = keyOf(CURRENT_CONFIG.COINPAPRIKA_API_KEY);
   const root =
     key === null ? CURRENT_APIS.COINPAPRIKA : CURRENT_APIS.COINPAPRIKA_PRO;
@@ -699,6 +714,7 @@ function askCoinPaprika(kind, target) {
     url,
     key === null ? {} : { Authorization: key },
     "CoinPaprika",
+    call,
   );
   if (!("json" in got)) return got;
   const price = Number(got.json?.quotes?.USD?.price);

@@ -180,6 +180,9 @@ Each call of a cell's function that asks a service takes the script's lock, whic
 holds at a time; waits until 0.7 seconds have passed since the script's
 last request; sends its request; and gives the lock back. A call that
 gets no lock within 20 seconds shows the busy message.
+`getTokenCurrentPrice` and `getTokenCurrentFDV` take it so for each
+request they send, whichever service it asks, and wait for it, for all
+of a call's requests together, no longer than those 20 seconds.
 After the build step, this
 script and the any-time script of section 3 are one Apps Script
 project, and so share one lock: a price-now call waits behind a
@@ -211,8 +214,10 @@ CoinGecko, Moralis, then CoinPaprika, until the owner ranks them. A cell:
    gives the token's CoinGecko and CoinPaprika ids, and, when it has one,
    its address and its chain, so the cell's chain is then not read.
 2. Gives the number the script keeps for it, as the functions above do.
-3. Asks the services in turn, x1.ninja first on X1 when the cell names a
-   pool, and gives the first number above 0 a service gives:
+3. Asks the services in turn, each request taking its turn for the
+   script's lock ([Taking Turns for a Price Now](#taking-turns-for-a-price-now)),
+   x1.ninja first on X1 when the cell names a pool, and gives the first
+   number above 0 a service gives:
    - DexTools, on any chain but X1: the token's price, or the pool's when
      the cell names one, and the token's FDV, as above.
    - DexScreener, which takes no key: of the pairs that hold the token,

@@ -9,7 +9,8 @@
  * The script's two files run unchanged in the test's thread
  * (`helpers/sheets-script.js`), without the menu, so a busy message is the
  * one a copy without it gives, against a stand-in web that answers each
- * service by its host and records each url asked, with its headers. The
+ * service by its host and records each url asked, with its headers; the
+ * tests of the script lock hand it stand-in locks of their own. The
  * script reads its address checks as the global `ADDRESS_CHECKS`, which
  * here holds the repo's `lib/address-styles.js` itself, as the runner
  * hands it. The token list is the test's own, laid over `CURRENT_CONFIG`
@@ -69,9 +70,10 @@ const QUOTA_ERROR = "Service invoked too many times for one day: urlfetch.";
  *
  * @param {Object<string, function(string, Object): *>} answers - Each service's answer to a url and its request
  * @param {Object<string, *>} [current={}] - Fields of CURRENT_CONFIG, laid over the test's token list
+ * @param {Object} [more={}] - More for `loadSheetsScript`: `config` for other config objects, `services`, laid over the address checks, and `sleep`
  * @returns {{script: Object, asked: Array<{service: string, url: string, headers: Object}>}} The script, and each request
  */
-function load(answers, current = {}) {
+function load(answers, current = {}, more = {}) {
   const asked = [];
   const script = loadSheetsScript(
     CURRENT_PRICE_SCRIPTS,
@@ -84,12 +86,27 @@ function load(answers, current = {}) {
       return answers[service]?.(url, request) ?? null;
     },
     {
-      config: { CURRENT_CONFIG: { SUPPORTED_TOKENS: TOKENS, ...current } },
-      services: { ADDRESS_CHECKS },
+      config: {
+        CURRENT_CONFIG: { SUPPORTED_TOKENS: TOKENS, ...current },
+        ...more.config,
+      },
+      services: { ADDRESS_CHECKS, ...more.services },
+      sleep: more.sleep,
     },
   );
   return { script, asked };
 }
+
+/**
+ * A stand-in LockService whose script lock is the one given.
+ *
+ * @param {Object} lock - The lock: tryLock, releaseLock and hasLock
+ * @returns {Object} The service
+ */
+const lockServiceOf = (lock) => ({
+  getScriptLock: () => lock,
+  getDocumentLock: () => lock,
+});
 
 /**
  * The services asked, in order.
@@ -264,6 +281,80 @@ describe("getTokenCurrentPrice and getTokenCurrentFDV, when services fail", () =
     expect(script.getTokenCurrentPrice("ether", USDC, [], 60)).toBe(1.5);
     expect(script.getTokenCurrentPrice("ether", USDC, [], 60)).toBe(1.5);
     expect(asked).toHaveLength(1);
+  });
+});
+
+describe("getTokenCurrentPrice and getTokenCurrentFDV: the script lock", () => {
+  it("send each request under the script lock, given back after it, so the script sends one at a time, the script's spacing after the last, whichever service it asks", () => {
+    const events = [];
+    let held = false;
+    const lock = {
+      tryLock: () => {
+        held = true;
+        events.push("lock");
+        return true;
+      },
+      releaseLock: () => {
+        held = false;
+        events.push("release");
+      },
+      hasLock: () => held,
+    };
+    /** Records the request, and whether it went under the lock, before answering. */
+    const recorded = (service, answer) => (url) => {
+      events.push(held ? service : `${service} without the lock`);
+      return answer(url);
+    };
+    const { script } = load(
+      {
+        dextools: recorded("dextools", DEXTOOLS(0)),
+        dexscreener: recorded("dexscreener", () => null),
+        coingecko: recorded("coingecko", () => ({
+          [USDC.toLowerCase()]: { usd: 1 },
+        })),
+      },
+      {},
+      {
+        services: { LockService: lockServiceOf(lock) },
+        sleep: (ms) =>
+          events.push(ms > 0 && ms <= 700 ? "spacing" : `sleep ${ms}`),
+      },
+    );
+    expect(script.getTokenCurrentPrice("ether", USDC)).toBe(1);
+    expect(events).toEqual([
+      ...["lock", "dextools", "release"],
+      ...["lock", "spacing", "dexscreener", "release"],
+      ...["lock", "spacing", "coingecko", "release"],
+    ]);
+  });
+
+  it("wait for the lock, all of a call's requests together, no longer than LOCK_WAIT_MS, and give the busy message, sending nothing, when it stays held", () => {
+    const waits = [];
+    const held = {
+      // Holds the thread for the wait asked, as Apps Script's tryLock does while another call holds the lock
+      tryLock: (ms) => {
+        waits.push(ms);
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+        return false;
+      },
+      releaseLock: () => {},
+      hasLock: () => false,
+    };
+    const { script, asked } = load(
+      {},
+      {},
+      {
+        config: { DEXTOOLS_CONFIG: { LOCK_WAIT_MS: 60 } },
+        services: { LockService: lockServiceOf(held) },
+      },
+    );
+    expect(script.getTokenCurrentPrice("ether", USDC)).toBe(
+      "⌛ Busy: ask again later",
+    );
+    expect(asked).toEqual([]);
+    expect(waits).toHaveLength(3);
+    expect(waits[0]).toBeGreaterThan(0);
+    expect(waits.reduce((sum, ms) => sum + ms, 0)).toBeLessThanOrEqual(60);
   });
 });
 

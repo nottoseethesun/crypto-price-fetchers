@@ -139,7 +139,9 @@
  * saves before the build: DexTools, DexScreener, CoinGecko, Moralis, then
  * CoinPaprika, as shipped. It gives the first number above 0 a service
  * gives, and keeps it as dexToolsGetTokenPrice keeps its number. On X1,
- * x1.ninja is asked first, when the cell names the pool.
+ * x1.ninja is asked first, when the cell names the pool. Each request
+ * waits its turn behind the other cells' requests, as
+ * dexToolsGetTokenPrice's do, so the services are asked one at a time.
  *
  * - `chain`: the chain as DexTools names it, such as `pulse`, `ether`,
  *   `bsc`, `base` or `solana`; or `x1`.
@@ -245,6 +247,11 @@
  *   cells it runs again. LOCK_WAIT_MS, 20 seconds, keeps 10 seconds for the
  *   wait of MIN_SECONDS_BETWEEN_CALLS and the request;
  *   config.json may set it lower, never higher (API KEYS AND SETTINGS).
+ *   getTokenCurrentPrice and getTokenCurrentFDV send each request to each
+ *   service the same way, so the script sends one request at a time,
+ *   whichever service it asks; a call of theirs waits for the lock, for
+ *   all its requests together, no longer than LOCK_WAIT_MS
+ *   (crypto-price-fetchers-current.gs).
  *   Only a number above 0 is cached, so a failed request is sent again the
  *   next time its cell runs.
  *
@@ -673,17 +680,31 @@ function getSeaCreatureSize(fractionalOwnershipOfFullyDilutedTotal) {
    ───────────────────────────────────────────────────────────────────────────── */
 
 /**
- * Wraps any API-calling function with global rate limit protection.
+ * Wraps any API-calling function with global rate limit protection,
+ * waiting up to LOCK_WAIT_MS for the script lock
+ * (`withRateLimitProtectionWithin`).
+ *
+ * @param {Function} callback - The function that makes the actual API request
+ * @return {*} Result of callback, or descriptive string on timeout/failure
+ */
+function withRateLimitProtection(callback) {
+  return withRateLimitProtectionWithin(DEXTOOLS_CONFIG.LOCK_WAIT_MS, callback);
+}
+
+/**
+ * Wraps any API-calling function with global rate limit protection,
+ * waiting for the script lock no longer than the time given.
  * Uses script-wide lock + persistent last-call timestamp.
  * Returns a clear string message on lock timeout. While the script keeps
  * Apps Script's refusal for its daily quota, it sends no request and
  * returns the quota's message; a refusal for the quota it is handed is
  * kept for `DEXTOOLS_QUOTA_PAUSE_SECONDS`, for every cell.
  *
+ * @param {number} lockWaitMs - The longest wait for the script lock, in milliseconds
  * @param {Function} callback - The function that makes the actual API request
  * @return {*} Result of callback, or descriptive string on timeout/failure
  */
-function withRateLimitProtection(callback) {
+function withRateLimitProtectionWithin(lockWaitMs, callback) {
   if (CACHE.get(DEXTOOLS_QUOTA_CACHE_KEY) !== null) {
     console.warn(
       "The script keeps Apps Script's refusal for its daily quota, so no request is sent",
@@ -693,12 +714,12 @@ function withRateLimitProtection(callback) {
 
   const lock = LockService.getScriptLock();
 
-  const acquired = lock.tryLock(DEXTOOLS_CONFIG.LOCK_WAIT_MS);
+  const acquired = lock.tryLock(lockWaitMs);
 
   if (!acquired) {
     console.warn(
       "Rate limit lock timeout after " +
-        DEXTOOLS_CONFIG.LOCK_WAIT_MS / 1000 +
+        lockWaitMs / 1000 +
         "s – another execution is holding it",
     );
     return dexToolsBusyMessage(); // Visible in cell
