@@ -224,7 +224,10 @@ encrypted with your password, once its service takes it.
   - [manage-api-keys.js](#manage-api-keysjs-1)
     - [Usage of manage-api-keys.js](#usage-of-manage-api-keysjs)
 - [Configure](#configure)
-- [Lint & Test](#lint--test)
+- [Test](#test)
+  - [Lint](#lint)
+  - [The Tests on Node](#the-tests-on-node)
+  - [testGetCryptoPrice, in Apps Script](#testgetcryptoprice-in-apps-script)
   - [Optional: the Clipboard Tool, by Hand](#optional-the-clipboard-tool-by-hand)
 - [Private Key Security](#private-key-security)
 - [Development](#development)
@@ -1266,25 +1269,57 @@ schemas.
 
 ---
 
-## Lint & Test
+## Test
 
-The gate runs the lint, the tests and the security audits,
-and must pass before every commit and push. The lint runs ESLint, markdownlint, Prettier's check, actionlint and knip
-([Lint](docs/engineering.md#lint)). From the repo's top
-folder, after install step 1:
+### Lint
+
+The lint runs ESLint, markdownlint, Prettier's check, actionlint and knip
+([Lint](docs/engineering.md#lint)). From the repo's top folder, after
+install step 1:
 
 ```bash
-npm run lint          # the linters above
+npm run lint
+```
+
+### The Tests on Node
+
+From the repo's top folder:
+
+```bash
 npm test              # the top folder's tests, on Node's test runner
 npm run test:filler   # crypto-price-filler's tests
 npm run check         # the whole gate, as CI runs it
 ```
 
-The tests ask no outside service: the scripts' web requests go to
-stand-ins on the computer. The Sheets scripts also hold tests that run
-only in Apps Script, by hand:
+The gate runs the lint, these tests and the security audits, and must
+pass before every commit and push. These tests ask no outside service:
+the scripts' web requests go to stand-ins on the computer. The Sheets
+scripts also hold tests that run only in Apps Script, by hand, and ask
+the real services, such as the next one;
 [How the Sheets scripts are tested](docs/engineering.md#how-the-sheets-scripts-gs-are-tested)
-sets the two kinds apart.
+sets the two kinds apart, and says what each Apps Script test checks.
+
+### testGetCryptoPrice, in Apps Script
+
+The file the build gives holds `testGetCryptoPrice`, the test of
+`getCryptoPrice`, the function of past prices. It asks the real services
+for seven past prices of GRC, XTM, XMR and BTC, each of which must fall
+in a range, and for two answers that must be messages: a coin the script
+does not know, and a date in the future. To run it, in a spreadsheet
+whose project holds that file:
+
+1. Open Extensions > Apps Script, and open the script file
+   `crypto-price-fetchers`.
+2. In the list of functions at the top, choose `testGetCryptoPrice`, and
+   click Run. It waits 5 seconds between its nine cases, so it runs for
+   at least 40 seconds.
+3. Read the execution log below the code. It shows each case, with what
+   `getCryptoPrice` gave and PASS or FAIL, then a summary, such as
+   `Summary: 9/9 passed (100%)`, and the name of each case that failed.
+
+`test`, in the same list, runs it with the file's other test of
+`getCryptoPrice`, `testCoinGeckoUnderTheLock`, and ends with a summary of
+the two.
 
 ### Optional: the Clipboard Tool, by Hand
 
@@ -1501,4 +1536,4 @@ Bug reports and ideas for new features and improvements are welcome, in
 the [Issues](https://github.com/nottoseethesun/crypto-price-fetchers/issues)
 tab. A bug report is most useful with the command or the cell's formula
 you ran, and what it gave. A change must pass `npm run check`
-([Lint & Test](#lint--test)).
+([The Tests on Node](#the-tests-on-node)).
