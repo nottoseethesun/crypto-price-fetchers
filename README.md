@@ -481,7 +481,7 @@ out ([Configure](#configure)).
     same arguments and ask the price services in your order of priority
     ([A Price Now From the Ranked Services](#a-price-now-from-the-ranked-services-gettokencurrentprice-and-gettokencurrentfdv)),
     run the repo's migration script,
-    `util/migration/migrate-to-ranked-functions.gs`, once:
+    `util/migration/migrate-to-ranked-functions.gs`:
     1. In Apps Script, make a script file named
        `migrate-to-ranked-functions` (Files, +, Script). Copy all the text
        of `util/migration/migrate-to-ranked-functions.gs`, in your clone
@@ -494,7 +494,11 @@ out ([Configure](#configure)).
     3. Choose `migrateToRankedFunctions`, and click Run. It renames each
        call in every tab's formulas, keeping the arguments, and says how
        many formulas of each tab it changed.
-    4. Optional: In the Files list at the left of Apps Script, delete
+    4. About a minute later, run `previewRankedFunctionMigration` again.
+       When it still counts a formula, run `migrateToRankedFunctions` once
+       more: a first run in Sheets has missed a cell, for a reason not
+       found in the script, and a second run renames only what is left.
+    5. Optional: In the Files list at the left of Apps Script, delete
        `migrate-to-ranked-functions`, which nothing else uses.
 
     Each renamed cell runs again, so for a while some may show a busy

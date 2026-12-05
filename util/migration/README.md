@@ -28,7 +28,9 @@ The spreadsheet's project must hold a file the build gave with
 The README's [Install in Google Sheets](../../README.md#4-install-in-google-sheets),
 step 11, gives the steps: paste the file into a script file of its own in
 the spreadsheet's project, run `previewRankedFunctionMigration`, which
-writes nothing, then `migrateToRankedFunctions`. Deleting the file
+writes nothing, then `migrateToRankedFunctions`; about a minute later, the
+preview again, and the migration once more when it still counts a
+formula, since a first run in Sheets has missed a cell. Deleting the file
 afterwards is optional.
 
 The file's names are its own, so it can stay beside `crypto-price-fetchers`

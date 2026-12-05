@@ -8,8 +8,11 @@
  * It is no part of the file the build step gives. Paste it into the
  * spreadsheet's project in Apps Script, beside crypto-price-fetchers, as a
  * file of its own; run previewRankedFunctionMigration from the editor to
- * see what would change, then migrateToRankedFunctions to change it. The
- * file may be deleted afterwards. The repo's README, in its section
+ * see what would change, then migrateToRankedFunctions to change it; about
+ * a minute later, the preview again, and the migration once more when it
+ * still counts a formula, since a first run in Sheets has missed a cell. A
+ * second run renames only what is left. The file may be deleted
+ * afterwards. The repo's README, in its section
  * Install in Google Sheets, gives the steps.
  *
  * How:
