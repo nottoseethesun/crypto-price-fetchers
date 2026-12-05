@@ -11,10 +11,14 @@
  * The any-time script runs unchanged in the test's thread, through
  * `tests/helpers/sheets-script.js`, against a stand-in MEXC
  * (`test/helpers/stand-in-mexc.js`), a stand-in CoinGecko
- * and, for the waits, a script lock that is never free.
+ * and, for the waits, a script lock that is never free; and, with its
+ * in-editor tests, as the build joins them, against a stand-in that throws
+ * Apps Script's error for its daily quota on every request, with a
+ * stand-in console that keeps each line the tests print.
  */
 
 import { describe, it, expect } from "vitest";
+import { fileURLToPath } from "url";
 import {
   CUSTOM_FUNCTION_LIMIT_MS,
   busyLockService,
@@ -447,5 +451,41 @@ describe("getCryptoPrice's token", () => {
       expect(script.getCryptoPrice(token, time, "UTC", "close", 0)).toBe(
         'Invalid token: give the coin\'s symbol as text, such as "btc"',
       );
+  });
+});
+
+describe("the any-time script's in-editor tests", () => {
+  /** The any-time script's files, with its in-editor tests, as the build joins them. */
+  const withEditorTests = [
+    ...SHEETS_SCRIPT_PATH,
+    fileURLToPath(
+      new URL(
+        "../../src/getPriceOfAnyCryptoAtAnyTime-tests.gs",
+        import.meta.url,
+      ),
+    ),
+  ];
+
+  it("count the invalid token as failed when getCryptoPrice gives no answer of no data, as when Apps Script refuses every request for its daily quota", () => {
+    const lines = [];
+    const script = loadSheetsScript(
+      withEditorTests,
+      () => {
+        throw new Error(
+          "Service invoked too many times for one day: urlfetch.",
+        );
+      },
+      {
+        services: {
+          console: {
+            log: (line) => lines.push(String(line)),
+            warn: () => {},
+            error: () => {},
+          },
+        },
+      },
+    );
+    script.testGetCryptoPrice();
+    expect(lines).toContain("│   - Invalid token");
   });
 });

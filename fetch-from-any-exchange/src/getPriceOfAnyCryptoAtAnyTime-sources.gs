@@ -459,6 +459,7 @@ function getPriceFromCoinGecko(id, utcMs, target) {
   const rangeCached = getCachedResult(rangeCacheKey);
   if (typeof rangeCached === "number") return rangeCached;
 
+  let rangeCut = false;
   if (typeof rangeCached !== "string") {
     const cutBeforeRange = CALL.cutRequests;
     const rangePrice = tryCoinGeckoMarketChartRange(id, utcMs, target);
@@ -470,6 +471,7 @@ function getPriceFromCoinGecko(id, utcMs, target) {
       return rangePrice;
     }
     keepNoData(rangeCacheKey, cutBeforeRange);
+    rangeCut = CALL.cutRequests > cutBeforeRange;
   }
 
   /*-
@@ -482,7 +484,9 @@ function getPriceFromCoinGecko(id, utcMs, target) {
    */
   if (target !== "close") {
     Logger.log(
-      `CoinGecko has no dated ${target} for ${id}: the day's single price answers close only`,
+      rangeCut
+        ? `CoinGecko's request for the prices around the time was cut short, so it gives no ${target} for ${id}`
+        : `CoinGecko has no dated ${target} for ${id}: the day's single price answers close only`,
     );
     return null;
   }

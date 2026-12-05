@@ -183,6 +183,8 @@ function testGetCryptoPrice() {
       tz: "CST",
       mode: "high",
       expectedRange: null,
+      // With no CoinPaprika key, the message goes on about the key
+      expectedMessage: "No data available from any source",
     },
     {
       name: "Future date",
@@ -195,6 +197,7 @@ function testGetCryptoPrice() {
       tz: "CST",
       mode: "high",
       expectedRange: null,
+      expectedMessage: "No data available for future dates",
     },
   ];
 
@@ -237,7 +240,8 @@ function testGetCryptoPrice() {
         console.log("│   Range: N/A (got string/error)");
       }
     } else {
-      isPass = typeof result === "string";
+      isPass =
+        typeof result === "string" && result.startsWith(test.expectedMessage);
       console.log(`│   Expected error: ${isPass ? "PASS" : "FAIL"}`);
     }
 
