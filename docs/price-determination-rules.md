@@ -212,7 +212,10 @@ CoinGecko, Moralis, then CoinPaprika, until the owner ranks them. A cell:
    file; a copy pasted without the build has no such checks, and says so
    in the cell. A symbol's entry
    gives the token's CoinGecko and CoinPaprika ids, and, when it has one,
-   its address and its chain, so the cell's chain is then not read.
+   its address and its chain, so the cell's chain is then not read. An
+   address takes the ids of the entry whose contract it is on the cell's
+   chain, when the list has one: an address may be on two chains, as on
+   Ethereum and PulseChain, each with an entry of its own.
 2. Gives the number the script keeps for it, as the functions above do.
 3. Asks the services in turn, each request taking its turn for the
    script's lock ([Taking Turns for a Price Now](#taking-turns-for-a-price-now)),

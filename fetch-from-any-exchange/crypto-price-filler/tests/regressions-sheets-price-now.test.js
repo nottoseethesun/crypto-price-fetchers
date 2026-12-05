@@ -4,8 +4,10 @@
  * each running in the test's thread: a cell's own cache seconds, the
  * script's cache, the pool a cell names, what a request with no answer
  * gives and the time it keeps, what an answer with a status of 500 or
- * above gives, the wait for the script lock, and the
- * menu's Refresh. The repo's
+ * above gives, the wait for the script lock, the
+ * menu's Refresh, and, of getTokenCurrentPrice and getTokenCurrentFDV,
+ * the token list's entry of an address on two chains and DexTools' FDV
+ * in its answer's metrics. The repo's
  * `docs/engineering.md` (Known Bugs) lists the other
  * files of fixed bugs' tests; a bug found later gets its test in
  * `known-bugs.test.js`, declared with `it.fails` while the bug is there,
@@ -17,7 +19,10 @@
  * `tests/helpers/sheets-script.js`, against a stand-in DexTools and
  * x1.ninja, and, for the wait, a script lock that is never free; the
  * menu's Refresh runs against the spreadsheet of
- * `test/helpers/stand-in-spreadsheet.js` at the repo's top.
+ * `test/helpers/stand-in-spreadsheet.js` at the repo's top. The ranked
+ * services' tests run the script's two files alone, with the address
+ * checks of `lib/address-styles.js` as the runner hands them, against a
+ * stand-in CoinGecko or DexTools.
  */
 
 import { describe, it, expect } from "vitest";
@@ -28,8 +33,21 @@ import {
   noResponse,
   reply,
 } from "./helpers/sheets-script.js";
-import { MENU_AND_DEXTOOLS_SCRIPTS } from "./helpers/regression-runs.js";
+import {
+  CURRENT_PRICE_SCRIPTS,
+  MENU_AND_DEXTOOLS_SCRIPTS,
+} from "./helpers/regression-runs.js";
 import { standInSpreadsheet } from "../../../test/helpers/stand-in-spreadsheet.js";
+import { isEvmAddress, isSvmAddress } from "../../../lib/address-styles.js";
+
+/** The address checks the current-price script reads, as the runner hands them. */
+const ADDRESS_CHECKS = Object.freeze({ isEvmAddress, isSvmAddress });
+
+/** USDC's contract on Ethereum. */
+const USDC = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
+
+/** HEX's contract, the same on Ethereum and on PulseChain, which began as a copy of Ethereum's state. */
+const HEX = "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39";
 
 describe("a cell's own cache seconds", () => {
   const token = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
@@ -241,4 +259,56 @@ describe("the current-price script, while other cells hold the script lock", () 
       );
     },
   );
+});
+
+describe("getTokenCurrentPrice and getTokenCurrentFDV, the ranked services", () => {
+  it("take the ids of the token list's entry for the chain the cell names, when an address is on two chains", () => {
+    const script = loadSheetsScript(
+      CURRENT_PRICE_SCRIPTS,
+      (url) => {
+        const ids = new URL(url).searchParams.get("ids");
+        return [{ current_price: ids === "hex" ? 0.002 : 0.0009 }];
+      },
+      {
+        config: {
+          CURRENT_CONFIG: {
+            PRIORITY: ["coingecko"],
+            SUPPORTED_TOKENS: {
+              phex: {
+                name: "HEX on PulseChain",
+                coingecko_id: "hex-pulsechain",
+                coinpaprika_id: null,
+                contract: HEX,
+                geckoterminal_network: "pulsechain",
+              },
+              hex: {
+                name: "HEX on Ethereum",
+                coingecko_id: "hex",
+                coinpaprika_id: null,
+                contract: HEX,
+                geckoterminal_network: "eth",
+              },
+            },
+          },
+        },
+        services: { ADDRESS_CHECKS },
+      },
+    );
+    expect(script.getTokenCurrentPrice("pulse", HEX)).toBe(0.0009);
+    expect(script.getTokenCurrentPrice("ether", HEX)).toBe(0.002);
+  });
+
+  it("read DexTools' FDV from every field dexToolsGetTokenFDV reads, its metrics' among them", () => {
+    const script = loadSheetsScript(
+      CURRENT_PRICE_SCRIPTS,
+      (url) =>
+        url.endsWith("/info") ? { data: { metrics: { fdv: 5000000 } } } : null,
+      {
+        config: { CURRENT_CONFIG: { PRIORITY: ["dextools"] } },
+        services: { ADDRESS_CHECKS },
+      },
+    );
+    expect(script.dexToolsGetTokenFDV("ether", USDC)).toBe(5000000);
+    expect(script.getTokenCurrentFDV("ether", USDC)).toBe(5000000);
+  });
 });

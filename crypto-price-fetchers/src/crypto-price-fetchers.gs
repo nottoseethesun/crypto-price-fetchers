@@ -612,14 +612,7 @@ function dexToolsGetTokenFDV(
     if (isX1) {
       return fetchX1NinjaFDV(address);
     }
-    const info = fetchDexToolsTokenInfo(blockchain, address);
-    return (
-      info?.fdv ??
-      info?.fullyDilutedValue ??
-      info?.fdvUsd ??
-      info?.metrics?.fdv ??
-      0
-    );
+    return dexToolsFdvOf(fetchDexToolsTokenInfo(blockchain, address));
   });
 
   if (typeof fdv === "number" && fdv > 0) {
@@ -627,6 +620,24 @@ function dexToolsGetTokenFDV(
   }
 
   return fdv;
+}
+
+/**
+ * The FDV a DexTools answer of a token's facts holds, from the first of
+ * the fields it may be in, for dexToolsGetTokenFDV and
+ * getTokenCurrentFDV alike.
+ *
+ * @param {?Object} info - The facts (`fetchDexToolsTokenInfo`)
+ * @return {number} The FDV, or 0 when no field holds one
+ */
+function dexToolsFdvOf(info) {
+  return (
+    info?.fdv ??
+    info?.fullyDilutedValue ??
+    info?.fdvUsd ??
+    info?.metrics?.fdv ??
+    0
+  );
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────

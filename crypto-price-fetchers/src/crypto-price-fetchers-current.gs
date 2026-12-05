@@ -52,7 +52,7 @@
 /* global ADDRESS_CHECKS */
 
 // Declared in crypto-price-fetchers.gs, in the same project:
-/* global CACHE, DEXTOOLS_CONFIG, cacheSecondsOf, poolNamed, dexToolsAddress, withRateLimitProtectionWithin, fetchDexToolsPrice, fetchDexToolsTokenInfo, fetchX1NinjaPrice, fetchX1NinjaFDV, dexToolsBusyMessage, dexToolsQuotaMessage, DEXTOOLS_BUSY_MESSAGES, DEXTOOLS_QUOTA_MESSAGES */
+/* global CACHE, DEXTOOLS_CONFIG, cacheSecondsOf, poolNamed, dexToolsAddress, withRateLimitProtectionWithin, fetchDexToolsPrice, fetchDexToolsTokenInfo, dexToolsFdvOf, fetchX1NinjaPrice, fetchX1NinjaFDV, dexToolsBusyMessage, dexToolsQuotaMessage, DEXTOOLS_BUSY_MESSAGES, DEXTOOLS_QUOTA_MESSAGES */
 
 /**
  * What the build step, and the Node version, lay over this object: the
@@ -284,7 +284,7 @@ function currentTarget(blockchain, token, poolAddresses) {
   const evm = ADDRESS_CHECKS.isEvmAddress(text);
   if (evm || ADDRESS_CHECKS.isSvmAddress(text)) {
     const address = evm ? text.toLowerCase() : text;
-    const entry = entryOfContract(address, evm);
+    const entry = entryOfContract(address, evm, given);
     return targetOn(given, address, evm, null, pool, entry);
   }
   const symbol = text.toLowerCase();
@@ -329,18 +329,26 @@ function targetOn(chain, address, evm, symbol, pool, entry) {
 }
 
 /**
- * The token list's entry whose contract is an address, if any: an EVM
- * address matched in any case, an SVM address exactly. The list's
- * contracts are held to their schema as the build reads the list, so they
- * are compared, not checked again.
+ * The token list's entry whose contract is an address on a chain, if
+ * any: an EVM address matched in any case, an SVM address exactly, and the
+ * chain by the network the entry names at GeckoTerminal. An address may
+ * be on two chains, as on Ethereum and PulseChain, each with an entry of
+ * its own, and ids of its own. The list's contracts are held to their
+ * schema as the build reads the list, so they are compared, not checked
+ * again.
  *
  * @param {string} address - The address, lowercase for EVM
  * @param {boolean} evm - Whether it is an EVM address
- * @return {?Object} The entry, or null
+ * @param {string} chain - The chain the cell names, lowercase
+ * @return {?Object} The entry, or null, as for a chain not in CURRENT_CHAINS
  */
-function entryOfContract(address, evm) {
-  const entry = Object.values(CURRENT_CONFIG.SUPPORTED_TOKENS).find((one) =>
-    sameAddress(one.contract, address, evm),
+function entryOfContract(address, evm, chain) {
+  const network = CURRENT_CHAINS[chain]?.geckoterminal ?? null;
+  const entry = Object.values(CURRENT_CONFIG.SUPPORTED_TOKENS).find(
+    (one) =>
+      network !== null &&
+      one.geckoterminal_network === network &&
+      sameAddress(one.contract, address, evm),
   );
   return entry ?? null;
 }
@@ -521,8 +529,7 @@ function askDexTools(kind, target, call) {
       const isPool = target.pool !== null;
       return fetchDexToolsPrice(target.chain, dexToolsAddress(named), isPool);
     }
-    const info = fetchDexToolsTokenInfo(target.chain, target.address);
-    return info?.fdv ?? info?.fullyDilutedValue ?? info?.fdvUsd ?? 0;
+    return dexToolsFdvOf(fetchDexToolsTokenInfo(target.chain, target.address));
   });
 }
 
