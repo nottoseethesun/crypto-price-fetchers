@@ -93,6 +93,8 @@
  * a time is kept for up to 6 hours and "no data" for up to 5 minutes, so a
  * cell that runs again within that time gives the answer it gave before;
  * Refresh & freeze, below, says when a cell's price stops changing.
+ * MEXC's pair for a coin, or that it lists none, is kept for 6 hours too,
+ * so a pair MEXC lists in that time is used once they are over.
  *
  * ### Average, high, low and close
  *
@@ -306,8 +308,8 @@
  *   1. MEXC       - Primary. Real OHLCV candles (1-minute for about the
  *                   last 30 days, else 1-hour; up to the year when
  *                   nothing traded), of periods already over. Queries
- *                   exchangeInfo to verify the trading pair exists. Skip
- *                   list: grc.
+ *                   exchangeInfo to find the trading pair, which it keeps
+ *                   for 6 hours (MEXC_PAIR_CACHE_SECONDS). Skip list: grc.
  *
  *   2. CoinGecko  - Tries two sub-endpoints in order, both dated:
  *                   a) market_chart/range (24h window, hourly data points)

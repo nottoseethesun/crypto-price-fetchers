@@ -378,6 +378,8 @@ Bitcoin's low, its close times Bitcoin's close, and its average times
 Bitcoin's average; without that candle of Bitcoin, MEXC gives no price.
 So a high or a low priced through Bitcoin can lie beyond any price the
 coin traded at in USD. A coin with neither pair gets no price from MEXC.
+The script keeps the pair it takes, or that MEXC lists neither, for 6
+hours ([Notes](../README.md#notes)).
 
 #### The First Period: the Minute, or the Hour
 

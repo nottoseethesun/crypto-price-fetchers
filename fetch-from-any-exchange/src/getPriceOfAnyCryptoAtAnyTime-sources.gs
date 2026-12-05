@@ -127,10 +127,7 @@ function getPriceFromMEXC(token, utcMs, target) {
     return null;
   }
 
-  const symbols = fetchMEXCSymbols();
-  if (!symbols) return null;
-
-  const pairInfo = findMEXCTradingPair(token, symbols);
+  const pairInfo = mexcPairOf(token);
   if (!pairInfo) return null;
 
   const found = mexcPairPrice(pairInfo.symbol, utcMs, target);
@@ -164,12 +161,44 @@ function mexcSkips(token) {
   return new Set(["grc"]).has(token.toLowerCase());
 }
 
-/** Fetches MEXC exchange symbols list */
+/** How long the script keeps a coin's MEXC pair, or that MEXC lists none, in seconds: 6 hours, the most Apps Script's cache keeps a value. Not a setting. */
+const MEXC_PAIR_CACHE_SECONDS = 21600;
+
+/**
+ * A coin's pair at MEXC (findMEXCTradingPair), from MEXC's list of pairs,
+ * a large answer: kept for MEXC_PAIR_CACHE_SECONDS, as is the answer that
+ * MEXC lists none, so the list is asked for once in that time for each
+ * coin, and a pair MEXC lists in that time is found once the kept answer
+ * runs out. A failed request for the list keeps nothing.
+ *
+ * @param {string} token - The coin's symbol, such as "btc"
+ * @return {?{symbol: string, useBTC: boolean}} The pair, or null when MEXC lists none or the request failed
+ */
+function mexcPairOf(token) {
+  const cache = CacheService.getScriptCache();
+  const key = `mexc_pair_${token.toUpperCase()}`;
+  const kept = cache.get(key);
+  if (kept !== null) {
+    Logger.log(`MEXC pair for ${token}, kept: ${kept}`);
+    return kept === "none" ? null : JSON.parse(kept);
+  }
+  const symbols = fetchMEXCSymbols();
+  if (symbols === null) return null;
+  const pair = findMEXCTradingPair(token, symbols);
+  const value = pair === null ? "none" : JSON.stringify(pair);
+  cache.put(key, value, MEXC_PAIR_CACHE_SECONDS);
+  return pair;
+}
+
+/** MEXC's list of pairs, or null when the request fails or the answer lists none, which only a broken answer does */
 function fetchMEXCSymbols() {
   const url = CONFIG.EXCHANGE_BASE_URL + "/exchangeInfo";
   const label = "MEXC exchangeInfo";
   const body = jsonOf(fetchWithRetries(url, {}, label), label);
-  return body === null ? null : (body.symbols ?? []);
+  const symbols = body?.symbols;
+  if (Array.isArray(symbols) && symbols.length > 0) return symbols;
+  if (body !== null) Logger.log(`${label} listed no pair`);
+  return null;
 }
 
 /** Finds the token's pair quoted in CONFIG.QUOTE_CURRENCY, or else in BTC */

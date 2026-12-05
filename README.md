@@ -720,6 +720,15 @@ allows a call, answered with a server error or a request timeout, or given
 no response), or when it cannot read
 `tz` or `dateStr`; Help lists each message.
 
+###### Notes
+
+- MEXC's list of pairs, in which the script finds a coin's pair, is a
+  large answer, so the script keeps the coin's pair it finds there, or
+  that MEXC lists none for the coin, for 6 hours, the most Apps Script's
+  cache keeps a value, and asks for the list once in that time for each
+  coin. So a pair MEXC lists for a coin within those hours is used only
+  once they are over.
+
 ##### The Menu
 
 The Crypto Price Fetchers menu, in the spreadsheet's menu bar, runs the
