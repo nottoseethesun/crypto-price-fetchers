@@ -6,9 +6,10 @@
  * script's cache, the pool a cell names, what a request with no answer
  * gives and the time it keeps, what an answer with a status of 500 or
  * above gives, the wait for the script lock, the
- * menu's Refresh, and, of getTokenCurrentPrice and getTokenCurrentFDV,
- * the token list's entry of an address on two chains and DexTools' FDV
- * in its answer's metrics. The repo's
+ * menu's Refresh, the busy message for a refusal as one too many from
+ * DexTools or x1.ninja, and, of getTokenCurrentPrice and
+ * getTokenCurrentFDV, the token list's entry of an address on two chains
+ * and DexTools' FDV in each field of its answer. The repo's
  * `docs/engineering.md` (Known Bugs) lists the other
  * files of fixed bugs' tests; a bug found later gets its test in
  * `known-bugs.test.js`, declared with `it.fails` while the bug is there,
@@ -317,5 +318,44 @@ describe("getTokenCurrentPrice and getTokenCurrentFDV, the ranked services", () 
       expect(script.dexToolsGetTokenFDV("ether", USDC)).toBe(5000000);
       expect(script.getTokenCurrentFDV("ether", USDC)).toBe(5000000);
     }
+  });
+});
+
+describe("the current-price script, when DexTools or x1.ninja refuses a request as one too many (429)", () => {
+  /** Wrapped XNT's mint on X1, the same as Wrapped SOL's on Solana. */
+  const wxnt = "So11111111111111111111111111111111111111112";
+
+  /** Wrapped XNT's pool with USDC.X on X1. */
+  const x1Pool = "CAJeVEoSm1QQZccnCqYu9cnNF7TTD2fcUA3E5HQoxRvR";
+
+  /** What a cell shows, in a copy without the menu, when the script was kept busy. */
+  const busy = "⌛ Busy: ask again later";
+
+  /**
+   * Loads the current-price script's two files against a stand-in web that
+   * refuses every request as one too many.
+   *
+   * @param {Object<string, *>} [current={}] - Fields of CURRENT_CONFIG
+   * @returns {Object} The script
+   */
+  const refusingScript = (current = {}) =>
+    loadSheetsScript(CURRENT_PRICE_SCRIPTS, () => reply(429, {}), {
+      config: { CURRENT_CONFIG: current },
+      services: { ADDRESS_CHECKS },
+    });
+
+  it("dexToolsGetTokenPrice and dexToolsGetTokenFDV give the busy message, on X1 too, so the menu's timer runs the cell again", () => {
+    const script = refusingScript();
+    expect(script.dexToolsGetTokenPrice("ether", USDC)).toBe(busy);
+    expect(script.dexToolsGetTokenFDV("ether", USDC)).toBe(busy);
+    expect(script.dexToolsGetTokenPrice("x1", wxnt, x1Pool)).toBe(busy);
+    expect(script.dexToolsGetTokenFDV("x1", wxnt, x1Pool)).toBe(busy);
+  });
+
+  it("getTokenCurrentPrice and getTokenCurrentFDV give the busy message when no other service gives a number", () => {
+    const script = refusingScript({ PRIORITY: ["dextools"] });
+    expect(script.getTokenCurrentPrice("ether", USDC)).toBe(busy);
+    expect(script.getTokenCurrentFDV("ether", USDC)).toBe(busy);
+    expect(script.getTokenCurrentPrice("x1", wxnt, x1Pool)).toBe(busy);
   });
 });

@@ -38,13 +38,13 @@
  *   (`underScriptLock`).
  * - The first number above 0 is kept for the cell's seconds and given. A
  *   service that has no data passes the cell to the next: DexTools and
- *   x1.ninja count an answer with any status below 500 but 200 as no data,
- *   as dexToolsGetTokenPrice does, and the other services an answer of 400
- *   or 404 (`currentJson`). Apps Script's refusal for its daily quota stops
- *   the call with the quota's message; else, when no service gave a
- *   number, one kept busy by the lock, or one of `currentJson`'s refused
- *   as one too many (429), gives the busy message, and one that failed
- *   otherwise `⚠️ API error – check logs`; else 0.
+ *   x1.ninja count an answer with a status below 500 other than 200 and
+ *   429 as no data, as dexToolsGetTokenPrice does, and the other services
+ *   an answer of 400 or 404 (`currentJson`). Apps Script's refusal for its
+ *   daily quota stops the call with the quota's message; else, when no
+ *   service gave a number, one kept busy by the lock, or refused as one too
+ *   many (429), gives the busy message, and one that failed otherwise
+ *   `⚠️ API error – check logs`; else 0.
  * - No service is started once the call has used `CURRENT_CALL_BUDGET_MS`;
  *   the call then gives the busy message when no service gave a number.
  *

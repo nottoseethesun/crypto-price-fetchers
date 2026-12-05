@@ -32,11 +32,12 @@
  *
  * - a number, in USD;
  * - 0, when the service has no data for the token or pool, or refused
- *   the request, with a status below 500; a 0 keeps the sums of the
- *   sheet working, and you can type a number over it;
+ *   the request with a status below 500 other than 429; a 0 keeps the
+ *   sums of the sheet working, and you can type a number over it;
  * - a busy message, when other cells kept the script busy for longer than
- *   it waits for them: `⌛ Busy: Clean up errors`, or, while the menu's
- *   Retry busy cells by itself is on, `⌛ Busy: retrying by itself`;
+ *   it waits for them, or the service refused the request as one too many
+ *   (429): `⌛ Busy: Clean up errors`, or, while the menu's Retry busy
+ *   cells by itself is on, `⌛ Busy: retrying by itself`;
  * - `⌛ Daily request quota used up: Clean up errors later`, or, while the
  *   menu's Retry busy cells by itself is on,
  *   `⌛ Daily request quota used up: retrying by itself`, when Apps Script
@@ -165,15 +166,14 @@
  *
  * - a number, in USD;
  * - 0, when every service asked had no data: DexTools and x1.ninja count
- *   an answer with any status below 500 but 200 as no data, as
- *   dexToolsGetTokenPrice does, and the other services an answer of 400
- *   or 404;
+ *   an answer with a status below 500 other than 200 and 429 as no data,
+ *   as dexToolsGetTokenPrice does, and the other services an answer of
+ *   400 or 404;
  * - the daily quota's message, as for dexToolsGetTokenPrice, when Apps
  *   Script refused a request for its daily quota, which stops the call;
  * - a busy message, when no service gave a number and one was kept busy
- *   by other cells, or DEX Screener, CoinGecko, Moralis or CoinPaprika
- *   refused the request as one too many (429), or the call's 15 seconds
- *   ran out before every service was asked;
+ *   by other cells or refused the request as one too many (429), or the
+ *   call's 15 seconds ran out before every service was asked;
  * - `⚠️ API error – check logs`, when no service gave a number and one
  *   failed otherwise;
  * - `Unknown token "…": …`, when `token` is neither an address nor a
@@ -637,12 +637,14 @@ function dexToolsGetTokenFDV(
 /**
  * The FDV a DexTools answer of a token's facts holds, from the first of
  * the fields it may be in, for dexToolsGetTokenFDV and
- * getTokenCurrentFDV alike.
+ * getTokenCurrentFDV alike; the busy message that stands in for the
+ * facts when DexTools refused the request as one too many is passed on.
  *
- * @param {?Object} info - The facts (`fetchDexToolsTokenInfo`)
- * @return {number} The FDV, or 0 when no field holds one
+ * @param {?Object|string} info - The facts, or the busy message (`fetchDexToolsTokenInfo`)
+ * @return {number|string} The FDV, 0 when no field holds one, or the busy message
  */
 function dexToolsFdvOf(info) {
+  if (typeof info === "string") return info;
   return (
     info?.fdv ??
     info?.fullyDilutedValue ??
@@ -792,7 +794,7 @@ function withRateLimitProtectionWithin(lockWaitMs, callback) {
  * @param {string} blockchain
  * @param {string} address - token or pool address
  * @param {boolean} isPool
- * @return {number} Price or 0
+ * @return {number|string} The price, 0 for no data, or the busy message when DexTools refuses the request as one too many (429)
  */
 function fetchDexToolsPrice(blockchain, address, isPool) {
   const segment = isPool ? "pool" : "token";
@@ -806,6 +808,12 @@ function fetchDexToolsPrice(blockchain, address, isPool) {
     console.log(`[PRICE] HTTP: ${code}`);
 
     if (code >= 500) throw new Error(`DexTools failed with HTTP ${code}`);
+    if (code === 429) {
+      console.warn(
+        `[PRICE] HTTP 429: DexTools refused the request as one too many`,
+      );
+      return dexToolsBusyMessage();
+    }
     if (code !== 200) {
       console.error(
         `[PRICE] HTTP Error ${code}: ${response.getContentText().substring(0, 300)}`,
@@ -830,7 +838,7 @@ function fetchDexToolsPrice(blockchain, address, isPool) {
  *
  * @param {string} blockchain
  * @param {string} tokenAddress
- * @return {Object} Data object or empty {}
+ * @return {Object|string} The data object, {} for no data, or the busy message when DexTools refuses the request as one too many (429)
  */
 function fetchDexToolsTokenInfo(blockchain, tokenAddress) {
   const url = `${BASE_URL}/token/${blockchain}/${tokenAddress}/info`;
@@ -843,6 +851,12 @@ function fetchDexToolsTokenInfo(blockchain, tokenAddress) {
     console.log(`[INFO] HTTP: ${code}`);
 
     if (code >= 500) throw new Error(`DexTools failed with HTTP ${code}`);
+    if (code === 429) {
+      console.warn(
+        `[INFO] HTTP 429: DexTools refused the request as one too many`,
+      );
+      return dexToolsBusyMessage();
+    }
     if (code !== 200) {
       console.error(
         `[INFO] HTTP Error ${code}: ${response.getContentText().substring(0, 300)}`,
@@ -888,7 +902,7 @@ function getOptions() {
  * caller must know which pool to query.
  *
  * @param {string} poolAddress - Pool/pair address on X1 (e.g. an XDEX LP)
- * @return {number} Price in USD or 0
+ * @return {number|string} The price in USD, 0 for no data, or the busy message when x1.ninja refuses the request as one too many (429)
  */
 function fetchX1NinjaPrice(poolAddress) {
   const url = `${X1_BASE_URL}/pools/${poolAddress}`;
@@ -900,6 +914,12 @@ function fetchX1NinjaPrice(poolAddress) {
     console.log(`[X1 PRICE] HTTP: ${code}`);
 
     if (code >= 500) throw new Error(`x1.ninja failed with HTTP ${code}`);
+    if (code === 429) {
+      console.warn(
+        `[X1 PRICE] HTTP 429: x1.ninja refused the request as one too many`,
+      );
+      return dexToolsBusyMessage();
+    }
     if (code !== 200) {
       console.error(
         `[X1 PRICE] HTTP Error ${code}: ${response.getContentText().substring(0, 300)}`,
@@ -933,7 +953,7 @@ function fetchX1NinjaPrice(poolAddress) {
  * file.
  *
  * @param {string} poolAddress - Pool/pair address on X1
- * @return {number} FDV in USD or 0
+ * @return {number|string} The FDV in USD, 0 for no data, or the busy message when x1.ninja refuses the request as one too many (429)
  */
 function fetchX1NinjaFDV(poolAddress) {
   const url = `${X1_BASE_URL}/pools/${poolAddress}`;
@@ -945,6 +965,12 @@ function fetchX1NinjaFDV(poolAddress) {
     console.log(`[X1 FDV] HTTP: ${code}`);
 
     if (code >= 500) throw new Error(`x1.ninja failed with HTTP ${code}`);
+    if (code === 429) {
+      console.warn(
+        `[X1 FDV] HTTP 429: x1.ninja refused the request as one too many`,
+      );
+      return dexToolsBusyMessage();
+    }
     if (code !== 200) {
       console.error(
         `[X1 FDV] HTTP Error ${code}: ${response.getContentText().substring(0, 300)}`,

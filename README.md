@@ -634,9 +634,10 @@ Wrapped XNT's price on X1, in its pool with USDC.X, kept for 10 minutes:
 ```
 
 A cell shows 0 when the service has no data for the token or pool, or
-refused the request, with a status below 500, so that the sheet's sums
-keep working; `⌛ Busy: Clean up errors` when other cells kept
-the script busy for longer than it waits for them;
+refused the request with a status below 500 other than 429, so that the
+sheet's sums keep working; `⌛ Busy: Clean up errors` when other cells kept
+the script busy for longer than it waits for them, or the service refused
+the request as one too many (429);
 `⌛ Daily request quota used up: Clean up errors later` when Apps Script refused a
 request with its error for the daily quota of requests, after which the
 script keeps the refusal for an hour, in which no cell sends a request;
@@ -922,10 +923,11 @@ node bin/end-user/crypto-price-fetchers.js sea-creature-size 0.0005
 
 It prints the number, with exit code 0, or the script's message on stderr,
 with exit code 1. A 0 is the script's answer when the service has no data
-for the token or refused the request, or, for `current-price` and
-`current-fdv`, when no service asked had data, as it gives a cell; a
-request that got no answer, a service that failed, or an answer that
-cannot be read gives the script's message. A `price` or `fdv` run on X1
+for the token or refused the request with a status below 500 other than
+429, or, for `current-price` and `current-fdv`, when no service asked had
+data, as it gives a cell; a refusal as one too many (429), a request that
+got no answer, a service that failed, or an answer that cannot be read
+gives the script's message. A `price` or `fdv` run on X1
 with no `--pool` is refused, with exit code 1, before anything is asked.
 
 ### getPriceOfAnyCryptoAtAnyTime.js

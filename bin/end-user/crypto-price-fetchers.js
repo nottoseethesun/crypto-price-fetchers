@@ -265,11 +265,12 @@ const RESULT_HELP = `
 What it prints:
   The number the script would give a cell: the price, or the FDV, in USD.
   A 0 means that DexTools, or x1.ninja for x1, has no data for the token or
-  pool, or refused the request, or, for current-price and current-fdv,
-  that no service asked had data: the script gives 0 then, so that a
-  sheet's sums keep working. A request that got no answer, a service
-  that failed, or an answer that cannot be read gives the script's
-  message instead, on stderr, with exit code 1; for current-price and
+  pool, or refused the request with a status below 500 other than 429,
+  or, for current-price and current-fdv, that no service asked had data:
+  the script gives 0 then, so that a sheet's sums keep working. A refusal
+  as one too many (429), a request that got no answer, a service that
+  failed, or an answer that cannot be read gives the script's message
+  instead, on stderr, with exit code 1; for current-price and
   current-fdv, a service that fails passes the call to the next, and
   the message comes when no service gave a number. --verbose shows the
   script's log, with what the service answered.`;

@@ -157,9 +157,9 @@ The third argument can name one pool:
 | The cell shows | When |
 | --- | --- |
 | A number, in USD | The service gave a price or FDV. |
-| 0 | The service has no data for the token or pool, or refused the request with a status below 500; for the ranked services, no service asked has data. |
+| 0 | The service has no data for the token or pool, or refused the request with a status below 500 other than 429; for the ranked services, no service asked has data. |
 | `Unknown token "…": …` | The ranked services' token is neither an EVM or SVM address nor the symbol of a token in the token list; the script asks nothing. |
-| `⌛ Busy: Clean up errors`, or `⌛ Busy: retrying by itself` while the menu's Retry busy cells by itself is on | Other cells kept the script busy for more than 20 seconds ([Taking Turns for a Price Now](#taking-turns-for-a-price-now)); for the ranked services, also DEX Screener, CoinGecko, Moralis or CoinPaprika refusing the request as one too many (429), or the call's 15 seconds running out before every service was asked. |
+| `⌛ Busy: Clean up errors`, or `⌛ Busy: retrying by itself` while the menu's Retry busy cells by itself is on | Other cells kept the script busy for more than 20 seconds ([Taking Turns for a Price Now](#taking-turns-for-a-price-now)), or the service refused the request as one too many (429); for the ranked services, also the call's 15 seconds running out before every service was asked. |
 | `⌛ Daily request quota used up: Clean up errors later`, or `⌛ Daily request quota used up: retrying by itself` while the menu's Retry busy cells by itself is on | Apps Script refused a request with its error for the daily quota of requests (`Service invoked too many times for one day`). For an hour, no cell of either script sends a request, though a cell still gives a number the script keeps for it. |
 | `⚠️ API error – check logs` | The request got no answer, the service failed with a status of 500 or above, or its answer could not be read. |
 | `Cache seconds must be a whole number from 1 to 21600, not …` | The fourth argument is another value; the script asks nothing. |
@@ -244,13 +244,13 @@ CoinGecko, Moralis, then CoinPaprika, until the owner ranks them. A cell:
    script knows (`CURRENT_CHAINS`); a symbol with no address is priced
    only by CoinGecko and CoinPaprika, by its ids; and Moralis is asked
    only with a key. An answer of 400 or 404 is no data, and so, from
-   DexTools or x1.ninja, is one with any status below 500 but 200, as for
-   the two functions above.
+   DexTools or x1.ninja, is one with a status below 500 other than 200 and
+   429, as for the two functions above.
 4. When no service gave a number: Apps Script's refusal for its daily
    quota stops the call with the quota's message; else the busy message
-   comes when a service was kept busy by other cells, when DEX Screener,
-   CoinGecko, Moralis or CoinPaprika refused the request as one too many
-   (429), or when the call used its 15 seconds (`CURRENT_CALL_BUDGET_MS`)
+   comes when a service was kept busy by other cells, when a service
+   refused the request as one too many (429), or when the call used its
+   15 seconds (`CURRENT_CALL_BUDGET_MS`)
    before every service was asked, since no service is started after
    them; else `⚠️ API error – check logs` when one failed otherwise; else
    0.

@@ -69,8 +69,8 @@ the log shows each request and its answer.
 ### A price now shows 0
 
 The service had no data for the token or pool, or refused the request with
-a status below 500; for `getTokenCurrentPrice` and `getTokenCurrentFDV`, no
-service asked had data. A 0 keeps the sums of the sheet working, and you
+a status below 500 other than 429; for `getTokenCurrentPrice` and
+`getTokenCurrentFDV`, no service asked had data. A 0 keeps the sums of the sheet working, and you
 can type a number over it.
 
 ### How do I keep a past price from changing?
