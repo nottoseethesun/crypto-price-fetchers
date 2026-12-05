@@ -280,7 +280,7 @@ describe("MEXC's requests that fail", () => {
     );
   });
 
-  it("getCryptoPrice asks the next source when the stand-in MEXC gives no response at all, as a timeout or a refused connection gives, rather than show the error", () => {
+  it("getCryptoPrice asks the next source when the stand-in MEXC gives no response at all to its candle requests, as a timeout or a refused connection gives, rather than show the error", () => {
     const script = exchangeScriptWith(() =>
       noResponse("The operation was aborted due to timeout"),
     );
@@ -320,7 +320,7 @@ describe("waits inside a custom function", () => {
     expect(waited).toBeLessThanOrEqual(CUSTOM_FUNCTION_LIMIT_MS);
   });
 
-  it("getCryptoPrice waits, in all, no longer than CUSTOM_FUNCTION_LIMIT_MS when every source refuses every request as one too many, and shows the busy message, keeping nothing", () => {
+  it("getCryptoPrice waits, in all, no longer than CUSTOM_FUNCTION_LIMIT_MS when every source refuses every request for a price as one too many, and shows the busy message, keeping nothing", () => {
     const sleeps = [];
     let asked = 0;
     const script = loadSheetsScript(
@@ -346,7 +346,7 @@ describe("waits inside a custom function", () => {
     expect(asked).toBeGreaterThan(askedFirst);
   });
 
-  it("getCryptoPrice gives the next source's price when the stand-in MEXC refuses every request as one too many", () => {
+  it("getCryptoPrice gives the next source's price when the stand-in MEXC refuses every candle request as one too many", () => {
     const script = exchangeScriptWith(() => reply(429, {}));
     const time = cellTime(Date.now() - 2 * DAY_MS);
     expect(script.getCryptoPrice("xtm", time, "UTC", "close")).toBe(1.23);

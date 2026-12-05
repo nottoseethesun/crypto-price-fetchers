@@ -10,8 +10,9 @@
  * `docs/project-commands.md`, its test files and helpers named in
  * `docs/engineering.md` or `CLAUDE.md`, its docs' links, and the paths in
  * their code spans that start at the doc's own folder, pointing at what it
- * keeps, and a config-example.json beside each of its
- * config.json files.
+ * keeps, a config-example.json beside each of its config.json files, and
+ * its README's table of api keys in the order the top config-example.json
+ * lists them under `apiKeys`.
  */
 
 import { after, describe, it } from "node:test";
@@ -336,7 +337,7 @@ describe("this repo", () => {
     assert.deepEqual(configExampleProblems(REPO_TOP), []);
   });
 
-  it("lists the services in the README's table of api keys in the order the top config-example.json gives them, the default order of priority, as the README says", () => {
+  it("lists the services in the README's table of api keys in the order the top config-example.json lists them under apiKeys", () => {
     const readme = fs.readFileSync(path.join(REPO_TOP, "README.md"), "utf8");
     const section = readme.split("### 3. The Api Keys")[1].split("\n### ")[0];
     const serviceOf = Object.fromEntries(

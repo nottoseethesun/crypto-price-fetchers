@@ -1,6 +1,7 @@
 /**
- * Tests for build/tools/apps-script-build/help-page.js, which makes the page the Help
- * item of the Crypto Price Fetchers menu shows.
+ * Tests for build/tools/apps-script-build/help-page.js, which makes the
+ * pages the User Manual, How To Get Started and Help items of the Crypto
+ * Price Fetchers menu show.
  * @module test/help-page.test
  *
  * `helpSection` is tested on texts written here and on the repo's own

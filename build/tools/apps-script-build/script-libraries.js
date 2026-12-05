@@ -12,10 +12,10 @@
  * themselves (`apps-script-runner/script-worker.js`); `libraryPart` gives
  * the part of the built file that declares the same global in the sheet.
  *
- * How: the module and the packages it imports are compiled with esbuild
- * into one script: one bundle, ES2020, minified, with the packages'
- * license comments kept, whose code runs inside a function of its own and
- * whose one top-level name is the global, `var <global> = (() => …)();`.
+ * How: esbuild compiles the module and the packages it imports into one
+ * script, asked to bundle them (`bundle`), as a function run at once whose
+ * result it names the global (`format: "iife"`, `globalName`), for ES2020,
+ * minified, with license comments kept inline.
  * The compile's entry exports only the functions named. The build's tests
  * load the built file with the Apps Script services alone
  * (`test/apps-script-build.test.js`).

@@ -8,7 +8,8 @@
  * @module bin/end-user/crypto-price-fetchers
  *
  * What: the same answers as the Sheets functions `dexToolsGetTokenPrice`,
- * `dexToolsGetTokenFDV`, `getTokenCurrentPrice` and `getTokenCurrentFDV`,
+ * `dexToolsGetTokenFDV`, `getTokenCurrentPrice`, `getTokenCurrentFDV` and
+ * `getSeaCreatureSize`,
  * worked out by the same code, because this file runs the script's two
  * files themselves, unchanged, through the shared runner
  * (`apps-script-runner/`). The `.gs` file's header says what the functions
@@ -38,7 +39,7 @@
  *   with the password in `API_KEYS_PASSWORD`, which `bin/unlock-api-keys.sh`
  *   keeps for a terminal, or asks for the password. With no DexTools or
  *   x1.ninja key saved, the script sends the placeholder written in it,
- *   which the service refuses; with no CoinGecko or CoinPaprika key, it
+ *   which is no key; with no CoinGecko or CoinPaprika key, it
  *   asks CoinGecko's public api and CoinPaprika's free server without one;
  *   and with no Moralis key, it does not ask Moralis.
  *   `npm run api-keys` saves the keys.
@@ -56,10 +57,10 @@
  *   script, so the schema refuses it, as it refuses an api key, which is
  *   no setting.
  *
- * What differs from the sheet: it runs on this computer, so there is no
- * 30-second limit per call, though getTokenCurrentPrice and
- * getTokenCurrentFDV still start no service after their 15 seconds
- * (`CURRENT_CALL_BUDGET_MS`), and no daily cap on requests. The cache and the
+ * What differs from the sheet: it runs on this computer, where the runner
+ * limits no call's time and counts no requests against a daily cap, though
+ * getTokenCurrentPrice and getTokenCurrentFDV still start no service after
+ * their 15 seconds (`CURRENT_CALL_BUDGET_MS`). The cache and the
  * time of the last call, which spaces calls out, last while the script is
  * open: one run of the command line. The sheet's menu, which the build
  * step adds from `src/crypto-price-fetchers-menu.gs`, is not here.

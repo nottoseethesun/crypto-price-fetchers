@@ -184,7 +184,7 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     assertNoKey(result.output);
   });
 
-  it("gives a file that loads as one Apps Script project, with the keys, the menu and the Help page set", async () => {
+  it("gives a file that loads as one Apps Script project, with the keys, the menu, the Help page and the User Manual set, and the address checks compiled in, which refuse an EVM address whose checksum fails", async () => {
     const result = await build(["apps-script"]);
     const context = loadBuilt(result.copies[0].text);
     const read = (expression) => vm.runInContext(expression, context);

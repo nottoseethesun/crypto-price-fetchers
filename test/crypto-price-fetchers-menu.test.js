@@ -558,7 +558,7 @@ describe("Refresh & freeze historical prices", () => {
 });
 
 describe("the menu's settings", () => {
-  it("run no more than 20 cells at once", () => {
+  it("run no more than 20 cells at once, within a run's time, its waits and its pause that add up to less than 6 minutes", () => {
     const { script } = loadMenu({ tabs: { Sheet1: [] } });
     const config = vm.runInContext("MENU_CONFIG", script);
     assert.ok(config.BLOCK_SIZE <= 20);

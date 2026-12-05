@@ -2,8 +2,8 @@
  * Tests of getTokenCurrentPrice and getTokenCurrentFDV, the current-price
  * script's functions that ask the price services in the order of priority
  * for current values (`crypto-price-fetchers-current.gs`): the token a
- * cell names, the order, the services passed over, the failures, and what
- * each service's answer gives.
+ * cell names, the order, the services passed over, the failures, the
+ * number kept, the script lock, and what each service's answer gives.
  * @module tests/sheets-current-values.test
  *
  * The script's two files run unchanged in the test's thread
@@ -188,7 +188,7 @@ describe("the order of priority for current values", () => {
     expect(servicesOf(asked)).toEqual(["dextools", "dexscreener"]);
   });
 
-  it("is the one the build lays over the script, and a service it does not name is not asked", () => {
+  it("is the one the build lays over the script, a service it does not name is not asked, and a chain no service can price an address on gives 0, asking nothing", () => {
     const { script, asked } = load(
       {
         dextools: DEXTOOLS(1.5),
@@ -298,7 +298,7 @@ describe("getTokenCurrentPrice and getTokenCurrentFDV, when services fail", () =
 });
 
 describe("getTokenCurrentPrice and getTokenCurrentFDV: the number kept", () => {
-  it("keep a number above 0 for the cell's seconds, and give it again without asking", () => {
+  it("give a number above 0 again, asking nothing, when the cell asks again with the same seconds", () => {
     const { script, asked } = load({ dextools: DEXTOOLS(1.5) });
     expect(script.getTokenCurrentPrice("ether", USDC, [], 60)).toBe(1.5);
     expect(script.getTokenCurrentPrice("ether", USDC, [], 60)).toBe(1.5);
@@ -353,7 +353,7 @@ describe("getTokenCurrentPrice and getTokenCurrentFDV: the script lock", () => {
   it("wait for the lock, all of a call's requests together, no longer than LOCK_WAIT_MS, and give the busy message, sending nothing, when it stays held", () => {
     const waits = [];
     const held = {
-      // Holds the thread for the wait asked, as Apps Script's tryLock does while another call holds the lock
+      // Holds the thread for the wait asked, standing in for a lock another call holds
       tryLock: (ms) => {
         waits.push(ms);
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);

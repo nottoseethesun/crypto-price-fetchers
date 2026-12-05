@@ -11,8 +11,8 @@
  * script's Node version would set as it opens the script: the fields of
  * its shipped defaults, config-example.json, with those of the
  * config.json that version reads, and the api keys, laid over them,
- * and the pages the menu's User Manual and Help items show
- * (`USER_MANUAL_PAGE.HTML`, `HELP_PAGE.HTML`).
+ * and the pages the menu's User Manual, How To Get Started and Help items
+ * show (`USER_MANUAL_PAGE.HTML`, `GET_STARTED_PAGE.HTML`, `HELP_PAGE.HTML`).
  *
  * How:
  *
@@ -203,7 +203,7 @@ function joinParts(preamble, parts) {
  * @param {Object} options - What goes in
  * @param {string} options.preamble - The comment that opens the file
  * @param {ScriptPart[]} options.parts - The parts, in the order they run
- * @param {Object<string, Object>} options.values - Fields to set, by object: the config's, the keys laid over them, and `HELP_PAGE.HTML`
+ * @param {Object<string, Object>} options.values - Fields to set, by object: the config's, the keys laid over them, and the three pages' HTML
  * @param {string[]} [options.required=[]] - Functions the loaded file must hold, by dotted name
  * @returns {string} The file's text, ready to paste
  * @throws {Error} When two parts declare one name, the text does not load, a field is missing, or a required function is not there

@@ -33,7 +33,7 @@
  *   functions.
  *
  * When an item ends, a message at the bottom right of the sheet says what
- * it did. The first time you choose an item, Google asks you to approve
+ * it did. The first time you choose an item, you are asked to approve
  * what the script may do: approve it once.
  *
  * ### The items
@@ -45,10 +45,10 @@
  *   run again.
  * - Refresh: runs again each cell, in every tab, that asks for a price now
  *   or calls a `DEX_SCREENER_` function. The script keeps a price or FDV
- *   now above 0 for 5 minutes, or for the seconds the cell's fourth
- *   argument gives, and gives it again when asked within that time; a 0 or
- *   a message is asked for again. So a refreshed cell shows a value at most
- *   that old. Cells that call `getCryptoPrice` are left as they are.
+ *   now above 0 for 5 minutes as shipped (the CACHE_SECONDS setting), or
+ *   for the seconds the cell's fourth argument gives, and gives it again
+ *   when asked within that time; a 0 or a message is asked for again. So a
+ *   refreshed price-now cell shows a value at most that old. Cells that call `getCryptoPrice` are left as they are.
  * - Refresh & freeze historical prices (this tab): on the tab you are on,
  *   runs again each cell that calls `getCryptoPrice`, then replaces each
  *   formula that gave a number with that number. A cell that gave a
@@ -70,8 +70,8 @@
  * ### How a cell runs again
  *
  * Clean up errors and Refresh run a cell again by editing its formula. Each
- * adds a `!` to the end of the formula, and a second later puts back the
- * formula as you typed it, so the cell shows `#ERROR!` for that second.
+ * adds a `!` to the end of the formula, which breaks it, and a second later
+ * puts back the formula as you typed it.
  * They work on 20 cells at a time, and wait for those results before the
  * next 20. A cell whose formula changes while they run, as when you sort
  * the tab, is left alone and named in the message.

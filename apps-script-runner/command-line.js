@@ -13,7 +13,8 @@
  *   script as config values or Script Properties, only once the arguments
  *   are parsed, so that `--help` never asks for a password; runs the call;
  *   and returns the exit code. A number the script returns
- *   is printed on stdout, with exit code 0. Anything else it returns, such
+ *   is printed on stdout, with exit code 0, and so is the text a function
+ *   of `textAnswers` returns. Anything else it returns, such
  *   as the message a cell would show, goes to stderr with exit code 1, and
  *   so does a call that fails. Help goes to stdout with exit code 0, and a
  *   mistake in the arguments to stderr with exit code 1.

@@ -21,7 +21,7 @@ each item of the menu does. The questions below are the ones it leaves.
 Choose Crypto Price Fetchers > Clean up errors, which runs the cell
 again. The cell got no price this time: other cells kept the script busy,
 a service refused the request as one too many, or a request got no answer
-in time. Retry busy cells by itself is off, so the cell does not run again
+in time, or, for a past price, failed with a server error. Retry busy cells by itself is off, so the cell does not run again
 by itself.
 
 ### Can the busy cells run again by themselves?
@@ -62,8 +62,8 @@ has run again.
 
 ### A cell shows `⚠️ API error – check logs`
 
-The request for a price now got no answer, or an answer the script could
-not read. The cell asks again the next time it runs: choose Refresh. To
+The request for a price now got no answer, the service failed, with a
+status of 500 or above, or its answer could not be read. The cell asks again the next time it runs: choose Refresh. To
 see what the service answered, open Extensions > Apps Script, choose
 `testDexToolsVerbose` in the list of functions at the top, and click Run:
 the log shows each request and its answer.

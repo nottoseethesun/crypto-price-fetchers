@@ -8,7 +8,8 @@
  * The script, fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs with its
  * `-requests.gs` and `-sources.gs`, runs unchanged in the test's thread
  * (`helpers/sheets-script.js`), against a stand-in MEXC that lists XTMUSDT
- * and gives a candle for any period (`test/helpers/stand-in-mexc.js`), and
+ * and gives a candle for any period (`test/helpers/stand-in-mexc.js`), or
+ * that fails the request for its list, or lists no pair, and
  * a stand-in cache that keeps values in memory, as the runner's does, and
  * records each value put, with its seconds.
  */

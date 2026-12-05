@@ -11,7 +11,9 @@
  * held to its schemas and to the values written in its script, and the apis and
  * headers the key store checks CoinGecko's keys at to those the any-time
  * script sends them to. A config.json is then checked against the schemas
- * as the runner and the build check it.
+ * as the runner and the build check it. Last, each script's order of
+ * priority, as committed, is held to the one the top config-example.json
+ * lists under `priceServices`.
  */
 
 import { after, before, describe, it } from "node:test";
@@ -37,7 +39,7 @@ import { loadAppsScript } from "../apps-script-runner/load-apps-script.js";
 import { KINDS } from "../lib/settings-schema.js";
 import { makeTempFolder, removeTempFolders } from "./helpers/temp-folders.js";
 
-/** The repo's top folder, whose config.json lists the services. */
+/** The repo's top folder, whose config-example.json lists the services. */
 const REPO_TOP = fileURLToPath(new URL("..", import.meta.url));
 
 /** The fixture script the check's own tests run on. */

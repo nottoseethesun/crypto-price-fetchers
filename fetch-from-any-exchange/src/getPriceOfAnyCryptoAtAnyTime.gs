@@ -122,7 +122,8 @@
  *   the hour, 2 hours, 4 hours, day, week (from Monday), month and year, in
  *   UTC, and the first period in which something traded gives the average
  *   of its high and low, whatever the mode. When the next period up is not
- *   over yet, or nothing traded in the year, the next source answers. When
+ *   over yet, MEXC gives no candle at all of the day that holds the time,
+ *   or nothing traded in the year, the next source answers. When
  *   MEXC gives no candle of the minute or hour, or the request fails, the
  *   script first asks for the day before, to see that the coin traded
  *   before the time: with a candle, it goes on; with none, or when that
@@ -137,9 +138,9 @@
  *   UTC the next day, which ends the time's UTC day, asked for from 00:50
  *   UTC that day; before then, CoinGecko gives no price.
  * - CoinPaprika: the UTC day that holds the time, from 00:00 to 23:59:59,
- *   taken only once the day is over. For `"close"` only, when the day is
- *   older than the plan's candles reach: its price at 00:00 UTC the next
- *   day, which ends the day.
+ *   taken only once the day is over. For `"close"` only, when the plan's
+ *   candles do not reach the day, or the day's candle holds no price: its
+ *   price at 00:00 UTC the next day, which ends the day.
  *
  * ### Refresh & freeze
  *
@@ -251,7 +252,8 @@
  *     The 2 hours join their
  *     two hour candles and the year its twelve month candles. The first
  *     window whose volume is above 0 gives the average of its high and
- *     low, whatever the mode. A failed request for a larger window leaves
+ *     low, whatever the mode; a day with no candle at all ends the search,
+ *     and MEXC gives no price. A failed request for a larger window leaves
  *     the script to go on up, since the pair traded before the time. A
  *     coin for which MEXC lists no pair against the quote currency
  *     (QUOTE_CURRENCY, below, USDT as written), but one against BTC, is
@@ -279,7 +281,7 @@
  *     close. A plan reaches only so many days back for candles: the free
  *     plan, the last 24 hours, which hold no day already over, since a
  *     day's candle begins 24 hours before the day ends. For
- *     an older day, close takes instead the price at 00:00 UTC of the next
+ *     an older day, or a day whose candle holds no price, close takes instead the price at 00:00 UTC of the next
  *     day, which is the price at the day's end, 24:00 UTC, so the script
  *     asks for the date after the time's on purpose;
  *     that one price answers close only.

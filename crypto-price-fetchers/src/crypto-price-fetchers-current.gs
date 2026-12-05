@@ -474,13 +474,14 @@ function answerOfProtected(given) {
  * spacing (`withRateLimitProtectionWithin`), as DexTools' own requests
  * go: the request waits for the lock only as long as the call has left of
  * DEXTOOLS_CONFIG.LOCK_WAIT_MS, so a call's waits for the lock, all
- * together, last no longer. What the lock gives in place of the request's
- * own answer, a message for a lock not got in time, for Apps Script's
- * refusal for its daily quota, kept or new, or for a request that threw,
- * is read back as the failure it says.
+ * together, last no longer. A message the request or the lock gives in
+ * place of an answer, busy for a lock not got in time or for DexTools' or
+ * x1.ninja's refusal as one too many (429), the daily quota's, kept or
+ * new, or the API error's for a request that threw, is read back as the
+ * failure it says.
  *
  * @param {{startedMs: number}} call - The call, for the script lock (`underScriptLock`)
- * @param {function(): (number|Object)} request - Sends the request: a number, or an answer
+ * @param {function(): (number|string|Object)} request - Sends the request: a number, the busy message DexTools' and x1.ninja's requests give for a 429, or an answer
  * @return {Object} The answer
  */
 function underScriptLock(call, request) {

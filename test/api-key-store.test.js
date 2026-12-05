@@ -362,7 +362,7 @@ describe("askPassword and openSecretPrompt", () => {
   });
 });
 
-describe("setApiKey, getApiKey and getApiKeyType", () => {
+describe("setApiKey, getApiKey, getApiKeyType and the orders of priority", () => {
   it("keep a key for the run, give null for a service with none, and forget a key set to null", () => {
     setApiKey("holdertest", "held-key");
     assert.equal(getApiKey("holdertest"), "held-key");
@@ -382,7 +382,7 @@ describe("setApiKey, getApiKey and getApiKeyType", () => {
     assert.equal(getApiKeyType("holdertest"), null);
   });
 
-  it("refuse a key that is not a string that is not empty, and a type that is neither that nor null", () => {
+  it("refuse a key that is not a string that is not empty, a type that is neither that nor null, and an order of priority that is not a list of names, or for a job there is none of", () => {
     assert.throws(() => setApiKey("holdertest", ""), TypeError);
     assert.throws(() => setApiKey("holdertest", 42), TypeError);
     assert.throws(() => setApiKey("holdertest", "held-key", ""), TypeError);

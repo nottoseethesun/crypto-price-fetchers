@@ -6,7 +6,8 @@
  * The requests go to a stand-in web server on this computer, through
  * Node's own fetch, or to a stand-in fetch (`helpers/stand-in-web.js`), so
  * the tests ask nothing outside the computer. The script is
- * `fixtures/runner-check.gs`.
+ * `fixtures/runner-check.gs`. Last, the runner's shipped defaults are
+ * read and held to their schema.
  */
 
 import { after, before, describe, it } from "node:test";

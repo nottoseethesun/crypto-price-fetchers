@@ -6,7 +6,9 @@
  * every problem listed; checks settings about to be written by the same
  * rule (`checkSettings`); and reads a tool's two settings files, its
  * shipped defaults with the owner's file laid over them
- * (`readLaidSettings`).
+ * (`readLaidSettings`); reads shipped defaults that may leave out the
+ * settings named optional (`readShippedSettings`); and lays one object of
+ * settings over another (`laySettings`).
  * @module test/settings-file.test
  *
  * The files are written in a temp folder of the tests' own

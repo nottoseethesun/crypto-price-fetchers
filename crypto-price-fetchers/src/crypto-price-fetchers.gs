@@ -3,11 +3,13 @@
  * (FDV) in USD, from DexTools, or from x1.ninja for X1
  *
  * PURPOSE
- *   Two custom functions for Google Sheets, Google's spreadsheet app,
- *   `dexToolsGetTokenPrice` and `dexToolsGetTokenFDV`. They ask DexTools, a service that prices tokens
- *   from the pools of decentralized exchanges, through its public api v2.
- *   For X1, they ask x1.ninja, a service
- *   that does the same for X1 (see X1 ROUTING below). The build step of the
+ *   Custom functions for Google Sheets, Google's spreadsheet app:
+ *   `dexToolsGetTokenPrice` and `dexToolsGetTokenFDV`, which ask DexTools,
+ *   a service that prices tokens from the pools of decentralized exchanges,
+ *   through its public api v2, or, for X1, x1.ninja, a service that does
+ *   the same for X1 (see X1 ROUTING below); and `getSeaCreatureSize`.
+ *   crypto-price-fetchers-current.gs, in the same project, adds
+ *   `getTokenCurrentPrice` and `getTokenCurrentFDV`. The build step of the
  *   crypto-price-fetchers repo, `npm run build apps-script` (npm is the
  *   package manager of Node, the program that runs JavaScript outside a
  *   browser), puts this file in the one file to paste into a spreadsheet's
@@ -149,8 +151,9 @@
  *   write it. When a symbol's entry gives an address and a chain, the
  *   script uses those, and does not read `chain`.
  * - `pool`: optional, written as for dexToolsGetTokenPrice. DEX Screener
- *   reads it, and DexTools for a price; on X1, x1.ninja is asked for it
- *   first.
+ *   reads it, and DexTools for a price. On X1, x1.ninja is asked for it
+ *   first; with no pool there, only CoinGecko and CoinPaprika can price a
+ *   token, by its ids in the token list.
  * - `seconds`: as for dexToolsGetTokenPrice.
  *
  * A service that cannot price what the cell names is skipped. DEX Screener,
@@ -330,7 +333,8 @@ const X1_CONFIG = {
 /* global cleanUpErrors */
 
 /**
- * What a cell shows when the call got no script lock within LOCK_WAIT_MS:
+ * What a cell shows when the call got no script lock within LOCK_WAIT_MS,
+ * or DexTools or x1.ninja refused its request as one too many (429):
  * with the menu, while its timer is off; while its timer is on; and
  * without the menu, as in the script's Node version. The menu's Clean up
  * errors runs again each cell that shows one of them.
@@ -380,8 +384,8 @@ function dexToolsMessageOf(messages) {
 
 /**
  * The start of the error the script reads as Apps Script's refusal for
- * its daily quota of requests, as in "Service invoked too many times for
- * one day: urlfetch." (`EXCHANGE_QUOTA_REFUSAL` in the any-time script).
+ * its daily quota of requests (`EXCHANGE_QUOTA_REFUSAL` in the any-time
+ * script).
  *
  * @type {string}
  */
@@ -540,7 +544,7 @@ function dexToolsAddress(address) {
  * @param {string|Array<Array<string>>} [poolAddresses=[]] - Optional: a pool's address, as text or a cell, or [[poolAddress, unused]]
  *                                 Use when you want price from specific pool
  * @param {number} [cacheSeconds=DEXTOOLS_CONFIG.CACHE_SECONDS] - The seconds to keep the answer, a whole number from 1 to 21600; the config's when absent or empty
- * @return {number|string} Price in USD, or 0 (for math) / friendly string on timeout
+ * @return {number|string} The price in USD; 0 for no data, which keeps a sheet's sums working; or a message: busy, the daily quota's, the API error's, or the one on cache seconds
  */
 function dexToolsGetTokenPrice(
   blockchain,
@@ -599,7 +603,7 @@ function dexToolsGetTokenPrice(
  *                                 pool address). Ignored by the
  *                                 DexTools path (FDV is per-token).
  * @param {number} [cacheSeconds=DEXTOOLS_CONFIG.CACHE_SECONDS] - The seconds to keep the answer, a whole number from 1 to 21600; the config's when absent or empty
- * @return {number|string} FDV in USD, or 0 (for math) / friendly string on timeout
+ * @return {number|string} The FDV in USD; 0 for no data, which keeps a sheet's sums working; or a message: busy, the daily quota's, the API error's, or the one on cache seconds
  */
 function dexToolsGetTokenFDV(
   blockchain,
@@ -1112,7 +1116,7 @@ function testDexToolsFunctions(verbose = false) {
     // Diagnostic when numeric zero is returned
     if (isNumber && result === 0) {
       console.log(
-        "→ Possible causes: no data available from DexTools, API error, rate limit",
+        "→ Possible causes: DexTools has no data for it, or refused the request with a status below 500 other than 429",
       );
       console.log(
         "→ Note: 0 is returned intentionally so spreadsheet math still works.",

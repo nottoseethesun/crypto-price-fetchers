@@ -119,7 +119,7 @@ Examples:
     $ npm run api-keys -- check-password
 
 Exit codes:
-  0  every key asked for is saved or skipped, and an order of priority is saved, unless the project lists fewer than two services; check-password: the password opens the keys
+  0  every key asked for is saved or skipped, and an order of priority is saved for each list of two services or more; check-password: the password opens the keys
   1  a key was not saved, the input ended before an order of priority was typed, the password does not open the keys, or the arguments were wrong`;
 
 /** What the help of `set` says after its arguments. */
@@ -133,8 +133,8 @@ Examples:
 
 Exit codes:
   0  the key is saved, or Enter alone was typed, which saves nothing and
-     leaves a key already saved as it was; and an order of priority is saved,
-     unless the project lists fewer than two services
+     leaves a key already saved as it was; and an order of priority is saved
+     for each list of two services or more
   1  the key was not saved, as when its service refuses it, the input ended
      before an order of priority was typed, or the project names no such service`;
 
@@ -152,8 +152,8 @@ Examples:
     (then type: 2 1 3 4 5)
 
 Exit codes:
-  0  an order of priority is saved, or the project lists fewer than two
-     services, which need none
+  0  an order of priority is saved for each list of two services or more,
+     or no list holds two, which need none
   1  the input ended before an order was typed, or the arguments were wrong`;
 
 /** What the help of `check-password` says after its usage. */

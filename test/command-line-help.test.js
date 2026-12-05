@@ -13,7 +13,9 @@
  * to the repo: every npm target and bin that
  * runs a JavaScript file, and every file that declares a command with
  * commander, must be in it, so a command line added later is held to the
- * rule as well. A fourth checks that the checks find what a help lacks.
+ * rule as well. A fourth checks that the checks find what a help lacks,
+ * and a fifth that `helpOf` and `helpIntoClosedPipe` run a command line
+ * with the environment it is given.
  */
 
 import { after, describe, it } from "node:test";

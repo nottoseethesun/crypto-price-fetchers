@@ -87,7 +87,7 @@ command gives that file.
 
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
-| `build` | `apps-script`, `--help` | `apps-script` first reads the settings each Node version, the script's twin that runs it on Node, reads, its shipped defaults in its config-example.json with its config.json laid over them, and checks them as that Node version does, stopping, with every problem listed, when a file sets a field the script does not take or a value of the wrong kind, or the shipped defaults leave a field out. It then asks whether to include the Google Sheets functions of DEX Screener (Enter or y includes them, n leaves them out), naming the commit of DEX Screener's repo they come from, and saying that the step is optional and that a build that fails should be run again with n. On a yes, it checks that those files are the ones this repo pinned: it downloads each and compares its SHA-256 with the one written in the repo, the check `audit:dex-screener` runs on its own; then it prints the result and compiles the files it checked. Then it opens the saved keys, as the programs do, and joins the menu, the address checks of `lib/address-styles.js`, compiled with the packages they import, every Sheets script and DEX Screener's functions into one file, with the keys, the orders of priority, the token list, those settings, and the pages of the menu's User Manual, How To Get Started and Help set at its end. It puts the file on the clipboard, says how to paste it, waits for Enter, and clears the clipboard. With no clipboard tool installed, on a Linux desktop with Homebrew or apt, it offers the install `os-dependencies` runs; declined, failed, or with no install to offer, it warns that the keys go to disk in the clear, then writes the file to `dist/apps-script/crypto-price-fetchers.gs`, readable by the owner alone. It takes no other argument; `--help` gives its exit codes. | `npm run build apps-script` |
+| `build` | `apps-script`, `--help` | `apps-script` first reads the settings each Node version, the script's twin that runs it on Node, reads, its shipped defaults in its config-example.json with its config.json laid over them, and checks them as that Node version does, stopping, with every problem listed, when a file sets a field the script does not take or a value of the wrong kind, or the shipped defaults leave a field out. It then asks whether to include the Google Sheets functions of DEX Screener (Enter or y includes them, n leaves them out), naming the commit of DEX Screener's repo they come from, and saying that the step is optional and that a build that fails should be run again with n. On a yes, it checks that those files are the ones this repo pinned: it downloads each and compares its SHA-256 with the one written in the repo, the check `audit:dex-screener` runs on its own; then it prints the result and compiles the files it checked. Then it opens the saved keys, as the programs do, and joins the menu, the address checks of `lib/address-styles.js`, compiled with the packages they import, every Sheets script and DEX Screener's functions into one file, with the keys, the orders of priority, the token list, those settings, and the pages of the menu's User Manual, How To Get Started and Help set at its end. It puts the file on the clipboard, says how to paste it, waits for Enter, and clears the clipboard. With no clipboard tool installed, on a Linux desktop with Homebrew or apt, it offers the install `os-dependencies` runs; declined, failed, or with no install to offer, it warns, when the file holds a key, that the keys go to disk in the clear, then writes the file to `dist/apps-script/crypto-price-fetchers.gs`, readable by the owner alone. It takes no other argument; `--help` gives its exit codes. | `npm run build apps-script` |
 
 ---
 
@@ -187,7 +187,7 @@ crypto-price-filler's command line and its backfill, the Summ price filler, the 
 keeps the key store's password for a terminal, the runner of actionlint, which `lint` and `audit:actionlint` run, and the developer's check of the current-price script's ranked services against the real ones, in `util/dev-tools/`, whose use [The Developer's Tools](dev-tools.md) describes. The other programs in `bin/end-user/` and
 `bin/` run through the npm targets above, the key manager as `api-keys`
 and the Summ CSV writer as `summ-csv`, or, the versions tool, in the
-projects that install this repo (See Also, below). Each Node command
+projects that install this repo, but LP Ranger (See Also, below). Each Node command
 line answers `--help` with its options, examples and exit codes;
 [the README's Run](../README.md#run) shows those an end user runs at
 work, the backfill among them, and
@@ -210,7 +210,7 @@ password script and the runner of actionlint.
 ## See Also
 
 This repo's bin, `github-project-deps`, the versions tool, is no command
-of this repo: the projects that install this repo run it, as
+of this repo: the projects that install this repo run it, but LP Ranger, as
 `npm run github-project-deps -- main` or `-- release`. Its bin `summ-csv`
 is the command above, for a project that installs this repo, and its bin
 `run-actionlint` is the actionlint of `lint` above.

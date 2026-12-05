@@ -487,8 +487,8 @@ xsel on Linux, pbcopy on macOS, clip on Windows. When none is installed,
 on a Linux desktop with Homebrew or apt, the build offers the install
 `npm run os-dependencies` runs ([step 2](#2-operating-system-programs)),
 and runs it on a yes. Declined, failed, or with no install to offer, the
-build says first that your api keys will be written to disk in the clear,
-then writes the file to
+build says first, when the file holds a key, that your api keys will be
+written to disk in the clear, then writes the file to
 `dist/apps-script/crypto-price-fetchers.gs`, which git ignores, readable
 by you alone, and prints its path and how to paste it, never its text.
 Delete it once it is pasted.
@@ -731,12 +731,13 @@ period is over:
 - `tz` is the time zone of that time, by its abbreviation: UTC, GMT, EST,
   EDT, CST, CDT, MST, MDT, PST or PDT, as the script is written; left
   empty, UTC.
-- `mode` is `"average"`, the average of the period's highest and lowest
-  price, unless it is `"high"`, `"low"` or `"close"`, the price at the
-  period's end, or, from CoinGecko, its hourly price nearest the time, or,
-  when its hourly prices are empty, its price at 00:00 UTC the next day,
-  which ends the time's UTC day. When MEXC has to widen its period to
-  find a trade, every mode gets that period's average.
+- `mode` is the price to give: `"average"`, the average of the period's
+  highest and lowest price, the default; `"high"`, its highest; `"low"`,
+  its lowest; or `"close"`, the price at the period's end, or, from
+  CoinGecko, its hourly price nearest the time, or, when its hourly prices
+  are empty, its price at 00:00 UTC the next day, which ends the time's
+  UTC day. When MEXC has to widen its period to find a trade, every mode
+  gets that period's average.
 
 XTM's average price at the time in cell C2, read in UTC, as in the
 [Screenshot](#screenshot):
@@ -953,7 +954,9 @@ for the token or refused the request with a status below 500 other than
 429, or, for `current-price` and `current-fdv`, when no service asked had
 data, as it gives a cell; a refusal as one too many (429), a request that
 got no answer, a service that failed, or an answer that cannot be read
-gives the script's message. A `price` or `fdv` run on X1
+gives the script's message, for `current-price` and `current-fdv` only
+when no service gave a number, since each such service passes the call to
+the next. A `price` or `fdv` run on X1
 with no `--pool` is refused, with exit code 1, before anything is asked.
 
 ### getPriceOfAnyCryptoAtAnyTime.js
@@ -1225,9 +1228,10 @@ holding the same settings with their default values. Each program reads
 its example as its shipped defaults, and each setting in its
 `config.json` takes the place of the same one there, so that file needs
 only the settings you change. The runner, which runs the Sheets scripts
-under Node, keeps its own shipped default in
+under Node, keeps its own shipped defaults in
 `apps-script-runner/config-example.json`: the time a script's request
-may take. The build writes the two
+may take, and how long its cache keeps a value a script puts in it with
+no time of its own. The build writes the two
 Node versions' settings, the shipped defaults with `config.json` laid over
 them, into the Sheets file, with the token list, so a spreadsheet runs on the settings the Node
 versions run on. The header of
@@ -1412,8 +1416,8 @@ moves it, and
 [Which version they install](docs/architecture.md#which-version-they-install)
 explains how.
 
-LP Ranger uses the key store, the DexTools client and the time-limited
-fetch. The other three also take their checks from here. Their lint runs this repo's
+LP Ranger uses the key store, the DexTools and Moralis clients and the
+time-limited fetch. The other three also take their checks from here. Their lint runs this repo's
 bin `run-actionlint`, which runs actionlint from its author's release and
 refuses the archive unless its SHA-256 is the one this repo pins, and
 `no-or-default`, this repo's ESLint rule against a default made with

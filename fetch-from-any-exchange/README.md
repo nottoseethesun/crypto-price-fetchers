@@ -158,7 +158,8 @@ Bitcoin's highest price in the period around 14:30, US Central time, on
 
 The repo's README, under
 [A Past Price](../README.md#a-past-price-getcryptoprice), describes every
-argument, and each message a cell shows in place of a price.
+argument, and when a cell shows a message in place of a price; the User
+Manual lists each message.
 
 ### crypto-price-filler.js
 
@@ -237,9 +238,9 @@ Each tool keeps its own list of the ids each service knows a token by:
 - **crypto-price-filler:** `supported-tokens.json`, which also names a
   pool token's contract and chains
 
-Current tokens: BTC, XMR, GRC, XTM (and any token listed on MEXC) in the
-Apps Script; BTC, GRC, XTM, XTZ and HEX on PulseChain (`phex`) in
-crypto-price-filler.
+Current tokens: BTC, XMR, GRC, XTM and any other coin MEXC lists, by its
+ticker, in the Apps Script; every token its `supported-tokens.json` lists,
+in crypto-price-filler.
 
 ## Contributing
 

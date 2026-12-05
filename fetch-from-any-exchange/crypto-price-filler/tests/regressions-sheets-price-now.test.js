@@ -24,7 +24,9 @@
  * `test/helpers/stand-in-spreadsheet.js` at the repo's top. The ranked
  * services' tests run the script's two files alone, with the address
  * checks of `lib/address-styles.js` as the runner hands them, against a
- * stand-in CoinGecko or DexTools.
+ * stand-in CoinGecko or DexTools; the tests of a refusal as one too many
+ * run them alone too, against a stand-in web that refuses every request
+ * with 429.
  */
 
 import { describe, it, expect } from "vitest";
@@ -48,7 +50,7 @@ const ADDRESS_CHECKS = Object.freeze({ isEvmAddress, isSvmAddress });
 /** USDC's contract on Ethereum. */
 const USDC = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
 
-/** HEX's contract, the same on Ethereum and on PulseChain, which began as a copy of Ethereum's state. */
+/** HEX's contract, the same address on Ethereum and on PulseChain. */
 const HEX = "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39";
 
 describe("a cell's own cache seconds", () => {
@@ -84,7 +86,7 @@ describe("a cell's own cache seconds", () => {
     return { script, asked, kept };
   }
 
-  it("dexToolsGetTokenPrice and dexToolsGetTokenFDV refuse cache seconds outside 1 to 21600 with a message, asking DexTools nothing", () => {
+  it("dexToolsGetTokenPrice and dexToolsGetTokenFDV refuse cache seconds that are not a whole number from 1 to 21600 with a message, asking DexTools nothing", () => {
     const { script, asked } = scriptWithDexTools();
     for (const name of ["dexToolsGetTokenPrice", "dexToolsGetTokenFDV"]) {
       for (const seconds of [0, 21601, 2.5, "five"]) {
@@ -328,7 +330,7 @@ describe("the current-price script, when DexTools or x1.ninja refuses a request 
   /** Wrapped XNT's pool with USDC.X on X1. */
   const x1Pool = "CAJeVEoSm1QQZccnCqYu9cnNF7TTD2fcUA3E5HQoxRvR";
 
-  /** What a cell shows, in a copy without the menu, when the script was kept busy. */
+  /** The busy message a copy of the script without the menu gives. */
   const busy = "⌛ Busy: ask again later";
 
   /**
@@ -344,7 +346,7 @@ describe("the current-price script, when DexTools or x1.ninja refuses a request 
       services: { ADDRESS_CHECKS },
     });
 
-  it("dexToolsGetTokenPrice and dexToolsGetTokenFDV give the busy message, on X1 too, so the menu's timer runs the cell again", () => {
+  it("dexToolsGetTokenPrice and dexToolsGetTokenFDV give the busy message, on X1 too", () => {
     const script = refusingScript();
     expect(script.dexToolsGetTokenPrice("ether", USDC)).toBe(busy);
     expect(script.dexToolsGetTokenFDV("ether", USDC)).toBe(busy);

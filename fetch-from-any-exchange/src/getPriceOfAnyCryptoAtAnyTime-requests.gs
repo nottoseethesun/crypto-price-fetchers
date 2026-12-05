@@ -247,8 +247,7 @@ function exchangeMessageOf(messages) {
 
 /**
  * The start of the error the script reads as Apps Script's refusal for
- * its daily quota of requests, as in "Service invoked too many times for
- * one day: urlfetch.".
+ * its daily quota of requests.
  *
  * @type {string}
  */

@@ -6,7 +6,8 @@
  * project: every Sheets script of the repo, joined, with the api keys
  * saved in the repo (`npm run api-keys`), the settings each script's Node
  * version reads, its shipped defaults with its config.json laid over
- * them, and the pages the menu's User Manual and Help items show, all set
+ * them, and the pages the menu's User Manual, How To Get Started and Help
+ * items show, all set
  * at its end, so no key is typed into a script by hand.
  * DEX Screener's Google Sheets functions go in too when the person
  * building says so. The file goes to the clipboard, with how to paste it.
@@ -22,7 +23,8 @@
  *   current-price script's two files, with the keys of the services it
  *   asks, and getPriceOfAnyCryptoAtAnyTime.gs with its requests, its
  *   sources and its in-editor tests, with the CoinGecko and CoinPaprika
- *   keys.
+ *   keys; and last, DEX Screener's functions, when the person building
+ *   includes them.
  * - Each script's shipped defaults, the `config-example.json` its spec
  *   names (`shippedConfigFile`), and its config.json are read first and
  *   checked against the spec's schemas of the script's config objects
