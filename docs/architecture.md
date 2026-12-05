@@ -460,10 +460,13 @@ their clients:
   token, up to 10 pages, each with the token it lists first, and
   `pairListingFirst` picks the deepest of those that list the token first,
   leaving out a pair Moralis marks inactive.
-- GeckoTerminal (`geckoterminal.js`) gives a pool's candles. The pool is,
-  of the first pools GeckoTerminal ranks for the
+- GeckoTerminal (`geckoterminal.js`) gives a pool's candles. For a price
+  now, `bestPool` picks, of the first pools GeckoTerminal ranks for the
   token, the deepest that traded in the last day and holds the token on
-  one of its sides. The settings a caller gives choose the api the client
+  one of its sides; for a price at a past time, `poolsByLiquidity` gives
+  those that hold the token, deepest first, without reading the last
+  day's trading, and crypto-price-filler asks each in turn for the
+  candle of the time. The settings a caller gives choose the api the client
   asks (`geckoTerminalSettings`):
   - Without a key, GeckoTerminal's own api. `fetchCandles` asks no page
     older than 180 days, and the client keeps every such caller in the

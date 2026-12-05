@@ -198,12 +198,7 @@ A new clone installs both packages, by the one `npm ci` of
 
 ## Known Bugs
 
-| Bug | Its test, in crypto-price-filler's `tests/known-bugs.test.js` |
-| --- | --- |
-| GeckoTerminal's source (`sources/geckoterminal.js`) chooses a token's pool by today's trading, so a token whose pools are idle today gets no price for any time | GeckoTerminal's choice of pool, for a price at a past time › reads it from a pool that has a candle then, though none of the token's pools traded in the last day |
-| The same choice takes a shallow pool that traded today over a deeper one that has the candle of the time asked | GeckoTerminal's choice of pool, for a price at a past time › reads it from a deeper pool that has a candle then, though a shallower pool traded in the last day and has none |
-
-A bug found in committed code gets a test in
+None is known. A bug found in committed code gets a test in
 crypto-price-filler's `tests/known-bugs.test.js`, declared with `it.fails`,
 so it passes while the bug is present, and a row here, in a table of the
 bug and its test's name. The test goes in a commit of its own, before the

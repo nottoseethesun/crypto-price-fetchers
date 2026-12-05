@@ -11,7 +11,11 @@
  * prices of that period, with the volume traded. `tokenInfo` gives a
  * token's name and symbol, and the CoinGecko coin id GeckoTerminal gives for it.
  * `tokenPools` lists the pools that trade a token, in GeckoTerminal's
- * order, and `bestPool` picks the one to read its price from.
+ * order. `bestPool` picks the one to read its price from now: the deepest
+ * that traded in the last day. `poolsByLiquidity` gives the ones to read
+ * its price at a past time from, deepest first, without reading the last
+ * day's trading, which tells nothing of a past time, for a caller that
+ * tries each in turn for the candle of that time.
  * `candlePage` gives up to a thousand of a pool's candles that opened
  * before a time, and `fetchCandles` every candle between two times.
  * `candleAt` and `priceAt` find a time's candle and price in a list of
@@ -359,6 +363,26 @@ export function bestPool(pools, considered) {
   return candidates.reduce((best, pool) =>
     pool.liquidityUsd > best.liquidityUsd ? pool : best,
   );
+}
+
+/**
+ * The pools to read a token's price at a past time from, in the order to
+ * try them: of the first pools GeckoTerminal lists, those the token is on
+ * one side of, deepest first. Unlike `bestPool`, it does not read what a
+ * pool traded in the last day, which tells nothing of a past time: a pool
+ * idle today may have the candle of the time asked. A pool the token is on
+ * neither side of is left out, since its candles cannot be asked for the
+ * token.
+ *
+ * @param {TokenPool[]} pools - The pools, as `tokenPools` lists them
+ * @param {number} considered - How many of the first pools to consider
+ * @returns {TokenPool[]} The pools to try, deepest first; none when none qualifies
+ */
+export function poolsByLiquidity(pools, considered) {
+  return pools
+    .slice(0, considered)
+    .filter((pool) => pool.address !== "" && pool.side !== null)
+    .sort((a, b) => b.liquidityUsd - a.liquidityUsd);
 }
 
 /**

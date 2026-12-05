@@ -613,21 +613,24 @@ asks GeckoTerminal and the sources after it.
 GeckoTerminal gives a pool's candles of each minute and
 hour:
 
-- The pool: of the first pools GeckoTerminal lists for the token, 10 by
-  default (`GECKOTERMINAL_TOP_POOLS_CONSIDERED`), the filler takes the
-  one that holds the most value in USD among those that traded in the
-  last 24 hours and hold the token. It picks the pool once a
-  run, from the pools as they stand when it runs, and prices every row
-  from that pool.
-- The candle: that of the minute that holds the row's time, or, when
-  nothing traded in that minute, so that GeckoTerminal made no candle of
-  it, that of the hour that holds it. The filler asks for the newest
-  candle that opened before the period's last second, and takes it only
-  if it opened when the period began. The candle gives its high, low or
-  close, in USD. When nothing traded in that hour either, GeckoTerminal
-  gives no price.
-- While the minute, or the hour the filler would ask for, is not over,
-  GeckoTerminal gives no price.
+- The pools: of the first pools GeckoTerminal lists for the token, 10 by
+  default (`GECKOTERMINAL_TOP_POOLS_CONSIDERED`), those that hold the
+  token, the one that holds the most value in USD first. The filler asks
+  them in that order for the row's candle, and takes the first it gets.
+  What a pool traded in the last 24 hours is not read: it tells nothing of
+  a past time, and a pool idle today may have the candle of the time
+  asked. The filler lists the pools once a run, as they stand when it
+  runs.
+- The candle: from each pool in turn, that of the minute that holds the
+  row's time, or, when nothing traded in that minute in that pool, so that
+  GeckoTerminal made no candle of it, that of the hour that holds it; a
+  pool with neither passes the row to the next. The filler asks for the
+  newest candle that opened before the period's last second, and takes it
+  only if it opened when the period began. The candle gives its high, low
+  or close, in USD. When no pool has either candle, GeckoTerminal gives no
+  price.
+- While the minute is not over, GeckoTerminal gives no price; while the
+  hour is not over, the filler asks each pool for its minute only.
 - With no CoinGecko key saved, or a Demo key, the filler asks
   GeckoTerminal's own api, back from the end of the row's minute or hour,
   and a row older than about 180 days gets no price from it. With a key of

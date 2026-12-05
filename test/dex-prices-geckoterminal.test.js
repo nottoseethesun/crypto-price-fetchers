@@ -18,6 +18,7 @@ import {
   GECKO_TERMINAL_API_URL,
   bestPool,
   geckoTerminalSettings,
+  poolsByLiquidity,
   tokenInfo,
   tokenPools,
 } from "../dex-prices/geckoterminal.js";
@@ -228,14 +229,21 @@ describe("tokenPools", () => {
   });
 });
 
+/**
+ * A pool as `tokenPools` lists it.
+ *
+ * @param {string} address - Its address
+ * @param {number} liquidityUsd - The value it holds, in USD
+ * @param {number} volume24hUsd - What traded in it over the last day, in USD
+ * @param {?string} side - The token's side of it, or null for neither
+ * @returns {Object} The pool
+ */
+function pickablePool(address, liquidityUsd, volume24hUsd, side) {
+  return { address, name: address, liquidityUsd, volume24hUsd, side };
+}
+
 describe("bestPool", () => {
-  const pool = (address, liquidityUsd, volume24hUsd, side) => ({
-    address,
-    name: address,
-    liquidityUsd,
-    volume24hUsd,
-    side,
-  });
+  const pool = pickablePool;
 
   it("picks the deepest of the pools considered that trade the token on one of their sides", () => {
     const pools = [
@@ -255,5 +263,34 @@ describe("bestPool", () => {
       null,
     );
     assert.equal(bestPool([], 10), null);
+  });
+});
+
+describe("poolsByLiquidity", () => {
+  const pool = pickablePool;
+
+  it("gives the pools considered that hold the token on one of their sides, deepest first, whatever they traded in the last day", () => {
+    const pools = [
+      pool("0xa", 100, 5, "base"),
+      pool("0xb", 900, 0, "base"),
+      pool("0xc", 800, 5, null),
+      pool("", 700, 5, "base"),
+      pool("0xd", 300, 0, "quote"),
+      pool("0xe", 5000, 5, "base"),
+    ];
+
+    assert.deepEqual(
+      poolsByLiquidity(pools, 5).map((one) => one.address),
+      ["0xb", "0xd", "0xa"],
+    );
+    assert.deepEqual(
+      poolsByLiquidity(pools, 6).map((one) => one.address),
+      ["0xe", "0xb", "0xd", "0xa"],
+    );
+  });
+
+  it("gives none when no pool considered holds the token on a side", () => {
+    assert.deepEqual(poolsByLiquidity([pool("0xc", 800, 5, null)], 10), []);
+    assert.deepEqual(poolsByLiquidity([], 10), []);
   });
 });

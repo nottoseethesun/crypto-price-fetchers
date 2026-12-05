@@ -191,8 +191,8 @@ Settings and tokens:
   committed config-example.json beside it, holds BACKFILL_HIGHEST and
   BACKFILL_LOWEST, the backfill a run makes when no --backfill flag is
   typed, and GECKOTERMINAL_TOP_POOLS_CONSIDERED, how many of the pools
-  GeckoTerminal lists for a pool token are weighed when the tool picks the
-  one it reads. A --backfill flag typed against the other's setting, the
+  GeckoTerminal lists for a pool token are asked, deepest first, for a
+  row's candle. A --backfill flag typed against the other's setting, the
   two flags typed together, or the two settings both true stop the run.
   INPUT_COLUMNS names the two columns the input file needs, each by the
   text its name holds: a file that lacks one stops the run before a price

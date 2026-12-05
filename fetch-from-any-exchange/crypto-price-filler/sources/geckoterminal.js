@@ -11,13 +11,17 @@
  * whose request for a candle is refused with a 401 gets null, and the
  * provider chain asks the next source.
  *
- * How: the pool is,
+ * How: the pools are,
  * of the first `GECKOTERMINAL_TOP_POOLS_CONSIDERED` pools GeckoTerminal
- * ranks for the token (`config-example.json`), the deepest that traded
- * over the last day and holds the token on one of its sides. The pool and
- * the token's side of it are looked up once a run and kept in the run's
- * cache (`utils/cache.js`), under a key that leads with the chain. A
- * period's candle is asked as the newest candle of that side that opened
+ * ranks for the token (`config-example.json`), those that hold the token
+ * on one of their sides, deepest first (`poolsByLiquidity`), whatever they
+ * traded over the last day, which tells nothing of a past time. They and
+ * the token's side of each are looked up once a run and kept in the run's
+ * cache (`utils/cache.js`), under a key that leads with the chain. Each
+ * pool in turn is asked for the candle of the time: the minute's, or, when
+ * nothing traded in it in that minute, the hour's, asked only once the
+ * hour is over; a pool with neither passes the time to the next. A period's
+ * candle is asked as the newest candle of the token's side that opened
  * before the period's last second, and taken only if it opened when the
  * period began.
  * Every request goes through the shared GeckoTerminal client
@@ -37,12 +41,12 @@
  */
 
 import {
-  bestPool,
   candleAt,
   candlePage,
   candlePrice,
   geckoTerminalSettings,
   periodEndSeconds,
+  poolsByLiquidity,
   tokenPools,
 } from "../../../dex-prices/geckoterminal.js";
 import { getApiKey, getApiKeyType } from "../../../api-key-store/index.js";
@@ -68,26 +72,82 @@ function apiChoice() {
 }
 
 /**
- * The pool to read a token's price from, and the token's side of it, from
- * the run's cache or, the first time, from GeckoTerminal.
+ * The pools to read a token's price at a past time from, deepest first,
+ * each with the token's side of it (`poolsByLiquidity`), from the run's
+ * cache or, the first time, from GeckoTerminal.
  *
  * @param {import('./moralis.js').PoolToken} token - The token
  * @param {Object} settings - How to ask GeckoTerminal (`geckoTerminalSettings`)
- * @returns {Promise<{address: string, side: string}|null>} The pool's address and the token's side, or null when no pool qualifies
+ * @returns {Promise<Array<{address: string, side: string}>>} The pools' addresses and the token's side of each; none when no pool qualifies
  */
-async function poolFor(token, settings) {
-  const cacheKey = `${token.network}_geckoterminal_pool_${token.contract.toLowerCase()}`;
+async function poolsFor(token, settings) {
+  const cacheKey = `${token.network}_geckoterminal_pools_${token.contract.toLowerCase()}`;
   const cached = getCache(cacheKey);
   if (cached !== undefined) return cached;
   const pools = await tokenPools(
     { network: token.network, token: token.contract },
     settings,
   );
-  const best = bestPool(pools, loadConfig().GECKOTERMINAL_TOP_POOLS_CONSIDERED);
-  const pool =
-    best === null ? null : { address: best.address, side: best.side };
-  setCache(cacheKey, pool);
-  return pool;
+  const tried = poolsByLiquidity(
+    pools,
+    loadConfig().GECKOTERMINAL_TOP_POOLS_CONSIDERED,
+  ).map((pool) => ({ address: pool.address, side: pool.side }));
+  setCache(cacheKey, tried);
+  return tried;
+}
+
+/**
+ * The timeframes whose period that holds a time is over, so that its
+ * candle is final, in the order to ask them; each that is not over is
+ * logged when verbose. An hour ends no sooner than the minutes in it, so
+ * none is over while the minute is not.
+ *
+ * @param {number} seconds - The time, in unix seconds
+ * @param {Object} settings - How to ask GeckoTerminal, whose clock gives the present (`geckoTerminalSettings`)
+ * @param {boolean} verbose - Whether to log
+ * @returns {Array<string>} The timeframes, of 'minute' and 'hour'
+ */
+function timeframesOver(seconds, settings, verbose) {
+  const over = [];
+  for (const timeframe of TIMEFRAMES) {
+    if (settings.now() >= periodEndSeconds(seconds, timeframe) * 1000) {
+      over.push(timeframe);
+    } else {
+      logv(verbose, 1, `GeckoTerminal: the ${timeframe} is not over`);
+    }
+  }
+  return over;
+}
+
+/**
+ * The candle that holds a time, from one pool: of the timeframes given, in
+ * their order, the first whose candle the pool has.
+ *
+ * @param {import('./moralis.js').PoolToken} token - The token
+ * @param {{address: string, side: string}} pool - The pool, and the token's side of it (`poolsFor`)
+ * @param {number} seconds - The time, in unix seconds
+ * @param {Array<string>} timeframes - The timeframes to ask, in order (`timeframesOver`)
+ * @param {Object} settings - How to ask GeckoTerminal (`geckoTerminalSettings`)
+ * @returns {Promise<{candle: number[]}|{refused: true}|null>} The candle; or `refused` when the api refused the request with a 401, as it does every pool's for a time out of its reach; or null when the pool has no candle then
+ */
+async function candleFromPool(token, pool, seconds, timeframes, settings) {
+  for (const timeframe of timeframes) {
+    const page = await candlePage(
+      {
+        network: token.network,
+        pool: pool.address,
+        timeframe,
+        token: pool.side,
+        beforeSeconds: periodEndSeconds(seconds, timeframe) - 1,
+        limit: 1,
+      },
+      settings,
+    );
+    if (page.outOfReach) return { refused: true };
+    const candle = candleAt(page.candles, seconds, timeframe);
+    if (candle !== null) return { candle };
+  }
+  return null;
 }
 
 /**
@@ -108,40 +168,37 @@ export async function getPriceFromGeckoTerminal(
   const settings = geckoTerminalSettings(apiChoice());
   const seconds = Math.floor(utcMs / 1000);
   try {
-    const pool = await poolFor(token, settings);
-    if (pool === null) {
+    const timeframes = timeframesOver(seconds, settings, verbose);
+    if (timeframes.length === 0) return null;
+    const pools = await poolsFor(token, settings);
+    if (pools.length === 0) {
       logv(
         verbose,
         1,
-        `GeckoTerminal has no trading pool for ${token.contract}`,
+        `GeckoTerminal has no pool that holds ${token.contract}`,
       );
       return null;
     }
-    for (const timeframe of TIMEFRAMES) {
-      const end = periodEndSeconds(seconds, timeframe);
-      if (settings.now() < end * 1000) {
-        logv(verbose, 1, `GeckoTerminal: the ${timeframe} is not over`);
-        return null;
-      }
-      const page = await candlePage(
-        {
-          network: token.network,
-          pool: pool.address,
-          timeframe,
-          token: pool.side,
-          beforeSeconds: end - 1,
-          limit: 1,
-        },
+    for (const pool of pools) {
+      const found = await candleFromPool(
+        token,
+        pool,
+        seconds,
+        timeframes,
         settings,
       );
-      if (page.outOfReach) {
+      if (found === null) continue;
+      if ("refused" in found) {
         logv(verbose, 1, `${settings.name} refused the candle request (401)`);
         return null;
       }
-      const candle = candleAt(page.candles, seconds, timeframe);
-      if (candle !== null) return candlePrice(candle, target);
+      return candlePrice(found.candle, target);
     }
-    logv(verbose, 1, `GeckoTerminal has no candle for ${token.contract} then`);
+    logv(
+      verbose,
+      1,
+      `GeckoTerminal has no candle for ${token.contract} then, in any of its ${pools.length} pools`,
+    );
     return null;
   } catch (err) {
     logv(verbose, 1, `GeckoTerminal failed: ${err.message}`);
