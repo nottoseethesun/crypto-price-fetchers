@@ -566,27 +566,6 @@ installs this repo takes its newest commit with this repo's bin
 `github-project-deps`, in its mode `main`
 ([github-project-deps.js](docs/engineering.md#github-project-depsjs)).
 
-**A spreadsheet set up before 20 November 2026** must lose three script
-files, once. They are not files on your computer or in the repo: they are
-script files inside the spreadsheet's project in Apps Script, the editor
-where you select all and paste the built file (Extensions > Apps Script),
-listed under Files at its left, beside `crypto-price-fetchers`:
-
-- `getCryptoPriceFromCentralizedExchange`
-- `getCryptoPriceFromCentralizedExchange-sources`
-- `getCryptoPriceFromCentralizedExchange-tests`
-
-An install before that day pasted each Sheets script into a script file of
-its own, and these three hold the any-time script under its earlier name.
-They declare names the pasted file declares too, such as `CONFIG`, so
-while they are there the project stops at its first run, on a name
-already declared, and no function of the pasted file works. After the
-first paste of the built file, delete each of the three in Apps Script:
-its ⋮ menu in the Files list, then Delete. When the build put DEX
-Screener's functions in, delete too, the same way, the script file you
-made from DEX Screener's own code, the one that declares functions such as
-`DEX_SCREENER_PAIR_PROP`.
-
 ---
 
 ## Uninstall
