@@ -16,7 +16,6 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   GECKO_TERMINAL_API_URL,
-  bestPool,
   geckoTerminalSettings,
   poolsByLiquidity,
   tokenInfo,
@@ -241,30 +240,6 @@ describe("tokenPools", () => {
 function pickablePool(address, liquidityUsd, volume24hUsd, side) {
   return { address, name: address, liquidityUsd, volume24hUsd, side };
 }
-
-describe("bestPool", () => {
-  const pool = pickablePool;
-
-  it("picks the deepest of the pools considered that trade the token on one of their sides", () => {
-    const pools = [
-      pool("0xa", 100, 5, "base"),
-      pool("0xb", 900, 0, "base"),
-      pool("0xc", 800, 5, null),
-      pool("0xd", 300, 5, "quote"),
-      pool("0xe", 5000, 5, "base"),
-    ];
-    assert.equal(bestPool(pools, 4).address, "0xd");
-    assert.equal(bestPool(pools, 5).address, "0xe");
-  });
-
-  it("gives none when no pool considered qualifies", () => {
-    assert.equal(
-      bestPool([pool("", 1, 1, "base"), pool("0xb", 1, 0, "base")], 10),
-      null,
-    );
-    assert.equal(bestPool([], 10), null);
-  });
-});
 
 describe("poolsByLiquidity", () => {
   const pool = pickablePool;
