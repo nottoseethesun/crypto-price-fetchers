@@ -2,7 +2,7 @@
  * Unit tests for Price fetching orchestration
  * @module tests/price.test
  *
- * `getCryptoPrice` asks the pool sources (Moralis, then GeckoTerminal) for
+ * `getCryptoPrice` asks the pool sources (Moralis and GeckoTerminal) for
  * a token that names a contract, and the Sheets script's sources (MEXC,
  * CoinGecko, CoinPaprika, through `exchange.js`), each skipped when the
  * token's entry names no id for it, in the order the script's rule gives
@@ -31,6 +31,7 @@ vi.mock("../sources/moralis.js", () => ({
 
 vi.mock("../sources/geckoterminal.js", () => ({
   getPriceFromGeckoTerminal: vi.fn(),
+  usesPaidCoinGeckoKey: vi.fn(() => false),
 }));
 
 vi.mock("../utils/cache.js", () => ({

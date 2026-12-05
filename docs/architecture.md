@@ -369,7 +369,7 @@ priority ([The Order of the Filler's Sources](price-determination-rules.md#the-o
 
 - For a token whose entry in `supported-tokens.json` names its contract
   and chains, the pool sources: Moralis (`sources/moralis.js`), when a
-  Moralis key is saved, then GeckoTerminal (`sources/geckoterminal.js`),
+  Moralis key is saved, and GeckoTerminal (`sources/geckoterminal.js`),
   through the price clients (see
   [Prices of Tokens That Trade in Pools](#prices-of-tokens-that-trade-in-pools)).
 - For every token, MEXC, CoinGecko and CoinPaprika: the any-time
@@ -460,10 +460,12 @@ their clients:
   token, up to 10 pages, each with the token it lists first, and
   `pairListingFirst` picks the deepest of those that list the token first,
   leaving out a pair Moralis marks inactive.
-- GeckoTerminal (`geckoterminal.js`) gives a pool's candles. The pool is,
-  of the first pools GeckoTerminal ranks for the
-  token, the deepest that traded in the last day and holds the token on
-  one of its sides. The settings a caller gives choose the api the client
+- GeckoTerminal (`geckoterminal.js`) gives a pool's candles.
+  `poolsByLiquidity` gives, of the first pools GeckoTerminal ranks for a
+  token, those that hold it on one of their sides, deepest first, without
+  reading the last day's trading, and crypto-price-filler asks each in
+  turn for the candle of a row's time, passing over one whose request
+  fails, with a 401 or any other error, until the last. The settings a caller gives choose the api the client
   asks (`geckoTerminalSettings`):
   - Without a key, GeckoTerminal's own api. `fetchCandles` asks no page
     older than 180 days, and the client keeps every such caller in the
@@ -551,6 +553,11 @@ decides which the current-price script asks.
   It numbers the services in their order of priority, asks for an order
   when none is saved for them, typed as those numbers, highest priority
   first, and `npm run api-keys -- rank` changes it (`key-ranking.js`).
+  As it asks for an order, it shows, below the services, the note the
+  project's manager gives for each one listed (`rankingNotes`): this
+  repo's says that with a
+  paid plan's CoinGecko key, ranking CoinGecko ranks GeckoTerminal too
+  ([The Order of the Filler's Sources](price-determination-rules.md#the-order-of-the-fillers-sources)).
 - `source ./bin/unlock-api-keys.sh`, a script in the repo's `bin/`, asks
   for the password once, checks that it opens the keys saved, and keeps it
   for that terminal in `API_KEYS_PASSWORD`.

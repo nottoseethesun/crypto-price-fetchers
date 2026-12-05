@@ -28,8 +28,8 @@
  * the run's order of priority in `CONFIG.API_KEY_PRIORITY`.
  * With verbose on, each line the script logs is printed.
  *
- * Fit: `price.js` asks these after the pool sources, until the keys are
- * ranked otherwise (`sourceOrder`). The script's header
+ * Fit: `price.js` asks these with the pool sources, in the order its
+ * `sourceOrder` gives. The script's header
  * says how each source prices a time; a fix to a source goes in the
  * script, where it reaches the sheet and this tool alike.
  */

@@ -8,8 +8,10 @@
  * What: `askPriority` shows the services in their order of priority,
  * numbered from 1, asks for a new order, typed as those numbers, highest
  * priority first, and saves it in the key file (`savePriority`); Enter
- * alone keeps the order shown, and saves it. `typedOrder` reads what was
- * typed.
+ * alone keeps the order shown, and saves it. Below the list, it shows the
+ * note the project gives for each service listed that has one, such as
+ * what ranking that service also ranks (`rankingNotes`, `key-manager.js`).
+ * `typedOrder` reads what was typed.
  *
  * How: what is typed must hold each number from 1 to the count of services
  * once, separated by spaces or commas; anything else is refused, saying
@@ -63,6 +65,7 @@ function exampleOrder(count) {
  * @property {string} file - The key file
  * @property {{write: function(string): void}} stderr - Where the question and messages go
  * @property {function(string): Promise<?string>} askLine - Asks a question and gives the line typed, or null when the input ended first
+ * @property {Object<string, string>} [notes={}] - A line to show below the list, by the name `apiKeys` lists the service it is about under, for each service listed that has one
  */
 
 /**
@@ -83,6 +86,11 @@ export async function askPriority(spec, services, saved) {
   );
   for (const [index, service] of services.entries())
     spec.stderr.write(`  ${index + 1}. ${service.name}\n`);
+  const notes = spec.notes ?? {};
+  for (const service of services) {
+    if (Object.hasOwn(notes, service.service))
+      spec.stderr.write(`${notes[service.service]}\n`);
+  }
   for (;;) {
     const typed = await spec.askLine(
       `Order of priority, highest first, by number, such as ${exampleOrder(services.length)} (Enter alone keeps the order above): `,

@@ -91,10 +91,10 @@ function pool(address, liquidity, volume, side) {
 
 /**
  * Answers as a stand-in GeckoTerminal: two pools for pHEX, the deeper one idle
- * for a day, and candles of the trading one from `candles`.
+ * for a day, and the candles of either from `candles`.
  *
- * @param {function(string): Array} candles - The ohlcv list for a candle url's timeframe
- * @param {string} [side='base'] - The side pHEX is on in the trading pool
+ * @param {function(string): Array} candles - The ohlcv list for a candle url, which names its pool and its timeframe
+ * @param {string} [side='base'] - The side pHEX is on in both pools
  * @returns {function(string): *} The answer function
  */
 function geckoAnswering(candles, side = "base") {
@@ -102,7 +102,7 @@ function geckoAnswering(candles, side = "base") {
     if (url.includes(`/tokens/${CONTRACT}/pools`)) {
       return {
         data: [
-          pool(DEEP_IDLE_POOL, 9000000, 0, "base"),
+          pool(DEEP_IDLE_POOL, 9000000, 0, side),
           pool(TRADING_POOL, 3000000, 25000, side),
         ],
       };
@@ -117,6 +117,20 @@ function geckoAnswering(candles, side = "base") {
   };
 }
 
+/**
+ * The candle requests made so far, each as its pool's address and its
+ * timeframe, such as `0x11…11/ohlcv/minute`.
+ *
+ * @returns {string[]} The requests, in the order made
+ */
+function candleRequests() {
+  return requests
+    .filter((request) => request.url.includes("/ohlcv/"))
+    .map((request) =>
+      new URL(request.url).pathname.split("/").slice(6).join("/"),
+    );
+}
+
 /** The minute's candle: open 0.0040, high 0.0045, low 0.0038, close 0.0042. */
 const MINUTE_CANDLE = [MINUTE_OPEN, 0.004, 0.0045, 0.0038, 0.0042, 100];
 
@@ -126,7 +140,7 @@ beforeEach(() => {
 });
 
 describe("getPriceFromGeckoTerminal", () => {
-  it("reads the minute's candle of the deepest pool that traded in the last day, from pHEX's side, asked as the newest that opened before the minute's last second", async () => {
+  it("reads the minute's candle of the deepest pool, whatever it traded in the last day, from pHEX's side, asked as the newest that opened before the minute's last second", async () => {
     answerWith(geckoAnswering(() => [MINUTE_CANDLE]));
     expect(await getPriceFromGeckoTerminal(PHEX, TIME_MS, "close")).toBe(
       0.0042,
@@ -135,7 +149,7 @@ describe("getPriceFromGeckoTerminal", () => {
       requests.find((request) => request.url.includes("/ohlcv/")).url,
     );
     expect(candleRequest.pathname).toBe(
-      `/api/v2/networks/pulsechain/pools/${TRADING_POOL}/ohlcv/minute`,
+      `/api/v2/networks/pulsechain/pools/${DEEP_IDLE_POOL}/ohlcv/minute`,
     );
     expect(candleRequest.searchParams.get("before_timestamp")).toBe(
       String(MINUTE_OPEN + 59),
@@ -178,24 +192,72 @@ describe("getPriceFromGeckoTerminal", () => {
     expect(await getPriceFromGeckoTerminal(PHEX, TIME_MS, "close")).toBeNull();
   });
 
-  it("gives null, asking for no hour, when the stand-in GeckoTerminal refuses the candle request with a 401", async () => {
+  it("passes over a pool that refuses the candle request with a 401, asking it for no hour, and reads the next pool's candle", async () => {
+    answerWith((url) =>
+      url.includes(`${DEEP_IDLE_POOL}/ohlcv/`)
+        ? reply(401, { errors: [{ title: "only the past 180 days" }] })
+        : geckoAnswering(() => [MINUTE_CANDLE])(url),
+    );
+    expect(await getPriceFromGeckoTerminal(PHEX, TIME_MS, "close")).toBe(
+      0.0042,
+    );
+    expect(candleRequests()).toEqual([
+      `${DEEP_IDLE_POOL}/ohlcv/minute`,
+      `${TRADING_POOL}/ohlcv/minute`,
+    ]);
+  });
+
+  it("gives null only once the last pool fails too, when every pool refuses the candle request with a 401, asking each once and none for its hour", async () => {
     answerWith((url) =>
       url.includes("/ohlcv/")
         ? reply(401, { errors: [{ title: "only the past 180 days" }] })
         : geckoAnswering(() => [])(url),
     );
     expect(await getPriceFromGeckoTerminal(PHEX, TIME_MS, "close")).toBeNull();
-    expect(
-      requests.filter((request) => request.url.includes("/ohlcv/")),
-    ).toHaveLength(1);
+    expect(candleRequests()).toEqual([
+      `${DEEP_IDLE_POOL}/ohlcv/minute`,
+      `${TRADING_POOL}/ohlcv/minute`,
+    ]);
   });
 
-  it("gives null, and keeps that answer for the run, when no pool traded in the last day", async () => {
-    answerWith((url) =>
-      url.includes("/pools?")
-        ? { data: [pool(DEEP_IDLE_POOL, 9000000, 0, "base")] }
-        : null,
+  it("tries the next pool, deepest first, when the deepest has no candle for the time, neither the minute's nor the hour's", async () => {
+    answerWith(
+      geckoAnswering((url) =>
+        url.includes(TRADING_POOL) ? [MINUTE_CANDLE] : [],
+      ),
     );
+    expect(await getPriceFromGeckoTerminal(PHEX, TIME_MS, "close")).toBe(
+      0.0042,
+    );
+    expect(candleRequests()).toEqual([
+      `${DEEP_IDLE_POOL}/ohlcv/minute`,
+      `${DEEP_IDLE_POOL}/ohlcv/hour`,
+      `${TRADING_POOL}/ohlcv/minute`,
+    ]);
+  });
+
+  it("reads the deepest pool's hour candle when nothing traded in it in the minute, before asking the next pool", async () => {
+    answerWith(
+      geckoAnswering((url) => {
+        if (url.includes(TRADING_POOL))
+          return url.includes("/ohlcv/minute") ? [MINUTE_CANDLE] : [];
+        return url.includes("/ohlcv/hour")
+          ? [[HOUR_OPEN, 0.004, 0.0047, 0.0036, 0.0043, 900]]
+          : [];
+      }),
+    );
+    expect(await getPriceFromGeckoTerminal(PHEX, TIME_MS, "close")).toBe(
+      0.0043,
+    );
+    expect(
+      requests.some((request) => request.url.includes(`${TRADING_POOL}/ohlcv`)),
+    ).toBe(false);
+  });
+
+  it("gives null, and keeps that answer for the run, when no pool holds pHEX on either side", async () => {
+    const neither = pool(DEEP_IDLE_POOL, 9000000, 25000, "base");
+    neither.relationships.base_token = { data: { id: "pulsechain_0xother" } };
+    answerWith((url) => (url.includes("/pools?") ? { data: [neither] } : null));
     expect(await getPriceFromGeckoTerminal(PHEX, TIME_MS, "close")).toBeNull();
     expect(await getPriceFromGeckoTerminal(PHEX, TIME_MS, "close")).toBeNull();
     expect(requests).toHaveLength(1);
@@ -249,9 +311,58 @@ describe("getPriceFromGeckoTerminal", () => {
         await getPriceFromGeckoTerminal(PHEX, TIME_MS, "close", true),
       ).toBeNull();
       expect(printed.mock.calls.map(([line]) => line)).toContain(
-        "[VERBOSE:1] CoinGecko's Pro api refused the candle request (401)",
+        `[VERBOSE:1] GeckoTerminal: pool ${TRADING_POOL}'s candle request failed: CoinGecko's Pro api refused it (401)`,
       );
     });
+  });
+
+  it("passes over a pool whose candle request fails with another error, such as a 500, asking it for no hour, and reads the next pool's candle", async () => {
+    answerWith((url) =>
+      url.includes(`${DEEP_IDLE_POOL}/ohlcv/`)
+        ? reply(500, { errors: [{ title: "Internal Server Error" }] })
+        : geckoAnswering(() => [MINUTE_CANDLE])(url),
+    );
+    expect(await getPriceFromGeckoTerminal(PHEX, TIME_MS, "close")).toBe(
+      0.0042,
+    );
+    expect(candleRequests()).toEqual([
+      `${DEEP_IDLE_POOL}/ohlcv/minute`,
+      `${TRADING_POOL}/ohlcv/minute`,
+    ]);
+  });
+
+  it("passes over a pool whose answer holds no candle list", async () => {
+    answerWith((url) =>
+      url.includes(`${DEEP_IDLE_POOL}/ohlcv/`)
+        ? { data: {} }
+        : geckoAnswering(() => [MINUTE_CANDLE])(url),
+    );
+    expect(await getPriceFromGeckoTerminal(PHEX, TIME_MS, "close")).toBe(
+      0.0042,
+    );
+  });
+
+  it("gives null, and says when verbose that each pool's request failed, when every pool's candle request fails", async () => {
+    answerWith((url) =>
+      url.includes("/ohlcv/") ? reply(500, {}) : geckoAnswering(() => [])(url),
+    );
+    const printed = logLines();
+    expect(
+      await getPriceFromGeckoTerminal(PHEX, TIME_MS, "close", true),
+    ).toBeNull();
+    const lines = printed.mock.calls.map(([line]) => line);
+    const failedLine = (address) =>
+      lines.find((line) =>
+        line.startsWith(
+          `[VERBOSE:1] GeckoTerminal: pool ${address}'s candle request failed: GeckoTerminal answered 500 for `,
+        ),
+      );
+    expect(failedLine(DEEP_IDLE_POOL)).toMatch(/; asking the next pool$/);
+    expect(failedLine(TRADING_POOL)).not.toMatch(/; asking the next pool$/);
+    expect(lines).toContain(
+      `[VERBOSE:1] GeckoTerminal has no candle for ${CONTRACT} then, in any of its 2 pools, 2 of whose candle requests failed`,
+    );
+    expect(candleRequests()).toHaveLength(2);
   });
 
   it("gives null, and says why when verbose, when the stand-in GeckoTerminal answers with an error", async () => {

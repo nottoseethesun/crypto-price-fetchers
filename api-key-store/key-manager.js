@@ -408,6 +408,7 @@ async function checkPassword(run) {
  * @param {Object} project - The project
  * @param {string} project.projectTop - Its top folder, which holds its settings files and the key file
  * @param {Object<string, import('./services.js').Service>} [project.known=SERVICES] - The services known
+ * @param {Object<string, string>} [project.rankingNotes={}] - A line the question of the order of priority shows below the list of services, by the name `apiKeys` lists the service it is about under, for each service listed that has one, such as what ranking that service also ranks (`key-ranking.js`)
  * @param {Object} [deps] - What a test replaces
  * @param {Object<string, string>} [deps.env=process.env] - The environment, for `API_KEYS_PASSWORD` and `API_KEYS_FILE_PATH`
  * @param {function(string): Promise<string>} [deps.ask] - Answers the prompts for keys and passwords, in place of the terminal
@@ -439,6 +440,7 @@ export async function runKeyManager(argv, project, deps = {}) {
     ranking: {
       file: spec.file,
       stderr: io.stderr,
+      notes: project.rankingNotes ?? {},
       askLine:
         deps.askLine ??
         ((prompt) =>

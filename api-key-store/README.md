@@ -44,7 +44,13 @@ each key, and saves it encrypted once its service takes it:
   services numbered in that order, and, while the key file holds no order
   that ranks exactly the services `apiKeys` lists, asks for one,
   typed as those numbers, highest priority first, with Enter alone keeping
-  the order shown (`key-ranking.js`). Until one is saved, a program asks
+  the order shown (`key-ranking.js`). As it asks, it shows, below the
+  services, the note the project gives for each one listed, as this repo
+  notes that with a paid plan's CoinGecko key, crypto-price-filler asks
+  GeckoTerminal right before CoinGecko, so ranking CoinGecko ranks
+  GeckoTerminal too
+  ([The Order of the Filler's Sources](../docs/price-determination-rules.md#the-order-of-the-fillers-sources)).
+  Until one is saved, a program asks
   them in the order `apiKeys` lists them in (`projectPriority`).
 - The key and the password are typed at a prompt that shows nothing of what
   is typed. Neither is ever a command-line argument, which shell history
@@ -171,6 +177,11 @@ its own key manager and programs:
      projectTop: fileURLToPath(new URL("../..", import.meta.url)),
    });
    ```
+
+   A project may also give `rankingNotes`, a line for each service it
+   wants a note on, by the name `apiKeys` lists it under, which the
+   question of the order of priority shows below the list, as this repo's
+   `bin/end-user/manage-api-keys.js` gives one for CoinGecko.
 
 4. As a program starts, open the keys it uses:
 

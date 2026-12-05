@@ -587,11 +587,18 @@ in the order of priority the owner ranked their keys in
 (`npm run api-keys -- rank`). The two that take none go with their
 family: GeckoTerminal right after Moralis, both of which read pools, and
 MEXC right before the first of CoinGecko and CoinPaprika, as in
-`getCryptoPrice`. The rule is the Sheets script's own
+`getCryptoPrice`. With a CoinGecko key of a paid plan saved, GeckoTerminal
+is asked through CoinGecko's Pro api, with that key
+([GeckoTerminal](#geckoterminal)), so it is ranked as CoinGecko, right
+before it, and MEXC goes right before the first source ranked as CoinGecko
+or CoinPaprika: with CoinGecko ranked first, the order is
+MEXC, GeckoTerminal and CoinGecko, then Moralis and CoinPaprika in their
+order of priority. The rule is the Sheets script's own
 (`sourcesInPriority`), which the filler runs through the script's Node
 version, so a coin a sheet and the filler both price is asked of the same
 sources in the same order. Until the owner ranks the keys, Moralis comes
-first, so the order is the one in the list above.
+first, so the order is the one in the list above, or, with a paid plan's
+CoinGecko key, Moralis, MEXC, GeckoTerminal, CoinGecko and CoinPaprika.
 
 A saved key is checked before any row is priced: a key its service
 refuses, or a password that does not open the keys, stops the run, and
@@ -605,29 +612,33 @@ again to a row of the same token, time and mode without asking.
 Moralis, which takes an api key, gives a token's price at a block of its
 chain. The filler asks Moralis for the block the chain had at the row's
 time, then for the token's price in USD at that block. One price is not
-a range, so Moralis answers close only; for a high or a low, the filler
-asks GeckoTerminal and the sources after it.
+a range, so Moralis answers close only; for a high or a low, it gives no
+price, and the filler asks its other sources in their order.
 
 #### GeckoTerminal
 
 GeckoTerminal gives a pool's candles of each minute and
 hour:
 
-- The pool: of the first pools GeckoTerminal lists for the token, 10 by
-  default (`GECKOTERMINAL_TOP_POOLS_CONSIDERED`), the filler takes the
-  one that holds the most value in USD among those that traded in the
-  last 24 hours and hold the token. It picks the pool once a
-  run, from the pools as they stand when it runs, and prices every row
-  from that pool.
-- The candle: that of the minute that holds the row's time, or, when
-  nothing traded in that minute, so that GeckoTerminal made no candle of
-  it, that of the hour that holds it. The filler asks for the newest
-  candle that opened before the period's last second, and takes it only
-  if it opened when the period began. The candle gives its high, low or
-  close, in USD. When nothing traded in that hour either, GeckoTerminal
-  gives no price.
-- While the minute, or the hour the filler would ask for, is not over,
-  GeckoTerminal gives no price.
+- The pools: of the first pools GeckoTerminal lists for the token, 10 by
+  default (`GECKOTERMINAL_TOP_POOLS_CONSIDERED`), those that hold the
+  token, the one that holds the most value in USD first. The filler asks
+  them in that order for the row's candle, and takes the first it gets.
+  What a pool traded in the last 24 hours is not read: it tells nothing of
+  a past time, and a pool idle today may have the candle of the time
+  asked. The filler lists the pools once a run, as they stand when it
+  runs.
+- The candle: from each pool in turn, that of the minute that holds the
+  row's time, or, when nothing traded in that minute in that pool, so that
+  GeckoTerminal made no candle of it, that of the hour that holds it; a
+  pool with neither, or whose request for a candle fails, with a 401 or
+  any other error, passes the row to the next. The filler asks for the
+  newest candle that opened before the period's last second, and takes it
+  only if it opened when the period began. The candle gives its high, low
+  or close, in USD. Only when the last pool has no candle either does
+  GeckoTerminal give no price, and the filler goes on to the next source.
+- While the minute is not over, GeckoTerminal gives no price; while the
+  hour is not over, the filler asks each pool for its minute only.
 - With no CoinGecko key saved, or a Demo key, the filler asks
   GeckoTerminal's own api, back from the end of the row's minute or hour,
   and a row older than about 180 days gets no price from it. With a key of
@@ -635,8 +646,8 @@ hour:
   the filler asks CoinGecko's Pro api in its place, at the same paths and
   with the key in a header, and the client sets no 180-day edge for it
   ([Prices of Tokens That Trade in Pools](architecture.md#prices-of-tokens-that-trade-in-pools)).
-  At either api, a refusal of the request for a candle, status 401, gives
-  no price.
+  At either api, a pool whose request for a candle is refused, status
+  401, is passed over for the next pool, as on any other failed request.
 
 #### MEXC, CoinGecko and CoinPaprika in the Filler
 

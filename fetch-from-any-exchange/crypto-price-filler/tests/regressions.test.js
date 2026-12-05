@@ -19,8 +19,8 @@
  * `UrlFetchApp`. The Node tool's functions run on the committed settings,
  * whatever a `config.json` on this computer holds. GeckoTerminal's source
  * runs with the shared client for real against the stand-in fetch, with
- * no waits, a record of requests of its own, and the test's present as
- * the client's clock when a test sets one. git is asked whether it
+ * no waits and a record of requests of its own; its own regression tests
+ * are in `regressions-geckoterminal.test.js`. git is asked whether it
  * ignores a path the tools write (`gitIgnores`).
  */
 
@@ -37,7 +37,6 @@ import { closeExchangeSources, exchangeSources } from "../sources/exchange.js";
 import { canonicalTimeZone, parseInputToUtcMs } from "../utils/date.js";
 import { answerWith, asked as askedByTool } from "./helpers/stand-in-fetch.js";
 import { loadSheetsScript } from "./helpers/sheets-script.js";
-import { getPriceFromGeckoTerminal } from "../sources/geckoterminal.js";
 import { clearCache } from "../utils/cache.js";
 import { mexcCandleOpen } from "../../../test/helpers/stand-in-mexc.js";
 
@@ -50,13 +49,7 @@ vi.mock(
   },
 );
 
-// The present of the GeckoTerminal client's clock, when a test sets one
-const geckoTerminalClock = vi.hoisted(() => ({ nowMs: null }));
-
-/*-
- *  The shared GeckoTerminal client, asking the stand-in fetch, waiting for
- *  nothing, and reading the test's present when it sets one
- */
+// The shared GeckoTerminal client, asking the stand-in fetch and waiting for nothing
 vi.mock("../../../dex-prices/geckoterminal.js", async (importOriginal) => {
   const real = await importOriginal();
   const { standInFetch } = await import("./helpers/stand-in-fetch.js");
@@ -68,7 +61,6 @@ vi.mock("../../../dex-prices/geckoterminal.js", async (importOriginal) => {
         fetch: standInFetch,
         sleep: async () => {},
         requestLog: [],
-        now: () => geckoTerminalClock.nowMs ?? Date.now(),
       }),
   };
 });
@@ -526,80 +518,5 @@ describe("the owner's files in the tools' output/ folders", () => {
     expect(gitIgnores("output/prices.csv")).toBe(true);
     expect(gitIgnores("../../summ-csv/output/summ.csv")).toBe(true);
     expect(gitIgnores("output/json/.gitkeep")).toBe(false);
-  });
-});
-
-describe("crypto-price-filler's GeckoTerminal source", () => {
-  const contract = "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39";
-  const nowMs = Date.UTC(2026, 10, 24, 13, 30, 20);
-
-  /**
-   * The source's price at a time, at the test's present, from the one
-   * trading pool the stand-in GeckoTerminal lists for the token, whose candles of each
-   * timeframe `candles` gives.
-   *
-   * @param {number} utcMs - The time, in UTC milliseconds
-   * @param {{minute: Array, hour: Array}} candles - The ohlcv list of each timeframe; none where it gives none
-   * @returns {Promise<number|null>} The price, or null when the source gives none
-   */
-  async function priceAt(utcMs, candles) {
-    clearCache();
-    answerWith((url) => {
-      if (url.includes(`/tokens/${contract}/pools`)) {
-        const side = (id) => ({ data: { id: `pulsechain_${id}` } });
-        return {
-          data: [
-            {
-              attributes: {
-                address: "0x2222222222222222222222222222222222222222",
-                name: "HEX / WPLS",
-                reserve_in_usd: "3000000",
-                volume_usd: { h24: "25000" },
-              },
-              relationships: {
-                base_token: side(contract.toLowerCase()),
-                quote_token: side(`0x${"a1".repeat(20)}`),
-              },
-            },
-          ],
-        };
-      }
-      const timeframe = /\/ohlcv\/(minute|hour)/.exec(url)?.[1];
-      if (timeframe === undefined) return null;
-      return {
-        data: { attributes: { ohlcv_list: candles[timeframe] ?? [] } },
-        meta: { base: { address: contract }, quote: { address: "0xa1" } },
-      };
-    });
-    geckoTerminalClock.nowMs = nowMs;
-    try {
-      return await getPriceFromGeckoTerminal(
-        { contract, network: "pulsechain", moralisChain: "0x171" },
-        utcMs,
-        "close",
-      );
-    } finally {
-      geckoTerminalClock.nowMs = null;
-      answerWith(() => null);
-    }
-  }
-
-  it("gives no price from the minute not yet over", async () => {
-    const minuteOpen = Math.floor(nowMs / 60000) * 60;
-    expect(
-      await priceAt(nowMs - 10000, {
-        minute: [[minuteOpen, 0.004, 0.0045, 0.0038, 0.0042, 100]],
-      }),
-    ).toBeNull();
-  });
-
-  it("gives no price from the hour not yet over, for a minute in which nothing traded", async () => {
-    const hourOpen = Math.floor(nowMs / 3600000) * 3600;
-    expect(
-      await priceAt(nowMs - 120000, {
-        minute: [],
-        hour: [[hourOpen, 0.005, 0.0055, 0.0048, 0.0051, 100]],
-      }),
-    ).toBeNull();
   });
 });
