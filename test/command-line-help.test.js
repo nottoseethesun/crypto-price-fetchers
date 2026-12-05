@@ -67,6 +67,7 @@ const COMMAND_LINES = Object.freeze([
   { file: "bin/end-user/backfill.js", command: [] },
   { file: "bin/end-user/summ-price-filler.js", command: [] },
   { file: "install/install-os-dependencies.js", command: [] },
+  { file: "util/dev-tools/current-services-check.js", command: [] },
   { program: "bash", file: "bin/unlock-api-keys.sh", command: [] },
 ]);
 

@@ -6,6 +6,7 @@
         "bin/*.js",
         "bin/end-user/*.js",
         "build/tools/*.js",
+        "util/dev-tools/*.js",
         "eslint-security.config.js",
         "apps-script-runner/script-worker.js",
         "lib/stand-in-settings-preload.js",

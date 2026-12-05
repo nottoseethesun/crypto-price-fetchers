@@ -51,7 +51,9 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
   `bin/unlock-api-keys.sh`, of which each keeps a copy that its tests hold
   to this one ([Projects That Use This One](docs/architecture.md#projects-that-use-this-one)).
 - `bin/`, with its subfolders, is the place for the app-level programs
-  that are run from a terminal, not for tools. `bin/end-user/` is for the
+  that are run from a terminal, not for tools; a developer's own tool,
+  run by hand with `node`, goes in `util/dev-tools/` (the owner's rule).
+  `bin/end-user/` is for the
   app-level programs the app's end user runs, who is usually not its
   developer: typically a person at the keyboard, typing in a terminal (the
   owner's rule; [The Parts](docs/architecture.md#the-parts)). A program
