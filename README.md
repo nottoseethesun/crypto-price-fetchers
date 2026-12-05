@@ -1366,16 +1366,18 @@ Other repos install this one to use the clients, as
 
 ### Projects That Install This One
 
-Three of the owner's projects install this repo from GitHub:
+Four of the owner's projects install this repo from GitHub: LP Ranger,
 pulsechain-analytics, pulsechain-validator-analytics and
 x1-validator-analytics. Each project's lockfile keeps the commit its ref
-named when the lockfile was made, and `npm ci` installs that commit;
+named when the lockfile was made, and `npm ci` installs that commit; in
+all but LP Ranger,
 [the versions tool](docs/engineering.md#github-project-depsjs)
 moves it, and
 [Which version they install](docs/architecture.md#which-version-they-install)
 explains how.
 
-The projects also take their checks from here. Their lint runs this repo's
+LP Ranger uses the key store, the DexTools client and the time-limited
+fetch. The other three also take their checks from here. Their lint runs this repo's
 bin `run-actionlint`, which runs actionlint from its author's release and
 refuses the archive unless its SHA-256 is the one this repo pins, and
 `no-or-default`, this repo's ESLint rule against a default made with

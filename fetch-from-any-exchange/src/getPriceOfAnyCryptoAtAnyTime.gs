@@ -69,16 +69,18 @@
  * ## Past prices: getCryptoPrice
  *
  * `getCryptoPrice(token, dateStr, tz, mode)` gives a coin's price in USD at
- * a past time, from a short period around that time: the average of its
- * highest and lowest price, or the highest, the lowest or the closing
- * price, from centralized exchanges.
+ * a past time, from a short period around that time: by default the average
+ * of its highest and lowest price, or else its highest, lowest or closing
+ * price. It asks MEXC, an exchange, first; then CoinGecko and CoinPaprika,
+ * services that gather the exchanges' prices, in the order of priority for
+ * historical values.
  *
  * - `token`: the coin's ticker symbol, in any case, such as `"btc"`,
  *   `"grc"`, `"xmr"` or `"xtm"`.
- * - `dateStr`: the time, written `"YYYY-MM-DD HH:MM:SS"` (24-hour), or a
- *   cell that holds a date and time, read as the time it shows.
- * - `tz`: the time zone of that time, by its abbreviation (see Time
- *   zones); left empty, UTC.
+ * - `dateStr`: the time, written `"YYYY-MM-DD HH:MM:SS"` on a 24-hour
+ *   clock, or a cell that holds a date and time, read as the time it shows.
+ * - `tz`: the time zone of that time, by its abbreviation (see Time zones);
+ *   left empty, UTC.
  * - `mode`: `"average"`, `"high"`, `"low"` or `"close"`; any other value,
  *   or none, means `"average"`.
  *
@@ -89,83 +91,83 @@
  * =getCryptoPrice("xtm", A1, "UTC", "close")
  * ```
  *
- * As the script is written (the CACHE_EXPIRY_SECONDS setting), a price for
- * a time is kept for up to 6 hours and "no data" for up to 5 minutes, so a
- * cell that runs again within that time gives the answer it gave before;
- * Refresh & freeze, below, says when a cell's price stops changing.
- * MEXC's pair for a coin, or that it lists none, is kept for 6 hours too,
- * so a pair MEXC lists in that time is used once they are over.
+ * The script keeps a price for a time for up to 6 hours, and "no data" for
+ * up to 5 minutes (the CACHE_EXPIRY_SECONDS setting), so a cell that runs
+ * again within that time gives the answer it gave before. It keeps a coin's
+ * MEXC pair, or that MEXC lists none, for 6 hours too, so a pair MEXC lists
+ * in that time is used once those hours are over.
  *
  * ### Average, high, low and close
  *
- * Each source prices a period around the time, once the period is over:
- * a period not over holds only the prices so far, which can still
- * change. `"high"` gives the highest price recorded in that period and
- * `"low"` the lowest, which bound what a trade at that time was worth,
- * and `"average"` the average of the two. For a coin MEXC prices through
- * its pair against BTC, high multiplies the pair's high by BTC's in the
- * same period, and low the two lows, so the two can lie beyond any price
- * the coin traded at in USD. `"close"` gives the price at the end of the
- * period, the close of MEXC's minute or hour or of CoinPaprika's day, but
- * from CoinGecko its hourly price nearest the time. The period depends on
- * the source that answers:
+ * Each source prices a period around the time, and only once the period is
+ * over, since a period not over holds only the prices so far.
  *
- * - MEXC, an exchange, asked first: the minute that holds the time, when
- *   the time falls in about the last 30 days; for an older time, the hour
- *   that holds it. When nothing traded in that minute or hour, the script
- *   goes up one period at a time, through the hour, 2 hours, 4 hours,
- *   day, week (from Monday), month and year, in UTC, that hold the time,
- *   and the first in which something traded gives the average of its high
- *   and low, whatever the mode. When MEXC gives no candle of that minute
- *   or hour, or the request for it fails, the script asks for the day
- *   before, since the larger periods may hold only trades from after the
- *   time when it comes before the coin's first trade, and a candle of the
- *   day before shows the coin traded before that day: with one, the
- *   script goes on, from the minute to the hour, or from the hour up;
- *   with none, or when that request fails too, the next source answers.
- *   When nothing traded in the year, the next source answers. A request
- *   MEXC fails for a larger period is never taken for a period with no
- *   candle: the script goes on up. For a time in the minute not yet over,
- *   the cell says when to ask again (below); when the next period up is
- *   not over, the script stops going up, and the next source answers.
- * - CoinGecko, a service that gathers the exchanges' prices, asked next
- *   unless the keys are ranked otherwise: 24 hours of hourly prices, from
- *   12 hours before the time to 12 hours after, whose price the script
- *   takes only once those hours are over; for `"close"` only, when they
- *   hold no price, its price at 00:00 UTC the next day, which ends the
- *   time's UTC day, and which the script asks for from 00:50 UTC that
- *   day: before then, it asks nothing and CoinGecko gives no price.
- * - CoinPaprika, a service like CoinGecko, asked last unless the keys are
- *   ranked otherwise: the day, from 00:00 to 23:59:59 UTC, that holds
- *   the time, whose price the script takes only once the day is over;
- *   for `"close"` only, when the day is older than the plan's candles
- *   reach, its price at 00:00 UTC the next day, which ends the day.
+ * - `"high"`: the highest price recorded in the period.
+ * - `"low"`: the lowest. High and low bound what a trade at that time was
+ *   worth.
+ * - `"average"`: the average of the two.
+ * - `"close"`: the price at the period's end: the close of MEXC's minute or
+ *   hour, or of CoinPaprika's day; from CoinGecko, its hourly price nearest
+ *   the time.
+ *
+ * For a coin MEXC prices through its pair against BTC, high multiplies the
+ * pair's high by BTC's high in the same period, and low the two lows, so
+ * the two can lie beyond any price the coin traded at in USD.
+ *
+ * The period depends on the source that answers:
+ *
+ * - MEXC, asked first: the minute that holds the time, for a time in about
+ *   the last 30 days; for an older time, the hour. When nothing traded in
+ *   that minute or hour, the script goes up one period at a time, through
+ *   the hour, 2 hours, 4 hours, day, week (from Monday), month and year, in
+ *   UTC, and the first period in which something traded gives the average
+ *   of its high and low, whatever the mode. When the next period up is not
+ *   over yet, or nothing traded in the year, the next source answers. When
+ *   MEXC gives no candle of the minute or hour, or the request fails, the
+ *   script first asks for the day before, to see that the coin traded
+ *   before the time: with a candle, it goes on; with none, or when that
+ *   request fails too, the next source answers. A request that fails for a
+ *   larger period never counts as a period with no trade: the script goes
+ *   on up. For a time in the minute not yet over, the cell says when to ask
+ *   again.
+ * - CoinGecko, asked next, unless the order of priority for historical
+ *   values puts CoinPaprika first: 24 hours of hourly prices, from 12 hours
+ *   before the time to 12 hours after, taken only once those hours are
+ *   over. For `"close"` only, when they hold no price: its price at 00:00
+ *   UTC the next day, which ends the time's UTC day, asked for from 00:50
+ *   UTC that day; before then, CoinGecko gives no price.
+ * - CoinPaprika: the UTC day that holds the time, from 00:00 to 23:59:59,
+ *   taken only once the day is over. For `"close"` only, when the day is
+ *   older than the plan's candles reach: its price at 00:00 UTC the next
+ *   day, which ends the day.
  *
  * ### Refresh & freeze
  *
- * A past price does not change, so Refresh & freeze historical prices, in
- * the Crypto Price Fetchers menu, can replace a tab's `getCryptoPrice`
- * formulas with their numbers, with these exceptions. A price for a time
- * can come from CoinGecko's prices of the next UTC day. Refresh & freeze
- * keeps the price the cell kept, which may have been asked of CoinGecko up
- * to 12 hours earlier, since the script keeps a cell's price for up to 6
- * hours and the prices CoinGecko gave it for up to 6 more. So freeze a cell
- * only once its time is 5 days old, when the fourth day after the time's UTC
- * day began at least a day before. And a coin that traded nothing on MEXC in
- * the UTC day that holds the time takes the next source's price until MEXC
- * can give the average of a larger period that holds the time, each in UTC:
- * the week, from Monday 00:00, once it is over; or, when nothing traded in
- * the week either, the month, once it and the week are over, since a week
- * from Monday can end after its month or its year; or, when nothing traded
- * in the month either, the year, once it and the week are over. A cell keeps
- * the price it gave for up to 6 hours, so freeze such a cell only once that
- * period and the week have been over 6 hours. A price the script gave from a
- * minute's candle, or as the hour's average because nothing traded in the
- * minute, can change once the time is more than about 30 days old, so freeze
- * such a cell within about 30 days of its time. Refresh & freeze takes every
- * `getCryptoPrice` cell of the open tab, with no choice among them, so keep
- * a cell that waits for its week, month or year to be over in a tab apart
- * from the cells to freeze within about 30 days of their times.
+ * A past price does not change, so Refresh & freeze historical prices (this
+ * tab), in the Crypto Price Fetchers menu, can replace a tab's
+ * `getCryptoPrice` formulas with their numbers. It takes every
+ * `getCryptoPrice` cell of the tab, so freeze a tab only when all its cells
+ * are ready:
+ *
+ * - A price can come from CoinGecko's prices of the next UTC day, and a
+ *   cell may keep a price asked of CoinGecko up to 12 hours earlier: the
+ *   script keeps a cell's price for up to 6 hours, and CoinGecko's prices
+ *   for up to 6 more. So freeze a cell only once its time is 5 days old,
+ *   when the fourth day after the time's UTC day began at least a day
+ *   before.
+ * - A coin that traded nothing on MEXC in the time's UTC day takes the next
+ *   source's price until MEXC can average a larger period that holds the
+ *   time, in UTC: the week, from Monday 00:00, once it is over; when nothing
+ *   traded in the week either, the month, once it and the week are over,
+ *   since a week can end after its month or its year; when nothing traded
+ *   in the month either, the year, once it and the week are over. Freeze
+ *   such a cell only once that period and the week have been over 6 hours.
+ * - A price from MEXC's minute candle, or the hour's average because
+ *   nothing traded in the minute, can change once the time is more than
+ *   about 30 days old. Freeze such a cell within about 30 days of its time.
+ *
+ * So keep a cell that waits for its week, month or year to be over in a tab
+ * apart from the cells to freeze within about 30 days.
  *
  * ### Time zones
  *
@@ -177,49 +179,44 @@
  * ### Messages in the cell
  *
  * - `No data available from any source`: no source had a price for that
- *   coin at that time; `No data available (cached)` repeats that answer
- *   while the script keeps "no data" (above).
+ *   coin at that time. `No data available (cached)` repeats that answer
+ *   while the script keeps "no data".
  * - `No data available from any source; CoinPaprika gives average, high
- *   and low only with an api key`: no source had a price for an
- *   average, a high or a low, and the script passes CoinPaprika over for
- *   them without a key. A CoinPaprika key, saved with `npm run api-keys`
- *   before the build, has the script ask its paid server.
+ *   and low only with an api key`: no source had an average, a high or a
+ *   low, and without a key the script skips CoinPaprika for those. With a
+ *   CoinPaprika key saved (`npm run api-keys`) before the build, the script
+ *   asks CoinPaprika's paid server.
  * - `No data available for future dates`: the time is after now.
- * - `Too recent for a final price: ask again after …`: the time is in the
- *   minute not yet over, for a coin MEXC is asked about; or no source
- *   before it has a price for the time, no request of the call was cut
- *   short, and a later source's period that holds the time is not over:
- *   CoinGecko's 24 hours around the time, when CoinGecko has prices of the
- *   coin in the part of them already over, or CoinPaprika's UTC day of the
- *   time, for which the script asks CoinPaprika nothing until the day is
- *   over, nor any source ranked after the one not over, for close or with a
- *   CoinPaprika key (without one, an average, a high or a low gets the
- *   message on keys, above), so this message comes whether or not
- *   CoinPaprika has the coin, save for GridCoin, which the script never asks
- *   CoinPaprika about. A price from part of a period could still change, so
- *   the script gives none, asks no later source, and keeps nothing for the
- *   cell, until the time named, the period's end. When CoinGecko has none,
- *   as for a ticker no coin has, the script goes on to the next source.
+ * - `Too recent for a final price: ask again after …`: a period that holds
+ *   the time is not over, so its prices could still change. The script
+ *   gives no price, asks no later source and keeps nothing for the cell,
+ *   until the time named, the period's end. This comes for a time in the
+ *   minute not yet over, for a coin MEXC is asked about. It comes too when
+ *   no earlier source had a price, no request was cut short, and a later
+ *   source's period is not over: CoinGecko's 24 hours around the time, when
+ *   CoinGecko has prices of the coin from the part already over; or
+ *   CoinPaprika's UTC day of the time, for `"close"` or with a CoinPaprika
+ *   key, whether or not CoinPaprika has the coin, since the script asks it
+ *   nothing until the day is over. GridCoin is the exception: the script
+ *   never asks CoinPaprika about it. When CoinGecko has no prices of the
+ *   coin, the script goes on to the next source instead.
  * - `⌛ Busy: Clean up errors`, or `⌛ Busy: retrying by itself` while the
- *   menu's Retry busy cells by itself is on: other cells kept the
- *   script busy, or no source gave a price and a request got no answer:
- *   refused as too many on its last try, or when the call had no more
- *   of the 25 seconds the script allows a cell to wait; answered with a
- *   server error or a request timeout (408); or given no response, as
- *   on a timeout; choose Clean up errors in the Crypto Price Fetchers
- *   menu, which runs the cell again.
+ *   menu's timer is on: other cells kept the script busy, or no source gave
+ *   a price and a request got no answer: refused as one too many on its
+ *   last try, or when the call had used its 25 seconds; answered with a
+ *   server error or a request timeout (408); or given no response, as on a
+ *   timeout. Choose Clean up errors, which runs the cell again.
  * - `⌛ Daily request quota used up: Clean up errors later`, or
- *   `⌛ Daily request quota used up: retrying by itself` while the menu's
- *   Retry busy cells by itself is on: Apps Script refused a request with
- *   its error for the daily quota of requests ("Service invoked too many
- *   times for one day"). The script keeps the refusal for an hour, in which
- *   no cell sends a request and the timer runs no cell again, though a
- *   cell still gives a price the script keeps for it; then a cell sends its
- *   request again, and a new refusal keeps the cells waiting another hour.
- * - `Invalid token: …`: give `token` as text, the coin's symbol, such
- *   as "btc".
- * - `Unknown time zone`, or `Invalid` with a part of the date: check
- *   `tz` or `dateStr`.
+ *   `⌛ Daily request quota used up: retrying by itself` while the timer is
+ *   on: Apps Script refused a request with its error for the daily quota of
+ *   requests ("Service invoked too many times for one day"). For an hour, no
+ *   cell sends a request and the timer runs no cell, though a cell still
+ *   gives a price the script keeps for it. After the hour, a cell asks
+ *   again, and a new refusal starts another hour.
+ * - `Invalid token: …`: give `token` as text, the coin's symbol, such as
+ *   "btc".
+ * - `Unknown time zone`, or `Invalid` with a part of the date: check `tz`
+ *   or `dateStr`.
  * - `Error: …`: the script itself failed; the message says why.
  * - `#ERROR!`: choose Clean up errors in the Crypto Price Fetchers menu.
  * <!-- HELP END -->

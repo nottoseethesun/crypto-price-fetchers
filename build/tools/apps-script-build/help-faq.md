@@ -18,35 +18,36 @@ each item of the menu does. The questions below are the ones it leaves.
 
 ### A cell shows `⌛ Busy: Clean up errors`. What do I do?
 
-Choose Crypto Price Fetchers > Clean up errors. The cell got no price this
-time, because other cells kept the script busy or a request got no answer
-in time, and it does not run again by itself. Clean up errors runs it again.
+Choose Crypto Price Fetchers > Clean up errors, which runs the cell
+again. The cell got no price this time: other cells kept the script busy,
+a service refused the request as one too many, or a request got no answer
+in time. Retry busy cells by itself is off, so the cell does not run again
+by itself.
 
 ### Can the busy cells run again by themselves?
 
-Yes, and they do once you have approved what the script may do (see How
-To Get Started). The menu then holds the item "Retry busy cells by itself
-is 🟢 ON (turn off)": every 5 minutes, each cell that shows a busy message or
-`#ERROR!` runs again, with no one choosing anything, and one that shows the
-daily quota's message once the hour in which no cell sends a request is
-over. Choose the item to
-turn it off; it then reads "Retry busy cells by itself is 🔴 OFF (turn on)".
+Yes, once you have approved what the script may do (see How To Get
+Started). The menu then shows "Retry busy cells by itself is 🟢 ON (turn
+off)": every 5 minutes, each cell that shows a busy message or `#ERROR!`
+runs again, with no one choosing anything. A cell that shows the daily
+quota's message runs again once the quota's hour is over. Choose the item
+to turn the timer off; it then reads "Retry busy cells by itself is 🔴 OFF
+(turn on)".
 
 ### A cell shows `⌛ Busy: retrying by itself`. What do I do?
 
-Nothing. Retry busy cells by itself is on, so the cell runs again within 5
-minutes, save in the hour after Apps Script's refusal for its daily quota,
-when the timer runs no cell. To run it sooner, choose Clean up errors.
+Nothing: the timer runs the cell again within 5 minutes, save in the hour
+after Apps Script refuses a request for its daily quota, when it runs no
+cell. To run the cell sooner, choose Clean up errors.
 
 ### A cell shows `⌛ Daily request quota used up: …`. What do I do?
 
-Wait. Apps Script refused a request with its error for the daily quota
-of requests. The script keeps the refusal for an hour, in which no cell
-sends a request, though a cell still gives a price the script keeps for
-it; then a cell sends its request again, and a new refusal keeps the
-cells waiting another hour. While
-Retry busy cells by itself is on, the cell runs again by itself once that
-hour is over; else choose Clean up errors then.
+Wait an hour. Apps Script refused a request with its error for the daily
+quota of requests, so for an hour no cell sends a request, though a cell
+still gives a price the script keeps for it. After the hour, a cell asks
+again, and a new refusal starts another hour. While Retry busy cells by
+itself is on, the cell then runs again by itself; else choose Clean up
+errors.
 
 ### A cell shows `⌛ Rate limit / busy – retry soon` or `Rate limit busy - retry later`
 
@@ -55,29 +56,32 @@ Clean up errors: it runs those cells again too.
 
 ### A cell shows `#ERROR!`
 
-Choose Crypto Price Fetchers > Clean up errors. A cell that shows `#ERROR!`
-only because it reads another such cell clears once that cell has run again.
+Choose Crypto Price Fetchers > Clean up errors. A cell that shows
+`#ERROR!` only because it reads another such cell clears once that cell
+has run again.
 
 ### A cell shows `⚠️ API error – check logs`
 
 The request for a price now got no answer, or an answer the script could
-not read. The cell asks again the next time it runs: choose Refresh. To see
-what the service answered, open Extensions > Apps Script, choose
+not read. The cell asks again the next time it runs: choose Refresh. To
+see what the service answered, open Extensions > Apps Script, choose
 `testDexToolsVerbose` in the list of functions at the top, and click Run:
 the log shows each request and its answer.
 
 ### A price now shows 0
 
-The service had no data for the token or pool, or refused the request with
-a status below 500 other than 429; for `getTokenCurrentPrice` and
-`getTokenCurrentFDV`, no service asked had data. A 0 keeps the sums of the sheet working, and you
-can type a number over it.
+The service had no data for the token or pool, or refused the request
+with a status below 500 other than 429; for `getTokenCurrentPrice` and
+`getTokenCurrentFDV`, no service asked had data. A 0 keeps the sheet's
+sums working, and you can type a number over it.
 
 ### How do I keep a past price from changing?
 
 Go to the tab that holds it and choose Crypto Price Fetchers > Refresh &
-freeze historical prices (this tab). It runs every `getCryptoPrice` cell of
-the tab again, then replaces each formula that gave a number with that number.
+freeze historical prices (this tab). It runs every `getCryptoPrice` cell
+of the tab again, then replaces each formula that gave a number with that
+number. Refresh & freeze, in the User Manual under Past prices, says when
+a tab is ready for it.
 
 ### The Crypto Price Fetchers menu is missing
 

@@ -21,62 +21,60 @@
  * <!-- HELP START -->
  * ## The Crypto Price Fetchers menu
  *
- * The menu appears each time the spreadsheet opens. Its items run again
- * the cells that call this file's price functions: `dexToolsGetTokenPrice`
- * and `dexToolsGetTokenFDV`, a token's price and fully diluted value now,
- * from DexTools, a service that prices tokens from the pools of
- * decentralized exchanges, or from x1.ninja, which does the same for X1;
- * `getTokenCurrentPrice` and `getTokenCurrentFDV`, the same from the price
- * services in the order of priority for current values;
- * `getCryptoPrice`, a token's price at a past time, from centralized
- * exchanges; and the `DEX_SCREENER_` functions of DEX Screener, a service
- * that lists the pairs of decentralized exchanges with their prices, when
- * the file includes them. When an item ends, a message at the bottom right
- * of the sheet says what it did.
+ * The menu appears each time the spreadsheet opens. Its items run the
+ * script's cells again: the cells whose formula calls one of these.
  *
- * - Clean up errors: runs again every cell, in every tab, whose own formula
- *   calls `dexToolsGetTokenPrice`, `dexToolsGetTokenFDV`,
- *   `getTokenCurrentPrice`, `getTokenCurrentFDV`, `getCryptoPrice` or a
- *   `DEX_SCREENER_` function, and that shows `#ERROR!`, a busy message,
- *   such as `⌛ Busy: Clean up errors`, or the daily quota's message, such
- *   as `⌛ Daily request quota used up: Clean up errors later`. A cell that shows `#ERROR!`
- *   only because it reads such a cell clears once that cell has run again.
- * - Refresh: runs again every cell, in every tab, that calls
- *   `dexToolsGetTokenPrice`, `dexToolsGetTokenFDV`, `getTokenCurrentPrice`,
- *   `getTokenCurrentFDV` or a `DEX_SCREENER_` function. The scripts keep some answers for a time and give them
- *   again when asked within it: a current price or FDV above 0, from any
- *   service, for 5 minutes, as the script is written, or for the seconds the
- *   cell's fourth argument gives; a 0, an error or a busy message is asked
- *   for again. So such a cell shows a value at most that old. Cells that
- *   call `getCryptoPrice`, a price at a past time, are left as they are.
+ * - `dexToolsGetTokenPrice` or `dexToolsGetTokenFDV`: a token's price or
+ *   fully diluted value (FDV) now, from DexTools, or from x1.ninja on X1.
+ * - `getTokenCurrentPrice` or `getTokenCurrentFDV`: the same, from the
+ *   first of the price services, in your order of priority, that has it.
+ * - `getCryptoPrice`: a coin's price at a past time.
+ * - A `DEX_SCREENER_` function, when the file includes DEX Screener's
+ *   functions.
+ *
+ * When an item ends, a message at the bottom right of the sheet says what
+ * it did. The first time you choose an item, Google asks you to approve
+ * what the script may do: approve it once.
+ *
+ * ### The items
+ *
+ * - Clean up errors: runs again each of those cells, in every tab, that
+ *   shows `#ERROR!`, a busy message (`⌛ Busy: …`) or the daily quota's
+ *   message (`⌛ Daily request quota used up: …`). A cell that shows
+ *   `#ERROR!` only because it reads such a cell clears once that cell has
+ *   run again.
+ * - Refresh: runs again each cell, in every tab, that asks for a price now
+ *   or calls a `DEX_SCREENER_` function. The script keeps a price or FDV
+ *   now above 0 for 5 minutes, or for the seconds the cell's fourth
+ *   argument gives, and gives it again when asked within that time; a 0 or
+ *   a message is asked for again. So a refreshed cell shows a value at most
+ *   that old. Cells that call `getCryptoPrice` are left as they are.
  * - Refresh & freeze historical prices (this tab): on the tab you are on,
- *   runs every cell that calls `getCryptoPrice` again, then replaces each
+ *   runs again each cell that calls `getCryptoPrice`, then replaces each
  *   formula that gave a number with that number. A cell that gave a
- *   message or an error keeps its formula, for another run.
- * - Retry busy cells by itself is 🟢 ON (turn off), or is 🔴 OFF (turn on): the
- *   item says whether its timer is on, and choosing it changes that. While
- *   the timer is on, every 5 minutes it does what Clean up errors does,
- *   with no one choosing anything, and a busy cell shows
- *   `⌛ Busy: retrying by itself` until then. The timer goes on by itself
- *   the first time you choose any item, once you have approved what the
- *   script may do.
+ *   message or an error keeps its formula. Refresh & freeze, under Past
+ *   prices, says when a tab is ready for it.
+ * - Retry busy cells by itself is 🟢 ON (turn off), or 🔴 OFF (turn on):
+ *   says whether its timer is on; choose it to change that. While the timer
+ *   is on, every 5 minutes it does what Clean up errors does, and a busy
+ *   cell shows `⌛ Busy: retrying by itself` until then. In the hour after
+ *   Apps Script refuses a request for its daily quota, the timer runs no
+ *   cell. The timer goes on by itself the first time you choose any item,
+ *   once you have approved what the script may do.
  * - User Manual: shows this page.
  * - How To Get Started: shows what to do once for a spreadsheet. Until it
- *   has been shown once, each opening of the spreadsheet shows it, or a
- *   message at the bottom right that names it.
+ *   has been shown once, the spreadsheet shows it, or a message that names
+ *   it, each time it opens.
  * - Help: shows questions and their answers.
  *
- * The first time you choose an item, you are asked to approve what the
- * script may do: approve once.
+ * ### How a cell runs again
  *
- * ### Why a cell shows #ERROR! and how it clears
- *
- * Clean up errors and Refresh run a cell again by editing its formula: each
+ * Clean up errors and Refresh run a cell again by editing its formula. Each
  * adds a `!` to the end of the formula, and a second later puts back the
- * formula as you typed it. They work on 20 cells at a time, and wait for
- * those results before the next 20. A cell whose formula changes while they
- * run, for example because you sort the tab, is left alone and named in the
- * message.
+ * formula as you typed it, so the cell shows `#ERROR!` for that second.
+ * They work on 20 cells at a time, and wait for those results before the
+ * next 20. A cell whose formula changes while they run, as when you sort
+ * the tab, is left alone and named in the message.
  * <!-- HELP END -->
  *
  * HOW THE ITEMS WORK

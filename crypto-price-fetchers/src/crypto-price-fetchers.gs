@@ -19,39 +19,39 @@
  * ## Current prices: dexToolsGetTokenPrice and dexToolsGetTokenFDV
  *
  * `dexToolsGetTokenPrice(chain, tokenAddress, [pool], [seconds])` gives a
- * token's current price in USD.
- * `dexToolsGetTokenFDV(chain, tokenAddress, [pool], [seconds])` gives its
- * fully diluted value (FDV): its price times its total supply. Both ask
- * DexTools, or x1.ninja for X1. The script keeps each number above 0, a
- * price or an FDV, for up to 5 minutes, as the script is written (the
- * CACHE_SECONDS setting), or up to the seconds the fourth argument gives,
- * a whole number from 1 to 21600, so a cell that runs again within that
- * time gives the number it gave before.
+ * token's price in USD now. `dexToolsGetTokenFDV(chain, tokenAddress,
+ * [pool], [seconds])` gives its fully diluted value (FDV): its price times
+ * its total supply. Both ask DexTools, or x1.ninja on X1.
  *
- * Each function gives one of these:
+ * - `chain`: the chain as DexTools names it, in lowercase (see Chains).
+ * - `tokenAddress`: the token's contract address.
+ * - `pool`: optional; one pool (see The pool argument). X1 needs one.
+ * - `seconds`: optional; how long the script keeps a number above 0, a
+ *   whole number from 1 to 21600. Without it, 5 minutes (the CACHE_SECONDS
+ *   setting). A cell that runs again within that time gives the same
+ *   number.
  *
- * - a number, in USD;
- * - 0, when the service has no data for the token or pool, or refused
- *   the request with a status below 500 other than 429; a 0 keeps the
- *   sums of the sheet working, and you can type a number over it;
- * - a busy message, when other cells kept the script busy for longer than
- *   it waits for them, or the service refused the request as one too many
- *   (429): `⌛ Busy: Clean up errors`, or, while the menu's Retry busy
- *   cells by itself is on, `⌛ Busy: retrying by itself`;
- * - `⌛ Daily request quota used up: Clean up errors later`, or, while the
- *   menu's Retry busy cells by itself is on,
- *   `⌛ Daily request quota used up: retrying by itself`, when Apps Script
- *   refused a request with its error for the daily quota of requests
- *   ("Service invoked too many times for one day"): the script keeps the
- *   refusal for an hour, in which no cell sends a request and the timer
- *   runs no cell again, though a cell still gives a number the script
- *   keeps for it;
- * - `⚠️ API error – check logs`, when the request got no answer, as when
- *   the network fails, when the service failed, with a status of 500 or
- *   above, or when its answer cannot be read; the cell asks again the
- *   next time it runs;
- * - `Cache seconds must be a whole number from 1 to 21600, not …`, when
- *   the fourth argument is another value; the script then asks nothing.
+ * ### What the two functions give
+ *
+ * - A number, in USD.
+ * - 0: the service has no data for the token or pool, or refused the
+ *   request with a status below 500 other than 429. A 0 keeps the sheet's
+ *   sums working, and you can type a number over it.
+ * - `⌛ Busy: Clean up errors`, or `⌛ Busy: retrying by itself` while the
+ *   menu's timer is on: other cells kept the script busy for longer than it
+ *   waits, or the service refused the request as one too many (429).
+ * - `⌛ Daily request quota used up: Clean up errors later`, or
+ *   `⌛ Daily request quota used up: retrying by itself` while the timer is
+ *   on: Apps Script refused a request with its error for the daily quota of
+ *   requests ("Service invoked too many times for one day"). For an hour, no
+ *   cell sends a request and the timer runs no cell, though a cell still
+ *   gives a number the script keeps for it. After the hour, a cell asks
+ *   again, and a new refusal starts another hour.
+ * - `⚠️ API error – check logs`: the request got no answer, as when the
+ *   network fails; the service failed, with a status of 500 or above; or its
+ *   answer could not be read. The cell asks again the next time it runs.
+ * - `Cache seconds must be a whole number from 1 to 21600, not …`: the
+ *   fourth argument is another value, and nothing is asked.
  *
  * ### Chains
  *
@@ -70,64 +70,60 @@
  * ### The pool argument
  *
  * The third argument names one pool: its address, in quotes or in a cell,
- * or written with a 0 in double braces, `{{"<pool-address>", 0}}`, as
- * earlier sheets write it. With a pool, the price is that pool's; without
- * one, the script asks DexTools for the token's. `dexToolsGetTokenFDV`
- * sends DexTools no pool. On X1 both functions need one.
+ * or written `{{"<pool-address>", 0}}`, as earlier sheets write it. With a
+ * pool, `dexToolsGetTokenPrice` gives that pool's price; without one, the
+ * token's. `dexToolsGetTokenFDV` sends DexTools no pool, since the FDV is
+ * the token's. On X1, both functions need a pool.
  *
  * ### Examples
  *
- * A. A token's price: USDC on Ethereum, about 1.00.
+ * A. USDC's price on Ethereum, about 1.00:
  *
  * ```
  * =dexToolsGetTokenPrice("ether", "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48")
  * ```
  *
- * B. A token's FDV, on PulseChain.
+ * B. A token's FDV on PulseChain:
  *
  * ```
  * =dexToolsGetTokenFDV("pulse", "0xF84b84dAAce6Ac00DbBAed26CA32Ff3570Aaf66C")
  * ```
  *
- * C. HEX's price on Ethereum, in one of its pools.
+ * C. HEX's price on Ethereum, in one of its pools:
  *
  * ```
  * =dexToolsGetTokenPrice("ether", "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39", {{"0x69D91B94f0AaF8e8A2586909fA77A5c2c89818d5", 0}})
  * ```
  *
- * D. WBNB's price on BNB Smart Chain.
+ * D. WBNB's price on BNB Smart Chain:
  *
  * ```
  * =dexToolsGetTokenPrice("bsc", "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c")
  * ```
  *
- * E. Wrapped XNT's price on X1, in its pool with USDC.X. The pool is
- * needed: x1.ninja's free tier finds no pool from a token, so the pool
- * comes from XDEX, X1's exchange.
+ * E. Wrapped XNT's price on X1, in its pool with USDC.X, a pool of XDEX,
+ * X1's exchange. On X1, the pool is needed:
  *
  * ```
  * =dexToolsGetTokenPrice("x1", "So11111111111111111111111111111111111111112", {{"CAJeVEoSm1QQZccnCqYu9cnNF7TTD2fcUA3E5HQoxRvR", 0}})
  * ```
  *
- * F. A token's FDV on X1, in the same form as E.
+ * F. A token's FDV on X1, in the same form as E:
  *
  * ```
  * =dexToolsGetTokenFDV("x1", "<x1-token-mint>", {{"<x1-pool-address>", 0}})
  * ```
  *
- * ### When a cell shows 0 or a message
+ * ### What to do about a 0 or a message
  *
  * - 0: check that the chain is named as DexTools names it, and that the
- *   address is the token's, not a wallet's. When DexTools gives no data for
- *   a token, the answer is 0.
+ *   address is the token's contract, not a wallet's.
  * - `⌛ Busy: Clean up errors`: choose Clean up errors, or Refresh, in the
  *   Crypto Price Fetchers menu; each runs the cell again.
- * - `⌛ Busy: retrying by itself`: nothing to do; the menu's timer runs the
- *   cell again within 5 minutes.
- * - `⌛ Daily request quota used up: …`: wait. No cell sends a request for
- *   an hour; then a cell sends its request again, a new refusal keeping
- *   the cells waiting another hour, and the menu's timer, while it is on,
- *   runs the cell again.
+ * - `⌛ Busy: retrying by itself`: nothing; the menu's timer runs the cell
+ *   again within 5 minutes.
+ * - `⌛ Daily request quota used up: …`: wait for the hour to end. While the
+ *   timer is on, it then runs the cell again; else choose Clean up errors.
  * - `#ERROR!`: choose Clean up errors in the Crypto Price Fetchers menu.
  * - To see what the services answered, open Extensions > Apps Script,
  *   choose `testDexToolsVerbose` in the list of functions at the top, and
@@ -136,54 +132,59 @@
  * ## Current values from the ranked services: getTokenCurrentPrice and getTokenCurrentFDV
  *
  * `getTokenCurrentPrice(chain, token, [pool], [seconds])` gives a token's
- * current price in USD, and `getTokenCurrentFDV(chain, token, [pool],
- * [seconds])` its fully diluted value. Each asks the price services in the
- * order of priority for current values, which `npm run api-keys -- rank`
- * saves before the build: DexTools, DEX Screener, CoinGecko, Moralis, then
- * CoinPaprika, as shipped. It gives the first number above 0 a service
- * gives, and keeps it as dexToolsGetTokenPrice keeps its number. On X1,
- * x1.ninja is asked first, when the cell names the pool. Each request
- * waits its turn behind the other cells' requests, as
- * dexToolsGetTokenPrice's do, so the services are asked one at a time.
+ * price in USD now, and `getTokenCurrentFDV(chain, token, [pool],
+ * [seconds])` its FDV. Each asks the price services one at a time, in the
+ * order of priority for current values, and gives the first number above 0
+ * a service gives. As shipped, the order is DexTools, DEX Screener,
+ * CoinGecko, Moralis, then CoinPaprika. The repo's key manager changes it
+ * (`npm run api-keys -- rank`), and a new build brings the new order to the
+ * sheet. On X1, x1.ninja is asked first, when the cell names a pool.
  *
- * - `chain`: the chain as DexTools names it, such as `pulse`, `ether`,
- *   `bsc`, `base` or `solana`; or `x1`.
- * - `token`: the token's address, an EVM address, `0x` and 40 hex digits
- *   in one letter case, or in mixed case with EIP-55's checksum, or an SVM
- *   address, as on Solana; or the symbol of a token in the repo's token
- *   list, `supported-tokens.json`, such as `btc`, for a coin with no
- *   address, as Bitcoin. A symbol's entry gives the token's ids, and its
- *   address and chain when it has one, so the chain is then not read.
- * - `pool`: a pool, written as for dexToolsGetTokenPrice, which DEX
- *   Screener reads, and DexTools for a price; on X1, x1.ninja is asked
- *   first, for that pool.
+ * - `chain`: as for dexToolsGetTokenPrice, such as `ether`, `pulse`, `bsc`,
+ *   `base` or `solana`; or `x1`.
+ * - `token`: the token's address; or the symbol of a token in the repo's
+ *   token list, such as `btc`, for a coin with no address. An EVM address,
+ *   `0x` and 40 hex digits, is taken in one letter case, or in mixed case
+ *   when its EIP-55 checksum is right; an SVM address as Solana and X1
+ *   write it. When a symbol's entry gives an address and a chain, the
+ *   script uses those, and does not read `chain`.
+ * - `pool`: optional, written as for dexToolsGetTokenPrice. DEX Screener
+ *   reads it, and DexTools for a price; on X1, x1.ninja is asked for it
+ *   first.
  * - `seconds`: as for dexToolsGetTokenPrice.
  *
- * A service that cannot price what the cell names is passed over: a
- * symbol with no address is priced only by CoinGecko and CoinPaprika,
- * under the ids its entry gives, and Moralis is asked only when a Moralis
- * key is saved. Each function gives one of these:
+ * A service that cannot price what the cell names is skipped. DEX Screener,
+ * Moralis, and CoinGecko by address, price an address only on `ether`,
+ * `pulse`, `bsc`, `base`, `polygon`, `arbitrum`, `avalanche`, `optimism` and
+ * `solana`. A symbol with no address is priced only by CoinGecko and
+ * CoinPaprika, by its ids in the token list. Moralis is asked only when a
+ * Moralis key is saved.
  *
- * - a number, in USD;
- * - 0, when every service asked had no data: DexTools and x1.ninja count
- *   an answer with a status below 500 other than 200 and 429 as no data,
- *   as dexToolsGetTokenPrice does, and the other services an answer of
- *   400 or 404;
- * - the daily quota's message, as for dexToolsGetTokenPrice, when Apps
- *   Script refused a request for its daily quota, which stops the call;
- * - a busy message, when no service gave a number and one was kept busy
- *   by other cells or refused the request as one too many (429), or the
- *   call's 15 seconds ran out before every service was asked;
- * - `⚠️ API error – check logs`, when no service gave a number and one
- *   failed otherwise;
- * - `Unknown token "…": …`, when `token` is neither an address nor a
- *   symbol the token list names; the script then asks nothing;
- * - the message on cache seconds, as for dexToolsGetTokenPrice.
+ * ### What the ranked functions give
+ *
+ * - A number, in USD.
+ * - 0: no service asked had data. DexTools and x1.ninja count a refusal
+ *   with a status below 500 other than 429 as no data, as
+ *   dexToolsGetTokenPrice does; the other services count a 400 or a 404.
+ * - The daily quota's message, as for dexToolsGetTokenPrice. It stops the
+ *   call.
+ * - A busy message: no service gave a number, and one was kept busy by
+ *   other cells or refused the request as one too many (429); or the call's
+ *   15 seconds ran out before every service was asked.
+ * - `⚠️ API error – check logs`: no service gave a number, and one failed
+ *   otherwise.
+ * - `Unknown token "…": …`: the token is neither an address nor a symbol in
+ *   the token list, and nothing is asked.
+ * - The message on cache seconds, as for dexToolsGetTokenPrice.
+ *
+ * HEX's price and FDV on PulseChain, Wrapped SOL's price on Solana, and
+ * Bitcoin's price, by its symbol:
  *
  * ```
  * =getTokenCurrentPrice("pulse", "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39")
+ * =getTokenCurrentFDV("pulse", "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39")
+ * =getTokenCurrentPrice("solana", "So11111111111111111111111111111111111111112")
  * =getTokenCurrentPrice("bitcoin", "btc")
- * =getTokenCurrentFDV("solana", "So11111111111111111111111111111111111111112")
  * ```
  *
  * ## Sea creature size: getSeaCreatureSize

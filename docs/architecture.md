@@ -3,7 +3,8 @@
 crypto-price-fetchers prices crypto tokens in USD: the price now, from the pools of decentralized exchanges or from services that gather the exchanges' prices,
 and the price at a past minute, from centralized exchanges and, for a token
 that trades in pools, from the services that price those pools. It does so
-in Google Sheets, as Apps Script, and on a computer, as programs that run the same scripts on Node. Three other projects of the owner's build on it:
+in Google Sheets, as Apps Script, and on a computer, as programs that run the same scripts on Node. Four other projects of the owner's build on it:
+LP Ranger, his bot that manages his liquidity positions;
 pulsechain-analytics, his tools for questions about PulseChain;
 pulsechain-validator-analytics, for his PulseChain validators' withdrawal
 addresses and payments; and x1-validator-analytics, for his X1
@@ -789,15 +790,18 @@ conflicts with one a settings file sets.
 
 ## Projects That Use This One
 
-Three of the owner's projects install this repo from GitHub, as a
+Four of the owner's projects install this repo from GitHub, as a
 dependency their `npm install` installs:
 
+- LP Ranger, his bot that manages his liquidity positions.
 - pulsechain-analytics, his tools for questions about PulseChain.
 - pulsechain-validator-analytics, for his PulseChain validators'
   withdrawal addresses and payments.
 - x1-validator-analytics, for his X1 validator's rewards.
 
-All three use the key store, run `no-secret-logging` in their security
+LP Ranger uses the key store, the DexTools client of `dex-prices/` and
+`fetchWithinTimeLimit` (`lib/time-limited-fetch.js`). The other three use
+the key store, run `no-secret-logging` in their security
 lint, keep a copy of `bin/unlock-api-keys.sh` in their own `bin/`, which
 their tests hold to this one, run the versions tool, run actionlint on their workflow files
 through `run-actionlint`, run `no-or-default` in their lint, use helpers
