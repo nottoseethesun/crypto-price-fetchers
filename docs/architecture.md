@@ -921,8 +921,10 @@ there, should a project ever need something built from this repo.
   address, 32 bytes, or to a transaction signature, 64 bytes. The three
   are dependencies, since the projects that install this repo use the
   Summ CSV writer, the settings formats and the check of a repo's tracked
-  files, which call them. ethers names `ws` 8.21.0, and `overrides` in
-  `package.json` sets the `ws` that ethers uses to `^8.23.0`.
+  files, which call them. ethers names `ws` 8.21.0, which has an advisory of high
+  severity (GHSA-37g9-w4hg-h9qr), the level at which the gate's npm audit
+  fails, so `overrides` in `package.json` sets the `ws` that ethers uses
+  to `^8.23.0`.
 - **Node's `crypto`**, its built-in module of ciphers and hashes, for the
   key store: no package between the password
   and the cipher.

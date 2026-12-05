@@ -181,6 +181,10 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
 - actionlint runs only from its author's release, pinned by SHA-256, never
   from an npm package that wraps it
   ([run-actionlint.js](docs/engineering.md#run-actionlintjs)).
+- No package's version is pinned, by `overrides` in `package.json` or
+  otherwise, unless that is needed to avoid a vulnerability of high
+  severity or worse, the level at which the gate's npm audit fails (the
+  owner's rule; [Security Audits](docs/engineering.md#security-audits)).
 - A default is written with `??` or an explicit check, never with `||`
   (`eslint-rules/no-or-default.js`; [Lint](docs/engineering.md#lint)).
 - `main` is protected, and a change reaches it by LP Ranger's eight steps
