@@ -9,11 +9,13 @@
  * (`sourcesInPriority`). Every source is a stand-in here, the rule among
  * them, which gives today's order unless a test says otherwise, as are
  * the cache and the token list; `source-priority.test.js` runs the real
- * rule.
+ * rule. The mean of the nearest candles, asked last, for the close, once
+ * no source gave a price, is a stand-in too
+ * (`geckoterminal-source.test.js` runs it).
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { getCryptoPrice } from "../sources/price.js";
+import { getCryptoPrice, getCryptoPriceAndSource } from "../sources/price.js";
 import * as exchange from "../sources/exchange.js";
 import * as moralis from "../sources/moralis.js";
 import * as geckoterminal from "../sources/geckoterminal.js";
@@ -30,7 +32,9 @@ vi.mock("../sources/moralis.js", () => ({
 }));
 
 vi.mock("../sources/geckoterminal.js", () => ({
+  NEAREST_CANDLES_SOURCE: "GeckoTerminal nearest candles",
   getPriceFromGeckoTerminal: vi.fn(),
+  getPriceFromNearestCandles: vi.fn(),
   usesPaidCoinGeckoKey: vi.fn(() => false),
 }));
 
@@ -54,6 +58,7 @@ vi.mock("fs", async (importOriginal) => {
 const mockExchangeSources = vi.mocked(exchange.exchangeSources);
 const mockMoralis = vi.mocked(moralis.getPriceFromMoralis);
 const mockGeckoTerminal = vi.mocked(geckoterminal.getPriceFromGeckoTerminal);
+const mockNearest = vi.mocked(geckoterminal.getPriceFromNearestCandles);
 const mockGetCache = vi.mocked(cacheModule.getCache);
 const mockSetCache = vi.mocked(cacheModule.setCache);
 const mockReadFileSync = vi.mocked(fs.readFileSync);
@@ -157,6 +162,7 @@ beforeEach(() => {
   sources.sourcesInPriority.mockResolvedValue(TODAYS_ORDER);
   mockMoralis.mockResolvedValue(null);
   mockGeckoTerminal.mockResolvedValue(null);
+  mockNearest.mockResolvedValue(null);
   mockGetCache.mockReturnValue(undefined);
 });
 
@@ -300,6 +306,50 @@ describe("Price Fetching Orchestration", () => {
         await priceOf("btc");
         expect(mockMoralis).not.toHaveBeenCalled();
         expect(mockGeckoTerminal).not.toHaveBeenCalled();
+      });
+    });
+
+    describe("the mean of the nearest candles, asked last", () => {
+      it("is asked for the close once every source gave no price, and its price is kept with its name", async () => {
+        mockNearest.mockResolvedValueOnce(0.5);
+        expect(
+          await getCryptoPriceAndSource("phex", AT, "UTC", "close"),
+        ).toEqual({ price: 0.5, source: "GeckoTerminal nearest candles" });
+        expect(mockNearest).toHaveBeenCalledWith(
+          expect.objectContaining({
+            contract: PHEX_CONTRACT,
+            network: "pulsechain",
+          }),
+          AT_MS,
+          false,
+        );
+        expect(mockNearest.mock.invocationCallOrder[0]).toBeGreaterThan(
+          sources.getPriceFromCoinPaprika.mock.invocationCallOrder[0],
+        );
+        expect(mockSetCache).toHaveBeenCalledWith(
+          "price_phex_20240101120000_UTC_close_source",
+          "GeckoTerminal nearest candles",
+        );
+      });
+
+      it("is never asked once a source gave a price", async () => {
+        sources.getPriceFromCoinGecko.mockResolvedValueOnce(0.004);
+        expect(
+          await getCryptoPriceAndSource("phex", AT, "UTC", "close"),
+        ).toEqual({ price: 0.004, source: "CoinGecko" });
+        expect(mockNearest).not.toHaveBeenCalled();
+      });
+
+      it("is never asked for a high or a low, which an average of two closes is not", async () => {
+        expect(await priceOf("phex", "high")).toBeNull();
+        expect(await priceOf("phex", "low")).toBeNull();
+        expect(mockNearest).not.toHaveBeenCalled();
+      });
+
+      it("is skipped for a token that names no contract, or no GeckoTerminal network", async () => {
+        expect(await priceOf("btc", "close")).toBeNull();
+        expect(await priceOf("nogeckoterminal", "close")).toBeNull();
+        expect(mockNearest).not.toHaveBeenCalled();
       });
     });
 

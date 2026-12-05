@@ -8,14 +8,19 @@
  * with `STAND_IN_PRICES` in the child's environment: a JSON object of
  * each token's price, by its contract in lower case: one number for the
  * candle's open, high, low and close, or an object of its `high`, `low`
- * and `close`. The global fetch is
+ * and `close`; or, for a token whose pool traded only at some minutes, an
+ * object of its `minutes`: the opening time, in unix seconds, and the
+ * close of each of its minute candles, oldest first. The global fetch is
  * replaced by a stand-in web:
  *
  * - GeckoTerminal, at either api, lists one pool for a token, whose
  *   address is the token's contract, with the token on its base side, and
  *   answers a request for that pool's candles with the candle of the
  *   period that holds the request's before-time, closing at the token's
- *   price, or with no candle for a token the table does not price.
+ *   price, or with no candle for a token the table does not price. A
+ *   token given by its `minutes` has those candles and no other, of any
+ *   timeframe, paged as GeckoTerminal pages them: the newest `limit` that
+ *   opened before the before-time, newest first.
  * - MEXC lists no pair, and every other service, CoinGecko's and
  *   CoinPaprika's among them, answers 404.
  *
@@ -86,6 +91,21 @@ function poolsOf(network, contract) {
 function candlesOf(url, pool, timeframe) {
   const price = prices[pool.toLowerCase()];
   const before = Number(url.searchParams.get("before_timestamp"));
+  if (price?.minutes !== undefined) {
+    const limit = Number(url.searchParams.get("limit"));
+    const list =
+      timeframe !== "minute"
+        ? []
+        : price.minutes
+            .filter(([open]) => open < before)
+            .slice(-limit)
+            .reverse()
+            .map(([open, close]) => [open, close, close, close, close, 10]);
+    return {
+      data: { attributes: { ohlcv_list: list } },
+      meta: { base: { address: pool }, quote: { address: "otherside" } },
+    };
+  }
   const step = STEP[timeframe];
   const open = before - (before % step);
   const { high, low, close } =

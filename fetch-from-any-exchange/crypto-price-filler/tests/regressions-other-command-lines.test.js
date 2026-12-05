@@ -3,7 +3,8 @@
  * crypto-price-filler's two: the Sheets scripts' Node versions', with
  * their checks of a value before a key is opened, the any-time script's
  * settings, a start without `.js`, and the words they do not take; the
- * Summ csv utility's; the key manager's; and `bin/unlock-api-keys.sh`,
+ * Summ csv utility's; the Summ price filler's, whose last line says "1
+ * row" for one; the key manager's; and `bin/unlock-api-keys.sh`,
  * which finds the project's folder whatever `CDPATH` lists or the shell's
  * `cd` or `pwd` prints, answers `--help`, and returns 1 when it keeps no
  * password.
@@ -18,7 +19,8 @@
  * The Node versions' command lines, the key manager and the Summ csv
  * utility's run in the test's thread, with a stand-in fetch, stand-in
  * streams and files in a temp folder of the test's own; a Node version
- * started without `.js` runs in a child process. The tests of
+ * started without `.js`, and the Summ price filler, with settings files
+ * of the test's own (`lib/stand-in-settings.js`), run in a child process. The tests of
  * `bin/unlock-api-keys.sh` have bash run or source a copy of it in the
  * `bin/` of a temp folder of the test's own, whose `bin/end-user/` holds a
  * stand-in key manager.
@@ -29,7 +31,15 @@ import { spawnSync } from "child_process";
 import fs from "fs";
 import os from "os";
 import path from "path";
+import { fileURLToPath } from "url";
 import {
+  STAND_IN_SETTINGS_PRELOAD,
+  standInSettings,
+} from "../../../lib/stand-in-settings.js";
+import {
+  EXCHANGE_CONFIG,
+  FILLER_CONFIG,
+  FILLER_DIR,
   KEY_RUN_TIMEOUT_MS,
   SUMM_TEMPLATE,
 } from "./helpers/regression-runs.js";
@@ -204,6 +214,53 @@ describe("npm run summ-csv", () => {
       expect(fs.readdirSync(top)).toEqual(["rows.json"]);
     } finally {
       fs.rmSync(top, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("the Summ price filler's command line", () => {
+  it("says it wrote 1 row, not 1 rows, for a file of one row", () => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "summ-one-row-"));
+    const input = path.join(folder, "in.csv");
+    const output = path.join(folder, "out.csv");
+    const header = fs.readFileSync(SUMM_TEMPLATE, "utf8").split("\n")[0];
+    const sendRow = `2026-11-20 12:00:30,send,HEX,1,,,,,0x2222222222222222222222222222222222222222,0x1111111111111111111111111111111111111111,pulsechain,0x${"a".repeat(64)},,,,0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39`;
+    fs.writeFileSync(input, `${header}\n${sendRow}\n`);
+    try {
+      const ended = spawnSync(
+        process.execPath,
+        [
+          "--import",
+          STAND_IN_SETTINGS_PRELOAD,
+          fileURLToPath(
+            new URL(
+              "../../../bin/end-user/summ-price-filler.js",
+              import.meta.url,
+            ),
+          ),
+          "--input",
+          input,
+          "--output",
+          output,
+        ],
+        {
+          env: {
+            ...process.env,
+            NODE_ENV: "test",
+            ...standInSettings({
+              [path.join(FILLER_DIR, "summ-price-filler", "config.json")]: "{}",
+              [FILLER_CONFIG]: "{}",
+              [EXCHANGE_CONFIG]: "{}",
+            }),
+          },
+          encoding: "utf8",
+          timeout: KEY_RUN_TIMEOUT_MS,
+        },
+      );
+      expect(ended.status).toBe(0);
+      expect(ended.stdout).toContain(`Wrote 1 row to ${output}.`);
+    } finally {
+      fs.rmSync(folder, { recursive: true, force: true });
     }
   });
 });

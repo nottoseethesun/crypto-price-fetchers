@@ -7,7 +7,10 @@
  *
  * 1. The rows read, and how many of them were to be priced: those priced,
  *    those turned into USD and those this run gave no price.
- * 2. The rows priced, counted by the source that gave each price.
+ * 2. The rows priced, counted by the source that gave each price; then
+ *    each row priced by the mean of the nearest candles before and after
+ *    its time (`NEAREST_CANDLES_SOURCE`), by its line, since its price is
+ *    one near its time rather than one at it.
  * 3. The reference prices turned into USD, counted by their currency and
  *    the source of its price.
  * 4. Each row this run gave no price, by its line in the file, with why.
@@ -25,6 +28,8 @@
  * Fit: the command line (`command-line.js`) prints the lines, then where
  * it wrote the file.
  */
+
+import { NEAREST_CANDLES_SOURCE } from "../sources/geckoterminal.js";
 
 /** Each reason a row is kept as it was, in the report's words. */
 const KEPT_BECAUSE = Object.freeze({
@@ -79,6 +84,12 @@ export function reportLines(outcomes) {
     lines.push(
       `Priced: ${rows(priced.length)}, by source:`,
       ...countsBy(priced, (one) => one.source),
+    );
+  const nearest = priced.filter((one) => one.source === NEAREST_CANDLES_SOURCE);
+  if (nearest.length > 0)
+    lines.push(
+      `Priced by the mean of the nearest candles before and after their time, not by one at it: ${rows(nearest.length)}:`,
+      ...nearest.map((one) => `  line ${one.line}`),
     );
   if (converted.length > 0)
     lines.push(

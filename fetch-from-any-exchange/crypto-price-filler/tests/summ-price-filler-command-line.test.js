@@ -69,6 +69,9 @@ const UNLISTED = "0x5555555555555555555555555555555555555555";
 /** A made-up token whose candles have a low of 0. */
 const ZERO_LOW = "0x6666666666666666666666666666666666666666";
 
+/** A made-up token whose pool traded neither in the rows' minute nor in their hour. */
+const QUIET = "0x7777777777777777777777777777777777777777";
+
 /** The wrapped-SOL mint, a token on Solana. */
 const WRAPPED_SOL = "So11111111111111111111111111111111111111112";
 
@@ -94,6 +97,9 @@ const hash = (digit) => `0x${digit.repeat(64)}`;
 /** The time of every row: a minute long over. */
 const AT = "2026-11-20 12:00:30";
 
+/** The opening of the minute of AT, in unix seconds. */
+const AT_MINUTE = Date.UTC(2026, 10, 20, 12, 0, 0) / 1000;
+
 /** The stand-in web's price of each token, by its contract in lower case. */
 const PRICES = Object.freeze({
   [HEX.toLowerCase()]: 0.0042,
@@ -101,6 +107,12 @@ const PRICES = Object.freeze({
   [TINY.toLowerCase()]: 1.03414661378681e-7,
   [WRAPPED_SOL.toLowerCase()]: 150.5,
   [ZERO_LOW]: { high: 2, low: 0, close: 1 },
+  [QUIET]: {
+    minutes: [
+      [AT_MINUTE - 120 * 60, 0.25],
+      [AT_MINUTE + 90 * 60, 0.75],
+    ],
+  },
 });
 
 /**
@@ -140,6 +152,11 @@ const TOKENS = JSON.stringify({
     }),
     zero: token("A made-up token whose low is 0", {
       contract: ZERO_LOW,
+      geckoterminal_network: "pulsechain",
+      moralis_chain: null,
+    }),
+    quiet: token("A made-up token whose pool trades seldom", {
+      contract: QUIET,
       geckoterminal_network: "pulsechain",
       moralis_chain: null,
     }),
@@ -320,6 +337,45 @@ const PRICE = 13;
 const CURRENCY = 14;
 
 describe("the Summ price filler's command line", () => {
+  it(
+    "prices a row whose pool traded neither in its minute nor in its hour by the mean of the closes of the nearest candles before and after its time, and names its line in the report",
+    () => {
+      const file = summFile([
+        line({
+          type: "income",
+          currency: "QUIET",
+          id: hash("9"),
+          contract: QUIET,
+        }),
+        line({
+          type: "send",
+          currency: "QUIET",
+          id: hash("8"),
+          contract: QUIET,
+        }),
+      ]);
+      const ended = run(["--input", file.input, "--output", file.output], file);
+      expect(ended.stderr).toBe("");
+      expect(ended.status).toBe(0);
+      const rows = writtenRows(file.output);
+      expect([rows[0][PRICE], rows[0][CURRENCY]]).toEqual(["0.5", "USD"]);
+      expect(ended.stdout).toBe(
+        [
+          "Read 2 rows, 1 row of them to price.",
+          "Priced: 1 row, by source:",
+          "  GeckoTerminal nearest candles: 1",
+          "Priced by the mean of the nearest candles before and after their time, not by one at it: 1 row:",
+          "  line 2",
+          "Kept as they were: 1 row:",
+          "  of a type the settings do not price: 1",
+          `Wrote 2 rows to ${file.output}.`,
+          "",
+        ].join("\n"),
+      );
+    },
+    KEY_RUN_TIMEOUT_MS,
+  );
+
   it(
     "prices each row by its own token at its time, turns a DAI price into USD, writes every row through summ-csv, and reports",
     () => {

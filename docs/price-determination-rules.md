@@ -80,6 +80,7 @@ instead.
     - [Moralis](#moralis)
     - [GeckoTerminal](#geckoterminal)
     - [MEXC, CoinGecko and CoinPaprika in the Filler](#mexc-coingecko-and-coinpaprika-in-the-filler)
+    - [The Nearest Candles, for the Rows No Source Priced](#the-nearest-candles-for-the-rows-no-source-priced)
   - [What a Row Gets](#what-a-row-gets)
   - [Backfill: Prices for the Rows No Service Priced](#backfill-prices-for-the-rows-no-service-priced)
 - [5. Prices for a File for Summ: the Summ Price Filler](#5-prices-for-a-file-for-summ-the-summ-price-filler)
@@ -656,6 +657,10 @@ with a low of 0, is no price, and the next source is asked:
   each under the id the token's entry names, and passed over when the
   entry names none, as HEX on PulseChain names none at MEXC.
 
+When none gives a price, the close of the row is asked, last, of the
+[nearest candles](#the-nearest-candles-for-the-rows-no-source-priced)
+before and after its time.
+
 Moralis, CoinGecko and CoinPaprika, which each take an api key, are asked
 in the order of priority for historical values the owner ranked them in
 (`npm run api-keys -- rank`). The two that take none go with their
@@ -745,6 +750,46 @@ with these differences:
   any other answer asks again.
 - No lock and no 25-second limit apply: those are for cells.
 
+#### The Nearest Candles, for the Rows No Source Priced
+
+When no source gives a row a price, and the price asked for is the close,
+by `--mode close`, or, when `--mode` is not typed, a settings file's price
+target of `close`, the filler asks one more thing, last: the mean of the
+closes of the nearest candles before and after the row's time. This is
+the owner's rule for a trade whose own minute has no candle: the average
+of the closes of the nearest candle before it and the nearest candle
+after it. An average of two closes is no high and no low, so for those it
+gives nothing.
+
+- The token's entry must name its contract and GeckoTerminal's id for its
+  chain. The pools are those [GeckoTerminal](#geckoterminal) reads, in its
+  order, deepest first.
+- Both candles come from one pool, so the two closes are prices of one
+  market: of the pools in turn, the first that has both gives the price. A
+  pool whose request fails, with a 401 or any other error, is passed over
+  for the next.
+- The candle before is the newest minute candle of the token's side of the
+  pool that opened before the row's minute. The candle after is the oldest
+  that opened after that minute, and whose own minute is over, since a
+  candle of a minute not over can still change; a row whose pools have not
+  traded since its time gets no price until a later run.
+- Each candle opens no more than `GECKOTERMINAL_NEAREST_CANDLES_MAX_MINUTES`
+  from the row's minute, 4320 minutes, three days, as shipped, in
+  crypto-price-filler's settings: the mean of two prices days apart can be
+  far from the price at the row's time. A pool whose candle before opened
+  longer ago gives no price, and is not asked for its candle after.
+- The price is the mean of the two closes. Asked last, it never takes the
+  place of a price of the row's own time, as when an order asks
+  GeckoTerminal before MEXC, whose candle of the row's own minute comes
+  first.
+- With `--verbose`, the price names its pool, both candles' opening times
+  in UTC, their closes, and how many minutes each is from the row's
+  minute; each pool passed over says how far its nearest candles were.
+
+A pool takes one request for its candle before, and, for its candle
+after, one for each window of up to 1000 minutes after the row's minute:
+at most five, with 4320 minutes.
+
 ### What a Row Gets
 
 - A row with a price gets it in `$usd price`. When the row has an amount,
@@ -752,8 +797,9 @@ with these differences:
   ([Usage of crypto-price-filler.js](../README.md#usage-of-crypto-price-fillerjs)),
   it gets that amount times the price in `$usd amount`, to eight decimal places, and the running
   total of those in `grand total ($usd)`, to six.
-- A row that no source priced, or whose time is after now or cannot be
-  read, gets `Error` as its price.
+- A row that no source priced, nor, for the close, the
+  [nearest candles](#the-nearest-candles-for-the-rows-no-source-priced),
+  or whose time is after now or cannot be read, gets `Error` as its price.
 - A row that holds no data, such as a "Total" row, a row with no date or
   a row after the last date the filler can read, gets a blank price, and
   stays out of the total.
@@ -779,7 +825,11 @@ a file a run wrote. The two can never be on together.
 
 A backfilled price is a neighbouring row's price, not a price at the
 row's own time. The filler's help suggests the higher for tax estimates,
-since it gives the higher income, and the lower for budgeting.
+since it gives the higher income, and the lower for budgeting. Backfill
+runs on the rows still marked `Error` after the
+[nearest candles](#the-nearest-candles-for-the-rows-no-source-priced):
+backfill gives a row a neighbouring row's price, while the nearest candles
+read the pool's own trades near the row's time.
 
 ## 5. Prices for a File for Summ: the Summ Price Filler
 
@@ -844,6 +894,11 @@ Each row is planned in this order, and the first case that fits decides:
    the filler's order of sources: the high, low or close that `--mode`
    names, or, when it is not typed, the settings' `priceTarget`, `close` as
    shipped.
+
+A row priced by the mean of the
+[nearest candles](#the-nearest-candles-for-the-rows-no-source-priced),
+which only the close can be, is counted apart in the report, which names
+its line, since its price is one near its time rather than one at it.
 
 A row of the fourth case that no source priced keeps its reference price:
 an empty one, or, run with `--overwrite`, the USD one it had. A price is

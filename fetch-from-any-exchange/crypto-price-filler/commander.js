@@ -190,9 +190,12 @@ Settings and tokens:
   fetch-from-any-exchange/crypto-price-filler/, laid over the
   committed config-example.json beside it, holds BACKFILL_HIGHEST and
   BACKFILL_LOWEST, the backfill a run makes when no --backfill flag is
-  typed, and GECKOTERMINAL_TOP_POOLS_CONSIDERED, how many of the pools
+  typed, GECKOTERMINAL_TOP_POOLS_CONSIDERED, how many of the pools
   GeckoTerminal lists for a pool token are asked, deepest first, for a
-  row's candle. A --backfill flag typed against the other's setting, the
+  row's candle, and GECKOTERMINAL_NEAREST_CANDLES_MAX_MINUTES, the most
+  minutes from a row's minute that the candles nearest it, before and
+  after, may open, whose closes' mean prices the close of a row no source
+  priced. A --backfill flag typed against the other's setting, the
   two flags typed together, or the two settings both true stop the run.
   INPUT_COLUMNS names the two columns the input file needs, each by the
   text its name holds: a file that lacks one stops the run before a price

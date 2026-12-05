@@ -36,10 +36,24 @@
  * Any other error, such as one in listing the pools, is logged when
  * verbose and answered with null.
  *
+ * `getPriceFromNearestCandles` gives the close of a time no candle of its
+ * own holds, for a row no source priced: the mean of the closes of a
+ * pool's minute candles nearest the time, the one before it and the one
+ * after it, each opened no more than
+ * `GECKOTERMINAL_NEAREST_CANDLES_MAX_MINUTES` from the time's minute
+ * (`config-example.json`). Both come from one pool, so the two closes are
+ * prices of one market: the first pool, in the order above, that has both
+ * gives the price. A pool whose request fails, with a 401 or any other
+ * error, is passed over for the next; each pool passed over is said when
+ * verbose, with how far its nearest candles were, and the price with the
+ * two candles' times and closes.
+ *
  * Fit: `sources/price.js` asks it for a token that names its contract and
  * GeckoTerminal's id for its chain in `supported-tokens.json`: right after
  * Moralis (`sources/moralis.js`), or, with a paid plan's CoinGecko key
- * (`usesPaidCoinGeckoKey`), ranked as CoinGecko, right before it.
+ * (`usesPaidCoinGeckoKey`), ranked as CoinGecko, right before it. It asks
+ * for the nearest candles last, for the close only, once every source
+ * gave no price, under the name `NEAREST_CANDLES_SOURCE`.
  *
  * @author Christopher M. Balz with Claude
  */
@@ -49,6 +63,7 @@ import {
   candlePage,
   candlePrice,
   geckoTerminalSettings,
+  nearestCandles,
   periodEndSeconds,
   poolsByLiquidity,
   tokenPools,
@@ -58,6 +73,12 @@ import { canonicalAddress } from "../../../lib/address-styles.js";
 import { loadConfig } from "../config.js";
 import { getCache, setCache } from "../utils/cache.js";
 import { logv } from "../utils/log.js";
+
+/**
+ * The name of the price from the nearest candles, as the run's cache and
+ * the Summ price filler's report give it, beside the sources' names.
+ */
+export const NEAREST_CANDLES_SOURCE = "GeckoTerminal nearest candles";
 
 /** The timeframes whose candles price a time, in the order asked. */
 const TIMEFRAMES = Object.freeze(["minute", "hour"]);
@@ -265,6 +286,113 @@ export async function getPriceFromGeckoTerminal(
     return null;
   } catch (err) {
     logv(verbose, 1, `GeckoTerminal failed: ${err.message}`);
+    return null;
+  }
+}
+
+/**
+ * When a candle opened, in UTC, for a log line, such as
+ * '2026-10-06 01:57'.
+ *
+ * @param {number[]} candle - The candle, as `candlePage` gives it
+ * @returns {string} Its opening time
+ */
+function openedAt(candle) {
+  return new Date(candle[0] * 1000)
+    .toISOString()
+    .slice(0, 16)
+    .replace("T", " ");
+}
+
+/**
+ * The mean of the closes of one pool's candles nearest a time
+ * (`nearestCandles`), or why the pool gives none, in a log line.
+ *
+ * @param {import('./moralis.js').PoolToken} token - The token
+ * @param {{address: string, side: string}} pool - The pool, and the token's side of it (`poolsFor`)
+ * @param {number} seconds - The time, in unix seconds
+ * @param {number} maxMinutes - The most minutes either candle may open from the time's minute
+ * @param {Object} settings - How to ask GeckoTerminal (`geckoTerminalSettings`)
+ * @returns {Promise<{price: (number|null), line: string}>} The mean, or null when the pool gives none, and the line that says so
+ */
+async function nearestFromPool(token, pool, seconds, maxMinutes, settings) {
+  const named = `GeckoTerminal nearest candles: pool ${pool.address}`;
+  let found;
+  try {
+    found = await nearestCandles(
+      { network: token.network, pool: pool.address, token: pool.side },
+      seconds,
+      maxMinutes * 60,
+      settings,
+    );
+  } catch (error) {
+    return { price: null, line: `${named}'s request failed: ${error.message}` };
+  }
+  if (found.outOfReach)
+    return { price: null, line: `${named}: ${settings.name} refused it (401)` };
+  const minute = seconds - (seconds % 60);
+  const { before, after } = found;
+  if (before === null)
+    return { price: null, line: `${named} has no candle before the time` };
+  const minutesBefore = (minute - before[0]) / 60;
+  if (minutesBefore > maxMinutes)
+    return {
+      price: null,
+      line: `${named}'s nearest candle before the time opened ${minutesBefore} minutes before its minute, more than the ${maxMinutes} allowed`,
+    };
+  if (after === null)
+    return {
+      price: null,
+      line: `${named}'s nearest candle before the time opened ${minutesBefore} minutes before its minute, but none within ${maxMinutes} minutes after it`,
+    };
+  const closes = [candlePrice(before, "close"), candlePrice(after, "close")];
+  const price = (closes[0] + closes[1]) / 2;
+  return {
+    price,
+    line: `${named} gives ${price}, the mean of the close ${closes[0]} of the candle that opened at ${openedAt(before)} UTC, ${minutesBefore} minutes before the time's minute, and the close ${closes[1]} of the one that opened at ${openedAt(after)} UTC, ${(after[0] - minute) / 60} minutes after it`,
+  };
+}
+
+/**
+ * Prices a token at a time no candle of its own holds: the mean of the
+ * closes of the candles nearest the time, before it and after it, of the
+ * first pool that has both within the setting
+ * (`GECKOTERMINAL_NEAREST_CANDLES_MAX_MINUTES`).
+ *
+ * @param {import('./moralis.js').PoolToken} token - The token
+ * @param {number} utcMs - The time, in UTC milliseconds
+ * @param {boolean} [verbose=false] - Whether to log
+ * @returns {Promise<number|null>} The price in USD, or null when no pool has both candles
+ */
+export async function getPriceFromNearestCandles(
+  token,
+  utcMs,
+  verbose = false,
+) {
+  const settings = geckoTerminalSettings(apiChoice());
+  const seconds = Math.floor(utcMs / 1000);
+  const maxMinutes = loadConfig().GECKOTERMINAL_NEAREST_CANDLES_MAX_MINUTES;
+  try {
+    const pools = await poolsFor(token, settings);
+    for (const pool of pools) {
+      const { price, line } = await nearestFromPool(
+        token,
+        pool,
+        seconds,
+        maxMinutes,
+        settings,
+      );
+      logv(verbose, 1, line);
+      if (price !== null) return price;
+    }
+    logv(
+      verbose,
+      1,
+      `GeckoTerminal nearest candles: none of the ${pools.length} pools that hold ${token.contract} has a candle within ${maxMinutes} minutes before the time and one after it`,
+    );
+    return null;
+  } catch (err) {
+    logv(verbose, 1, `GeckoTerminal nearest candles failed: ${err.message}`);
     return null;
   }
 }

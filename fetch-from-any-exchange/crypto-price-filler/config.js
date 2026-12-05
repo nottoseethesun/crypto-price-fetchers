@@ -76,6 +76,7 @@ export const SETTINGS_SCHEMA = Object.freeze({
   additionalProperties: false,
   properties: {
     GECKOTERMINAL_TOP_POOLS_CONSIDERED: KINDS.wholeAbove0,
+    GECKOTERMINAL_NEAREST_CANDLES_MAX_MINUTES: KINDS.wholeAbove0,
     BACKFILL_HIGHEST: KINDS.bool,
     BACKFILL_LOWEST: KINDS.bool,
     INPUT_COLUMNS: Object.freeze({
