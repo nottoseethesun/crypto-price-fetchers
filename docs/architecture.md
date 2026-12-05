@@ -35,6 +35,7 @@ Three companion references sit alongside this one:
 - [The Key Store](#the-key-store)
 - [The Summ CSV Writer](#the-summ-csv-writer)
 - [Settings Files](#settings-files)
+- [Addresses](#addresses)
 - [Projects That Use This One](#projects-that-use-this-one)
 - [Technology Choices](#technology-choices)
 
@@ -94,7 +95,7 @@ scan. A file a tool writes when no option names one goes in its own
 | The developer's tools | `util/dev-tools/current-services-check.js` | Run by hand: a check of `getTokenCurrentPrice` and `getTokenCurrentFDV` against the real services the script asks without a key, which prints each service's numbers side by side ([The Developer's Tools](dev-tools.md)). |
 | The migration of a sheet | `util/migration/migrate-to-ranked-functions.gs` | Pasted into a spreadsheet's project and run once from Apps Script's editor: renames each call of `dexToolsGetTokenPrice` and `dexToolsGetTokenFDV` in the sheet's formulas to `getTokenCurrentPrice` and `getTokenCurrentFDV`, keeping the arguments ([its README](../util/migration/README.md)). |
 | The Summ CSV writer | `bin/summ-csv.js`, `summ-csv/` | Writes the CSV files the owner imports into Summ, once every row has passed its rules: `npm run summ-csv`, the bin `summ-csv`, and `writeSummCsv` for a program. |
-| The shared helpers | `lib/` | Code more than one part uses, exported by the package's name for the projects that install this repo (`exports` in package.json): `messageOf`, which gives the message of something thrown (`crypto-price-fetchers/lib/message-of`); the checks of a command line's help, every option its examples use listed in it among them, and of its help into a closed pipe, each help run with the command line's own environment laid over the one it runs in (`…/lib/command-line-help`); for tests, `STAND_IN_SETTINGS_PRELOAD`, a preload for `node --import` that makes a program a test starts read settings files of the test's own, and find them there, each by its full path, through any link, in place of those beside its code, and `standInSettings`, which makes the environment variable that hands them, `STAND_IN_SETTINGS`, so no test reads the owner's `config.json` (`…/lib/stand-in-settings`); `endQuietlyWhenOutputCloses`, which ends a command line quietly when the program reading its output stops (`…/lib/closed-output`); `dayStartSeconds`, a day of the calendar written YYYY-MM-DD as the start of that day in UTC, refusing a day the calendar does not have (`…/lib/calendar-day`); `isHttpUrl` (`…/lib/http-url`); the checks of a repo's tracked files: EVM addresses in EIP-55's form, the npm targets and test files the docs must name, the links in the docs, which must point at files, folders and headings the repo keeps, and the paths in their code spans that start at the doc's own folder, which must point at files and folders it keeps, and the `config-example.json` beside every `config.json` (`…/lib/repo-checks`); `fetchWithinTimeLimit`, which sends a request and reads its whole answer within a time limit, naming the service when the time runs out (`…/lib/time-limited-fetch`): the price clients, the runner, the key store's checks and the downloads of actionlint and of DEX Screener's files send their requests through it; the checks of a settings file against its JSON Schema: the kinds of value, with the words of a refusal (`…/lib/settings-schema`), and `readSettingsFile`, which reads a settings file and checks it against its schema (`…/lib/settings-file`), as [Settings Files](#settings-files) describes; `checkConflicts`, which refuses a typed option that conflicts with one a settings file sets (`…/lib/option-conflicts`); `newFileRefusal`, which says why a folder refuses a new file, by making one there and removing it, for a command line that checks the folders of the files it writes before it asks a service anything (`…/lib/new-file`); `fileToWriteArgument`, which refuses, as commander parses the option that names a file a command line will write, an empty name, a missing folder, a folder, and a folder that takes no new file (`…/lib/file-to-write`); and `fileToReadArgument`, which refuses in the same way, for the option that names a file a command line will read, an empty name and a path at which no file is, a folder among them (`…/lib/file-to-read`). Three more serve this repo's parts alone, and are not exported: `askLine`, which asks a question at the terminal and gives the line typed (`lib/ask-line.js`); the desktop's clipboard tool, found, handed text, and the package that holds one named (`lib/clipboard.js`); and the styles of addresses and transaction hashes, EVM and SVM, each with its checks (`lib/address-styles.js`), which the Summ CSV writer, the Summ price filler (`summ-price-filler/token-match.js`), the settings formats `eip55-address` and `svm-address`, the check of a repo's tracked files, and the current-price script's `getTokenCurrentPrice` and `getTokenCurrentFDV`, as `ADDRESS_CHECKS`, use. |
+| The shared helpers | `lib/` | Code more than one part uses, exported by the package's name for the projects that install this repo (`exports` in package.json): `messageOf`, which gives the message of something thrown (`crypto-price-fetchers/lib/message-of`); the checks of a command line's help, every option its examples use listed in it among them, and of its help into a closed pipe, each help run with the command line's own environment laid over the one it runs in (`…/lib/command-line-help`); for tests, `STAND_IN_SETTINGS_PRELOAD`, a preload for `node --import` that makes a program a test starts read settings files of the test's own, and find them there, each by its full path, through any link, in place of those beside its code, and `standInSettings`, which makes the environment variable that hands them, `STAND_IN_SETTINGS`, so no test reads the owner's `config.json` (`…/lib/stand-in-settings`); `endQuietlyWhenOutputCloses`, which ends a command line quietly when the program reading its output stops (`…/lib/closed-output`); `dayStartSeconds`, a day of the calendar written YYYY-MM-DD as the start of that day in UTC, refusing a day the calendar does not have (`…/lib/calendar-day`); `isHttpUrl` (`…/lib/http-url`); the checks of a repo's tracked files: EVM addresses in EIP-55's form, the npm targets and test files the docs must name, the links in the docs, which must point at files, folders and headings the repo keeps, and the paths in their code spans that start at the doc's own folder, which must point at files and folders it keeps, and the `config-example.json` beside every `config.json` (`…/lib/repo-checks`); `fetchWithinTimeLimit`, which sends a request and reads its whole answer within a time limit, naming the service when the time runs out (`…/lib/time-limited-fetch`): the price clients, the runner, the key store's checks and the downloads of actionlint and of DEX Screener's files send their requests through it; the checks of a settings file against its JSON Schema: the kinds of value, with the words of a refusal (`…/lib/settings-schema`), and `readSettingsFile`, which reads a settings file and checks it against its schema (`…/lib/settings-file`), as [Settings Files](#settings-files) describes; `checkConflicts`, which refuses a typed option that conflicts with one a settings file sets (`…/lib/option-conflicts`); `newFileRefusal`, which says why a folder refuses a new file, by making one there and removing it, for a command line that checks the folders of the files it writes before it asks a service anything (`…/lib/new-file`); `fileToWriteArgument`, which refuses, as commander parses the option that names a file a command line will write, an empty name, a missing folder, a folder, and a folder that takes no new file (`…/lib/file-to-write`); and `fileToReadArgument`, which refuses in the same way, for the option that names a file a command line will read, an empty name and a path at which no file is, a folder among them (`…/lib/file-to-read`). Three more serve this repo's parts alone, and are not exported: `askLine`, which asks a question at the terminal and gives the line typed (`lib/ask-line.js`); the desktop's clipboard tool, found, handed text, and the package that holds one named (`lib/clipboard.js`); and the styles of addresses and transaction hashes, EVM and SVM, each with its checks and the canonical form of each ([Addresses](#addresses); `lib/address-styles.js`), which the Summ CSV writer, the Summ price filler (`summ-price-filler/token-match.js`), the shared settings reader and its formats `eip55-address` and `svm-address`, the price clients of `dex-prices/`, the check of a repo's tracked files, and the Sheets functions of current prices, as `ADDRESS_CHECKS`, use. |
 
 ---
 
@@ -661,10 +662,9 @@ The utility works in three steps, each in a module of its own:
    an amount, kept by a program as a
    whole number of the token's smallest units and its decimals, as plain
    decimal text cut by the text alone, never through a JavaScript number;
-   a time as Summ's `YYYY-MM-DD HH:MM:SS`; and, on a chain of the EVM style,
-   whose hex means the same in either letter case, each hash and address in
-   lower case, which `index.js` does where the chain's style says its case
-   means nothing (`caseFree` in `lib/address-styles.js`).
+   a time as Summ's `YYYY-MM-DD HH:MM:SS`; and each hash and address of a
+   row's chain in its canonical form ([Addresses](#addresses)), which
+   `index.js` writes by the chain's style (`lib/address-styles.js`).
 
 `index.js` puts the steps together, as `summCsvText` and `writeSummCsv`,
 and writes over an existing file only when the call says so, through a
@@ -697,7 +697,10 @@ owner chooses, such as the filler's tokens by symbol, takes any such key,
 held to a form where the code needs one (`propertyNames`): the filler's
 symbols in lower case. A value of the wrong kind is refused,
 never corrected, and every problem in the file is listed at once, one line
-each:
+each. An EVM address in any letter case is no wrong value: before the
+check, the reader puts each one the file holds, a value or a key, in its
+canonical form ([Addresses](#addresses)), and refuses an object that names
+one address twice, in different letter cases:
 
 ```text
 crypto-price-filler/config.json → BACKFILL_HIGEST is not a setting this tool reads
@@ -708,8 +711,8 @@ crypto-price-filler/config.json → BACKFILL_LOWEST must be true or false; it is
 
 - `compileSettingsSchema` compiles a schema with the formats code checks,
   since JSON Schema cannot: `http-url`, an http or https url
-  (`lib/http-url.js`); `eip55-address`, an EVM address in EIP-55's form;
-  and `svm-address`, an SVM address, base58 that decodes to 32 bytes
+  (`lib/http-url.js`); `eip55-address`, an EVM address in EIP-55's form,
+  which every EVM address is by the time of the check; and `svm-address`, an SVM address, base58 that decodes to 32 bytes
   (`lib/address-styles.js`).
 - `KINDS` holds the kinds of value the settings files share, each a schema
   whose `description` is the words a refusal uses, such as "a whole number
@@ -752,7 +755,7 @@ The settings files of this repo, and the schemas they are held to:
 | A Node version's `config-example.json`, its shipped defaults, and its `config.json`, in its tool's folder: `crypto-price-fetchers/`, `fetch-from-any-exchange/` | `CONFIG_SCHEMAS` in the Node version (`bin/end-user/crypto-price-fetchers.js`, `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`), which it passes to the runner and the build as `configSchemas`: for each config object it names, every field the script reads each time it is called, of its kind of value. An api key, a key's type or the order of priority, which the key store sets, and a field the script reads as it loads, which a value laid after the load does not reach, are refused. The runner's `configSchemaProblems` (`apps-script-runner/config-schema-check.js`) holds each schema to its script: it loads the script with each config object watched, and names a field a schema names that the script reads as it loads, that the key store sets or that the object lacks, a field read only when called that no schema names, and a value of the script's own that its schema refuses; `test/config-schemas.test.js` runs it on each Node version | The runner, before the script opens (`apps-script-runner/config-file.js`), and the build step, before its first question |
 | `crypto-price-filler/config-example.json`, `crypto-price-filler/config.json` | `SETTINGS_SCHEMA` in `config.js` | crypto-price-filler |
 | `crypto-price-filler/summ-price-filler/config-example.json`, `crypto-price-filler/summ-price-filler/config.json` | `SETTINGS_SCHEMA` in `summ-price-filler/config.js`: `pricedTypes`, one or more of the types Summ's csv import takes, each once, and `priceTarget`, `high`, `low` or `close` | The Summ price filler (`loadSummPriceFillerConfig`) |
-| `crypto-price-filler/supported-tokens.json` | `SUPPORTED_TOKENS_SCHEMA` in `supported-tokens.js`, in which a token's `contract` is an EVM address in EIP-55's case or, on an SVM chain such as Solana or X1, the token's mint, an SVM address | crypto-price-filler, and the Summ price filler |
+| `crypto-price-filler/supported-tokens.json` | `SUPPORTED_TOKENS_SCHEMA` in `supported-tokens.js`, in which a token's `contract` is an EVM address, in any letter case, or, on an SVM chain such as Solana or X1, the token's mint, an SVM address | crypto-price-filler, and the Summ price filler |
 | `summ-csv/settings.json` | `SUMM_CSV_SETTINGS_SCHEMA` in `summ-csv/index.js` | The Summ CSV writer, and the Summ price filler |
 
 Each kind of `config.json` ships with a `config-example.json` beside it,
@@ -789,6 +792,41 @@ Commander refuses two conflicting options only when both are typed, so
 conflicts with one a settings file sets.
 
 ---
+
+## Addresses
+
+Every part that reads an EVM or SVM address, from a cell, a command line,
+a csv file, a settings file, a caller or a service's answer, takes it in
+any letter case and puts it in its canonical form the moment it reads it.
+From then on it holds, compares, logs and writes only that form
+(`canonicalAddress`, `lib/address-styles.js`):
+
+- An EVM address in EIP-55's case, whatever case it came in, a mixed case
+  whose checksum fails among them: hex means the same in either case, so
+  the checksum is not read.
+- An SVM address as written: base58 spells each address one way, its `a`
+  and `A` being different characters, so it has no other form.
+
+A request to a service names an EVM address in lower case, the form the
+services keep addresses in (`requestAddress`). A transaction hash, which
+has no checksum, is held in lower case on an EVM chain, and as written on
+an SVM chain. Where each part does it:
+
+- The Sheets functions of current prices, `getTokenCurrentPrice`,
+  `getTokenCurrentFDV`, `dexToolsGetTokenPrice` and `dexToolsGetTokenFDV`,
+  read `canonicalAddress` and `requestAddress` from `ADDRESS_CHECKS`, which
+  the build compiles into the sheet's file and the runner hands the Node
+  version. A copy pasted without the build has neither, and its cells say
+  so.
+- The shared settings reader puts each EVM address of a settings file, a
+  value or a key, in its canonical form before the file is checked
+  ([Settings Files](#settings-files)).
+- The Summ CSV writer writes each hash and address of a row in its
+  canonical form ([The Summ CSV Writer](#the-summ-csv-writer)), and the
+  Summ price filler compares a row's contract with a token's in that form.
+- The price clients of `dex-prices/` hold the addresses a caller hands
+  them and those a service gives in their canonical form, and give them
+  so.
 
 ## Projects That Use This One
 

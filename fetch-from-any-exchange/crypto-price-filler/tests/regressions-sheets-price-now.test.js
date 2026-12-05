@@ -31,6 +31,7 @@
 
 import { describe, it, expect } from "vitest";
 import {
+  ADDRESS_CHECKS,
   CUSTOM_FUNCTION_LIMIT_MS,
   busyLockService,
   loadSheetsScript,
@@ -42,10 +43,6 @@ import {
   MENU_AND_DEXTOOLS_SCRIPTS,
 } from "./helpers/regression-runs.js";
 import { standInSpreadsheet } from "../../../test/helpers/stand-in-spreadsheet.js";
-import { isEvmAddress, isSvmAddress } from "../../../lib/address-styles.js";
-
-/** The address checks the current-price script reads, as the runner hands them. */
-const ADDRESS_CHECKS = Object.freeze({ isEvmAddress, isSvmAddress });
 
 /** USDC's contract on Ethereum. */
 const USDC = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";

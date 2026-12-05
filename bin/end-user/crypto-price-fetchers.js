@@ -119,7 +119,8 @@ const FUNCTION_NAMES = [
 /**
  * The libraries the script reads as globals: `ADDRESS_CHECKS`, the
  * address checks of `lib/address-styles.js`, which use ethers and
- * `@solana/addresses`. The runner hands the script the module's functions
+ * `@solana/addresses`, with the canonical form of an address and the form
+ * a request names it in. The runner hands the script the module's functions
  * themselves; the build compiles the module into a part of the built file
  * that declares the same global (`build/tools/apps-script-build/script-libraries.js`).
  */
@@ -127,7 +128,12 @@ export const SCRIPT_LIBRARIES = Object.freeze([
   Object.freeze({
     global: "ADDRESS_CHECKS",
     module: new URL("../../lib/address-styles.js", import.meta.url),
-    names: Object.freeze(["isEvmAddress", "isSvmAddress"]),
+    names: Object.freeze([
+      "isEvmAddress",
+      "isSvmAddress",
+      "canonicalAddress",
+      "requestAddress",
+    ]),
   }),
 ]);
 

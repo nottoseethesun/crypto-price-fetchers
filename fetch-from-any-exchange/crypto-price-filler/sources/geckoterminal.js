@@ -54,6 +54,7 @@ import {
   tokenPools,
 } from "../../../dex-prices/geckoterminal.js";
 import { getApiKey, getApiKeyType } from "../../../api-key-store/index.js";
+import { canonicalAddress } from "../../../lib/address-styles.js";
 import { loadConfig } from "../config.js";
 import { getCache, setCache } from "../utils/cache.js";
 import { logv } from "../utils/log.js";
@@ -95,7 +96,7 @@ function apiChoice() {
  * @returns {Promise<Array<{address: string, side: string}>>} The pools' addresses and the token's side of each; none when no pool qualifies
  */
 async function poolsFor(token, settings) {
-  const cacheKey = `${token.network}_geckoterminal_pools_${token.contract.toLowerCase()}`;
+  const cacheKey = `${token.network}_geckoterminal_pools_${canonicalAddress(token.contract)}`;
   const cached = getCache(cacheKey);
   if (cached !== undefined) return cached;
   const pools = await tokenPools(

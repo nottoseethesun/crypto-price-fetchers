@@ -96,8 +96,8 @@ describe("geckoTerminalSettings with a paid plan's key", () => {
     assert.deepEqual(
       fetch.requests.map((request) => new URL(request.url).pathname),
       [
-        `/api/v3/onchain/networks/pulsechain/tokens/${HEX}`,
-        `/api/v3/onchain/networks/pulsechain/tokens/${HEX}/pools`,
+        `/api/v3/onchain/networks/pulsechain/tokens/${HEX.toLowerCase()}`,
+        `/api/v3/onchain/networks/pulsechain/tokens/${HEX.toLowerCase()}/pools`,
         `/api/v3/onchain/networks/pulsechain/pools/${POOL}/ohlcv/minute`,
       ],
     );

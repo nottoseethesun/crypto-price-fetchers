@@ -63,6 +63,12 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
   writes its results in its `output/` folder, a folder for each kind of
   file; a test names its own files, in temp folders, and never writes in
   those folders ([Files on Disk](docs/engineering.md#files-on-disk)).
+- A function that reads an EVM or SVM address, from a cell, a command
+  line, a file, a settings file, a caller or a service, takes it in any
+  letter case, puts it in its canonical form at once, and holds, compares,
+  logs and writes only that form; a request to a service names an EVM
+  address in lower case (the owner's rule;
+  [Addresses](docs/architecture.md#addresses)).
 - No README names `bin/unlock-api-keys.sh` (the owner's rule):
   [docs/engineering.md](docs/engineering.md#unlock-api-keyssh) describes
   it, once.

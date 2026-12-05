@@ -71,7 +71,7 @@ describe("getPriceFromMoralis", () => {
     expect(await getPriceFromMoralis(PHEX, TIME_MS, "close")).toBe(0.0042);
     expect(requests.map((request) => request.url)).toEqual([
       `${MORALIS_API_URL}/dateToBlock?chain=0x171&date=${TIME_SECONDS}`,
-      `${MORALIS_API_URL}/erc20/${PHEX.contract}/price?chain=0x171&to_block=24000000`,
+      `${MORALIS_API_URL}/erc20/${PHEX.contract.toLowerCase()}/price?chain=0x171&to_block=24000000`,
     ]);
     for (const request of requests) {
       expect(request.headers["x-api-key"]).toBe("moralis-key");

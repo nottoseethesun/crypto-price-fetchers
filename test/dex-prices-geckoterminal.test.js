@@ -24,6 +24,13 @@ import {
 import { standInFetch } from "./helpers/stand-in-web.js";
 import { API, standIn } from "./helpers/gecko-terminal-stand-in.js";
 
+/** HEX's contract on PulseChain, in EIP-55's case. */
+const HEX = "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39";
+
+/** Two more contracts, made up, in which no letter shows a case. */
+const WPLS = `0x${"1".repeat(40)}`;
+const OTHER = `0x${"2".repeat(40)}`;
+
 /**
  * A pool the stand-in lists for a token.
  *
@@ -150,35 +157,35 @@ describe("tokenInfo", () => {
 });
 
 describe("tokenPools", () => {
-  it("lists the pools with their liquidity, volume, and the token's side", async () => {
+  it("lists the pools with their liquidity, volume, and the token's side, the token's address matched in any letter case and asked for in lower case", async () => {
     const { settings, fetch } = standIn(() => ({
       data: [
         listedPool({
           address: "0xa",
           liquidity: "389546.12",
           volume: "5000",
-          base: "0xHeX",
-          quote: "0xwpls",
+          base: HEX.toLowerCase(),
+          quote: WPLS,
         }),
         listedPool({
           address: "0xb",
           liquidity: "180012",
           volume: "20",
-          base: "0xusdc",
-          quote: "0xhex",
+          base: OTHER,
+          quote: `0x${HEX.slice(2).toUpperCase()}`,
         }),
         listedPool({
           address: "0xc",
           liquidity: "100",
           volume: "1",
-          base: "0xother",
-          quote: "0xwpls",
+          base: OTHER,
+          quote: WPLS,
         }),
         {},
       ],
     }));
     const pools = await tokenPools(
-      { network: "pulsechain", token: "0xHEX" },
+      { network: "pulsechain", token: HEX },
       settings,
     );
     assert.deepEqual(pools, [
@@ -207,7 +214,7 @@ describe("tokenPools", () => {
     ]);
     assert.equal(
       fetch.requests[0].url,
-      `${API}/networks/pulsechain/tokens/0xHEX/pools?page=1`,
+      `${API}/networks/pulsechain/tokens/${HEX.toLowerCase()}/pools?page=1`,
     );
   });
 

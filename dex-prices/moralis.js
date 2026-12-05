@@ -34,6 +34,11 @@
 
 import { fetchWithRetries, requestSettings } from "./web-request.js";
 import { answerNumber } from "./answer-number.js";
+import {
+  canonicalAddress,
+  isEvmAddress,
+  requestAddress,
+} from "../lib/address-styles.js";
 
 /** Moralis's api. */
 export const MORALIS_API_URL = "https://deep-index.moralis.io/api/v2.2";
@@ -118,7 +123,7 @@ export async function blockAt({ chain, seconds }, apiKey, settings) {
  */
 export async function priceAtBlock({ chain, token, block }, apiKey, settings) {
   const body = await askMoralis(
-    `${settings.apiUrl}/erc20/${token}/price?chain=${chain}&to_block=${block}`,
+    `${settings.apiUrl}/erc20/${requestAddress(token)}/price?chain=${chain}&to_block=${block}`,
     apiKey,
     settings,
   );
@@ -135,7 +140,7 @@ const MAX_PAIR_PAGES = 10;
  * One of a pair's two tokens, as `tokenPairs` gives it.
  *
  * @typedef {Object} PairToken
- * @property {string} address - Its address, in lower case
+ * @property {string} address - Its address, in its canonical form, EIP-55's case
  * @property {string} name - Its name, or '' when Moralis gives none
  * @property {string} symbol - Its symbol, or '' when Moralis gives none
  */
@@ -144,24 +149,22 @@ const MAX_PAIR_PAGES = 10;
  * A pair that trades a token, as `tokenPairs` gives it.
  *
  * @typedef {Object} TokenPair
- * @property {string} address - The pair's address, in lower case
+ * @property {string} address - The pair's address, in its canonical form, EIP-55's case
  * @property {string} label - Moralis's label for it, such as 'HEX/WPLS', or '' when Moralis gives none
- * @property {(string|null)} baseToken - The address of the token it lists first, in lower case, or null when Moralis gives none
+ * @property {(string|null)} baseToken - The address of the token it lists first, in its canonical form, or null when Moralis gives none
  * @property {number} liquidityUsd - The value it holds, in USD; 0 when Moralis gives none
  * @property {boolean} inactive - Whether Moralis marks it inactive
  * @property {PairToken[]} tokens - Its tokens Moralis names with a readable address
  */
 
 /**
- * An address Moralis gave, in lower case.
+ * An address Moralis gave, in its canonical form, EIP-55's case.
  *
  * @param {*} value - What Moralis gave
  * @returns {(string|null)} The address, or null when it is not 0x and 40 hex digits
  */
-function lowerCaseAddress(value) {
-  return typeof value === "string" && /^0x[0-9a-fA-F]{40}$/.test(value)
-    ? value.toLowerCase()
-    : null;
+function givenAddress(value) {
+  return isEvmAddress(value) ? canonicalAddress(value) : null;
 }
 
 /**
@@ -181,18 +184,18 @@ function textOf(value) {
  * @returns {(TokenPair|null)} The pair, or null when its address is unreadable
  */
 function pairOf(row) {
-  const address = lowerCaseAddress(row?.pair_address);
+  const address = givenAddress(row?.pair_address);
   if (address === null) return null;
   const liquidity = answerNumber(row?.liquidity_usd);
   return {
     address,
     label: textOf(row?.pair_label),
-    baseToken: lowerCaseAddress(row?.base_token),
+    baseToken: givenAddress(row?.base_token),
     liquidityUsd: Number.isFinite(liquidity) ? liquidity : 0,
     inactive: row?.inactive_pair === true,
     tokens: (Array.isArray(row?.pair) ? row.pair : [])
       .map((token) => ({
-        address: lowerCaseAddress(token?.token_address),
+        address: givenAddress(token?.token_address),
         name: textOf(token?.token_name),
         symbol: textOf(token?.token_symbol),
       }))
@@ -217,7 +220,7 @@ export async function tokenPairs({ chain, token }, apiKey, settings) {
     const query = new URLSearchParams({ chain });
     if (cursor !== null) query.set("cursor", cursor);
     const body = await askMoralis(
-      `${settings.apiUrl}/erc20/${token}/pairs?${query}`,
+      `${settings.apiUrl}/erc20/${requestAddress(token)}/pairs?${query}`,
       apiKey,
       settings,
     );
@@ -240,11 +243,11 @@ export async function tokenPairs({ chain, token }, apiKey, settings) {
  * that list the token first, leaving out a pair Moralis marks inactive.
  *
  * @param {TokenPair[]} pairs - The pairs, as `tokenPairs` gives them
- * @param {string} token - The token's address, in either case
+ * @param {string} token - The token's address, in any case
  * @returns {(TokenPair|null)} The pair, or null when no active pair lists the token first
  */
 export function pairListingFirst(pairs, token) {
-  const address = token.toLowerCase();
+  const address = canonicalAddress(token);
   const candidates = pairs.filter(
     (pair) => !pair.inactive && pair.baseToken === address,
   );
@@ -287,7 +290,7 @@ function candleOf(row) {
  * @param {{chain: string, pair: string, timeframe: string, fromSeconds: number, toSeconds: number}} query - Moralis's id for the chain, such as '0x171', the pool's address, the candles' timeframe, such as '1d', and the span's first and last times, in unix seconds
  * @param {string} apiKey - The Moralis api key
  * @param {MoralisSettings} settings - How to ask (`moralisSettings`)
- * @returns {Promise<{tokenAddress: (string|null), candles: Array<{seconds: number, open: number, high: number, low: number, close: number, volume: number}>}>} The token Moralis priced, in lower case, and the candles, oldest first; no candles when Moralis gives none
+ * @returns {Promise<{tokenAddress: (string|null), candles: Array<{seconds: number, open: number, high: number, low: number, close: number, volume: number}>}>} The token Moralis priced, in its canonical form, and the candles, oldest first; no candles when Moralis gives none
  * @throws {Error} When Moralis answers with an error other than 404, a refused key among them, or gives more than MAX_CANDLE_PAGES pages
  */
 export async function pairCandles(
@@ -301,7 +304,7 @@ export async function pairCandles(
   for (let page = 1; ; page++) {
     if (page > MAX_CANDLE_PAGES) {
       throw new Error(
-        `Moralis gave more than ${MAX_CANDLE_PAGES} pages of candles for pool ${pair}`,
+        `Moralis gave more than ${MAX_CANDLE_PAGES} pages of candles for pool ${canonicalAddress(pair)}`,
       );
     }
     const query = new URLSearchParams({
@@ -313,13 +316,13 @@ export async function pairCandles(
     });
     if (cursor !== null) query.set("cursor", cursor);
     const body = await askMoralis(
-      `${settings.apiUrl}/pairs/${pair}/ohlcv?${query}`,
+      `${settings.apiUrl}/pairs/${requestAddress(pair)}/ohlcv?${query}`,
       apiKey,
       settings,
     );
     if (body === null) break;
     if (typeof body.tokenAddress === "string") {
-      tokenAddress = body.tokenAddress.toLowerCase();
+      tokenAddress = canonicalAddress(body.tokenAddress);
     }
     for (const row of Array.isArray(body.result) ? body.result : []) {
       const candle = candleOf(row);

@@ -53,11 +53,6 @@ const ADDRESSES_WRITTEN_OTHERWISE = Object.freeze([
     why: "GeckoTerminal names a token in lower case, in its ids",
   },
   {
-    file: "fetch-from-any-exchange/crypto-price-filler/tests/settings-files.test.js",
-    address: "0x2b591e99afe9f32eaa6214f7b7629768c40eeb39",
-    why: "a contract in lower case, to show supported-tokens.json's schema refuses an address not in EIP-55's form",
-  },
-  {
     file: "test/apps-script-build.test.js",
     address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eb48",
     why: "USDC's contract with one letter's case flipped, to show the built file's compiled address checks take a mixed case whose EIP-55 checksum fails",
@@ -66,16 +61,6 @@ const ADDRESSES_WRITTEN_OTHERWISE = Object.freeze([
     file: "test/crypto-price-fetchers.test.js",
     address: "0x2b591e99afE9f32eAA6214f7B7629768c40eeb39",
     why: "HEX's contract with one letter's case flipped, to show current-price takes, through the address checks the runner hands the script, a mixed case whose EIP-55 checksum fails, and asks for it in lower case",
-  },
-  {
-    file: "test/settings-schema.test.js",
-    address: "0x2b591e99afe9f32eaa6214f7b7629768c40eeb39",
-    why: "an address in lower case, to show the shared format refuses one not in EIP-55's form",
-  },
-  {
-    file: "test/summ-csv-files.test.js",
-    address: "0xefd766ccb38eaf1dfd701853bfce31359239f305",
-    why: "a contract in lower case, to show summ-csv/settings.json's schema refuses a reference token not in EIP-55's form",
   },
 ]);
 

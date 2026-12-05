@@ -142,12 +142,12 @@ describe("dexToolsGetTokenPrice and dexToolsGetTokenFDV, when Apps Script refuse
     expect(cache.puts).toEqual([{ key: QUOTA_KEY, value: "1", seconds: 3600 }]);
   });
 
-  it("send no request while the refusal is kept, but give a number the script keeps for the cell", () => {
+  it("send no request while the refusal is kept, but give a number the script keeps for the cell, under the token's address in EIP-55's case, whatever case the cell writes it in", () => {
     const { script, asked, cache } = load(MENU_AND_DEXTOOLS_SCRIPTS);
     const kept = cache.service.getScriptCache();
     kept.put(QUOTA_KEY, "1", 3600);
-    kept.put(`dt_price_ether_${script.dexToolsAddress(TOKEN)}_token_300s`, "1");
-    expect(script.dexToolsGetTokenPrice("ether", TOKEN)).toBe(1);
+    kept.put(`dt_price_ether_${TOKEN}_token_300s`, "1");
+    expect(script.dexToolsGetTokenPrice("ether", TOKEN.toLowerCase())).toBe(1);
     expect(script.dexToolsGetTokenFDV("ether", TOKEN)).toBe(
       "⌛ Daily request quota used up: Clean up errors later",
     );

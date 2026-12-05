@@ -18,12 +18,12 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { loadSheetsScript, reply } from "./helpers/sheets-script.js";
+import {
+  ADDRESS_CHECKS,
+  loadSheetsScript,
+  reply,
+} from "./helpers/sheets-script.js";
 import { CURRENT_PRICE_SCRIPTS } from "./helpers/regression-runs.js";
-import { isEvmAddress, isSvmAddress } from "../../../lib/address-styles.js";
-
-/** The address checks the script reads, as the runner hands them. */
-const ADDRESS_CHECKS = Object.freeze({ isEvmAddress, isSvmAddress });
 
 /** The hosts of each service the script asks. */
 const HOSTS = Object.freeze({
@@ -149,15 +149,21 @@ describe("getTokenCurrentPrice and getTokenCurrentFDV: the token a cell names", 
     );
   });
 
-  it("say, in a copy pasted without the build, which has no address checks, that they come with the build, asking nothing", () => {
+  it("say, in a copy pasted without the build, which has no address checks, that they come with the build, asking nothing, as the DexTools functions do", () => {
     const asked = [];
-    const script = loadSheetsScript(CURRENT_PRICE_SCRIPTS, (url) => {
-      asked.push(url);
-      return null;
-    });
-    expect(script.getTokenCurrentPrice("ether", USDC)).toBe(
-      "The address checks come with the build: paste the file npm run build apps-script gives",
+    const script = loadSheetsScript(
+      CURRENT_PRICE_SCRIPTS,
+      (url) => {
+        asked.push(url);
+        return null;
+      },
+      { services: { ADDRESS_CHECKS: undefined } },
     );
+    const unbuilt =
+      "The address checks come with the build: paste the file npm run build apps-script gives";
+    expect(script.getTokenCurrentPrice("ether", USDC)).toBe(unbuilt);
+    expect(script.dexToolsGetTokenPrice("ether", USDC)).toBe(unbuilt);
+    expect(script.dexToolsGetTokenFDV("ether", USDC)).toBe(unbuilt);
     expect(asked).toEqual([]);
   });
 

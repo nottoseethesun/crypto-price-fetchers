@@ -21,9 +21,6 @@ import {
 /** HEX's contract on PulseChain, in EIP-55's form. */
 const EIP55_ADDRESS = "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39";
 
-/** HEX's contract on PulseChain in lower case, not EIP-55's form, for the schema to refuse. */
-const LOWER_CASE_ADDRESS = "0x2b591e99afe9f32eaa6214f7b7629768c40eeb39";
-
 /** A settings file's schema, as a project builds one from the kinds. */
 const SCHEMA = {
   type: "object",
@@ -91,7 +88,7 @@ describe("settingsProblems", () => {
         maxCandles: 0,
         epochs: "two",
         verbose: "yes",
-        wallet: LOWER_CASE_ADDRESS,
+        wallet: "0x2b59",
         colour: "red",
         dextools: { host: "ftp://x", tier: "pro" },
         apiKeys: ["moralis", "moralis"],
@@ -103,7 +100,7 @@ describe("settingsProblems", () => {
       "config.json → maxCandles must be a whole number above 0; it is 0",
       'config.json → epochs must be a whole number above 0, or null for none; it is "two"',
       'config.json → verbose must be true or false; it is "yes"',
-      `config.json → wallet must be an EIP-55 address; it is "${LOWER_CASE_ADDRESS}"`,
+      'config.json → wallet must be an EVM address: 0x and 40 hex digits, in any letter case; it is "0x2b59"',
       "config.json → dextools.tier is not a setting this tool reads",
       'config.json → dextools.host must be an http or https url; it is "ftp://x"',
       'config.json → apiKeys must be a list of services, each once; it is ["moralis","moralis"]',
@@ -234,7 +231,7 @@ describe("the kinds of a time limit", () => {
 });
 
 describe("the kind of a token's contract", () => {
-  it("takes an EVM address in EIP-55's case or an SVM address, and refuses any other, in one line", () => {
+  it("takes an EVM address in EIP-55's case, which the shared reader puts every EVM address in before the check, or an SVM address, and refuses any other text, in one line", () => {
     const validate = compileSettingsSchema({
       type: "object",
       properties: { contract: KINDS.contractAddress },
@@ -246,11 +243,11 @@ describe("the kind of a token's contract", () => {
         settingsProblems("tokens.json", validate, { contract }),
         [],
       );
-    for (const contract of [LOWER_CASE_ADDRESS, `${wrappedSol.slice(0, -1)}0`])
+    for (const contract of ["0x2b59", `${wrappedSol.slice(0, -1)}0`])
       assert.deepEqual(
         settingsProblems("tokens.json", validate, { contract }),
         [
-          `tokens.json → contract must be an EIP-55 address, or an SVM address: base58 that decodes to 32 bytes; it is "${contract}"`,
+          `tokens.json → contract must be an EVM address: 0x and 40 hex digits, in any letter case, or an SVM address: base58 that decodes to 32 bytes; it is "${contract}"`,
         ],
       );
   });

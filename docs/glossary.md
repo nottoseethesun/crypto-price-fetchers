@@ -106,6 +106,10 @@ Each is an outside party's npm package.
   hour or a day, summed up from its open time: the first price (open), the
   highest (high), the lowest (low), the last (close), and how much traded
   (volume).
+- **Canonical form** of an address: the one form in which every part here
+  holds, compares, logs and writes it, whatever form it was read in: an
+  EVM address in EIP-55's case, an SVM address as written
+  ([Addresses](architecture.md#addresses)).
 - **UTC** (Coordinated Universal Time): the world's time standard, which
   keeps no daylight saving; a
   **UTC day** is a day as UTC counts it.

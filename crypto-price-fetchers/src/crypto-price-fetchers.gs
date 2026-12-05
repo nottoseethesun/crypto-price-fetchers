@@ -331,6 +331,11 @@ const X1_CONFIG = {
 // before this part; a copy without the menu has none:
 /* global cleanUpErrors */
 
+// Declared by the build step's part of the address checks,
+// lib/address-styles.js, which the runner hands the Node version too, and
+// in crypto-price-fetchers-current.gs:
+/* global ADDRESS_CHECKS, CURRENT_UNBUILT_MESSAGE */
+
 /**
  * What a cell shows when the call got no script lock within LOCK_WAIT_MS,
  * or DexTools or x1.ninja refused its request as one too many (429):
@@ -500,18 +505,6 @@ function poolNamed(poolAddresses) {
 }
 
 /**
- * An address as DexTools is asked for it: an EVM address, 0x and 40 hex
- * digits, in lower case, since its letters' case only checksums it; any
- * other, such as an X1 address in base58, whose case matters, as given.
- *
- * @param {string} address - The address, as a cell gives it
- * @returns {string} The address to ask for
- */
-function dexToolsAddress(address) {
-  return /^0x[0-9a-fA-F]{40}$/.test(address) ? address.toLowerCase() : address;
-}
-
-/**
  * Gets the current price of a token in USD.
  *
  * Routes by `blockchain`:
@@ -543,7 +536,7 @@ function dexToolsAddress(address) {
  * @param {string|Array<Array<string>>} [poolAddresses=[]] - Optional: a pool's address, as text or a cell, or [[poolAddress, unused]]
  *                                 Use when you want price from specific pool
  * @param {number} [cacheSeconds=DEXTOOLS_CONFIG.CACHE_SECONDS] - The seconds to keep the answer, a whole number from 1 to 21600; the config's when absent or empty
- * @return {number|string} The price in USD; 0 for no data, which keeps a sheet's sums working; or a message: busy, the daily quota's, the API error's, or the one on cache seconds
+ * @return {number|string} The price in USD; 0 for no data, which keeps a sheet's sums working; or a message: busy, the daily quota's, the API error's, the one on cache seconds, or the one of a copy pasted without the build
  */
 function dexToolsGetTokenPrice(
   blockchain,
@@ -553,9 +546,10 @@ function dexToolsGetTokenPrice(
 ) {
   const seconds = cacheSecondsOf(cacheSeconds);
   if (typeof seconds === "string") return seconds;
+  if (typeof ADDRESS_CHECKS === "undefined") return CURRENT_UNBUILT_MESSAGE;
   const isX1 = String(blockchain ?? "").toLowerCase() === "x1";
   const pool = poolNamed(poolAddresses);
-  const address = dexToolsAddress(pool ?? tokenAddress);
+  const address = ADDRESS_CHECKS.canonicalAddress(pool ?? tokenAddress);
   const isPool = pool !== null;
   const provider = isX1 ? "x1" : "dt";
   const cacheKey = `${provider}_price_${blockchain}_${address}_${isPool ? "pool" : "token"}_${seconds}s`;
@@ -602,7 +596,7 @@ function dexToolsGetTokenPrice(
  *                                 pool address). Ignored by the
  *                                 DexTools path (FDV is per-token).
  * @param {number} [cacheSeconds=DEXTOOLS_CONFIG.CACHE_SECONDS] - The seconds to keep the answer, a whole number from 1 to 21600; the config's when absent or empty
- * @return {number|string} The FDV in USD; 0 for no data, which keeps a sheet's sums working; or a message: busy, the daily quota's, the API error's, or the one on cache seconds
+ * @return {number|string} The FDV in USD; 0 for no data, which keeps a sheet's sums working; or a message: busy, the daily quota's, the API error's, the one on cache seconds, or the one of a copy pasted without the build
  */
 function dexToolsGetTokenFDV(
   blockchain,
@@ -612,11 +606,12 @@ function dexToolsGetTokenFDV(
 ) {
   const seconds = cacheSecondsOf(cacheSeconds);
   if (typeof seconds === "string") return seconds;
+  if (typeof ADDRESS_CHECKS === "undefined") return CURRENT_UNBUILT_MESSAGE;
   const isX1 = String(blockchain ?? "").toLowerCase() === "x1";
   // x1.ninja is asked for a pool's FDV; DexTools, for a token's, whatever pool
   // the cell names.
   const pool = isX1 ? poolNamed(poolAddresses) : null;
-  const address = dexToolsAddress(pool ?? tokenAddress);
+  const address = ADDRESS_CHECKS.canonicalAddress(pool ?? tokenAddress);
   const isPool = pool !== null;
   const provider = isX1 ? "x1" : "dt";
   const cacheKey = `${provider}_fdv_${blockchain}_${address}_${isPool ? "pool" : "token"}_${seconds}s`;
@@ -796,13 +791,13 @@ function withRateLimitProtectionWithin(lockWaitMs, callback) {
  * Fetches price from DexTools (token or pool endpoint).
  *
  * @param {string} blockchain
- * @param {string} address - token or pool address
+ * @param {string} address - token or pool address, in its canonical form; the request names an EVM address in lower case
  * @param {boolean} isPool
  * @return {number|string} The price, 0 for no data, or the busy message when DexTools refuses the request as one too many (429)
  */
 function fetchDexToolsPrice(blockchain, address, isPool) {
   const segment = isPool ? "pool" : "token";
-  const url = `${BASE_URL}/${segment}/${blockchain}/${address}/price`;
+  const url = `${BASE_URL}/${segment}/${blockchain}/${ADDRESS_CHECKS.requestAddress(address)}/price`;
 
   console.log(`[PRICE] Fetching: ${url}`);
 
@@ -841,11 +836,11 @@ function fetchDexToolsPrice(blockchain, address, isPool) {
  * Fetches token info object (contains FDV and more).
  *
  * @param {string} blockchain
- * @param {string} tokenAddress
+ * @param {string} tokenAddress - The token's address, in its canonical form; the request names an EVM address in lower case
  * @return {Object|string} The data object, {} for no data, or the busy message when DexTools refuses the request as one too many (429)
  */
 function fetchDexToolsTokenInfo(blockchain, tokenAddress) {
-  const url = `${BASE_URL}/token/${blockchain}/${tokenAddress}/info`;
+  const url = `${BASE_URL}/token/${blockchain}/${ADDRESS_CHECKS.requestAddress(tokenAddress)}/info`;
 
   console.log(`[INFO] Fetching: ${url}`);
 

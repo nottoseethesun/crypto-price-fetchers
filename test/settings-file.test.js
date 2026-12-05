@@ -153,12 +153,12 @@ describe("checkSettings", () => {
     properties: { rpcUrl: KINDS.url },
   };
 
-  it("passes settings the schema finds no problem in", () => {
-    assert.equal(
+  it("passes settings the schema finds no problem in, and hands them back", () => {
+    assert.deepEqual(
       checkSettings({ rpcUrl: "https://rpc.test" }, SCHEMA, {
         name: "keys.json",
       }),
-      undefined,
+      { rpcUrl: "https://rpc.test" },
     );
   });
 
@@ -334,6 +334,81 @@ describe("laySettings", () => {
         "CONFIG",
       ]),
       { CONFIG: { a: 1, b: 2 } },
+    );
+  });
+});
+
+describe("the addresses of a settings file", () => {
+  /** HEX's contract, in EIP-55's case. */
+  const HEX = "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39";
+
+  /** The wrapped-SOL mint, an SVM address. */
+  const WRAPPED_SOL = "So11111111111111111111111111111111111111112";
+
+  const SCHEMA = {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      contract: KINDS.contractAddress,
+      wallets: {
+        type: "object",
+        propertyNames: { type: "string", format: "eip55-address" },
+        additionalProperties: KINDS.text,
+        description: "the wallets' names, by address",
+      },
+      list: {
+        type: "array",
+        items: KINDS.contractAddress,
+        description: "a list of addresses",
+      },
+    },
+  };
+
+  it("are handed on in their canonical form, an EVM address in EIP-55's case, a value or a key, whatever case the file writes it in, and an SVM address as written", () => {
+    assert.deepEqual(
+      checkSettings(
+        {
+          contract: HEX.toLowerCase(),
+          wallets: { [`0x${HEX.slice(2).toUpperCase()}`]: "Mine" },
+          list: [WRAPPED_SOL, HEX.toLowerCase()],
+        },
+        SCHEMA,
+        { name: "config.json" },
+      ),
+      { contract: HEX, wallets: { [HEX]: "Mine" }, list: [WRAPPED_SOL, HEX] },
+    );
+  });
+
+  it("refuse an object that names one address twice, in different letter cases, with every other problem", () => {
+    assert.throws(
+      () =>
+        checkSettings(
+          {
+            wallets: { [HEX]: "Mine", [HEX.toLowerCase()]: "Mine too" },
+            colour: "red",
+          },
+          SCHEMA,
+          { name: "config.json" },
+        ),
+      (error) => {
+        assert.deepEqual(error.problems, [
+          `config.json → wallets names the address ${HEX} twice, in different letter cases`,
+          "config.json → colour is not a setting this tool reads",
+        ]);
+        return true;
+      },
+    );
+  });
+
+  it("are handed on in their canonical form by readSettingsFile, with no schema too", () => {
+    const file = path.join(makeTempFolder("settings-addresses"), "config.json");
+    fs.writeFileSync(file, JSON.stringify({ token: HEX.toLowerCase() }));
+    assert.deepEqual(readSettingsFile(file), { token: HEX });
+    assert.deepEqual(
+      readSettingsFile(file, {
+        schema: { type: "object", properties: { token: KINDS.address } },
+      }),
+      { token: HEX },
     );
   });
 });

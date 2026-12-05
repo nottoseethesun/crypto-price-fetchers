@@ -67,6 +67,7 @@
  */
 
 import { fetchWithRetries, requestSettings } from "./web-request.js";
+import { canonicalAddress, requestAddress } from "../lib/address-styles.js";
 
 /** GeckoTerminal's api. */
 export const GECKO_TERMINAL_API_URL = "https://api.geckoterminal.com/api/v2";
@@ -263,7 +264,7 @@ async function askGeckoTerminal(url, settings, forCandles = false) {
  */
 export async function tokenInfo({ network, token }, settings) {
   const { body } = await askGeckoTerminal(
-    `${settings.apiUrl}/networks/${network}/tokens/${token}`,
+    `${settings.apiUrl}/networks/${network}/tokens/${requestAddress(token)}`,
     settings,
   );
   const attributes = body?.data?.attributes ?? {};
@@ -275,17 +276,19 @@ export async function tokenInfo({ network, token }, settings) {
 }
 
 /**
- * Reads an address from a GeckoTerminal id, which leads with the network:
- * `pulsechain_0xAbC…` gives `0xabc…`.
+ * Reads an address from a GeckoTerminal id, which leads with the network,
+ * in its canonical form: `pulsechain_0xabc…` gives the address in EIP-55's
+ * case, and `solana_So11…` the mint as written.
  *
  * @param {(string|undefined)} id - GeckoTerminal's id for a token or pool
- * @returns {string} The address, in lower case
+ * @returns {string} The address, in its canonical form
  */
 function addressOf(id) {
-  return String(id ?? "")
-    .split("_")
-    .pop()
-    .toLowerCase();
+  return canonicalAddress(
+    String(id ?? "")
+      .split("_")
+      .pop(),
+  );
 }
 
 /**
@@ -296,7 +299,7 @@ function addressOf(id) {
  * @returns {(string|null)} 'base', 'quote', or null when the token is on neither side
  */
 function sideOf(pool, token) {
-  const wanted = token.toLowerCase();
+  const wanted = canonicalAddress(token);
   if (addressOf(pool?.relationships?.base_token?.data?.id) === wanted) {
     return "base";
   }
@@ -310,7 +313,7 @@ function sideOf(pool, token) {
  * A pool that trades a token.
  *
  * @typedef {Object} TokenPool
- * @property {string} address - The pool's address
+ * @property {string} address - The pool's address, in its canonical form
  * @property {string} name - Its name, such as 'HEX / WPLS'
  * @property {number} liquidityUsd - The value it holds, in USD
  * @property {number} volume24hUsd - The value traded in it over the last day, in USD
@@ -328,11 +331,11 @@ function sideOf(pool, token) {
  */
 export async function tokenPools({ network, token }, settings) {
   const { body } = await askGeckoTerminal(
-    `${settings.apiUrl}/networks/${network}/tokens/${token}/pools?page=1`,
+    `${settings.apiUrl}/networks/${network}/tokens/${requestAddress(token)}/pools?page=1`,
     settings,
   );
   return (body?.data ?? []).map((pool) => ({
-    address: pool?.attributes?.address ?? "",
+    address: canonicalAddress(pool?.attributes?.address ?? ""),
     name: pool?.attributes?.name ?? "",
     liquidityUsd: Number(pool?.attributes?.reserve_in_usd ?? 0),
     volume24hUsd: Number(pool?.attributes?.volume_usd?.h24 ?? 0),
@@ -390,10 +393,10 @@ function candlesUrl(query, apiUrl) {
     params.set("before_timestamp", String(query.beforeSeconds));
   }
   if (query.token !== undefined && query.token !== null) {
-    params.set("token", query.token);
+    params.set("token", requestAddress(query.token));
   }
   return (
-    `${apiUrl}/networks/${query.network}/pools/${query.pool}` +
+    `${apiUrl}/networks/${query.network}/pools/${requestAddress(query.pool)}` +
     `/ohlcv/${query.timeframe}?${params}`
   );
 }

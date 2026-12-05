@@ -339,7 +339,7 @@ describe("the Summ price filler's command line", () => {
         ["", ""],
         ["150.5", "USD"],
       ]);
-      expect(rows[0][15]).toBe(HEX.toLowerCase());
+      expect(rows[0][15]).toBe(HEX);
       expect(rows[7][15]).toBe(WRAPPED_SOL);
       expect(fs.readFileSync(file.output, "utf8").split("\n")[0]).toBe(
         fs.readFileSync(file.input, "utf8").split("\n")[0],
@@ -362,7 +362,7 @@ describe("the Summ price filler's command line", () => {
         ].join("\n"),
       );
       const candles = ended.asked.filter((url) =>
-        url.includes(`/pools/${HEX}/ohlcv/`),
+        url.includes(`/pools/${HEX.toLowerCase()}/ohlcv/`),
       );
       expect(candles).toHaveLength(1);
     },

@@ -42,9 +42,10 @@ a program holds it in:
 - A time given in seconds since 1970 as Summ's `YYYY-MM-DD HH:MM:SS`, in
   UTC.
 - On a chain of the EVM style, such as PulseChain, whose hashes and
-  addresses are hex, each hash and address in lower case. A chain of the
-  SVM style, whose hashes and addresses are base58, keeps their case, since
-  base58's `a` and `A` are different characters.
+  addresses are hex, each address in EIP-55's case and each hash in lower
+  case, their canonical forms, whatever case the program gives them in. A
+  chain of the SVM style, whose hashes and addresses are base58, keeps
+  their case, since base58's `a` and `A` are different characters.
 - A cell holding a comma, a quote or a line break in quotes, with each quote
   doubled, as csv files quote.
 
@@ -190,7 +191,7 @@ The rules for a row on a blockchain read that chain's facts from
   `referencePriceTokens`, one or more currencies, other than those of
   `referencePriceCurrencies`, in which a file it reads may state a
   reference price on the chain, each with the contract of the token that
-  prices it, an EIP-55 address or an SVM address. The rules read neither
+  prices it, an EVM address, in any letter case, or an SVM address. The rules read neither
   of them; the Summ price filler reads both, to find a row's token and to
   turn a reference price in another currency into USD.
   As shipped, `chains` holds `pulsechain` (PLS, EVM, with the DAI bridged
@@ -204,7 +205,7 @@ its JSON Schema, as it reads it, with crypto-price-fetchers'
 `readSettingsFile` (`lib/settings-file.js`): a setting the schema does not
 name, a chain with no `style` or a style the utility does not know, or a
 `referencePriceTokens` that is empty or names a contract that is neither an
-EIP-55 address nor an SVM address stops the run, with every problem
+EVM address nor an SVM address stops the run, with every problem
 listed. `chains` takes any name of a chain as a key. A program
 can pass settings of its own as `settings`.
 

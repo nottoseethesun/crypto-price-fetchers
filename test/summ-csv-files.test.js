@@ -133,7 +133,6 @@ describe("the shipped settings", () => {
 
 describe("readSummCsvSettings", () => {
   it("refuses a settings file its schema finds a problem in, listing every problem", () => {
-    const lowerCaseDai = "0xefd766ccb38eaf1dfd701853bfce31359239f305";
     const file = path.join(
       makeTempFolder("summ-csv-settings"),
       "settings.json",
@@ -146,7 +145,7 @@ describe("readSummCsvSettings", () => {
             ownCoin: "PLS",
             style: "cosmos",
             explorer: "https://scan.pulsechain.com",
-            referencePriceTokens: { DAI: lowerCaseDai },
+            referencePriceTokens: { DAI: "0xefd766" },
           },
           solana: { ownCoin: "SOL", referencePriceTokens: {} },
         },
@@ -157,7 +156,7 @@ describe("readSummCsvSettings", () => {
       message: [
         "summ-csv/settings.json → chains.pulsechain.explorer is not a setting this tool reads",
         'summ-csv/settings.json → chains.pulsechain.style must be a style of hashes and addresses: evm, svm; it is "cosmos"',
-        `summ-csv/settings.json → chains.pulsechain.referencePriceTokens.DAI must be an EIP-55 address, or an SVM address: base58 that decodes to 32 bytes; it is "${lowerCaseDai}"`,
+        'summ-csv/settings.json → chains.pulsechain.referencePriceTokens.DAI must be an EVM address: 0x and 40 hex digits, in any letter case, or an SVM address: base58 that decodes to 32 bytes; it is "0xefd766"',
         "summ-csv/settings.json → chains.solana.style is missing",
         "summ-csv/settings.json → chains.solana.referencePriceTokens must be one or more currencies, other than the fiat ones, in which a reference price may be stated for the Summ price filler to turn into USD, each by its name with the contract of the token that prices it; it is {}",
         'summ-csv/settings.json → referencePriceCurrencies must be a list of one or more currencies, each once; it is ["USD","USD"]',

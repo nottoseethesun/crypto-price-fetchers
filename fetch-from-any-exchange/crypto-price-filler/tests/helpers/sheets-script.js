@@ -31,6 +31,24 @@ import {
   applyConfig,
   loadAppsScript,
 } from "../../../../apps-script-runner/load-apps-script.js";
+import {
+  canonicalAddress,
+  isEvmAddress,
+  isSvmAddress,
+  requestAddress,
+} from "../../../../lib/address-styles.js";
+
+/**
+ * The address checks the current-price script reads as the global
+ * `ADDRESS_CHECKS`, as the runner hands them: the functions of
+ * `lib/address-styles.js` its Node version names.
+ */
+export const ADDRESS_CHECKS = Object.freeze({
+  isEvmAddress,
+  isSvmAddress,
+  canonicalAddress,
+  requestAddress,
+});
 
 /** The time, in milliseconds, a custom function is to finish in. */
 export const CUSTOM_FUNCTION_LIMIT_MS = 30000;
@@ -118,7 +136,7 @@ export function busyLockService(waits) {
  * @param {Object} [options] - What else the script starts with
  * @param {Object<string, Object>} [options.config={}] - Fields to set in its config objects, as its Node version sets them, such as `{ CONFIG: { COINGECKO_API_KEY: '...' } }`
  * @param {function(number): void} [options.sleep] - Takes each wait the script makes; returns at once when absent
- * @param {Object<string, Object>} [options.services={}] - More services, by name, such as `{ SpreadsheetApp }`, laid over the runner's
+ * @param {Object<string, Object>} [options.services={}] - More services, by name, such as `{ SpreadsheetApp }`, laid over the runner's and the address checks (`ADDRESS_CHECKS`), which every script starts with, as the runner and the build give them; `{ ADDRESS_CHECKS: undefined }` loads a copy pasted without the build
  * @returns {Object} The context holding the script's top-level functions
  */
 export function loadSheetsScript(scriptPath, answer, options = {}) {
@@ -138,6 +156,7 @@ export function loadSheetsScript(scriptPath, answer, options = {}) {
   }));
   const context = loadAppsScript(files, {
     ...services,
+    ADDRESS_CHECKS,
     ...options.services,
   });
   applyConfig(context, options.config ?? {});

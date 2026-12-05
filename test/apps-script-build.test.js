@@ -141,7 +141,7 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
       "crypto-price-fetchers/src/crypto-price-fetchers.gs",
       "crypto-price-fetchers/src/crypto-price-fetchers-current.gs",
       "fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-tests.gs",
-      "ADDRESS_CHECKS: isEvmAddress, isSvmAddress of lib/address-styles.js, compiled with the packages it imports",
+      "ADDRESS_CHECKS: isEvmAddress, isSvmAddress, canonicalAddress, requestAddress of lib/address-styles.js, compiled with the packages it imports",
     ]) {
       assert.ok(file.includes(`\n// ${name}\n`), name);
     }

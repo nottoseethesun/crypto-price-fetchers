@@ -12,8 +12,10 @@
  *
  * How:
  *
- * - The cell's token is an EVM address, in any letter case, asked for in
- *   lower case, an SVM address, or the symbol of a token in the
+ * - The cell's token is an EVM address, in any letter case, which the
+ *   script puts in EIP-55's case the moment it reads it and holds only so,
+ *   asking a service for it in lower case; an SVM address, as written; or
+ *   the symbol of a token in the
  *   repo's token list, `supported-tokens.json`, which the build step, and
  *   the Node version, lay over `CURRENT_CONFIG` with the order of priority
  *   and the keys; anything else gets a message, and no service is asked
@@ -56,7 +58,7 @@
 /* global ADDRESS_CHECKS */
 
 // Declared in crypto-price-fetchers.gs, in the same project:
-/* global CACHE, DEXTOOLS_CONFIG, cacheSecondsOf, poolNamed, dexToolsAddress, withRateLimitProtectionWithin, fetchDexToolsPrice, fetchDexToolsTokenInfo, dexToolsFdvOf, fetchX1NinjaPrice, fetchX1NinjaFDV, dexToolsBusyMessage, dexToolsQuotaMessage, DEXTOOLS_BUSY_MESSAGES, DEXTOOLS_QUOTA_MESSAGES */
+/* global CACHE, DEXTOOLS_CONFIG, cacheSecondsOf, poolNamed, withRateLimitProtectionWithin, fetchDexToolsPrice, fetchDexToolsTokenInfo, dexToolsFdvOf, fetchX1NinjaPrice, fetchX1NinjaFDV, dexToolsBusyMessage, dexToolsQuotaMessage, DEXTOOLS_BUSY_MESSAGES, DEXTOOLS_QUOTA_MESSAGES */
 
 /**
  * What the build step, and the Node version, lay over this object: the
@@ -283,13 +285,13 @@ function worseFailure(failure, next) {
  */
 function currentTarget(blockchain, token, poolAddresses) {
   const text = String(token ?? "").trim();
-  const pool = poolNamed(poolAddresses);
+  const named = poolNamed(poolAddresses);
+  const pool = named === null ? null : ADDRESS_CHECKS.canonicalAddress(named);
   const given = String(blockchain ?? "").toLowerCase();
-  const evm = ADDRESS_CHECKS.isEvmAddress(text);
-  if (evm || ADDRESS_CHECKS.isSvmAddress(text)) {
-    const address = evm ? text.toLowerCase() : text;
-    const entry = entryOfContract(address, evm, given);
-    return targetOn(given, address, evm, null, pool, entry);
+  if (ADDRESS_CHECKS.isEvmAddress(text) || ADDRESS_CHECKS.isSvmAddress(text)) {
+    const address = ADDRESS_CHECKS.canonicalAddress(text);
+    const entry = entryOfContract(address, given);
+    return targetOn(given, address, null, pool, entry);
   }
   const symbol = text.toLowerCase();
   const tokens = CURRENT_CONFIG.SUPPORTED_TOKENS;
@@ -298,34 +300,31 @@ function currentTarget(blockchain, token, poolAddresses) {
   }
   const entry = tokens[symbol];
   if (typeof entry.contract !== "string") {
-    return targetOn(given, null, false, symbol, pool, entry);
+    return targetOn(given, null, symbol, pool, entry);
   }
   const chain = Object.keys(CURRENT_CHAINS).find(
     (name) =>
       CURRENT_CHAINS[name].geckoterminal === entry.geckoterminal_network,
   );
-  const contractIsEvm = ADDRESS_CHECKS.isEvmAddress(entry.contract);
-  const address = contractIsEvm ? entry.contract.toLowerCase() : entry.contract;
-  return targetOn(chain ?? "", address, contractIsEvm, symbol, pool, entry);
+  const address = ADDRESS_CHECKS.canonicalAddress(entry.contract);
+  return targetOn(chain ?? "", address, symbol, pool, entry);
 }
 
 /**
  * A target on a chain.
  *
  * @param {string} chain - The chain, as DexTools names it
- * @param {?string} address - The token's address, lowercase for EVM, or null
- * @param {boolean} evm - Whether the address is an EVM address, which compares in any case
+ * @param {?string} address - The token's address, in its canonical form, or null
  * @param {?string} symbol - The token's symbol in the token list, or null
- * @param {?string} pool - The pool, or null
+ * @param {?string} pool - The pool, in its canonical form when it is an address, or null
  * @param {?Object} entry - The token list's entry, or null
  * @return {Object} The target
  */
-function targetOn(chain, address, evm, symbol, pool, entry) {
+function targetOn(chain, address, symbol, pool, entry) {
   return {
     chain,
     ids: CURRENT_CHAINS[chain] ?? null,
     address,
-    evm,
     symbol,
     pool,
     entry,
@@ -334,25 +333,24 @@ function targetOn(chain, address, evm, symbol, pool, entry) {
 
 /**
  * The token list's entry whose contract is an address on a chain, if
- * any: an EVM address matched in any case, an SVM address exactly, and the
- * chain by the network the entry names at GeckoTerminal. An address may
+ * any, the two compared in their canonical form, and the chain matched by
+ * the network the entry names at GeckoTerminal. An address may
  * be on two chains, as on Ethereum and PulseChain, each with an entry of
  * its own, and ids of its own. The list's contracts are held to their
  * schema as the build reads the list, so they are compared, not checked
  * again.
  *
- * @param {string} address - The address, lowercase for EVM
- * @param {boolean} evm - Whether it is an EVM address
+ * @param {string} address - The address, in its canonical form
  * @param {string} chain - The chain the cell names, lowercase
  * @return {?Object} The entry, or null, as for a chain not in CURRENT_CHAINS
  */
-function entryOfContract(address, evm, chain) {
+function entryOfContract(address, chain) {
   const network = CURRENT_CHAINS[chain]?.geckoterminal ?? null;
   const entry = Object.values(CURRENT_CONFIG.SUPPORTED_TOKENS).find(
     (one) =>
       network !== null &&
       one.geckoterminal_network === network &&
-      sameAddress(one.contract, address, evm),
+      sameAddress(one.contract, address),
   );
   return entry ?? null;
 }
@@ -532,7 +530,7 @@ function askDexTools(kind, target, call) {
     if (kind === "price") {
       const named = target.pool ?? target.address;
       const isPool = target.pool !== null;
-      return fetchDexToolsPrice(target.chain, dexToolsAddress(named), isPool);
+      return fetchDexToolsPrice(target.chain, named, isPool);
     }
     return dexToolsFdvOf(fetchDexToolsTokenInfo(target.chain, target.address));
   });
@@ -569,16 +567,16 @@ function askDexScreener(kind, target, call) {
   const chainId = target.ids.dexscreener;
   const url =
     target.pool === null
-      ? `${CURRENT_APIS.DEXSCREENER}/tokens/v1/${chainId}/${target.address}`
-      : `${CURRENT_APIS.DEXSCREENER}/latest/dex/pairs/${chainId}/${target.pool}`;
+      ? `${CURRENT_APIS.DEXSCREENER}/tokens/v1/${chainId}/${ADDRESS_CHECKS.requestAddress(target.address)}`
+      : `${CURRENT_APIS.DEXSCREENER}/latest/dex/pairs/${chainId}/${ADDRESS_CHECKS.requestAddress(target.pool)}`;
   const got = currentJson(url, {}, "DEX Screener", call);
   if (!("json" in got)) return got;
   const body = got.json;
   const pairs = Array.isArray(body) ? body : (body?.pairs ?? []);
   const isBase = (pair) =>
-    sameAddress(pair?.baseToken?.address, target.address, target.evm);
+    sameAddress(pair?.baseToken?.address, target.address);
   const isQuote = (pair) =>
-    sameAddress(pair?.quoteToken?.address, target.address, target.evm);
+    sameAddress(pair?.quoteToken?.address, target.address);
   const holding = pairs.filter((pair) =>
     isBase(pair) ? true : kind === "price" && isQuote(pair),
   );
@@ -594,17 +592,17 @@ function askDexScreener(kind, target, call) {
 }
 
 /**
- * Whether a text is the same address as one the cell names: in any case
- * for an EVM address, exactly for an SVM address.
+ * Whether a text is the same address as one the cell names, the text put
+ * in its canonical form first, as every address the script reads is: so
+ * an EVM address matches in any case, an SVM address exactly.
  *
  * @param {*} text - The text, such as an address a service gives
- * @param {string} address - The address, lowercase for EVM
- * @param {boolean} evm - Whether the address is an EVM address
+ * @param {string} address - The address, in its canonical form
  * @return {boolean} Whether they are one
  */
-function sameAddress(text, address, evm) {
+function sameAddress(text, address) {
   if (typeof text !== "string") return false;
-  return evm ? text.toLowerCase() === address : text === address;
+  return ADDRESS_CHECKS.canonicalAddress(text) === address;
 }
 
 /**
@@ -666,8 +664,8 @@ function askCoinGeckoByAddress(kind, target, access, call) {
   const platform = target.ids.coingecko;
   const url =
     kind === "price"
-      ? `${root}/simple/token_price/${platform}?contract_addresses=${target.address}&vs_currencies=usd`
-      : `${root}/coins/${platform}/contract/${target.address}`;
+      ? `${root}/simple/token_price/${platform}?contract_addresses=${ADDRESS_CHECKS.requestAddress(target.address)}&vs_currencies=usd`
+      : `${root}/coins/${platform}/contract/${ADDRESS_CHECKS.requestAddress(target.address)}`;
   const got = currentJson(url, headers, "CoinGecko", call);
   if (!("json" in got)) return got;
   if (kind === "fdv") {
@@ -675,7 +673,10 @@ function askCoinGeckoByAddress(kind, target, access, call) {
   }
   const prices = got.json ?? {};
   return answerOf(
-    (prices[target.address] ?? prices[target.address.toLowerCase()])?.usd,
+    (
+      prices[ADDRESS_CHECKS.requestAddress(target.address)] ??
+      prices[target.address]
+    )?.usd,
   );
 }
 
@@ -699,8 +700,8 @@ function askMoralis(kind, target, call) {
   }
   const url =
     kind === "price"
-      ? `${CURRENT_APIS.MORALIS_EVM}/erc20/${target.address}/price?chain=${chain}`
-      : `${CURRENT_APIS.MORALIS_EVM}/erc20/metadata?chain=${chain}&addresses%5B0%5D=${target.address}`;
+      ? `${CURRENT_APIS.MORALIS_EVM}/erc20/${ADDRESS_CHECKS.requestAddress(target.address)}/price?chain=${chain}`
+      : `${CURRENT_APIS.MORALIS_EVM}/erc20/metadata?chain=${chain}&addresses%5B0%5D=${ADDRESS_CHECKS.requestAddress(target.address)}`;
   const got = currentJson(url, headers, "Moralis", call);
   if (!("json" in got)) return got;
   if (kind === "price") return answerOf(got.json?.usdPrice);

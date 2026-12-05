@@ -18,8 +18,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadConfig } from "../config.js";
 import { readSupportedTokens } from "../supported-tokens.js";
 
-/** HEX's contract on PulseChain in lower case, not EIP-55's form, for the schema to refuse. */
-const LOWER_CASE_ADDRESS = "0x2b591e99afe9f32eaa6214f7b7629768c40eeb39";
+/** HEX's contract on PulseChain, in EIP-55's case. */
+const PHEX = "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39";
 
 const COMMITTED = new URL("../config-example.json", import.meta.url);
 let folder;
@@ -160,7 +160,7 @@ describe("supported-tokens.json", () => {
     expect(Object.keys(readSupportedTokens().tokens)).toContain("btc");
   });
 
-  it("is refused with a fact no token has, a contract not in EIP-55's form, or a required fact missing, listing every problem", () => {
+  it("takes a contract in any letter case, and hands it on in EIP-55's case", () => {
     const file = writeFile("supported-tokens.json", {
       tokens: {
         phex: {
@@ -168,7 +168,24 @@ describe("supported-tokens.json", () => {
           coingecko_id: null,
           coinpaprika_id: null,
           mexc_symbol: null,
-          contract: LOWER_CASE_ADDRESS,
+          contract: PHEX.toLowerCase(),
+          geckoterminal_network: "pulsechain",
+          moralis_chain: null,
+        },
+      },
+    });
+    expect(readSupportedTokens(file).tokens.phex.contract).toBe(PHEX);
+  });
+
+  it("is refused with a fact no token has, a contract that is no address, or a required fact missing, listing every problem", () => {
+    const file = writeFile("supported-tokens.json", {
+      tokens: {
+        phex: {
+          name: "HEX on PulseChain",
+          coingecko_id: null,
+          coinpaprika_id: null,
+          mexc_symbol: null,
+          contract: "0x2b59",
           geckoterminal_netwerk: "pulsechain",
         },
         grc: { name: "Gridcoin", coingecko_id: "gridcoin-research" },
@@ -177,7 +194,7 @@ describe("supported-tokens.json", () => {
     expect(() => readSupportedTokens(file)).toThrow(
       [
         "crypto-price-filler/supported-tokens.json → tokens.phex.geckoterminal_netwerk is not a setting this tool reads",
-        `crypto-price-filler/supported-tokens.json → tokens.phex.contract must be an EIP-55 address, or an SVM address: base58 that decodes to 32 bytes; it is "${LOWER_CASE_ADDRESS}"`,
+        'crypto-price-filler/supported-tokens.json → tokens.phex.contract must be an EVM address: 0x and 40 hex digits, in any letter case, or an SVM address: base58 that decodes to 32 bytes; it is "0x2b59"',
         "crypto-price-filler/supported-tokens.json → tokens.grc.coinpaprika_id is missing",
         "crypto-price-filler/supported-tokens.json → tokens.grc.mexc_symbol is missing",
       ].join("\n"),
@@ -205,7 +222,7 @@ describe("supported-tokens.json", () => {
       tokens: { wsol: token(misTyped) },
     });
     expect(() => readSupportedTokens(bad)).toThrow(
-      `crypto-price-filler/supported-tokens.json → tokens.wsol.contract must be an EIP-55 address, or an SVM address: base58 that decodes to 32 bytes; it is "${misTyped}"`,
+      `crypto-price-filler/supported-tokens.json → tokens.wsol.contract must be an EVM address: 0x and 40 hex digits, in any letter case, or an SVM address: base58 that decodes to 32 bytes; it is "${misTyped}"`,
     );
   });
 });

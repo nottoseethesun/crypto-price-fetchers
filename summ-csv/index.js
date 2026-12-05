@@ -69,8 +69,8 @@ import {
  */
 const BYTE_ORDER_MARK = String.fromCodePoint(0xfeff);
 
-/** The columns that name a hash or an address on a row's chain. */
-const CHAIN_TEXT_KEYS = Object.freeze(["id", "from", "to", "contractAddress"]);
+/** The columns that name an address on a row's chain. */
+const CHAIN_ADDRESS_KEYS = Object.freeze(["from", "to", "contractAddress"]);
 
 /** The path of `summ-csv/settings.json`, beside this file. */
 export const SUMM_CSV_SETTINGS_PATH = fileURLToPath(
@@ -177,7 +177,8 @@ function problemsError(problems) {
 }
 
 /**
- * The text of one cell, once the row has passed every rule.
+ * The text of one cell, once the row has passed every rule: a hash or an
+ * address of the row's chain in its canonical form (`lib/address-styles.js`).
  *
  * @param {string} key - The column's key
  * @param {*} value - The row's value
@@ -193,12 +194,10 @@ function cellText(key, value, chain) {
     return typeof value === "number"
       ? plainNumberText(value)
       : trimDecimal(value);
-  if (
-    chain !== undefined &&
-    CHAIN_TEXT_KEYS.includes(key) &&
-    ADDRESS_STYLES[chain.style].caseFree
-  )
-    return value.toLowerCase();
+  if (chain !== undefined && key === "id")
+    return ADDRESS_STYLES[chain.style].canonicalTransactionHash(value);
+  if (chain !== undefined && CHAIN_ADDRESS_KEYS.includes(key))
+    return ADDRESS_STYLES[chain.style].canonicalAddress(value);
   return value;
 }
 

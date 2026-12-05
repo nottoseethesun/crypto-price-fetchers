@@ -133,7 +133,7 @@ describe("SUMM_TYPES", () => {
 });
 
 describe("summCsvText", () => {
-  it("writes the header, then a line per row, each ended by a line feed", () => {
+  it("writes the header, then a line per row, each ended by a line feed, each address in EIP-55's case and each hash in lower case, whatever case they come in", () => {
     const rows = [
       tokenRow({
         type: "sell",
@@ -141,10 +141,10 @@ describe("summCsvText", () => {
         baseAmount: "250000.5000",
         feeCurrency: "PLS",
         feeAmount: { raw: 951080289000000000000n, decimals: 18 },
-        from: WALLET,
+        from: WALLET.toLowerCase(),
         to: POOL,
         description: "One side of a swap: 250,000.5 WPLS for HEX",
-        contractAddress: WPLS,
+        contractAddress: `0x${WPLS.slice(2).toUpperCase()}`,
       }),
       tokenRow({
         type: "buy",
@@ -165,9 +165,9 @@ describe("summCsvText", () => {
         contractAddress: "",
       }),
     ];
-    const wallet = WALLET.toLowerCase();
-    const hex = HEX.toLowerCase();
-    const wpls = WPLS.toLowerCase();
+    const wallet = WALLET;
+    const hex = HEX;
+    const wpls = WPLS;
 
     assert.equal(
       summCsvText(rows, summHeader(), testSettings()),
