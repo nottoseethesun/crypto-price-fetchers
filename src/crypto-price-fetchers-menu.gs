@@ -81,17 +81,22 @@
  *     the tabs that hold calls (`getDisplayValues`). A formula counts when
  *     it calls one of `PRICE_CALLS`' functions, whatever the case of its
  *     name.
- *   - Clean up errors takes the cells that show `#ERROR!` or a busy
- *     message. The busy messages are the other scripts' own constants,
- *     `DEXTOOLS_BUSY_MESSAGES` and `EXCHANGE_BUSY_MESSAGES`, which the built
+ *   - Clean up errors takes the cells that show `#ERROR!`, a busy message
+ *     or the daily quota's message. Those messages are the other scripts'
+ *     own constants, `DEXTOOLS_BUSY_MESSAGES`, `EXCHANGE_BUSY_MESSAGES`,
+ *     `DEXTOOLS_QUOTA_MESSAGES` and `EXCHANGE_QUOTA_MESSAGES`, which the built
  *     file declares after this part, so they are read when the item runs
  *     (`stuckDisplays_`), never as this file loads, with the two a cell
  *     of an earlier build can still show (`EARLIER_BUSY_MESSAGES`).
  *   - Retry busy cells by itself keeps a timer, a time-driven trigger of
  *     the project, that runs `retryBusyCells` every `RETRY_EVERY_MINUTES`:
- *     what Clean up errors does, with its message in the log only. While
- *     the timer is on, the script property `RETRY_PROPERTY` is "on", which
- *     the price scripts read to choose their busy message.
+ *     what Clean up errors does, with its message in the log only, save
+ *     while the price scripts keep Apps Script's refusal for its daily
+ *     quota of requests (`EXCHANGE_QUOTA_CACHE_KEY`, in the script cache):
+ *     a cell run then would only be refused, so the run waits for the
+ *     timer's first run after the refusal is no longer kept. While the
+ *     timer is on, the script property `RETRY_PROPERTY` is "on", which the
+ *     price scripts read to choose their busy and quota messages.
  *   - A cell runs again when its formula is broken and put back
  *     (`rerunInBlocks_`), in blocks of `MENU_CONFIG.BLOCK_SIZE`. Before each
  *     write, the cell's formula is read again, so a cell that changed, as
@@ -132,9 +137,9 @@
  */
 
 // Declared in crypto-price-fetchers.gs and
-// getPriceOfAnyCryptoAtAnyTime.gs, which the built file holds
+// getPriceOfAnyCryptoAtAnyTime-requests.gs, which the built file holds
 // after this part:
-/* global DEXTOOLS_BUSY_MESSAGES, EXCHANGE_BUSY_MESSAGES */
+/* global DEXTOOLS_BUSY_MESSAGES, EXCHANGE_BUSY_MESSAGES, DEXTOOLS_QUOTA_MESSAGES, EXCHANGE_QUOTA_MESSAGES, EXCHANGE_QUOTA_CACHE_KEY */
 
 /* ─────────────────────────────────────────────────────────────────────────────
    SETTINGS
@@ -425,11 +430,19 @@ function startRetryTimerOnce_() {
 
 /**
  * What the timer of Retry busy cells by itself runs: what Clean up errors
- * does, with its message in the log only.
+ * does, with its message in the log only; nothing while the price scripts
+ * keep Apps Script's refusal for its daily quota, when a cell run would
+ * only be refused.
  *
  * @return {void}
  */
 function retryBusyCells() {
+  if (CacheService.getScriptCache().get(EXCHANGE_QUOTA_CACHE_KEY) !== null) {
+    console.log(
+      "Retry busy cells by itself: the price scripts keep Apps Script's refusal for its daily quota, so no cell runs again this time",
+    );
+    return;
+  }
   const sheets = SpreadsheetApp.getActiveSpreadsheet().getSheets();
   const stuck = stuckDisplays_();
   runItem_(null, "Retry busy cells by itself", sheets, () =>
@@ -531,7 +544,7 @@ function freezeHistoricalPrices() {
 
 /**
  * What a cell shows when it needs to run again: Sheets' error, or one of
- * the price scripts' busy messages.
+ * the price scripts' busy messages or daily quota's messages.
  *
  * @return {string[]} The texts
  */
@@ -540,6 +553,8 @@ function stuckDisplays_() {
     ERROR_DISPLAY,
     ...Object.values(DEXTOOLS_BUSY_MESSAGES),
     ...Object.values(EXCHANGE_BUSY_MESSAGES),
+    ...Object.values(DEXTOOLS_QUOTA_MESSAGES),
+    ...Object.values(EXCHANGE_QUOTA_MESSAGES),
     ...EARLIER_BUSY_MESSAGES,
   ];
 }

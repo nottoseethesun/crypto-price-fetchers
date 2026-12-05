@@ -26,6 +26,7 @@ const SCRIPT_FILES = [
   "../src/crypto-price-fetchers-menu.gs",
   "../crypto-price-fetchers/src/crypto-price-fetchers.gs",
   "../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs",
+  "../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-requests.gs",
   "../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-sources.gs",
 ].map((file) => ({
   source: fs.readFileSync(new URL(file, import.meta.url), "utf8"),
@@ -37,6 +38,9 @@ const PRICE = '=dexToolsGetTokenPrice("pulse", "0x1")';
 
 /** A past price, as a cell calls for it. */
 const PAST = '=getCryptoPrice("btc", "2026-01-15 14:30:00", "UTC", "high")';
+
+/** The start of the price scripts' messages for Apps Script's daily quota. */
+const QUOTA = "⌛ Daily request quota used up: ";
 
 /**
  * Loads the menu with a stand-in spreadsheet.
@@ -212,6 +216,44 @@ describe("the Crypto Price Fetchers menu", () => {
     assert.equal(sheet.runsOf("Prices!B1"), 1);
     assert.equal(sheet.runsOf("Prices!C1"), 0);
     assert.deepEqual(sheet.record.toasts, []);
+  });
+
+  it("the timer's run runs no cell while the price scripts keep Apps Script's refusal for its daily quota, and runs the quota's cells once it is no longer kept", () => {
+    const { script, sheet } = loadMenu({
+      tabs: {
+        Prices: [
+          [
+            { formula: PRICE, display: `${QUOTA}retrying by itself` },
+            { formula: PAST, display: "⌛ Busy: retrying by itself" },
+          ],
+        ],
+      },
+    });
+    const cache = script.CacheService.getScriptCache();
+    cache.put("urlfetchQuotaUsedUp", "1", 3600);
+    script.retryBusyCells();
+    assert.equal(sheet.runsOf("Prices!A1"), 0);
+    assert.equal(sheet.runsOf("Prices!B1"), 0);
+    cache.remove("urlfetchQuotaUsedUp");
+    script.retryBusyCells();
+    assert.equal(sheet.runsOf("Prices!A1"), 1);
+    assert.equal(sheet.runsOf("Prices!B1"), 1);
+  });
+
+  it("Clean up errors runs again each cell that shows the daily quota's message, of either price script", () => {
+    const { script, sheet } = loadMenu({
+      tabs: {
+        Prices: [
+          [
+            { formula: PRICE, display: `${QUOTA}Clean up errors later` },
+            { formula: PAST, display: `${QUOTA}ask again later` },
+          ],
+        ],
+      },
+    });
+    script.cleanUpErrors();
+    assert.equal(sheet.runsOf("Prices!A1"), 1);
+    assert.equal(sheet.runsOf("Prices!B1"), 1);
   });
 
   it("shows the Help page the build sets, in a dialog the sheet stays usable behind, and a pointer to the build without it", () => {

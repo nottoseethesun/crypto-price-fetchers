@@ -365,9 +365,7 @@ describe("a call cut short", () => {
   it("getCryptoPrice shows the busy message, keeping nothing, when every request gets no response", () => {
     let spent = true;
     const script = loadSheetsScript(SHEETS_SCRIPT_PATH, (url) =>
-      spent
-        ? noResponse("Service invoked too many times for one day: urlfetch.")
-        : answerCoinGeckoForPastDay(url),
+      spent ? noResponse("Request timed out") : answerCoinGeckoForPastDay(url),
     );
     const time = cellTime(Date.now() - 2 * DAY_MS);
     expect(script.getCryptoPrice("xtm", time, "UTC", "close")).toBe(BUSY);

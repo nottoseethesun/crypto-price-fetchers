@@ -22,6 +22,7 @@ import { mexcKlines } from "../../../test/helpers/stand-in-mexc.js";
 
 const SHEETS_SCRIPT_PATH = [
   "../../src/getPriceOfAnyCryptoAtAnyTime.gs",
+  "../../src/getPriceOfAnyCryptoAtAnyTime-requests.gs",
   "../../src/getPriceOfAnyCryptoAtAnyTime-sources.gs",
 ].map((file) => path.resolve(__dirname, file));
 

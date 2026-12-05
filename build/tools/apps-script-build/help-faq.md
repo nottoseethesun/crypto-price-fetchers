@@ -35,6 +35,15 @@ turn it off; it then reads "Retry busy cells by itself is 🔴 OFF (turn on)".
 Nothing. Retry busy cells by itself is on, so the cell runs again within 5
 minutes. To run it sooner, choose Clean up errors.
 
+### A cell shows `⌛ Daily request quota used up: …`. What do I do?
+
+Wait. Apps Script refused a request because the spreadsheet's project has
+used up its daily quota of requests, which every cell shares. For an hour,
+no cell sends a request, though a cell still gives a price the script
+keeps for it; then the next request finds whether the quota is back. While
+Retry busy cells by itself is on, the cell runs again by itself once that
+hour is over; else choose Clean up errors then.
+
 ### A cell shows `⌛ Rate limit / busy – retry soon` or `Rate limit busy - retry later`
 
 Those are the busy messages of an earlier version of the script. Choose

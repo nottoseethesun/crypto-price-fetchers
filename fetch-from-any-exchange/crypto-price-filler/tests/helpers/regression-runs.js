@@ -54,6 +54,7 @@ export const COMMAND_LINE = fileURLToPath(
 /** The Sheets script's files its function needs. */
 export const SHEETS_SCRIPT_PATH = [
   "../../../src/getPriceOfAnyCryptoAtAnyTime.gs",
+  "../../../src/getPriceOfAnyCryptoAtAnyTime-requests.gs",
   "../../../src/getPriceOfAnyCryptoAtAnyTime-sources.gs",
 ].map((file) => fileURLToPath(new URL(file, import.meta.url)));
 /** The menu and the DexTools script, as the build joins them, from the repo's top. */

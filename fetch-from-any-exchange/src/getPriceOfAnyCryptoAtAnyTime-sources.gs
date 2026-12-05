@@ -7,14 +7,15 @@
  * The repo's build step, `npm run build apps-script` (npm is the package
  * manager of Node, the program that runs JavaScript outside a browser),
  * joins it with
- * getPriceOfAnyCryptoAtAnyTime.gs into the one file pasted into a
+ * getPriceOfAnyCryptoAtAnyTime.gs and
+ * getPriceOfAnyCryptoAtAnyTime-requests.gs into the one file pasted into a
  * spreadsheet's project in Apps Script, Google's platform for scripts that
  * run inside its apps, such as Google Sheets, its spreadsheet app. These
  * functions read
  * CONFIG and the cache declared there, and send their requests through the
- * requests declared there (fetchWithRetries), and getCryptoPrice calls
- * them. The
- * script is in three files to keep each under the 500 lines of code; its header,
+ * requests of getPriceOfAnyCryptoAtAnyTime-requests.gs (fetchWithRetries),
+ * and getCryptoPrice calls them. The
+ * script is in four files to keep each under the 500 lines of code; its header,
  * in getPriceOfAnyCryptoAtAnyTime.gs, says what it does.
  *
  * Each source takes the time as UTC milliseconds and a target, "average",
@@ -27,7 +28,10 @@
  */
 
 // Declared in getPriceOfAnyCryptoAtAnyTime.gs, in the same project:
-/* global CONFIG, CALL, getCachedResult, setCachedResult, fetchWithRetries, jsonOf, configuredKey, mexcWindowOver, coinGeckoWindowEndMs, coinGeckoServesDayEnd, coinPaprikaDayEndMs, coinPaprikaCanGive */
+/* global CONFIG, getCachedResult, setCachedResult, mexcWindowOver, coinGeckoWindowEndMs, coinGeckoServesDayEnd, coinPaprikaDayEndMs, coinPaprikaCanGive */
+
+// Declared in getPriceOfAnyCryptoAtAnyTime-requests.gs, in the same project:
+/* global CALL, fetchWithRetries, jsonOf, configuredKey */
 
 /** ============================================================================
  *                          THE ORDER OF THE SOURCES

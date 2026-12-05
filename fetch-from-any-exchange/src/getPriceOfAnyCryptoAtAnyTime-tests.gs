@@ -8,7 +8,8 @@
  * The repo's build step, `npm run build apps-script` (npm is the package
  * manager of Node, the program that runs JavaScript outside a browser),
  * joins it with
- * getPriceOfAnyCryptoAtAnyTime.gs and
+ * getPriceOfAnyCryptoAtAnyTime.gs,
+ * getPriceOfAnyCryptoAtAnyTime-requests.gs and
  * getPriceOfAnyCryptoAtAnyTime-sources.gs into the one file
  * pasted into a spreadsheet's Apps Script project; the sheet needs it for
  * nothing but these tests.
@@ -30,7 +31,7 @@ function test() {
   console.log("══════════════════════════════════════════════════════════════");
   console.log("MASTER TEST SUITE - " + new Date().toISOString());
   console.log(
-    "getCryptoPrice, in three files: the function, its sources, and these tests",
+    "getCryptoPrice, in four files: the function, its requests, its sources, and these tests",
   );
   console.log(
     "══════════════════════════════════════════════════════════════\n",

@@ -192,11 +192,17 @@ a refusal still there after the last try or past the time the call could
 wait, and a request it had no time to send are cut short: when no source then gave a price, the cell
 shows the script's busy message, and no source keeps the lack of an
 answer from a request cut short, since it says nothing of whether the
-source has a price.
+source has a price. A request Apps Script refuses because the project has
+used up its daily quota of requests is one that gets no response; both
+price scripts then keep that refusal in the script cache for an hour
+(`EXCHANGE_QUOTA_CACHE_KEY`, `DEXTOOLS_QUOTA_CACHE_KEY`, one key), in
+which no cell of either sends a request, and such a cell shows the
+quota's message rather than the busy one.
 The script is
-in three files: the function, its
-settings and the requests its sources send, the price sources
-(`-sources.gs`), and the tests run from the editor (`-tests.gs`). Each file names what it uses from the others in a
+in four files: the function and its settings; the call's budget, the
+requests its sources send and the busy and quota messages
+(`-requests.gs`); the price sources
+(`-sources.gs`); and the tests run from the editor (`-tests.gs`). Each file names what it uses from the others in a
 `/* global */` comment, for the lint. How both scripts are tested is in
 [`docs/engineering.md`](engineering.md#how-the-sheets-scripts-gs-are-tested).
 
@@ -206,9 +212,11 @@ again: each adds a `!` to a cell's formula, then puts the formula back.
 They work 20 cells at a time, and wait for those to finish before the next
 20. Before each write, the cell's formula is read again, so a cell that
 changed during the run, as when the tab is sorted, is left alone and
-reported. Clean up errors does this for the cells that show `#ERROR!` or
-a price script's busy message, which the menu reads from the scripts' own
-constants (`DEXTOOLS_BUSY_MESSAGES`, `EXCHANGE_BUSY_MESSAGES`); Refresh for
+reported. Clean up errors does this for the cells that show `#ERROR!`, or
+a price script's busy message or daily quota's message, which the menu
+reads from the scripts' own constants (`DEXTOOLS_BUSY_MESSAGES`,
+`EXCHANGE_BUSY_MESSAGES`, `DEXTOOLS_QUOTA_MESSAGES`,
+`EXCHANGE_QUOTA_MESSAGES`); Refresh for
 every cell that asks for a current value; and Refresh & freeze historical
 prices for the past prices of one tab, whose numbers it keeps in place of
 their formulas block by block, within the run's time. A current value
@@ -216,7 +224,7 @@ that Refresh runs again may come from a script's cache: the scripts keep
 a DexTools or x1.ninja price or FDV above 0 for 5 minutes, as the script
 is written (`DEXTOOLS_CONFIG.CACHE_SECONDS`), or for the seconds the
 cell's fourth argument gives,
-and ask again for a 0, an error or a busy message. Retry busy cells by itself keeps a timer that does every 5 minutes what Clean up errors does. User Manual shows the page the build step
+and ask again for a 0, an error or a busy message. Retry busy cells by itself keeps a timer that does every 5 minutes what Clean up errors does, save while the price scripts keep a refusal for the daily quota, when a cell run would only be refused. User Manual shows the page the build step
 makes from the help sections of the scripts' headers. No Node version
 loads the menu, since it gives no price.
 
@@ -305,7 +313,7 @@ file that holds them all, with the keys written in, for one paste.
   files in Apps Script's order, the services whose keys it sends, and the
   function that lays the keys over its config:
   `crypto-price-fetchers/src/crypto-price-fetchers.gs`, then the any-time
-  script's three files, its in-editor tests included;
+  script's four files, its in-editor tests included;
   then DEX Screener's functions, when the owner asks for them.
 - **DEX Screener's functions.** DEX Screener published Google Sheets functions of its own, such as `DEX_SCREENER_PAIR_PROP`,
   and this repo holds none of their code. Every build

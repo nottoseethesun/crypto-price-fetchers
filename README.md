@@ -603,6 +603,9 @@ A cell shows 0 when the service has no data for the token or pool, or
 refused the request, with a status below 500, so that the sheet's sums
 keep working; `⌛ Busy: Clean up errors` when other cells kept
 the script busy for longer than it waits for them;
+`⌛ Daily request quota used up: Clean up errors later` when Apps Script refused the
+request because the project has used up its daily quota of requests,
+after which no cell sends a request for an hour;
 `⚠️ API error – check logs` when the request got no answer, as when
 the network fails,
 when the service failed, with a status of 500 or above, or when its
@@ -717,7 +720,10 @@ price cells again:
   item says whether its timer is on, and choosing it changes that. While
   it is on, every 5 minutes each cell that shows a busy message or
   `#ERROR!` runs again, and a busy cell shows
-  `⌛ Busy: retrying by itself`. The timer goes on by itself the first
+  `⌛ Busy: retrying by itself`. A cell that shows the daily quota's
+  message, `⌛ Daily request quota used up: retrying by itself`, runs again too,
+  once the hour in which no cell sends a request is over; the timer runs
+  no cell during that hour. The timer goes on by itself the first
   time you choose any item.
 - How To Get Started shows what to do once for a spreadsheet. Until it has
   been shown once, each opening of the spreadsheet shows it, or a message

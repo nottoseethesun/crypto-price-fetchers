@@ -94,12 +94,16 @@ import { endQuietlyWhenOutputCloses } from "../../lib/closed-output.js";
 import { KINDS } from "../../lib/settings-schema.js";
 
 /**
- * The Sheets script this runs: its two files the function needs.
- * The third, its in-sheet tests, is left out.
+ * The Sheets script this runs: its three files the function needs, the
+ * function's own first. The fourth, its in-sheet tests, is left out.
  */
 export const SHEETS_SCRIPT = [
   new URL(
     "../../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs",
+    import.meta.url,
+  ),
+  new URL(
+    "../../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-requests.gs",
     import.meta.url,
   ),
   new URL(
@@ -281,7 +285,9 @@ export const APPS_SCRIPT_BUILD = Object.freeze({
   name: "getPriceOfAnyCryptoAtAnyTime",
   files: Object.freeze([
     Object.freeze({ path: fileURLToPath(SHEETS_SCRIPT[0]), help: true }),
-    Object.freeze({ path: fileURLToPath(SHEETS_SCRIPT[1]) }),
+    ...SHEETS_SCRIPT.slice(1).map((url) =>
+      Object.freeze({ path: fileURLToPath(url) }),
+    ),
     Object.freeze({ path: fileURLToPath(SHEETS_TESTS) }),
   ]),
   services: Object.freeze(["coingecko", "coinpaprika"]),

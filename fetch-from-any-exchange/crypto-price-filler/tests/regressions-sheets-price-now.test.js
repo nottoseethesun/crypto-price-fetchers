@@ -158,7 +158,7 @@ describe("the menu's Refresh", () => {
 describe("the current-price script, when a request gets no answer", () => {
   it("gives the script's error message, not 0", () => {
     const script = loadSheetsScript(MENU_AND_DEXTOOLS_SCRIPTS, () => {
-      throw new Error("Service invoked too many times for one day: urlfetch.");
+      throw new Error("Address unavailable: https://public-api.dextools.io");
     });
     expect(
       script.dexToolsGetTokenPrice(
@@ -170,7 +170,7 @@ describe("the current-price script, when a request gets no answer", () => {
 
   it("keeps the time of a request that got no answer", () => {
     const script = loadSheetsScript(MENU_AND_DEXTOOLS_SCRIPTS, () => {
-      throw new Error("Service invoked too many times for one day: urlfetch.");
+      throw new Error("Address unavailable: https://public-api.dextools.io");
     });
     script.dexToolsGetTokenPrice(
       "ether",
@@ -209,7 +209,7 @@ describe("the current-price script, when a service fails", () => {
   it("gives the script's error message, not 0, when a request gets no answer", () => {
     for (const [name, call] of Object.entries(CALLS)) {
       const script = loadSheetsScript(MENU_AND_DEXTOOLS_SCRIPTS, () =>
-        noResponse("Service invoked too many times for one day: urlfetch."),
+        noResponse("Request timed out"),
       );
       expect(call(script), name).toBe("⚠️ API error – check logs");
     }

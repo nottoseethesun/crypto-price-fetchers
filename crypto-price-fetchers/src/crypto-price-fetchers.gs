@@ -37,6 +37,13 @@
  * - a busy message, when other cells kept the script busy for longer than
  *   it waits for them: `⌛ Busy: Clean up errors`, or, while the menu's
  *   Retry busy cells by itself is on, `⌛ Busy: retrying by itself`;
+ * - `⌛ Daily request quota used up: Clean up errors later`, or, while the
+ *   menu's Retry busy cells by itself is on,
+ *   `⌛ Daily request quota used up: retrying by itself`, when Apps Script
+ *   refused the request because the project has used up its daily quota
+ *   of requests, which every cell of the spreadsheet shares: for an hour
+ *   after, no cell sends a request and the timer runs no cell again,
+ *   though a cell still gives a number the script keeps for it;
  * - `⚠️ API error – check logs`, when the request got no answer, as when
  *   the network fails, when the service failed, with a status of 500 or
  *   above, or when its answer cannot be read; the cell asks again the
@@ -115,6 +122,9 @@
  *   Crypto Price Fetchers menu; each runs the cell again.
  * - `⌛ Busy: retrying by itself`: nothing to do; the menu's timer runs the
  *   cell again within 5 minutes.
+ * - `⌛ Daily request quota used up: …`: wait. No cell sends a request for
+ *   an hour; then the next request finds whether Apps Script has given the
+ *   quota back, and the menu's timer, while it is on, runs the cell again.
  * - `#ERROR!`: choose Clean up errors in the Crypto Price Fetchers menu.
  * - To see what the services answered, open Extensions > Apps Script,
  *   choose `testDexToolsVerbose` in the list of functions at the top, and
@@ -287,13 +297,75 @@ const DEXTOOLS_RETRY_PROPERTY = "retryBusyCells";
  * @return {string} The message
  */
 function dexToolsBusyMessage() {
-  if (typeof cleanUpErrors !== "function") return DEXTOOLS_BUSY_MESSAGES.ALONE;
+  return dexToolsMessageOf(DEXTOOLS_BUSY_MESSAGES);
+}
+
+/**
+ * The message of a set for a cell: with the menu, the one that names Clean
+ * up errors, or, while the menu's timer is on, the one that says the cell
+ * runs again by itself; without the menu, the one that says to ask again.
+ *
+ * @param {{MENU: string, RETRYING: string, ALONE: string}} messages - The set
+ * @return {string} The message
+ */
+function dexToolsMessageOf(messages) {
+  if (typeof cleanUpErrors !== "function") return messages.ALONE;
   const timer = PropertiesService.getScriptProperties().getProperty(
     DEXTOOLS_RETRY_PROPERTY,
   );
-  return timer === "on"
-    ? DEXTOOLS_BUSY_MESSAGES.RETRYING
-    : DEXTOOLS_BUSY_MESSAGES.MENU;
+  return timer === "on" ? messages.RETRYING : messages.MENU;
+}
+
+/**
+ * The start of the error UrlFetchApp throws once the project has used up
+ * Apps Script's daily quota of requests, as in "Service invoked too many
+ * times for one day: urlfetch." (`EXCHANGE_QUOTA_REFUSAL` in the any-time
+ * script).
+ *
+ * @type {string}
+ */
+const DEXTOOLS_QUOTA_REFUSAL = "Service invoked too many times for one day";
+
+/**
+ * How long, in seconds, the script keeps a refusal for the daily quota and
+ * sends no request (`EXCHANGE_QUOTA_PAUSE_SECONDS` in the any-time script).
+ * Not a setting.
+ *
+ * @type {number}
+ */
+const DEXTOOLS_QUOTA_PAUSE_SECONDS = 3600;
+
+/**
+ * The key, in the script cache, of a refusal for the daily quota: the
+ * quota is the project's, so the any-time script keeps and reads the same
+ * key (`EXCHANGE_QUOTA_CACHE_KEY`), and the menu's timer reads it.
+ *
+ * @type {string}
+ */
+const DEXTOOLS_QUOTA_CACHE_KEY = "urlfetchQuotaUsedUp";
+
+/**
+ * What a cell shows when Apps Script refused its request for the daily
+ * quota, or the script keeps such a refusal: with the menu, while its
+ * timer is off; while its timer is on; and without the menu. The menu's
+ * Clean up errors runs again each cell that shows one of them, and its
+ * timer does once the refusal is no longer kept.
+ *
+ * @type {{MENU: string, RETRYING: string, ALONE: string}}
+ */
+const DEXTOOLS_QUOTA_MESSAGES = Object.freeze({
+  MENU: "⌛ Daily request quota used up: Clean up errors later",
+  RETRYING: "⌛ Daily request quota used up: retrying by itself",
+  ALONE: "⌛ Daily request quota used up: ask again later",
+});
+
+/**
+ * The quota's message for a cell (`dexToolsMessageOf`).
+ *
+ * @return {string} The message
+ */
+function dexToolsQuotaMessage() {
+  return dexToolsMessageOf(DEXTOOLS_QUOTA_MESSAGES);
 }
 
 /**
@@ -561,12 +633,22 @@ function getSeaCreatureSize(fractionalOwnershipOfFullyDilutedTotal) {
 /**
  * Wraps any API-calling function with global rate limit protection.
  * Uses script-wide lock + persistent last-call timestamp.
- * Returns a clear string message on lock timeout.
+ * Returns a clear string message on lock timeout. While the script keeps
+ * Apps Script's refusal for its daily quota, it sends no request and
+ * returns the quota's message; a refusal for the quota it is handed is
+ * kept for `DEXTOOLS_QUOTA_PAUSE_SECONDS`, for every cell.
  *
  * @param {Function} callback - The function that makes the actual API request
  * @return {*} Result of callback, or descriptive string on timeout/failure
  */
 function withRateLimitProtection(callback) {
+  if (CACHE.get(DEXTOOLS_QUOTA_CACHE_KEY) !== null) {
+    console.warn(
+      "The script keeps Apps Script's refusal for its daily quota, so no request is sent",
+    );
+    return dexToolsQuotaMessage();
+  }
+
   const lock = LockService.getScriptLock();
 
   const acquired = lock.tryLock(DEXTOOLS_CONFIG.LOCK_WAIT_MS);
@@ -599,6 +681,14 @@ function withRateLimitProtection(callback) {
       props.setProperty("lastDexToolsCall", Date.now().toString());
     }
   } catch (err) {
+    if (String(err?.message).includes(DEXTOOLS_QUOTA_REFUSAL)) {
+      CACHE.put(DEXTOOLS_QUOTA_CACHE_KEY, "1", DEXTOOLS_QUOTA_PAUSE_SECONDS);
+      console.error(
+        `Apps Script's daily quota of requests is used up, so the script sends no request for ${DEXTOOLS_QUOTA_PAUSE_SECONDS / 60} minutes:`,
+        err,
+      );
+      return dexToolsQuotaMessage();
+    }
     console.error("Rate limit protection error:", err);
     return "⚠️ API error – check logs";
   } finally {

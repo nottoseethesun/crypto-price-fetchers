@@ -25,9 +25,12 @@
  *
  * INSTALLATION
  * ------------
- * The script is in three files, to keep each under the 500 lines of code:
- * this one, which holds the call's budget and the requests the sources
- * send within it; getPriceOfAnyCryptoAtAnyTime-sources.gs, the
+ * The script is in four files, to keep each under the 500 lines of code:
+ * this one, the function and its settings;
+ * getPriceOfAnyCryptoAtAnyTime-requests.gs, the call's budget, the
+ * requests the sources send within it, and what a cell shows when one is
+ * cut short or refused for Apps Script's daily quota;
+ * getPriceOfAnyCryptoAtAnyTime-sources.gs, the
  * price sources, MEXC, CoinGecko and CoinPaprika; and
  * getPriceOfAnyCryptoAtAnyTime-tests.gs, the tests run from the
  * Apps Script editor. The build step of the
@@ -203,6 +206,14 @@
  *   server error or a request timeout (408); or given no response, as
  *   on a timeout; choose Clean up errors in the Crypto Price Fetchers
  *   menu, which runs the cell again.
+ * - `⌛ Daily request quota used up: Clean up errors later`, or
+ *   `⌛ Daily request quota used up: retrying by itself` while the menu's
+ *   Retry busy cells by itself is on: Apps Script refused a request
+ *   because the project has used up its daily quota of requests, which
+ *   every cell of the spreadsheet shares. For an hour after, no cell sends
+ *   a request and the timer runs no cell again, though a cell still gives
+ *   a price the script keeps for it; then the next request finds whether
+ *   the quota is back.
  * - `Invalid token: …`: give `token` as text, the coin's symbol, such
  *   as "btc".
  * - `Unknown time zone`, or `Invalid` with a part of the date: check
@@ -414,6 +425,10 @@
  * For larger batch jobs, use the Node.js CLI in crypto-price-filler/.
  */
 
+// Declared in getPriceOfAnyCryptoAtAnyTime-requests.gs, in the same
+// project:
+/* global CALL, callHasTimeFor, waitInCall, configuredKey, exchangeBusyMessage, exchangeQuotaMessage, exchangeQuotaKept */
+
 // Declared in getPriceOfAnyCryptoAtAnyTime-sources.gs, in the same
 // project:
 /* global getPriceFromMEXC, getPriceFromCoinGecko, getPriceFromCoinPaprika, mexcSkips, coinGeckoHasPricesSoFar, coinPaprikaSkips, sourcesInPriority */
@@ -494,192 +509,6 @@ const CONFIG = {
 };
 
 const API_LOCK = LockService.getScriptLock();
-
-/**
- * The time a call of getCryptoPrice may use, its waits included.
- * A call waits for the lock or
- * for a request refused as one too many only while the wait fits in it,
- * and sends no request once it is used; when no source then gave a price,
- * the cell shows the busy message, and the cell's answer is not cached
- * (CALL, below).
- * Not a setting.
- */
-const CALL_BUDGET_MS = 25000;
-
-/**
- * The time a call of getCryptoPrice has used, for its budget
- * (CALL_BUDGET_MS): when it began, or null outside a call; the waits it
- * asked for; and how many of its requests were cut short: refused as one
- * too many past the last try or the time left to wait, answered with a
- * server error (5xx) or a request timeout (408), given no response, or not
- * sent for want of time. A request cut short says nothing of
- * whether its source has a price, so no source keeps the lack of an answer
- * from one, and a call with one, which no source priced, shows the busy
- * message rather than no data. Outside a call the count only grows.
- */
-const CALL = { startMs: null, waitedMs: 0, cutRequests: 0 };
-
-/**
- * The time the call has used: the time since it began, or the waits it
- * asked for, whichever is more, so a wait counts though the clock does not
- * move for it, as under a stand-in.
- *
- * @return {number} The time, in ms; 0 outside a call
- */
-function callTimeUsedMs() {
-  if (CALL.startMs === null) return 0;
-  return Math.max(Date.now() - CALL.startMs, CALL.waitedMs);
-}
-
-/**
- * Whether the call has time for a wait of this long, within its budget;
- * always, outside a call, as when a test function runs from the editor.
- *
- * @param {number} milliseconds - The wait
- * @return {boolean} Whether it fits
- */
-function callHasTimeFor(milliseconds) {
-  return (
-    CALL.startMs === null || callTimeUsedMs() + milliseconds <= CALL_BUDGET_MS
-  );
-}
-
-/**
- * Waits, and counts the wait against the call's budget.
- *
- * @param {number} milliseconds - The wait
- */
-function waitInCall(milliseconds) {
-  CALL.waitedMs += milliseconds;
-  Utilities.sleep(milliseconds);
-}
-
-/** ============================================================================
- *                          REQUESTS
- * ========================================================================== */
-
-/**
- * Asks a url, and asks it again after each wait in CONFIG.RETRY_DELAYS_MS
- * while the provider refuses it as one too many (status 429), within the
- * time the call has left (callHasTimeFor). Returns the last response,
- * whatever its status; or null when the request got no response at all,
- * for which UrlFetchApp.fetch throws, as on a timeout or a refused
- * connection, or the call had no
- * time left to send it. A refusal as one too many still there after the
- * last try, or one the call has no time left to wait out, an answer with a
- * server error (5xx) or a request timeout (408), a request with no
- * response, and a request it has no time to send are counted as cut short
- * (CALL.cutRequests): the source then answers nothing, which is no answer
- * to keep, since none of them says whether it has a price.
- */
-function fetchWithRetries(url, headers, label) {
-  const delays = CONFIG.RETRY_DELAYS_MS;
-  for (let attempt = 0; ; attempt++) {
-    if (!callHasTimeFor(0)) {
-      Logger.log(`${label}: the call has used its time, so it is not sent`);
-      CALL.cutRequests += 1;
-      return null;
-    }
-    let response;
-    try {
-      response = UrlFetchApp.fetch(url, {
-        muteHttpExceptions: true,
-        headers: headers,
-      });
-    } catch (e) {
-      Logger.log(`${label} got no response: ${e.message}`);
-      CALL.cutRequests += 1;
-      return null;
-    }
-    const code = response.getResponseCode();
-    if (code >= 500 || code === 408) {
-      Logger.log(`${label} answered ${code}, which says nothing of its data`);
-      CALL.cutRequests += 1;
-      return response;
-    }
-    if (code !== 429) return response;
-    if (attempt >= delays.length || !callHasTimeFor(delays[attempt])) {
-      Logger.log(
-        attempt >= delays.length
-          ? `${label} answered 429 to every try`
-          : `${label} answered 429, and the call has no time left to wait`,
-      );
-      CALL.cutRequests += 1;
-      return response;
-    }
-    Logger.log(
-      `${label} answered 429 - waiting ${delays[attempt]} ms (try ${attempt + 2} of ${delays.length + 1} next)`,
-    );
-    waitInCall(delays[attempt]);
-  }
-}
-
-/** The json body of a response with status 200, or null for any other status, a body that is not json, or no response */
-function jsonOf(response, label) {
-  if (response === null) return null;
-  const code = response.getResponseCode();
-  if (code !== 200) {
-    Logger.log(`${label} failed: HTTP ${code}`);
-    return null;
-  }
-  try {
-    return JSON.parse(response.getContentText());
-  } catch (e) {
-    Logger.log(`${label} gave a body that is not json: ${e.message}`);
-    return null;
-  }
-}
-
-/** An api key set in CONFIG, trimmed, or null when none is set */
-function configuredKey(key) {
-  if (typeof key !== "string" || key.trim() === "") return null;
-  return key.trim();
-}
-
-/**
- * What a cell shows when the call got no script lock in its tries, or no
- * source gave a price and a request was cut short: refused as one too many
- * past what the call could wait out, answered with a server error or a
- * request timeout, given no response, or not sent for want of time. The menu's Clean up errors runs again each cell that shows
- * one of them: with the menu, while its timer is off; while its timer is
- * on; and without the menu, as in the script's Node version.
- *
- * @type {{MENU: string, RETRYING: string, ALONE: string}}
- */
-const EXCHANGE_BUSY_MESSAGES = Object.freeze({
-  MENU: "⌛ Busy: Clean up errors",
-  RETRYING: "⌛ Busy: retrying by itself",
-  ALONE: "⌛ Busy: ask again later",
-});
-
-/**
- * The script property the menu's Retry busy cells by itself keeps as "on"
- * while its timer is on (`RETRY_PROPERTY` in the menu's file).
- *
- * @type {string}
- */
-const EXCHANGE_RETRY_PROPERTY = "retryBusyCells";
-
-// Declared in src/crypto-price-fetchers-menu.gs, which the built file holds
-// before this part; a copy without the menu has none:
-/* global cleanUpErrors */
-
-/**
- * The busy message for a cell: with the menu, it names Clean up errors,
- * or, while the menu's timer is on, says the cell runs again by itself;
- * without the menu, it says to ask again.
- *
- * @return {string} The message
- */
-function exchangeBusyMessage() {
-  if (typeof cleanUpErrors !== "function") return EXCHANGE_BUSY_MESSAGES.ALONE;
-  const timer = PropertiesService.getScriptProperties().getProperty(
-    EXCHANGE_RETRY_PROPERTY,
-  );
-  return timer === "on"
-    ? EXCHANGE_BUSY_MESSAGES.RETRYING
-    : EXCHANGE_BUSY_MESSAGES.MENU;
-}
 
 /**
  * What a cell shows when it names no token as text: a number, a true or
@@ -798,6 +627,7 @@ function getCryptoPrice(
   CALL.startMs = Date.now();
   CALL.waitedMs = 0;
   CALL.cutRequests = 0;
+  CALL.quotaRefused = false;
   try {
     return cryptoPriceInCall(token, dateStr, tz, mode, apiDelayMs);
   } finally {
@@ -842,6 +672,13 @@ function cryptoPriceInCall(token, dateStr, tz, mode, apiDelayMs) {
   const cached = getCachedResult(cacheKey);
   if (cached !== null) return cached;
 
+  if (exchangeQuotaKept()) {
+    Logger.log(
+      "The script keeps Apps Script's refusal for its daily quota, so no source is asked",
+    );
+    return exchangeQuotaMessage();
+  }
+
   // Acquire lock with retry
   const lockAcquired = acquireLockWithRetry(apiDelayMs);
   if (!lockAcquired) return exchangeBusyMessage();
@@ -860,7 +697,7 @@ function cryptoPriceInCall(token, dateStr, tz, mode, apiDelayMs) {
       Logger.log(
         "No source gave a price, and the call was cut short, so the cell's answer is not cached",
       );
-      return exchangeBusyMessage();
+      return CALL.quotaRefused ? exchangeQuotaMessage() : exchangeBusyMessage();
     }
     cacheAndReturn(cacheKey, price);
     return price !== null ? price : "No data available from any source";

@@ -346,7 +346,7 @@ describe("fixed bugs", () => {
       const scriptFiles = fs
         .readdirSync(path.resolve(__dirname, "../../src"))
         .filter((name) => name.startsWith("getPriceOfAnyCryptoAtAnyTime"));
-      expect(scriptFiles.length).toBe(3);
+      expect(scriptFiles.length).toBe(4);
       for (const name of scriptFiles) {
         const text = fs.readFileSync(
           path.resolve(__dirname, "../../src", name),
