@@ -1,5 +1,7 @@
 # Editor
 .vscode
+# An editor's backup of a file, such as api-keys.json~, a copy of the key file
+*~
 
 # The api keys, each encrypted with a password (api-key-store/), and the
 # temp file the key file is written through
