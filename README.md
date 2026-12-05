@@ -446,11 +446,13 @@ out ([Configure](#configure)).
 6. **Wait, then save.** Wait five more seconds, then press Ctrl+S to save
    the new code.
 7. **Delete the files it replaces,** where the project has them from an
-   earlier install: `getCryptoPriceFromCentralizedExchange`,
-   `getCryptoPriceFromCentralizedExchange-sources`,
-   `getCryptoPriceFromCentralizedExchange-tests`, and, when DEX Screener's
-   functions went in, DEX Screener's own file. Each declares names the
-   pasted file declares too.
+   earlier install, which pasted each script into a file of its own:
+   `getCryptoPriceFromCentralizedExchange`,
+   `getCryptoPriceFromCentralizedExchange-sources` and
+   `getCryptoPriceFromCentralizedExchange-tests`, which hold the any-time
+   script under its earlier name; and, when DEX Screener's functions went
+   in, the file you made from DEX Screener's own code. Each declares names
+   the pasted file declares too.
 8. **Clear the clipboard.** Back in the terminal, press Enter.
 9. **Close Apps Script, then reload the spreadsheet.** Close the browser
    tab of Apps Script. After that, reload the whole spreadsheet in its own
@@ -475,6 +477,31 @@ out ([Configure](#configure)).
     The menu's item says whether the timer is on: "Retry busy cells by
     itself is 🟢 ON (turn off)" or "Retry busy cells by itself is 🔴 OFF (turn
     on)". Choose the item to change it; once you turn it off, it stays off.
+12. **Switch the cells to the ranked functions, if you want.** To have the
+    cells that call `dexToolsGetTokenPrice` or `dexToolsGetTokenFDV` call
+    `getTokenCurrentPrice` or `getTokenCurrentFDV` instead, which take the
+    same arguments and ask the price services in your order of priority
+    ([A Price Now From the Ranked Services](#a-price-now-from-the-ranked-services-gettokencurrentprice-and-gettokencurrentfdv)),
+    run the repo's migration script,
+    `util/migration/migrate-to-ranked-functions.gs`, once:
+    1. In Apps Script, make a script file named
+       `migrate-to-ranked-functions` (Files, +, Script). Copy all the text
+       of `util/migration/migrate-to-ranked-functions.gs`, in your clone
+       of the repo, paste it over the code the new file holds, and press
+       Ctrl+S.
+    2. In the list of functions at the top, choose
+       `previewRankedFunctionMigration`, and click Run. The log, and a
+       message at the bottom right of the sheet, say how many formulas of
+       each tab it would change; it writes nothing.
+    3. Choose `migrateToRankedFunctions`, and click Run. It renames each
+       call in every tab's formulas, keeping the arguments, and says how
+       many formulas of each tab it changed.
+    4. Delete the file `migrate-to-ranked-functions`.
+
+    Each renamed cell runs again, so for a while some may show a busy
+    message, which the timer of step 11 runs again.
+    [Migration to the Ranked Functions](util/migration/README.md) says
+    what it renames and what it leaves, and how to go back.
 
 The menu's User Manual item says how to use each function, and its Help
 item answers common questions.
@@ -705,7 +732,9 @@ says when each comes.
 
 To switch a sheet's cells from the two functions above to these,
 [`util/migration/`](util/migration/README.md) holds a script that renames
-the calls in every formula, keeping their arguments.
+the calls in every formula, keeping their arguments; step 12 of
+[Install in Google Sheets](#4-install-in-google-sheets) says how to run
+it.
 
 ##### A Past Price: getCryptoPrice
 

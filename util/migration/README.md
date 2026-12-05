@@ -30,17 +30,10 @@ passes.
 
 ## Running It
 
-1. In the spreadsheet, open Extensions > Apps Script, and make a script
-   file named `migrate-to-ranked-functions` (Files, +, Script).
-2. Paste this folder's `migrate-to-ranked-functions.gs` into it, over the
-   code the new file holds, and press Ctrl+S to save it (Cmd+S on a Mac).
-3. In the list of functions at the top, choose
-   `previewRankedFunctionMigration`, and click Run. The log, and a message
-   at the bottom right of the sheet, say how many formulas of each tab it
-   would change. It writes nothing.
-4. Choose `migrateToRankedFunctions`, and click Run. The log and the
-   message say how many formulas of each tab it changed.
-5. Delete the file `migrate-to-ranked-functions` from the project.
+The README's [Install in Google Sheets](../../README.md#4-install-in-google-sheets),
+step 12, gives the steps: paste the file into a script file of its own in
+the spreadsheet's project, run `previewRankedFunctionMigration`, which
+writes nothing, then `migrateToRankedFunctions`, then delete the file.
 
 The file's names are its own, so it can sit beside `crypto-price-fetchers`
 in the project while it runs; `test/migrate-to-ranked-functions.test.js`
