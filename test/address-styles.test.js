@@ -29,14 +29,14 @@ const HEX = "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39";
 const WRAPPED_SOL = "So11111111111111111111111111111111111111112";
 
 describe("isEvmAddress", () => {
-  it("takes 0x and 40 hex digits in one letter case, or in EIP-55's", () => {
+  it("takes 0x and 40 hex digits in any letter case, a mixed case whose EIP-55 checksum fails among them", () => {
     assert.equal(isEvmAddress(HEX), true);
     assert.equal(isEvmAddress(HEX.toLowerCase()), true);
     assert.equal(isEvmAddress(`0x${HEX.slice(2).toUpperCase()}`), true);
+    assert.equal(isEvmAddress(`0x2B${HEX.slice(4)}`), true);
   });
 
-  it("refuses mixed case whose checksum fails, a wrong length, other digits, an ICAP address and what is no text", () => {
-    assert.equal(isEvmAddress(`0x2B${HEX.slice(4)}`), false);
+  it("refuses a wrong length, other digits, an ICAP address and what is no text", () => {
     assert.equal(isEvmAddress(HEX.slice(0, 41)), false);
     assert.equal(isEvmAddress(`${HEX}00`), false);
     assert.equal(isEvmAddress(`0xZZ${HEX.slice(4)}`), false);
@@ -89,11 +89,13 @@ describe("eip55 and isEip55Address", () => {
   it("write an address in EIP-55's case, whatever case it comes in", () => {
     assert.equal(eip55(HEX.toLowerCase()), HEX);
     assert.equal(eip55(`0x${HEX.slice(2).toUpperCase()}`), HEX);
+    assert.equal(eip55(`0x2B${HEX.slice(4)}`), HEX);
   });
 
   it("take only an address already in EIP-55's case", () => {
     assert.equal(isEip55Address(HEX), true);
     assert.equal(isEip55Address(HEX.toLowerCase()), false);
+    assert.equal(isEip55Address(`0x2B${HEX.slice(4)}`), false);
     assert.equal(isEip55Address(WRAPPED_SOL), false);
   });
 });

@@ -12,8 +12,8 @@
  *
  * How:
  *
- * - The cell's token is an EVM address, in one letter case or with
- *   EIP-55's checksum, an SVM address, or the symbol of a token in the
+ * - The cell's token is an EVM address, in any letter case, asked for in
+ *   lower case, an SVM address, or the symbol of a token in the
  *   repo's token list, `supported-tokens.json`, which the build step, and
  *   the Node version, lay over `CURRENT_CONFIG` with the order of priority
  *   and the keys; anything else gets a message, and no service is asked

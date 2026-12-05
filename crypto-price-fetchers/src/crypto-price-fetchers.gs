@@ -146,10 +146,9 @@
  *   `base` or `solana`; or `x1`.
  * - `token`: the token's address; or the symbol of a token in the repo's
  *   token list, such as `btc`, for a coin with no address. An EVM address,
- *   `0x` and 40 hex digits, is taken in one letter case, or in mixed case
- *   when its EIP-55 checksum is right; an SVM address as Solana and X1
- *   write it. When a symbol's entry gives an address and a chain, the
- *   script uses those, and does not read `chain`.
+ *   `0x` and 40 hex digits, is taken in any letter case; an SVM address as
+ *   Solana and X1 write it. When a symbol's entry gives an address and a
+ *   chain, the script uses those, and does not read `chain`.
  * - `pool`: optional, written as for dexToolsGetTokenPrice. DEX Screener
  *   reads it, and DexTools for a price. On X1, x1.ninja is asked for it
  *   first; with no pool there, only CoinGecko and CoinPaprika can price a

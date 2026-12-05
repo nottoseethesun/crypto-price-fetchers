@@ -205,8 +205,8 @@ order of priority for current values, which the build step writes into
 the script (`CURRENT_CONFIG.PRIORITY`): DexTools, DEX Screener,
 CoinGecko, Moralis, then CoinPaprika, until the owner ranks them. A cell:
 
-1. Reads its token: an EVM address, in one letter case or in mixed case
-   with EIP-55's checksum, an SVM address, or the symbol of a token in the
+1. Reads its token: an EVM address, in any letter case, which it asks
+   for in lower case, an SVM address, or the symbol of a token in the
    repo's token list, `supported-tokens.json`, which the build step writes
    into the script too. Anything else gets `Unknown token "…": …`, and no
    service is asked. The repo's `lib/address-styles.js` checks the

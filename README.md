@@ -693,11 +693,10 @@ waits its turn behind the other cells' requests, as those of the two
 above do.
 
 - `chain` and `seconds`: as above.
-- `token` is an EVM address, in one letter case or in mixed case with
-  EIP-55's checksum; an SVM address; or the symbol of a token in the
-  repo's token list, such as `btc`, for a coin with no address. Anything
-  else, a mixed-case address whose checksum fails among them, gets a
-  message, and no service is asked. An address takes the CoinGecko and
+- `token` is an EVM address, in any letter case; an SVM address; or the
+  symbol of a token in the repo's token list, such as `btc`, for a coin
+  with no address. Anything else gets a message, and no service is
+  asked. An address takes the CoinGecko and
   CoinPaprika ids of the token list's entry for it on the cell's chain,
   when the list has one, since one address can be on two chains, as on
   Ethereum and PulseChain. A symbol's entry gives its ids, and its address

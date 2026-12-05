@@ -419,8 +419,8 @@ describe("crypto-price-fetchers.js, the command line", () => {
     assert.equal(priceRequest.headers["x-api-key"], "dextools-key");
   });
 
-  it("refuses on current-price an EVM address whose EIP-55 checksum fails, through the address checks the runner hands the script, asking for no price", async () => {
-    const flipped = TOKEN.replace("Eeb39", "eeb39");
+  it("takes on current-price an EVM address whose EIP-55 checksum fails, through the address checks the runner hands the script, and asks for it in lower case", async () => {
+    const flipped = "0x2b591e99afE9f32eAA6214f7B7629768c40eeb39";
     const result = await run([
       "current-price",
       "ether",
@@ -428,15 +428,17 @@ describe("crypto-price-fetchers.js, the command line", () => {
       "--config",
       configFile,
     ]);
-    assert.equal(result.exitCode, 1);
-    assert.match(
-      result.stderr,
-      /Unknown token "0x2b591e99afE9f32eAA6214f7B7629768c40eeb39"/,
+    assert.deepEqual(printed(result), {
+      exitCode: 0,
+      stdout: "1.23\n",
+      stderr: "",
+    });
+    const priceRequest = result.fetch.requests.find((request) =>
+      request.url.endsWith("/price"),
     );
-    assert.equal(
-      result.fetch.requests.filter((request) => request.url.endsWith("/price"))
-        .length,
-      0,
+    assert.ok(
+      priceRequest.url.endsWith(`/${flipped.toLowerCase()}/price`),
+      priceRequest.url,
     );
   });
 

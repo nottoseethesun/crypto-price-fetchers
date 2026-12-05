@@ -60,17 +60,12 @@ const ADDRESSES_WRITTEN_OTHERWISE = Object.freeze([
   {
     file: "test/apps-script-build.test.js",
     address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eb48",
-    why: "USDC's contract with one letter's case flipped, to show the built file's compiled address checks refuse a mixed case whose EIP-55 checksum fails",
+    why: "USDC's contract with one letter's case flipped, to show the built file's compiled address checks take a mixed case whose EIP-55 checksum fails",
   },
   {
     file: "test/crypto-price-fetchers.test.js",
     address: "0x2b591e99afE9f32eAA6214f7B7629768c40eeb39",
-    why: "HEX's contract with one letter's case flipped, to show current-price refuses, through the address checks the runner hands the script, a mixed case whose EIP-55 checksum fails",
-  },
-  {
-    file: "test/run-apps-script.test.js",
-    address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eb48",
-    why: "USDC's contract with one letter's case flipped, to show a library the runner hands a script answers as its module does",
+    why: "HEX's contract with one letter's case flipped, to show current-price takes, through the address checks the runner hands the script, a mixed case whose EIP-55 checksum fails, and asks for it in lower case",
   },
   {
     file: "test/settings-schema.test.js",

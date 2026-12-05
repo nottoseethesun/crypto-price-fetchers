@@ -77,10 +77,10 @@ owner's rules for his files. A row breaks a rule when:
 9. On a blockchain, it names no transaction hash in ID, or its ID, From,
    To or Contract Address does not pass the check of the chain's style. An
    EVM chain, such as PulseChain, takes `0x` and 64 hex digits for a hash,
-   and for an address `0x` and 40 hex digits, in one letter case or in
-   mixed case with EIP-55's checksum. An SVM chain, such as Solana or X1,
-   takes base58 text that decodes to 64 bytes for a hash, a transaction
-   signature, and to 32 bytes for an address. Each check is a library's
+   and for an address `0x` and 40 hex digits, in any letter case. An SVM
+   chain, such as Solana or X1, takes base58 text that decodes to 64 bytes
+   for a hash, a transaction signature, and to 32 bytes for an address.
+   Each check is a library's
    (`lib/address-styles.js`): ethers', for EVM, and those of
    `@solana/addresses` and `@solana/keys`, for SVM.
 10. On a blockchain, its token has no Contract Address, or the chain's own

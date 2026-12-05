@@ -24,8 +24,8 @@ import {
 
 /**
  * The owner's wallet, in a row: made up, and in mixed case, the case
- * EIP-55's checksum gives its digits, which the EVM check asks of an
- * address in mixed case.
+ * EIP-55's checksum gives its digits, as the repo's check of its files
+ * asks of an address it writes.
  */
 export const WALLET = "0xabCDeF0123456789AbcdEf0123456789aBCDEF01";
 

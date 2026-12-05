@@ -140,14 +140,13 @@ describe("getTokenCurrentPrice and getTokenCurrentFDV: the token a cell names", 
     expect(asked).toHaveLength(before);
   });
 
-  it("refuse an EVM address in mixed case whose EIP-55 checksum fails, which the address checks of lib/address-styles.js find", () => {
+  it("take an EVM address in any letter case, a mixed case whose EIP-55 checksum fails among them, and ask for it in lower case", () => {
     const { script, asked } = load({ dextools: DEXTOOLS(1.5) });
     const flipped = USDC.replace("eB48", "eb48");
-    expect(script.getTokenCurrentPrice("ether", flipped)).toMatch(
-      /^Unknown token "0xA0b8/,
+    expect(script.getTokenCurrentPrice("ether", flipped)).toBe(1.5);
+    expect(asked[0].url).toBe(
+      `https://public-api.dextools.io/standard/v2/token/ether/${USDC.toLowerCase()}/price`,
     );
-    expect(script.getTokenCurrentPrice("ether", USDC.toLowerCase())).toBe(1.5);
-    expect(asked).toHaveLength(1);
   });
 
   it("say, in a copy pasted without the build, which has no address checks, that they come with the build, asking nothing", () => {

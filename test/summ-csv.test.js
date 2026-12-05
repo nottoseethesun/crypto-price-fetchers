@@ -381,7 +381,7 @@ describe("the rules of a row", () => {
 
   it("refuse a hash or an address its EVM chain's checks do not take", () => {
     const evmAddress =
-      "an EVM address: 0x and 40 hex digits, in one letter case or with EIP-55's checksum";
+      "an EVM address: 0x and 40 hex digits, in any letter case";
 
     assert.deepEqual(
       problemsOf({
@@ -399,7 +399,7 @@ describe("the rules of a row", () => {
     );
   });
 
-  it("take an EVM address in one letter case, and refuse one in mixed case whose checksum fails", () => {
+  it("take an EVM address in any letter case, a mixed case whose checksum fails among them", () => {
     const misTyped = `0xAB${WALLET.slice(4)}`;
 
     assert.deepEqual(problemsOf({ to: WALLET.toLowerCase() }), []);
@@ -407,9 +407,7 @@ describe("the rules of a row", () => {
       problemsOf({ to: `0x${WALLET.slice(2).toUpperCase()}` }),
       [],
     );
-    assert.deepEqual(problemsOf({ to: misTyped }), [
-      `To "${misTyped}" is not a pulsechain address (an EVM address: 0x and 40 hex digits, in one letter case or with EIP-55's checksum)`,
-    ]);
+    assert.deepEqual(problemsOf({ to: misTyped }), []);
   });
 
   it("hold an SVM chain's hashes and addresses to the bytes they decode to", () => {

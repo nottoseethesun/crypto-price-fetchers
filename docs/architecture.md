@@ -877,9 +877,9 @@ there, should a project ever need something built from this repo.
   Node's zlib opens the archive, and `actionlint/index.js` reads the tar
   file inside, so the download and unpacking add no package either.
 - **ethers**, a library for EVM chains, for the check of an EVM address,
-  which takes an address in one letter case or in mixed case with EIP-55's
-  checksum, for the check of a transaction hash, and for writing an address
-  in EIP-55's case (`lib/address-styles.js`). **@solana/addresses** and
+  which takes an address in any letter case, for the check of a
+  transaction hash, and for writing an address in EIP-55's case
+  (`lib/address-styles.js`). **@solana/addresses** and
   **@solana/keys**, for the check that base58 text decodes to an SVM
   address, 32 bytes, or to a transaction signature, 64 bytes. The three
   are dependencies, since the projects that install this repo use the

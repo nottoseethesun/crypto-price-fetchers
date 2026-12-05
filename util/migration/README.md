@@ -23,11 +23,6 @@ The spreadsheet's project must hold a file the build gave with
 `getTokenCurrentPrice` and `getTokenCurrentFDV` in it
 ([Building the File Again](../../README.md#building-the-file-again)).
 
-The new functions check a token's address, which the old ones did not: an
-EVM address written in mixed case must have EIP-55's checksum, or the cell
-shows `Unknown token "…"`. An address written all in one case always
-passes.
-
 ## Running It
 
 The README's [Install in Google Sheets](../../README.md#4-install-in-google-sheets),

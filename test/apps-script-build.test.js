@@ -180,7 +180,7 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     assertNoKey(result.output);
   });
 
-  it("gives a file that loads as one Apps Script project, with the keys, the menu, the Help page and the User Manual set, and the address checks compiled in, which refuse an EVM address whose checksum fails", async () => {
+  it("gives a file that loads as one Apps Script project, with the keys, the menu, the Help page and the User Manual set, and the address checks compiled in, which take an EVM address whose checksum fails and refuse what is no address", async () => {
     const result = await build(["apps-script"]);
     const context = loadBuilt(result.copies[0].text);
     const read = (expression) => vm.runInContext(expression, context);
@@ -197,12 +197,15 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
       assert.equal(typeof context[name], "function", name);
     }
     assert.equal(context.DEX_SCREENER_PAIR_PROP(), 7);
-    assert.match(
-      context.getTokenCurrentPrice(
-        "ether",
-        "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eb48",
+    assert.equal(
+      read(
+        'ADDRESS_CHECKS.isEvmAddress("0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eb48")',
       ),
-      /^Unknown token "0xA0b8/,
+      true,
+    );
+    assert.match(
+      context.getTokenCurrentPrice("ether", "0xA0b86991"),
+      /^Unknown token "0xA0b86991"/,
     );
     const help = read("USER_MANUAL_PAGE.HTML");
     assert.match(read("HELP_PAGE.HTML"), /Questions and answers/);

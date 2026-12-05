@@ -229,13 +229,7 @@ describe("openAppsScript, the script and its calls", () => {
         ),
         true,
       );
-      assert.equal(
-        await script.call(
-          "isEvmByLibrary",
-          "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eb48",
-        ),
-        false,
-      );
+      assert.equal(await script.call("isEvmByLibrary", "0xA0b86991"), false);
     } finally {
       await script.close();
     }
