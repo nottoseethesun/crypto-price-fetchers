@@ -175,9 +175,9 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
       /^The script, \d+ lines, is on your clipboard\.$/m,
     );
     assert.match(result.stdout, /Extensions > Apps Script/);
-    assert.match(
-      result.stdout,
-      /getCryptoPriceFromCentralizedExchange-tests, DEX Screener's own file\./,
+    assert.ok(
+      !result.stdout.includes("getCryptoPriceFromCentralizedExchange"),
+      "the steps tell no one to delete the files of an install before 20 November 2026",
     );
     assert.match(result.stdout, /The clipboard is cleared\./);
     assert.equal(result.questions.length, 2);

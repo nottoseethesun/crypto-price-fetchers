@@ -31,7 +31,7 @@ passes.
 ## Running It
 
 The README's [Install in Google Sheets](../../README.md#4-install-in-google-sheets),
-step 12, gives the steps: paste the file into a script file of its own in
+step 11, gives the steps: paste the file into a script file of its own in
 the spreadsheet's project, run `previewRankedFunctionMigration`, which
 writes nothing, then `migrateToRankedFunctions`, then delete the file.
 

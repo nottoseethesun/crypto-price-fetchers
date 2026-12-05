@@ -202,7 +202,7 @@ encrypted with your password, once its service takes it.
 - [Prerequisites](#prerequisites)
 - [Install](#install)
   - [1. Node and the Packages](#1-node-and-the-packages)
-  - [2. Operating-System Programs](#2-operating-system-programs)
+  - [2. Optional: Operating-System Programs](#2-optional-operating-system-programs)
   - [3. The Api Keys](#3-the-api-keys)
   - [4. Install in Google Sheets](#4-install-in-google-sheets)
 - [Optional: Verify Download](#optional-verify-download)
@@ -273,7 +273,7 @@ bar; it is now Crypto Price Fetchers.
 - For the Sheets scripts: a Google account and a spreadsheet in Google
   Sheets. A clipboard tool, which the build puts the built file on, saves
   a step: without one, the build writes the file to disk
-  ([Operating-System Programs](#2-operating-system-programs) installs
+  ([Operating-System Programs](#2-optional-operating-system-programs) installs
   one).
 - Optional: an api key for each service that takes one
   ([The Api Keys](#3-the-api-keys)).
@@ -303,14 +303,17 @@ cd crypto-price-fetchers
 npm ci
 ```
 
-### 2. Operating-System Programs
+### 2. Optional: Operating-System Programs
 
 One program the build step uses comes from your computer's operating
 system rather than from npm: the clipboard tool, which puts the built
 file on the clipboard ([step 4](#4-install-in-google-sheets)). macOS and
 Windows come with theirs, pbcopy and clip. A Linux desktop needs
 wl-clipboard in a Wayland session, or xclip in an X11 one, unless a tool
-for the session, such as xsel, is installed. `npm run os-dependencies`
+for the session, such as xsel, is installed. Without a clipboard tool,
+the build writes the file to disk instead, as
+[Install in Google Sheets](#4-install-in-google-sheets) says.
+`npm run os-dependencies`
 runs `install/install-os-dependencies.js`, which says what is installed
 and installs what is missing. From the repo's top folder:
 
@@ -422,7 +425,7 @@ stops, listing every problem, when a file sets a field the script does not
 take or a value of the wrong kind, or the shipped defaults leave a field
 out ([Configure](#configure)).
 
-1. **DEX Screener's functions.** The build first asks whether to include
+1. **Optional: DEX Screener's functions.** The build first asks whether to include
    DEX Screener's Google Sheets functions, such as
    `DEX_SCREENER_PAIR_PROP`. This repo holds
    none of their code. Before it uses that code, the build checks that
@@ -445,22 +448,14 @@ out ([Configure](#configure)).
    (Cmd in place of Ctrl on a Mac).
 6. **Wait, then save.** Wait five more seconds, then press Ctrl+S to save
    the new code.
-7. **Delete the files it replaces,** where the project has them from an
-   earlier install, which pasted each script into a file of its own:
-   `getCryptoPriceFromCentralizedExchange`,
-   `getCryptoPriceFromCentralizedExchange-sources` and
-   `getCryptoPriceFromCentralizedExchange-tests`, which hold the any-time
-   script under its earlier name; and, when DEX Screener's functions went
-   in, the file you made from DEX Screener's own code. Each declares names
-   the pasted file declares too.
-8. **Clear the clipboard.** Back in the terminal, press Enter.
-9. **Close Apps Script, then reload the spreadsheet.** Close the browser
+7. **Clear the clipboard.** Back in the terminal, press Enter.
+8. **Close Apps Script, then reload the spreadsheet.** Close the browser
    tab of Apps Script. After that, reload the whole spreadsheet in its own
    tab. The Crypto Price Fetchers menu appears, and a message at the
    bottom right says to choose its How To Get Started item, or the script
    shows that page itself. Either shows at each opening until the page
    has been shown once.
-10. **Approve what the script may do.** Normally Google asks you to approve
+9. **Approve what the script may do.** Normally Google asks you to approve
     what the script may do as the How To Get Started page first opens,
     with no other item of the menu to choose: approve it. If Google has
     not asked, choose Refresh in the menu, and it will. Refresh then says
@@ -469,7 +464,7 @@ out ([Configure](#configure)).
     this now. One line of what Google lists says the script may run when
     you are not present. The timer of the next step needs that, and it
     cannot be left out while the script has the timer.
-11. **See that busy cells run again by themselves.** The first time an item
+10. **See that busy cells run again by themselves.** The first time an item
     runs, the script turns on the timer of Retry busy cells by itself: every
     5 minutes, each cell that shows a busy message or `#ERROR!` runs again,
     and one that shows the daily quota's message once the hour in which no
@@ -477,7 +472,7 @@ out ([Configure](#configure)).
     The menu's item says whether the timer is on: "Retry busy cells by
     itself is 🟢 ON (turn off)" or "Retry busy cells by itself is 🔴 OFF (turn
     on)". Choose the item to change it; once you turn it off, it stays off.
-12. **Switch the cells to the ranked functions, if you want.** To have the
+11. **Optional: Switch the cells to the ranked functions.** To have the
     cells that call `dexToolsGetTokenPrice` or `dexToolsGetTokenFDV` call
     `getTokenCurrentPrice` or `getTokenCurrentFDV` instead, which take the
     same arguments and ask the price services in your order of priority
@@ -499,7 +494,7 @@ out ([Configure](#configure)).
     4. Delete the file `migrate-to-ranked-functions`.
 
     Each renamed cell runs again, so for a while some may show a busy
-    message, which the timer of step 11 runs again.
+    message, which the timer of step 10 runs again.
     [Migration to the Ranked Functions](util/migration/README.md) says
     what it renames and what it leaves, and how to go back.
 
@@ -512,7 +507,7 @@ functions under the Crypto Price Fetchers menu, build with them included.
 The clipboard is reached through the desktop's own tool: wl-copy, xclip or
 xsel on Linux, pbcopy on macOS, clip on Windows. When none is installed,
 on a Linux desktop with Homebrew or apt, the build offers the install
-`npm run os-dependencies` runs ([step 2](#2-operating-system-programs)),
+`npm run os-dependencies` runs ([step 2](#2-optional-operating-system-programs)),
 and runs it on a yes. Declined, failed, or with no install to offer, the
 build says first, when the file holds a key, that your api keys will be
 written to disk in the clear, then writes the file to
@@ -570,6 +565,23 @@ file over the old one, as in
 installs this repo takes its newest commit with this repo's bin
 `github-project-deps`, in its mode `main`
 ([github-project-deps.js](docs/engineering.md#github-project-depsjs)).
+
+**A spreadsheet set up before 20 November 2026** must lose three script
+files, once. It was set up when each Sheets script was pasted into a
+script file of its own, so its project in Apps Script still holds, in the
+Files list at the left of Apps Script,
+`getCryptoPriceFromCentralizedExchange`,
+`getCryptoPriceFromCentralizedExchange-sources` and
+`getCryptoPriceFromCentralizedExchange-tests`: the any-time script under
+its earlier name. They declare names the pasted file declares too, such
+as `CONFIG`, so while they are there the project stops at its first run,
+on a name already declared, and no function of the pasted file works.
+Delete the three after the first paste of the one file. When the
+build put DEX Screener's functions in, delete too the file you made from
+DEX Screener's own code, the one that declares functions such as
+`DEX_SCREENER_PAIR_PROP`. The repo holds none of these files: they are
+copies an earlier install made in the spreadsheet's project, which git
+does not reach.
 
 ---
 
@@ -732,7 +744,7 @@ says when each comes.
 
 To switch a sheet's cells from the two functions above to these,
 [`util/migration/`](util/migration/README.md) holds a script that renames
-the calls in every formula, keeping their arguments; step 12 of
+the calls in every formula, keeping their arguments; step 11 of
 [Install in Google Sheets](#4-install-in-google-sheets) says how to run
 it.
 
@@ -1300,7 +1312,7 @@ The tests never run a real clipboard tool: the build's tests hand its
 copy to a stand-in, and the tests of the copy itself hand it a stand-in
 for Node's spawn or, in one, Node itself as the tool. Whether the build
 reaches your desktop's clipboard is checked by hand, on a desktop with
-the tool installed ([step 2](#2-operating-system-programs)):
+the tool installed ([step 2](#2-optional-operating-system-programs)):
 
 1. Run `npm run build apps-script` and answer its questions. It says
    "The script, N lines, is on your clipboard."

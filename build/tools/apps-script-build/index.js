@@ -158,13 +158,6 @@ export const BUILD_FOLDER = path.join("dist", "apps-script");
 /** The script file in Apps Script that the file is pasted into. */
 const APPS_SCRIPT_FILE = path.basename(BUILT_FILE_NAME, ".gs");
 
-/** The script files of earlier installs that the one file replaces. */
-const REPLACED_FILES = Object.freeze([
-  "getCryptoPriceFromCentralizedExchange",
-  "getCryptoPriceFromCentralizedExchange-sources",
-  "getCryptoPriceFromCentralizedExchange-tests",
-]);
-
 /** What the help says after the commands. */
 const HELP_AFTER = `
 It first reads the settings each script's Node version reads, its shipped
@@ -291,11 +284,11 @@ function preambleOf(run, parts) {
     " *",
     " * INSTALL",
     " *   In the spreadsheet: Extensions > Apps Script. Paste this whole text",
-    ` *   over the text of the script file ${APPS_SCRIPT_FILE}, save, and`,
-    " *   delete the files it replaces; the README's Install section, at the",
-    " *   url above, lists them. Then reload the spreadsheet: the Crypto Price",
-    " *   Fetchers menu appears, and its User Manual item says how to use each",
-    " *   function.",
+    ` *   over the text of the script file ${APPS_SCRIPT_FILE}, and save. Then`,
+    " *   reload the spreadsheet: the Crypto Price Fetchers menu appears, and",
+    " *   its User Manual item says how to use each function. A spreadsheet",
+    " *   set up before 20 November 2026 holds older script files to delete",
+    " *   once; the README's Update section, at the url above, names them.",
     " *",
     " * THE PARTS, in the order they run, each after a comment naming it",
     ...parts.map((part) => ` *   - ${part.name}`),
@@ -433,14 +426,10 @@ async function clipboardTool(run) {
  * @returns {string} The steps, indented
  */
 function pasteSteps(withDexScreener) {
-  const replaced = withDexScreener
-    ? [...REPLACED_FILES, "DEX Screener's own file"]
-    : REPLACED_FILES;
   const lines = [
     `  1. In the spreadsheet: Extensions > Apps Script. Open the script file ${APPS_SCRIPT_FILE}`,
     `     (Files, +, Script makes it; name it ${APPS_SCRIPT_FILE}), select all of its text,`,
     "     paste over it, and save.",
-    `  2. Delete the script files it replaces, where the project has them: ${replaced.join(", ")}.`,
   ];
   if (!withDexScreener) {
     lines.push(
@@ -449,7 +438,7 @@ function pasteSteps(withDexScreener) {
     );
   }
   lines.push(
-    "  3. Reload the spreadsheet: the Crypto Price Fetchers menu appears, and its User Manual item says how to use each function.",
+    "  2. Reload the spreadsheet: the Crypto Price Fetchers menu appears, and its User Manual item says how to use each function.",
   );
   return lines.join("\n");
 }
