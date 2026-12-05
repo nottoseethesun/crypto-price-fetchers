@@ -94,6 +94,24 @@ describe("askPriority", () => {
     assert.deepEqual(savedPriority(file), ["alpha", "beta", "gamma"]);
   });
 
+  it("shows, below the list, the note given for each service listed that has one", async () => {
+    const stderr = capturedOutput();
+    const notes = {
+      beta: "Ranking Beta ranks Delta too.",
+      delta: "Delta is not listed.",
+    };
+    await askPriority(
+      { file, stderr, askLine: typing([""]), notes },
+      [KNOWN.alpha, KNOWN.beta, KNOWN.gamma],
+      false,
+    );
+    assert.match(
+      stderr.text,
+      /\n {2}3\. Gamma\nRanking Beta ranks Delta too\.\nThe order of priority is saved in /,
+    );
+    assert.doesNotMatch(stderr.text, /Delta is not listed/);
+  });
+
   it("saves the order typed, keeping the keys saved", async () => {
     await saveEncryptedKey(file, "alpha", "a-key", "pw");
     assert.equal((await ask(["3 1 2"], true)).exitCode, 0);
@@ -280,6 +298,23 @@ describe("the key manager's order of priority", () => {
       0,
     );
     assert.deepEqual(savedPriority(file), ["alpha", "beta", "gamma"]);
+  });
+
+  it("rank shows the note the project gives for a service it lists", async () => {
+    const result = await runManager(
+      ["rank"],
+      {
+        projectTop: top,
+        known: KNOWN,
+        rankingNotes: { gamma: "Ranking Gamma ranks Delta too." },
+      },
+      { env, askLine: typing([""]) },
+    );
+    assert.equal(result.exitCode, 0);
+    assert.match(
+      result.stderr,
+      /\n {2}3\. Gamma\nRanking Gamma ranks Delta too\.\n/,
+    );
   });
 
   it("rank asks nothing for a project that lists fewer than two services", async () => {

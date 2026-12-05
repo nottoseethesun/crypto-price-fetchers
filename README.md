@@ -339,7 +339,12 @@ under Node, and crypto-price-filler asks Moralis, CoinGecko and
 CoinPaprika in it ([The Order of the Sheet's Sources](docs/price-determination-rules.md#the-order-of-the-sheets-sources),
 [The Order of the Filler's Sources](docs/price-determination-rules.md#the-order-of-the-fillers-sources)). DexTools and x1.ninja
 never do one job, since the chain decides which is asked. The manager
-lists the services numbered in that order. While no order is saved, the
+lists the services numbered in that order, with a note below them: with a
+paid plan's CoinGecko key saved, crypto-price-filler gets GeckoTerminal's
+prices of a token that trades in pools with that key, through CoinGecko's
+Pro api, and asks GeckoTerminal right before CoinGecko, so ranking
+CoinGecko ranks GeckoTerminal too; with no CoinGecko key, or a Demo key,
+it asks GeckoTerminal right after Moralis. While no order is saved, the
 programs follow the order the top `config-example.json` lists them in,
 which the table above follows, and the manager asks
 for an order: type the services' numbers, highest priority first, such

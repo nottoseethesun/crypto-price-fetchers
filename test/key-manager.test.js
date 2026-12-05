@@ -456,4 +456,13 @@ describe("bin/end-user/manage-api-keys.js, as a program", () => {
       /The order of priority is saved in \S*api-keys\.json: Moralis, CoinGecko, CoinPaprika, DexTools, x1\.ninja\.\n$/,
     );
   });
+
+  it("notes on rank, below the list, that with a paid plan's CoinGecko key, ranking CoinGecko ranks GeckoTerminal too", () => {
+    const run = runProgram(["rank"], "\n");
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(
+      run.stderr,
+      /\n {2}5\. x1\.ninja\nNote: with a paid plan's CoinGecko key saved, crypto-price-filler gets GeckoTerminal's prices of a token that trades in pools with that key, through CoinGecko's Pro api, and asks GeckoTerminal right before CoinGecko, so ranking CoinGecko ranks GeckoTerminal too\. With no CoinGecko key, or a Demo key, it asks GeckoTerminal right after Moralis\.\n/,
+    );
+  });
 });
