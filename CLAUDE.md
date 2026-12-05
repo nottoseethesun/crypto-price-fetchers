@@ -204,7 +204,12 @@ A new clone installs both packages, by the one `npm ci` of
 
 ## Known Bugs
 
-None is known. A bug found in committed code gets a test in
+| Bug | Its test, in crypto-price-filler's `tests/known-bugs.test.js` |
+| --- | --- |
+| `dexToolsGetTokenPrice` and `dexToolsGetTokenFDV` give 0 when DexTools, or x1.ninja on X1, refuses the request as one too many (429), so the menu's timer never runs the cell again | the current-price script, when DexTools or x1.ninja refuses a request as one too many (429) › dexToolsGetTokenPrice and dexToolsGetTokenFDV give the busy message, on X1 too, so the menu's timer runs the cell again |
+| `getTokenCurrentPrice` and `getTokenCurrentFDV` give 0, not the busy message, when DexTools or x1.ninja refused the request as one too many and no other service gave a number | the current-price script, when DexTools or x1.ninja refuses a request as one too many (429) › getTokenCurrentPrice and getTokenCurrentFDV give the busy message when no other service gives a number |
+
+A bug found in committed code gets a test in
 crypto-price-filler's `tests/known-bugs.test.js`, declared with `it.fails`,
 so it passes while the bug is present, and a row here, in a table of the
 bug and its test's name. The test goes in a commit of its own, before the
