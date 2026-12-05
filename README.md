@@ -19,82 +19,91 @@ Scripts that fetch crypto token prices in USD: the price now, and the
 price at a past time, down to the minute.
 
 **Current prices.** In a spreadsheet, a cell gives a token's price in USD
-now, or its fully diluted value: from DexTools, or from x1.ninja on X1
-([A Price Now](#a-price-now-dextoolsgettokenprice-and-dextoolsgettokenfdv)),
-or from the first of several price services that has one, DexTools, DEX
-Screener, CoinGecko, Moralis and CoinPaprika, in the order of priority you
-rank them in, for a token's address or the symbol of a token in the repo's
-token list
-([A Price Now From the Ranked Services](#a-price-now-from-the-ranked-services-gettokencurrentprice-and-gettokencurrentfdv)).
+now, or its fully diluted value (FDV):
+
+- from DexTools, or from x1.ninja on X1
+  ([A Price Now](#a-price-now-dextoolsgettokenprice-and-dextoolsgettokenfdv));
+- or from the first of several price services that has one, in the order
+  of priority you rank them in: DexTools, DEX Screener, CoinGecko,
+  Moralis and CoinPaprika, as shipped. These take a token's address, or
+  the symbol of a token in the repo's token list
+  ([A Price Now From the Ranked Services](#a-price-now-from-the-ranked-services-gettokencurrentprice-and-gettokencurrentfdv)).
+
 The command line gives the same answers
 ([crypto-price-fetchers.js](#crypto-price-fetchersjs-1)).
 
-**Historical prices.** crypto-price-filler, a program you run from a
-terminal, prices a whole CSV file at once, such as a year of a miner's
-payouts or of a wallet's transactions: it finds the price in USD at each
-row's own time, and writes the rows again with each one's price and its
-amount at that price, for the tokens its list of supported tokens names
-([crypto-price-filler.js](#crypto-price-fillerjs)). Its Summ price filler
-prices a csv file for Summ whose rows hold many tokens, each row at its own
-time ([summ-price-filler.js](#summ-price-fillerjs)).
+**Historical prices.** In a spreadsheet, `getCryptoPrice` gives a coin's
+price in USD at a past time, down to the minute
+([A Past Price](#a-past-price-getcryptoprice)). crypto-price-filler, a
+program you run from a terminal, prices a whole CSV file at once, such as
+a year of a miner's payouts or of a wallet's transactions. It finds the
+price in USD at each row's own time, and writes the rows again with each
+one's price and its amount at that price, for the tokens its list of
+supported tokens names ([crypto-price-filler.js](#crypto-price-fillerjs)).
+Its Summ price filler prices a csv file for Summ whose rows hold many
+tokens, each row at its own time
+([summ-price-filler.js](#summ-price-fillerjs)).
 
 There are far more crypto tokens than most price-tracking services cover,
 so those services have no price for many of them. These scripts ask where
-such tokens trade: MEXC, a centralized exchange that lists them, and, for a
-token that trades in a blockchain's pools, the services that price those
-pools.
+such tokens trade: MEXC, a centralized exchange that lists them, and, for
+a token that trades in a blockchain's pools, the services that price
+those pools.
 
-The scripts run in Google Sheets, as scripts written in the "Apps Script" computer language, and equally also, as
-stand-alone NodeJS scripts that are run from the Terminal on the command-line. In a sheet, a cell calls a script's function as it
-calls a built-in one. The tools and terms this README names without
-introducing them, such as Apps Script and Node, are in
-[`docs/glossary.md`](docs/glossary.md). Each of the two
-price tools has a folder of its own, which holds its Google Sheets
-scripts (`.gs`), in its `src/`, its README and its settings:
-[`crypto-price-fetchers/`](crypto-price-fetchers/README.md), the price
-now, and
-[`fetch-from-any-exchange/`](fetch-from-any-exchange/README.md),
-the price at a past time, from centralized exchanges and, through
-crypto-price-filler, from the pools of decentralized exchanges too. Each script
-that gives a price has a Node version in `bin/end-user/`, with the same name
-ending in `.js`, for programs and the command line on a computer, where
-Node runs it. The
-Node version runs the same `.gs` file, unchanged, so the two give the same
-answers, and a fix to the script is a fix to both
+**Where they run.** The scripts run in Google Sheets, written in Apps
+Script, where a cell calls a script's function as it calls a built-in
+one. Each script that gives a price also has a Node version in
+`bin/end-user/`, with the same name ending in `.js`, for the command line
+and for Node programs. The Node version runs the same `.gs` file,
+unchanged, so the two give the same answers, and a fix to the script is a
+fix to both
 ([Node Versions of the Sheets Scripts](#node-versions-of-the-sheets-scripts)).
-How each of them decides which price to give, and when it gives
-none, is in
+The tools and terms this README names without introducing them, such as
+Apps Script and Node, are in [`docs/glossary.md`](docs/glossary.md).
+
+Each of the two price tools has a folder of its own, which holds its
+Google Sheets scripts (`.gs`), in its `src/`, its README and its settings:
+[`crypto-price-fetchers/`](crypto-price-fetchers/README.md), the price
+now, and [`fetch-from-any-exchange/`](fetch-from-any-exchange/README.md),
+the price at a past time, from centralized exchanges and, through
+crypto-price-filler, from the pools of decentralized exchanges too. How
+each decides which price to give, and when it gives none, is in
 [`docs/price-determination-rules.md`](docs/price-determination-rules.md).
 
-The repo also holds code that the other projects of its owner, nottoseethesun on GitHub, install from it: the key store, which keeps api
-keys encrypted; the Summ CSV writer, which writes the CSV files that Summ imports; and the tool that sets which version
-of this repo a project installs ([Development](#development)). It also
-holds programs that serve the repo's own work and those projects, which
+The repo also holds code that the other projects of its owner,
+nottoseethesun on GitHub, install from it: the key store, which keeps api
+keys encrypted; the Summ CSV writer, which writes the CSV files that Summ
+imports; and the tool that sets which version of this repo a project
+installs ([Development](#development)). It also holds programs that serve
+the repo's own work and those projects, which
 [`docs/engineering.md`](docs/engineering.md#the-programs-in-bin) covers.
 
 ### The Scripts
 
-Every program in `bin/end-user/` is one you run from a terminal
-yourself. Two steps of [Install](#install) have you run a tool kept
-elsewhere, through its npm target: `install/install-os-dependencies.js`,
-which `npm run os-dependencies` runs, in step 2, to install the
-clipboard tool, and the build step, `build/tools/build.js`, which
-`npm run build apps-script` runs, in step 4, to make the one file you
-paste into a spreadsheet, `crypto-price-fetchers.gs`, and puts it on the
-clipboard, or in `dist/apps-script/` when no clipboard tool is
-installed. The programs in `bin/end-user/`, and that file, each have a
-sub-section below; [Run](#run) shows each at work.
+Every program in `bin/end-user/` is one you run from a terminal yourself.
+Two steps of [Install](#install) run a tool kept elsewhere, each through
+its npm target:
+
+- step 2, `npm run os-dependencies`, runs
+  `install/install-os-dependencies.js`, which installs the clipboard tool;
+- step 4, `npm run build apps-script`, runs the build step,
+  `build/tools/build.js`, which makes `crypto-price-fetchers.gs`, the one
+  file you paste into a spreadsheet, and puts it on the clipboard, or in
+  `dist/apps-script/` when no clipboard tool is installed.
+
+That file and each program in `bin/end-user/` have a sub-section below;
+[Run](#run) shows each at work.
 
 #### crypto-price-fetchers.gs
 
-The one file a spreadsheet runs: Google Apps Script, in which a cell calls
-a script's function as it calls a built-in one. The build step,
+The one file a spreadsheet runs, in Apps Script. The build step,
 `npm run build apps-script` (`build/tools/build.js`), joins into it the
-Sheets scripts of both tools and the menu, in the top `src/`, with the
-saved api keys, the orders of priority and the repo's token list set at
-its end, and the address checks the ranked functions use compiled in from
-`lib/address-styles.js`, for one paste into a spreadsheet
-([Install in Google Sheets](#4-install-in-google-sheets)):
+Sheets scripts of both tools and the menu, in the top `src/`, for one
+paste into a spreadsheet
+([Install in Google Sheets](#4-install-in-google-sheets)). It also sets,
+at the file's end, the saved api keys, the orders of priority and the
+repo's token list, and compiles in the address checks the ranked
+functions use, from `lib/address-styles.js`. The file holds:
 
 - `crypto-price-fetchers/src/crypto-price-fetchers.gs` gives a token's
   current price, and its fully diluted value. It asks DexTools, for tokens on
@@ -116,9 +125,10 @@ its end, and the address checks the ranked functions use compiled in from
 - `src/crypto-price-fetchers-menu.gs` adds the Crypto Price Fetchers menu
   to the spreadsheet. Its items run the price cells again, clear cells
   stuck on `#ERROR!`, a busy message or the daily quota's message, replace past prices' formulas
-  with their numbers, run busy cells again on a timer, and show the User Manual, how to use
-  each function, made from the help section of each script's header, and
-  Help, a page of questions and answers.
+  with their numbers, run busy cells again on a timer, and show three
+  pages: the User Manual, how to use each function, made from the help
+  section of each script's header; How To Get Started, what to do once
+  for a spreadsheet; and Help, questions and answers.
 
 Once Apps Script refuses a request with its error for the daily quota of
 requests, `Service invoked too many times for one day`, the scripts keep
@@ -565,13 +575,13 @@ installs this repo takes its newest commit with this repo's bin
 
 ## Run
 
-The programs are in `bin/end-user/`. Each sub-section below covers one,
-save the first, which covers the one file a spreadsheet runs:
-first an example of how to run it, then what it does, and, under its
-Usage, more examples, of the options and cases that take more. Run them
-from the repo's top folder with `node`, or through the npm target a
-sub-section names. Each command line answers `--help`
-with its options, more examples and its exit codes, and
+The first sub-section below covers the one file a spreadsheet runs; each
+of the others covers one program of `bin/end-user/`. Each gives first an
+example of how to run it, then what it does, and, under its Usage, more
+examples, of the options and cases that need them. Run the programs from
+the repo's top folder with `node`, or through the npm target a
+sub-section names. Each command line answers `--help` with its options,
+more examples and its exit codes, and
 [`docs/project-commands.md`](docs/project-commands.md) lists every
 command with its flags.
 
@@ -633,20 +643,24 @@ Wrapped XNT's price on X1, in its pool with USDC.X, kept for 10 minutes:
 =dexToolsGetTokenPrice("x1", "So11111111111111111111111111111111111111112", {{"CAJeVEoSm1QQZccnCqYu9cnNF7TTD2fcUA3E5HQoxRvR", 0}}, 600)
 ```
 
-A cell shows 0 when the service has no data for the token or pool, or
-refused the request with a status below 500 other than 429, so that the
-sheet's sums keep working; `⌛ Busy: Clean up errors` when other cells kept
-the script busy for longer than it waits for them, or the service refused
-the request as one too many (429);
-`⌛ Daily request quota used up: Clean up errors later` when Apps Script refused a
-request with its error for the daily quota of requests, after which the
-script keeps the refusal for an hour, in which no cell sends a request;
-`⚠️ API error – check logs` when the request got no answer, as when
-the network fails,
-when the service failed, with a status of 500 or above, or when its
-answer cannot be read, which the cell asks again the next time it runs;
-and a message naming the rule when `seconds` is another value, in which
-case the script asks nothing.
+Besides a number, a cell may show:
+
+- 0, when the service has no data for the token or pool, or refused the
+  request with a status below 500 other than 429; a 0 keeps the sheet's
+  sums working;
+- `⌛ Busy: Clean up errors`, when other cells kept the script busy for
+  longer than it waits for them, or the service refused the request as
+  one too many (429);
+- `⌛ Daily request quota used up: Clean up errors later`, when Apps
+  Script refused a request with its error for the daily quota of
+  requests; the script then keeps the refusal for an hour, in which no
+  cell sends a request;
+- `⚠️ API error – check logs`, when the request got no answer, as when
+  the network fails, the service failed, with a status of 500 or above,
+  or its answer cannot be read; the cell asks again the next time it
+  runs;
+- a message naming the rule, when `seconds` is another value; the script
+  then asks nothing.
 
 ##### A Price Now From the Ranked Services: getTokenCurrentPrice and getTokenCurrentFDV
 
@@ -671,11 +685,11 @@ above do.
 - `pool` names a pool, as above, which DEX Screener reads, and DexTools
   for a price; on X1, x1.ninja is asked first, for that pool.
 
-A service that cannot price what the cell names is passed over: but for
-DexTools, a service prices an address only on the chains the script
-knows, `ether`, `pulse`, `bsc`, `base`, `polygon`, `arbitrum`,
-`avalanche`, `optimism` and `solana`; a symbol with no address is priced
-only by CoinGecko and CoinPaprika; and Moralis is asked only with a key.
+A service that cannot price what the cell names is skipped. DEX Screener,
+Moralis, and CoinGecko by address, price an address only on the chains the
+script knows: `ether`, `pulse`, `bsc`, `base`, `polygon`, `arbitrum`,
+`avalanche`, `optimism` and `solana`. A symbol with no address is priced
+only by CoinGecko and CoinPaprika. Moralis is asked only with a key.
 
 ```text
 =getTokenCurrentPrice("pulse", "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39")
@@ -683,30 +697,33 @@ only by CoinGecko and CoinPaprika; and Moralis is asked only with a key.
 =getTokenCurrentPrice("bitcoin", "btc")
 ```
 
-A cell shows 0 when no service asked had data; the daily quota's
-message, a busy message, or `⚠️ API error – check logs` when no service
-gave a number and one failed;
+A cell shows 0 when no service asked had data. When no service gave a
+number, it can also show the daily quota's message, a busy message or
+`⚠️ API error – check logs`;
 [What a Price-Now Cell Shows](docs/price-determination-rules.md#what-a-price-now-cell-shows)
-lists them.
+says when each comes.
 
 ##### A Past Price: getCryptoPrice
 
-`getCryptoPrice(token, dateStr, tz, mode)` gives a coin's price in USD
-at a past time, from MEXC, CoinGecko and CoinPaprika, in the order
+`getCryptoPrice(token, dateStr, tz, mode)` gives a coin's price in USD at
+a past time, from MEXC, CoinGecko and CoinPaprika, in the order
 [The Order of the Sheet's Sources](docs/price-determination-rules.md#the-order-of-the-sheets-sources)
-gives. Each source
-prices a period that holds the time. MEXC's is the minute, for a time in
-about the last 30 days, else the hour; when nothing traded in it, the
-script widens it a step at a time, up to the year, among the periods
-already over: for a time in the minute not yet over, the cell says when
-to ask again, and when the next period up is not over, the next source answers. A larger period may hold only trades from after a time that
-comes before the coin's first trade on MEXC.
-So when MEXC gives no candle of a recent time's minute, or of
-the hour, or the request for it fails, the script asks for the day
-before, whose candle shows the coin traded before that day: with none, or when that request fails too, the next source answers. CoinGecko's is the 24
-hours from 12 hours before the time to 12 after, whose price the script
-takes only once they are over, and CoinPaprika's the day, in UTC, whose
-price it takes only once the day is over.
+gives. Each source prices a period that holds the time, and only once the
+period is over:
+
+- MEXC: the minute, for a time in about the last 30 days, else the hour.
+  When nothing traded in it, the script widens the period a step at a
+  time, up to the year, while each wider period is over; when the next
+  one is not over, the next source answers. For a time in the minute not
+  yet over, the cell says when to ask again. A wider period may hold only
+  trades from after the time, when the time comes before the coin's first
+  trade on MEXC. So when MEXC gives no candle of the minute or the hour,
+  or the request fails, the script first asks for the day before, whose
+  candle shows the coin traded before that day; with none, or when that
+  request fails too, the next source answers.
+- CoinGecko: the 24 hours from 12 hours before the time to 12 hours
+  after.
+- CoinPaprika: the day, in UTC, that holds the time.
 
 - `token` is the coin's ticker symbol, such as `"btc"` or `"xmr"`.
 - `dateStr` is the time, written `"YYYY-MM-DD HH:MM:SS"` on a 24-hour
@@ -741,22 +758,27 @@ Bitcoin's highest price in the period around 14:30, US Central time, on
 =getCryptoPrice("btc", "2026-01-15 14:30:00", "CST", "high")
 ```
 
-A cell shows a message instead of a price when no source has one for that
-coin at that time, when the time is in the future, when the time is in
-the minute not yet over, when MEXC
-has no price and a later source's period that holds the time is not over
-(CoinGecko's
-24 hours around a time less than 12 hours ago, while CoinGecko prices the
-coin, or CoinPaprika's day, in UTC, for a time today), when no source has
-a price for an average, a high or a low and no CoinPaprika key is set,
-when other cells
-kept the script busy, when no source gave a price and a
-request got no answer
-(refused as too many on its last try or past the 25 seconds the script
-allows a call, answered with a server error or a request timeout, or given
-no response), when Apps Script refused a request with its error for the
-daily quota of requests, or when it cannot read
-`tz` or `dateStr`; the User Manual lists each message.
+A cell shows a message in place of a price:
+
+- when no source has a price for that coin at that time;
+- when the time is in the future;
+- when the time is in the minute not yet over;
+- when MEXC has no price and a later source's period that holds the time
+  is not over: CoinGecko's 24 hours around a time less than 12 hours ago,
+  while CoinGecko prices the coin, or CoinPaprika's UTC day, for a time
+  today;
+- when no source has a price for an average, a high or a low, and no
+  CoinPaprika key is set;
+- when other cells kept the script busy;
+- when no source gave a price and a request got no answer: refused as too
+  many on its last try, or past the 25 seconds the script allows a call;
+  answered with a server error or a request timeout; or given no
+  response;
+- when Apps Script refused a request with its error for the daily quota
+  of requests;
+- when it cannot read `tz` or `dateStr`.
+
+The User Manual lists each message.
 
 ###### Notes
 
@@ -778,28 +800,30 @@ price cells again:
 - Refresh & freeze historical prices (this tab) runs again every cell of
   the tab you are on that calls `getCryptoPrice`, then replaces each
   formula that gave a number with that number, since a past price does
-  not change, with these exceptions. A price for a time can come from
-  CoinGecko's prices of the next UTC day. The item keeps the price each cell kept, which may have
-  been asked of CoinGecko up to 12 hours earlier, since the script keeps
-  a cell's price for up to 6 hours and the prices CoinGecko gave it for
-  up to 6 more; so freeze a tab only once its times are 5 days old, when
-  the fourth day after each time's UTC day began at least a day before. And a coin that traded nothing on
-  MEXC in the UTC day that holds a time takes the next source's price until
-  MEXC can give the average of a larger period that holds the time, each
-  in UTC: the week, from Monday 00:00, once it is over;
-  or, when nothing traded in the week either, the month, once it and the
-  week are over, since a week from Monday can end after its month or its
-  year; or, when nothing traded in the month either, the year, once it
-  and the week are over. A cell keeps the price it gave for up to
-  6 hours, so freeze a tab that holds such a cell only once that period
-  and the week have been over 6 hours.
-  A price MEXC gave from the minute's candle, or as the hour's average
-  because nothing traded in the minute, can change once its time is more than about 30 days
-  old, so freeze a tab that holds such a cell within about 30 days of its
-  times. The item takes every `getCryptoPrice` cell of the tab, with no
-  choice among them, so keep a cell that waits for its week, month or
-  year to be over in a tab apart from the cells to freeze within about
-  30 days of their times.
+  not change. It takes every `getCryptoPrice` cell of the tab, so freeze
+  a tab only when all its cells are ready:
+  - A price for a time can come from CoinGecko's prices of the next UTC
+    day, and a cell may keep a price asked of CoinGecko up to 12 hours
+    earlier: the script keeps a cell's price for up to 6 hours, and
+    CoinGecko's prices for up to 6 more. So freeze a tab only once its
+    times are 5 days old, when the fourth day after each time's UTC day
+    began at least a day before.
+  - A coin that traded nothing on MEXC in the UTC day that holds a time
+    takes the next source's price until MEXC can average a larger period
+    that holds the time, in UTC: the week, from Monday 00:00, once it is
+    over; when nothing traded in the week either, the month, once it and
+    the week are over, since a week can end after its month or its year;
+    when nothing traded in the month either, the year, once it and the
+    week are over. A cell keeps its price for up to 6 hours, so freeze a
+    tab that holds such a cell only once that period and the week have
+    been over 6 hours.
+  - A price MEXC gave from the minute's candle, or as the hour's average
+    because nothing traded in the minute, can change once its time is
+    more than about 30 days old, so freeze a tab that holds such a cell
+    within about 30 days of its times.
+
+  So keep a cell that waits for its week, month or year to be over in a
+  tab apart from the cells to freeze within about 30 days of their times.
 - Retry busy cells by itself is 🟢 ON (turn off), or is 🔴 OFF (turn on): the
   item says whether its timer is on, and choosing it changes that. While
   it is on, every 5 minutes each cell that shows a busy message or
@@ -868,13 +892,15 @@ npm run build apps-script
 node bin/end-user/crypto-price-fetchers.js price ether 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48
 ```
 
-This prints USDC's price on Ethereum:
+This prints USDC's price on Ethereum.
 `bin/end-user/crypto-price-fetchers.js` prints what a cell of the
-current-price script would show: `price` a token's price in USD now and
-`fdv` its fully diluted value, from DexTools, or x1.ninja for X1;
-`current-price` and `current-fdv` the same, from the first service, in
-the order of priority for current values, that has it; and
-`sea-creature-size` a holding's sea creature size.
+current-price script would show:
+
+- `price`, a token's price in USD now, and `fdv`, its fully diluted
+  value, from DexTools, or x1.ninja for X1;
+- `current-price` and `current-fdv`, the same from the first service, in
+  the order of priority for current values, that has it;
+- `sea-creature-size`, a holding's sea creature size.
 
 #### Usage of crypto-price-fetchers.js
 
@@ -974,22 +1000,28 @@ node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exch
 
 This writes Gridcoin's close at each row's time, read in UTC, to
 `fetch-from-any-exchange/crypto-price-filler/output/csv/output.csv`.
+
 `bin/end-user/crypto-price-filler.js` prices each row of a CSV file at the
 time in its column of dates, written `yyyy-MM-dd HH:mm:ss` and read in
-the time zone `--tz` names, by default the settings' `TIME_ZONE`, shipped
-as UTC. It
-writes the file again with three columns added: `$usd price`, by default,
-as the settings' `PRICE_TARGET` is shipped, the
-close of the period that holds the row's time, or CoinGecko's hourly
-price nearest it, or, when CoinGecko's hourly prices are empty, its price
-at 00:00 UTC the next day, which ends the time's UTC day, or, for a token
-that trades in pools, Moralis's price at the block the chain had at the
-row's time, or, when MEXC must widen the period to find a trade, that
-period's average; `$usd amount`, the amount in the row's column of
-amounts at that price; and `grand total ($usd)`. Your files go in its
-folder's `input/`, `fetch-from-any-exchange/crypto-price-filler/input/`, and it writes, by default, `output.csv`
-in its folder's `output/csv/`; git keeps nothing in either folder but
-the folder.
+the time zone `--tz` names; without it, the settings' `TIME_ZONE`, UTC as
+shipped. It writes the file again with three columns added:
+
+- `$usd price`: the row's price, the close by default, as the settings'
+  `PRICE_TARGET` is shipped. That is the close of the period that holds
+  the row's time; from CoinGecko, its hourly price nearest the time, or,
+  when its hourly prices are empty, its price at 00:00 UTC the next day,
+  which ends the time's UTC day; for a token that trades in pools,
+  Moralis's price at the block the chain had at the row's time; and, when
+  MEXC must widen the period to find a trade, that period's average.
+- `$usd amount`: the amount in the row's column of amounts, at that
+  price.
+- `grand total ($usd)`: the running total of `$usd amount`, down to the
+  row.
+
+Your files go in its folder's `input/`,
+`fetch-from-any-exchange/crypto-price-filler/input/`, and it writes, by
+default, `output.csv` in its folder's `output/csv/`; git keeps nothing in
+either folder but the folder.
 
 #### Usage of crypto-price-filler.js
 
@@ -1098,16 +1130,20 @@ row's `Timestamp (UTC)`, in USD.
 
 #### Usage of summ-price-filler.js
 
-`--input` and `--output` are both required. The input is a csv file in
-Summ's import layout, under the header of the owner's template
-([summ-csv's README](summ-csv/README.md#the-file-it-writes)); a header that
-is not Summ's stops the run with exit code 1. `--mode` names the price, `high`, `low` or `close`; left out, the
-settings' `priceTarget` decides, `close` as shipped. A row with a reference
-price in USD already is kept, and `--overwrite` prices it again; a reference
-price in another currency, such as DAI, is turned into USD at the price
-`--mode` names, whatever the row's type. A file already at `--output` is written over only with
-`--replace`. A file that summ-csv would refuse stops the run before any
-price is asked, each problem named by its line in the input. [The filler's README](fetch-from-any-exchange/crypto-price-filler/README.md#usage-of-summ-price-fillerjs)
+- `--input` and `--output` are both required. The input is a csv file in
+  Summ's import layout, under the header of the owner's template
+  ([summ-csv's README](summ-csv/README.md#the-file-it-writes)); a header
+  that is not Summ's stops the run with exit code 1.
+- `--mode` names the price, `high`, `low` or `close`; left out, the
+  settings' `priceTarget` decides, `close` as shipped.
+- A row with a reference price in USD already is kept; `--overwrite`
+  prices it again. A reference price in another currency, such as DAI, is
+  turned into USD at the price `--mode` names, whatever the row's type.
+- A file already at `--output` is written over only with `--replace`.
+- A file that summ-csv would refuse stops the run before any price is
+  asked, each problem named by its line in the input.
+
+[The filler's README](fetch-from-any-exchange/crypto-price-filler/README.md#usage-of-summ-price-fillerjs)
 covers its settings, and
 [Prices for a File for Summ](docs/price-determination-rules.md#5-prices-for-a-file-for-summ-the-summ-price-filler)
 says which price each row gets.
