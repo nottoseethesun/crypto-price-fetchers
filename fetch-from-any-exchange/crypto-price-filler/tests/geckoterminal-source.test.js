@@ -99,7 +99,7 @@ function pool(address, liquidity, volume, side) {
  */
 function geckoAnswering(candles, side = "base") {
   return (url) => {
-    if (url.includes(`/tokens/${CONTRACT}/pools`)) {
+    if (url.includes(`/tokens/${CONTRACT.toLowerCase()}/pools`)) {
       return {
         data: [
           pool(DEEP_IDLE_POOL, 9000000, 0, side),

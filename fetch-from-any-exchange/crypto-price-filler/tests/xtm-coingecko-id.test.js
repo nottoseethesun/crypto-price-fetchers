@@ -36,6 +36,7 @@ vi.mock(
 /** The Sheets script's files its function needs. */
 const SHEETS_SCRIPT_PATH = [
   "../../src/getPriceOfAnyCryptoAtAnyTime.gs",
+  "../../src/getPriceOfAnyCryptoAtAnyTime-requests.gs",
   "../../src/getPriceOfAnyCryptoAtAnyTime-sources.gs",
 ].map((file) => path.resolve(__dirname, file));
 const ROW_UTC_MS = Date.UTC(2025, 5, 15, 12, 30, 0);

@@ -359,7 +359,7 @@ describe("dexScreenerPart", () => {
 });
 
 describe("the packages DEX Screener's code imports", () => {
-  it("are dependencies, never development packages, since the built file holds their code and the gate's npm audit skips development packages", () => {
+  it("are dependencies, never development packages, since the built file holds their code", () => {
     const manifest = JSON.parse(
       fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"),
     );

@@ -70,13 +70,13 @@ describe("dexToolsSettings", () => {
 });
 
 describe("currentUsdPrice", () => {
-  it("asks for the token's price on the chain, at the plan's path, with the key in its header only", async () => {
+  it("asks for the token's price on the chain, at the plan's path, naming an EVM token in lower case, with the key in its header only", async () => {
     const { settings, fetch } = standIn(() => ({ data: { price: 0.00106 } }));
     assert.equal(await currentUsdPrice(QUERY, STAND_IN_KEY, settings), 0.00106);
     const request = fetch.requests[0];
     assert.equal(
       request.url,
-      `https://dextools.test/standard/v2/token/pulse/${QUERY.token}/price`,
+      `https://dextools.test/standard/v2/token/pulse/${QUERY.token.toLowerCase()}/price`,
     );
     assert.equal(request.headers["x-api-key"], STAND_IN_KEY);
     assert.equal(request.url.includes(STAND_IN_KEY), false);

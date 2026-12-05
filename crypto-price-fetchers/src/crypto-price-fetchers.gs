@@ -3,11 +3,13 @@
  * (FDV) in USD, from DexTools, or from x1.ninja for X1
  *
  * PURPOSE
- *   Two custom functions for Google Sheets, Google's spreadsheet app,
- *   `dexToolsGetTokenPrice` and `dexToolsGetTokenFDV`. They ask DexTools, a service that prices tokens
- *   from the pools of decentralized exchanges, through its public api v2.
- *   For X1, they ask x1.ninja, a service
- *   that does the same for X1 (see X1 ROUTING below). The build step of the
+ *   Custom functions for Google Sheets, Google's spreadsheet app:
+ *   `dexToolsGetTokenPrice` and `dexToolsGetTokenFDV`, which ask DexTools,
+ *   a service that prices tokens from the pools of decentralized exchanges,
+ *   through its public api v2, or, for X1, x1.ninja, a service that does
+ *   the same for X1 (see X1 ROUTING below); and `getSeaCreatureSize`.
+ *   crypto-price-fetchers-current.gs, in the same project, adds
+ *   `getTokenCurrentPrice` and `getTokenCurrentFDV`. The build step of the
  *   crypto-price-fetchers repo, `npm run build apps-script` (npm is the
  *   package manager of Node, the program that runs JavaScript outside a
  *   browser), puts this file in the one file to paste into a spreadsheet's
@@ -19,30 +21,39 @@
  * ## Current prices: dexToolsGetTokenPrice and dexToolsGetTokenFDV
  *
  * `dexToolsGetTokenPrice(chain, tokenAddress, [pool], [seconds])` gives a
- * token's current price in USD.
- * `dexToolsGetTokenFDV(chain, tokenAddress, [pool], [seconds])` gives its
- * fully diluted value (FDV): its price times its total supply. Both ask
- * DexTools, or x1.ninja for X1. The script keeps each number above 0, a
- * price or an FDV, for up to 5 minutes, as the script is written (the
- * CACHE_SECONDS setting), or up to the seconds the fourth argument gives,
- * a whole number from 1 to 21600, so a cell that runs again within that
- * time gives the number it gave before.
+ * token's price in USD now. `dexToolsGetTokenFDV(chain, tokenAddress,
+ * [pool], [seconds])` gives its fully diluted value (FDV): its price times
+ * its total supply. Both ask DexTools, or x1.ninja on X1.
  *
- * Each function gives one of these:
+ * - `chain`: the chain as DexTools names it, in lowercase (see Chains).
+ * - `tokenAddress`: the token's contract address.
+ * - `pool`: optional; one pool (see The pool argument). X1 needs one.
+ * - `seconds`: optional; how long the script keeps a number above 0, a
+ *   whole number from 1 to 21600. Without it, 5 minutes (the CACHE_SECONDS
+ *   setting). A cell that runs again within that time gives the same
+ *   number.
  *
- * - a number, in USD;
- * - 0, when the service has no data for the token or pool, or refused
- *   the request, with a status below 500; a 0 keeps the sums of the
- *   sheet working, and you can type a number over it;
- * - a busy message, when other cells kept the script busy for longer than
- *   it waits for them: `⌛ Busy: Clean up errors`, or, while the menu's
- *   Retry busy cells by itself is on, `⌛ Busy: retrying by itself`;
- * - `⚠️ API error – check logs`, when the request got no answer, as when
- *   the network fails, when the service failed, with a status of 500 or
- *   above, or when its answer cannot be read; the cell asks again the
- *   next time it runs;
- * - `Cache seconds must be a whole number from 1 to 21600, not …`, when
- *   the fourth argument is another value; the script then asks nothing.
+ * ### What the two functions give
+ *
+ * - A number, in USD.
+ * - 0: the service has no data for the token or pool, or refused the
+ *   request with a status below 500 other than 429. A 0 keeps the sheet's
+ *   sums working, and you can type a number over it.
+ * - `⌛ Busy: Clean up errors`, or `⌛ Busy: retrying by itself` while the
+ *   menu's timer is on: other cells kept the script busy for longer than it
+ *   waits, or the service refused the request as one too many (429).
+ * - `⌛ Daily request quota used up: Clean up errors later`, or
+ *   `⌛ Daily request quota used up: retrying by itself` while the timer is
+ *   on: Apps Script refused a request with its error for the daily quota of
+ *   requests ("Service invoked too many times for one day"). For an hour, no
+ *   cell sends a request and the timer runs no cell, though a cell still
+ *   gives a number the script keeps for it. After the hour, a cell asks
+ *   again, and a new refusal starts another hour.
+ * - `⚠️ API error – check logs`: the request got no answer, as when the
+ *   network fails; the service failed, with a status of 500 or above; or its
+ *   answer could not be read. The cell asks again the next time it runs.
+ * - `Cache seconds must be a whole number from 1 to 21600, not …`: the
+ *   fourth argument is another value, and nothing is asked.
  *
  * ### Chains
  *
@@ -61,64 +72,122 @@
  * ### The pool argument
  *
  * The third argument names one pool: its address, in quotes or in a cell,
- * or written with a 0 in double braces, `{{"<pool-address>", 0}}`, as
- * earlier sheets write it. With a pool, the price is that pool's; without
- * one, the script asks DexTools for the token's. `dexToolsGetTokenFDV`
- * sends DexTools no pool. On X1 both functions need one.
+ * or written `{{"<pool-address>", 0}}`, as earlier sheets write it. With a
+ * pool, `dexToolsGetTokenPrice` gives that pool's price; without one, the
+ * token's. `dexToolsGetTokenFDV` sends DexTools no pool, since the FDV is
+ * the token's. On X1, both functions need a pool.
  *
  * ### Examples
  *
- * A. A token's price: USDC on Ethereum, about 1.00.
+ * A. USDC's price on Ethereum, about 1.00:
  *
  * ```
  * =dexToolsGetTokenPrice("ether", "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48")
  * ```
  *
- * B. A token's FDV, on PulseChain.
+ * B. A token's FDV on PulseChain:
  *
  * ```
  * =dexToolsGetTokenFDV("pulse", "0xF84b84dAAce6Ac00DbBAed26CA32Ff3570Aaf66C")
  * ```
  *
- * C. HEX's price on Ethereum, in one of its pools.
+ * C. HEX's price on Ethereum, in one of its pools:
  *
  * ```
  * =dexToolsGetTokenPrice("ether", "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39", {{"0x69D91B94f0AaF8e8A2586909fA77A5c2c89818d5", 0}})
  * ```
  *
- * D. WBNB's price on BNB Smart Chain.
+ * D. WBNB's price on BNB Smart Chain:
  *
  * ```
  * =dexToolsGetTokenPrice("bsc", "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c")
  * ```
  *
- * E. Wrapped XNT's price on X1, in its pool with USDC.X. The pool is
- * needed: x1.ninja's free tier finds no pool from a token, so the pool
- * comes from XDEX, X1's exchange.
+ * E. Wrapped XNT's price on X1, in its pool with USDC.X, a pool of XDEX,
+ * X1's exchange. On X1, the pool is needed:
  *
  * ```
  * =dexToolsGetTokenPrice("x1", "So11111111111111111111111111111111111111112", {{"CAJeVEoSm1QQZccnCqYu9cnNF7TTD2fcUA3E5HQoxRvR", 0}})
  * ```
  *
- * F. A token's FDV on X1, in the same form as E.
+ * F. A token's FDV on X1, in the same form as E:
  *
  * ```
  * =dexToolsGetTokenFDV("x1", "<x1-token-mint>", {{"<x1-pool-address>", 0}})
  * ```
  *
- * ### When a cell shows 0 or a message
+ * ### What to do about a 0 or a message
  *
  * - 0: check that the chain is named as DexTools names it, and that the
- *   address is the token's, not a wallet's. When DexTools gives no data for
- *   a token, the answer is 0.
+ *   address is the token's contract, not a wallet's.
  * - `⌛ Busy: Clean up errors`: choose Clean up errors, or Refresh, in the
  *   Crypto Price Fetchers menu; each runs the cell again.
- * - `⌛ Busy: retrying by itself`: nothing to do; the menu's timer runs the
- *   cell again within 5 minutes.
+ * - `⌛ Busy: retrying by itself`: nothing; the menu's timer runs the cell
+ *   again within 5 minutes.
+ * - `⌛ Daily request quota used up: …`: wait for the hour to end. While the
+ *   timer is on, it then runs the cell again; else choose Clean up errors.
  * - `#ERROR!`: choose Clean up errors in the Crypto Price Fetchers menu.
  * - To see what the services answered, open Extensions > Apps Script,
  *   choose `testDexToolsVerbose` in the list of functions at the top, and
  *   click Run: the log shows each request and its answer.
+ *
+ * ## Current values from the ranked services: getTokenCurrentPrice and getTokenCurrentFDV
+ *
+ * `getTokenCurrentPrice(chain, token, [pool], [seconds])` gives a token's
+ * price in USD now, and `getTokenCurrentFDV(chain, token, [pool],
+ * [seconds])` its FDV. Each asks the price services one at a time, in the
+ * order of priority for current values, and gives the first number above 0
+ * a service gives. As shipped, the order is DexTools, DEX Screener,
+ * CoinGecko, Moralis, then CoinPaprika. The repo's key manager changes it
+ * (`npm run api-keys -- rank`), and a new build brings the new order to the
+ * sheet. On X1, x1.ninja is asked first, when the cell names a pool.
+ *
+ * - `chain`: as for dexToolsGetTokenPrice, such as `ether`, `pulse`, `bsc`,
+ *   `base` or `solana`; or `x1`.
+ * - `token`: the token's address; or the symbol of a token in the repo's
+ *   token list, such as `btc`, for a coin with no address. An EVM address,
+ *   `0x` and 40 hex digits, is taken in any letter case; an SVM address as
+ *   Solana and X1 write it. When a symbol's entry gives an address and a
+ *   chain, the script uses those, and does not read `chain`.
+ * - `pool`: optional, written as for dexToolsGetTokenPrice. DEX Screener
+ *   reads it, and DexTools for a price. On X1, x1.ninja is asked for it
+ *   first; with no pool there, only CoinGecko and CoinPaprika can price a
+ *   token, by its ids in the token list.
+ * - `seconds`: as for dexToolsGetTokenPrice.
+ *
+ * A service that cannot price what the cell names is skipped. DEX Screener,
+ * Moralis, and CoinGecko by address, price an address only on `ether`,
+ * `pulse`, `bsc`, `base`, `polygon`, `arbitrum`, `avalanche`, `optimism` and
+ * `solana`. A symbol with no address is priced only by CoinGecko and
+ * CoinPaprika, by its ids in the token list. Moralis is asked only when a
+ * Moralis key is saved.
+ *
+ * ### What the ranked functions give
+ *
+ * - A number, in USD.
+ * - 0: no service asked had data. DexTools and x1.ninja count a refusal
+ *   with a status below 500 other than 429 as no data, as
+ *   dexToolsGetTokenPrice does; the other services count a 400 or a 404.
+ * - The daily quota's message, as for dexToolsGetTokenPrice. It stops the
+ *   call.
+ * - A busy message: no service gave a number, and one was kept busy by
+ *   other cells or refused the request as one too many (429); or the call's
+ *   15 seconds ran out before every service was asked.
+ * - `⚠️ API error – check logs`: no service gave a number, and one failed
+ *   otherwise.
+ * - `Unknown token "…": …`: the token is neither an address nor a symbol in
+ *   the token list, and nothing is asked.
+ * - The message on cache seconds, as for dexToolsGetTokenPrice.
+ *
+ * HEX's price and FDV on PulseChain, Wrapped SOL's price on Solana, and
+ * Bitcoin's price, by its symbol:
+ *
+ * ```
+ * =getTokenCurrentPrice("pulse", "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39")
+ * =getTokenCurrentFDV("pulse", "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39")
+ * =getTokenCurrentPrice("solana", "So11111111111111111111111111111111111111112")
+ * =getTokenCurrentPrice("bitcoin", "btc")
+ * ```
  *
  * ## Sea creature size: getSeaCreatureSize
  *
@@ -193,6 +262,11 @@
  *   cells it runs again. LOCK_WAIT_MS, 20 seconds, keeps 10 seconds for the
  *   wait of MIN_SECONDS_BETWEEN_CALLS and the request;
  *   config.json may set it lower, never higher (API KEYS AND SETTINGS).
+ *   getTokenCurrentPrice and getTokenCurrentFDV send each request to each
+ *   service the same way, so the script sends one request at a time,
+ *   whichever service it asks; a call of theirs waits for the lock, for
+ *   all its requests together, no longer than LOCK_WAIT_MS
+ *   (crypto-price-fetchers-current.gs).
  *   Only a number above 0 is cached, so a failed request is sent again the
  *   next time its cell runs.
  *
@@ -257,8 +331,14 @@ const X1_CONFIG = {
 // before this part; a copy without the menu has none:
 /* global cleanUpErrors */
 
+// Declared by the build step's part of the address checks,
+// lib/address-styles.js, which the runner hands the Node version too, and
+// in crypto-price-fetchers-current.gs:
+/* global ADDRESS_CHECKS, CURRENT_UNBUILT_MESSAGE */
+
 /**
- * What a cell shows when the call got no script lock within LOCK_WAIT_MS:
+ * What a cell shows when the call got no script lock within LOCK_WAIT_MS,
+ * or DexTools or x1.ninja refused its request as one too many (429):
  * with the menu, while its timer is off; while its timer is on; and
  * without the menu, as in the script's Node version. The menu's Clean up
  * errors runs again each cell that shows one of them.
@@ -287,13 +367,75 @@ const DEXTOOLS_RETRY_PROPERTY = "retryBusyCells";
  * @return {string} The message
  */
 function dexToolsBusyMessage() {
-  if (typeof cleanUpErrors !== "function") return DEXTOOLS_BUSY_MESSAGES.ALONE;
+  return dexToolsMessageOf(DEXTOOLS_BUSY_MESSAGES);
+}
+
+/**
+ * The message of a set for a cell: with the menu, the one that names Clean
+ * up errors, or, while the menu's timer is on, the one that says the cell
+ * runs again by itself; without the menu, the one that says to ask again.
+ *
+ * @param {{MENU: string, RETRYING: string, ALONE: string}} messages - The set
+ * @return {string} The message
+ */
+function dexToolsMessageOf(messages) {
+  if (typeof cleanUpErrors !== "function") return messages.ALONE;
   const timer = PropertiesService.getScriptProperties().getProperty(
     DEXTOOLS_RETRY_PROPERTY,
   );
-  return timer === "on"
-    ? DEXTOOLS_BUSY_MESSAGES.RETRYING
-    : DEXTOOLS_BUSY_MESSAGES.MENU;
+  return timer === "on" ? messages.RETRYING : messages.MENU;
+}
+
+/**
+ * The start of the error the script reads as Apps Script's refusal for
+ * its daily quota of requests (`EXCHANGE_QUOTA_REFUSAL` in the any-time
+ * script).
+ *
+ * @type {string}
+ */
+const DEXTOOLS_QUOTA_REFUSAL = "Service invoked too many times for one day";
+
+/**
+ * How long, in seconds, the script keeps a refusal for the daily quota and
+ * sends no request (`EXCHANGE_QUOTA_PAUSE_SECONDS` in the any-time script).
+ * Not a setting.
+ *
+ * @type {number}
+ */
+const DEXTOOLS_QUOTA_PAUSE_SECONDS = 3600;
+
+/**
+ * The key, in the script cache, of a refusal for the daily quota. The
+ * any-time script keeps and reads the same key (`EXCHANGE_QUOTA_CACHE_KEY`),
+ * so a refusal either script meets holds both, and the menu's timer reads
+ * it.
+ *
+ * @type {string}
+ */
+const DEXTOOLS_QUOTA_CACHE_KEY = "urlfetchQuotaUsedUp";
+
+/**
+ * What a cell shows when Apps Script refused its request for the daily
+ * quota, or the script keeps such a refusal: with the menu, while its
+ * timer is off; while its timer is on; and without the menu. The menu's
+ * Clean up errors runs again each cell that shows one of them, and its
+ * timer does once the refusal is no longer kept.
+ *
+ * @type {{MENU: string, RETRYING: string, ALONE: string}}
+ */
+const DEXTOOLS_QUOTA_MESSAGES = Object.freeze({
+  MENU: "⌛ Daily request quota used up: Clean up errors later",
+  RETRYING: "⌛ Daily request quota used up: retrying by itself",
+  ALONE: "⌛ Daily request quota used up: ask again later",
+});
+
+/**
+ * The quota's message for a cell (`dexToolsMessageOf`).
+ *
+ * @return {string} The message
+ */
+function dexToolsQuotaMessage() {
+  return dexToolsMessageOf(DEXTOOLS_QUOTA_MESSAGES);
 }
 
 /**
@@ -363,18 +505,6 @@ function poolNamed(poolAddresses) {
 }
 
 /**
- * An address as DexTools is asked for it: an EVM address, 0x and 40 hex
- * digits, in lower case, since its letters' case only checksums it; any
- * other, such as an X1 address in base58, whose case matters, as given.
- *
- * @param {string} address - The address, as a cell gives it
- * @returns {string} The address to ask for
- */
-function dexToolsAddress(address) {
-  return /^0x[0-9a-fA-F]{40}$/.test(address) ? address.toLowerCase() : address;
-}
-
-/**
  * Gets the current price of a token in USD.
  *
  * Routes by `blockchain`:
@@ -406,7 +536,7 @@ function dexToolsAddress(address) {
  * @param {string|Array<Array<string>>} [poolAddresses=[]] - Optional: a pool's address, as text or a cell, or [[poolAddress, unused]]
  *                                 Use when you want price from specific pool
  * @param {number} [cacheSeconds=DEXTOOLS_CONFIG.CACHE_SECONDS] - The seconds to keep the answer, a whole number from 1 to 21600; the config's when absent or empty
- * @return {number|string} Price in USD, or 0 (for math) / friendly string on timeout
+ * @return {number|string} The price in USD; 0 for no data, which keeps a sheet's sums working; or a message: busy, the daily quota's, the API error's, the one on cache seconds, or the one of a copy pasted without the build
  */
 function dexToolsGetTokenPrice(
   blockchain,
@@ -416,9 +546,10 @@ function dexToolsGetTokenPrice(
 ) {
   const seconds = cacheSecondsOf(cacheSeconds);
   if (typeof seconds === "string") return seconds;
+  if (typeof ADDRESS_CHECKS === "undefined") return CURRENT_UNBUILT_MESSAGE;
   const isX1 = String(blockchain ?? "").toLowerCase() === "x1";
   const pool = poolNamed(poolAddresses);
-  const address = dexToolsAddress(pool ?? tokenAddress);
+  const address = ADDRESS_CHECKS.canonicalAddress(pool ?? tokenAddress);
   const isPool = pool !== null;
   const provider = isX1 ? "x1" : "dt";
   const cacheKey = `${provider}_price_${blockchain}_${address}_${isPool ? "pool" : "token"}_${seconds}s`;
@@ -465,7 +596,7 @@ function dexToolsGetTokenPrice(
  *                                 pool address). Ignored by the
  *                                 DexTools path (FDV is per-token).
  * @param {number} [cacheSeconds=DEXTOOLS_CONFIG.CACHE_SECONDS] - The seconds to keep the answer, a whole number from 1 to 21600; the config's when absent or empty
- * @return {number|string} FDV in USD, or 0 (for math) / friendly string on timeout
+ * @return {number|string} The FDV in USD; 0 for no data, which keeps a sheet's sums working; or a message: busy, the daily quota's, the API error's, the one on cache seconds, or the one of a copy pasted without the build
  */
 function dexToolsGetTokenFDV(
   blockchain,
@@ -475,11 +606,12 @@ function dexToolsGetTokenFDV(
 ) {
   const seconds = cacheSecondsOf(cacheSeconds);
   if (typeof seconds === "string") return seconds;
+  if (typeof ADDRESS_CHECKS === "undefined") return CURRENT_UNBUILT_MESSAGE;
   const isX1 = String(blockchain ?? "").toLowerCase() === "x1";
   // x1.ninja is asked for a pool's FDV; DexTools, for a token's, whatever pool
   // the cell names.
   const pool = isX1 ? poolNamed(poolAddresses) : null;
-  const address = dexToolsAddress(pool ?? tokenAddress);
+  const address = ADDRESS_CHECKS.canonicalAddress(pool ?? tokenAddress);
   const isPool = pool !== null;
   const provider = isX1 ? "x1" : "dt";
   const cacheKey = `${provider}_fdv_${blockchain}_${address}_${isPool ? "pool" : "token"}_${seconds}s`;
@@ -491,14 +623,7 @@ function dexToolsGetTokenFDV(
     if (isX1) {
       return fetchX1NinjaFDV(address);
     }
-    const info = fetchDexToolsTokenInfo(blockchain, address);
-    return (
-      info?.fdv ??
-      info?.fullyDilutedValue ??
-      info?.fdvUsd ??
-      info?.metrics?.fdv ??
-      0
-    );
+    return dexToolsFdvOf(fetchDexToolsTokenInfo(blockchain, address));
   });
 
   if (typeof fdv === "number" && fdv > 0) {
@@ -506,6 +631,26 @@ function dexToolsGetTokenFDV(
   }
 
   return fdv;
+}
+
+/**
+ * The FDV a DexTools answer of a token's facts holds, from the first of
+ * the fields it may be in, for dexToolsGetTokenFDV and
+ * getTokenCurrentFDV alike; the busy message that stands in for the
+ * facts when DexTools refused the request as one too many is passed on.
+ *
+ * @param {?Object|string} info - The facts, or the busy message (`fetchDexToolsTokenInfo`)
+ * @return {number|string} The FDV, 0 when no field holds one, or the busy message
+ */
+function dexToolsFdvOf(info) {
+  if (typeof info === "string") return info;
+  return (
+    info?.fdv ??
+    info?.fullyDilutedValue ??
+    info?.fdvUsd ??
+    info?.metrics?.fdv ??
+    0
+  );
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -559,22 +704,46 @@ function getSeaCreatureSize(fractionalOwnershipOfFullyDilutedTotal) {
    ───────────────────────────────────────────────────────────────────────────── */
 
 /**
- * Wraps any API-calling function with global rate limit protection.
- * Uses script-wide lock + persistent last-call timestamp.
- * Returns a clear string message on lock timeout.
+ * Wraps any API-calling function with global rate limit protection,
+ * waiting up to LOCK_WAIT_MS for the script lock
+ * (`withRateLimitProtectionWithin`).
  *
  * @param {Function} callback - The function that makes the actual API request
  * @return {*} Result of callback, or descriptive string on timeout/failure
  */
 function withRateLimitProtection(callback) {
+  return withRateLimitProtectionWithin(DEXTOOLS_CONFIG.LOCK_WAIT_MS, callback);
+}
+
+/**
+ * Wraps any API-calling function with global rate limit protection,
+ * waiting for the script lock no longer than the time given.
+ * Uses script-wide lock + persistent last-call timestamp.
+ * Returns a clear string message on lock timeout. While the script keeps
+ * Apps Script's refusal for its daily quota, it sends no request and
+ * returns the quota's message; a refusal for the quota it is handed is
+ * kept for `DEXTOOLS_QUOTA_PAUSE_SECONDS`, for every cell.
+ *
+ * @param {number} lockWaitMs - The longest wait for the script lock, in milliseconds
+ * @param {Function} callback - The function that makes the actual API request
+ * @return {*} Result of callback, or descriptive string on timeout/failure
+ */
+function withRateLimitProtectionWithin(lockWaitMs, callback) {
+  if (CACHE.get(DEXTOOLS_QUOTA_CACHE_KEY) !== null) {
+    console.warn(
+      "The script keeps Apps Script's refusal for its daily quota, so no request is sent",
+    );
+    return dexToolsQuotaMessage();
+  }
+
   const lock = LockService.getScriptLock();
 
-  const acquired = lock.tryLock(DEXTOOLS_CONFIG.LOCK_WAIT_MS);
+  const acquired = lock.tryLock(lockWaitMs);
 
   if (!acquired) {
     console.warn(
       "Rate limit lock timeout after " +
-        DEXTOOLS_CONFIG.LOCK_WAIT_MS / 1000 +
+        lockWaitMs / 1000 +
         "s – another execution is holding it",
     );
     return dexToolsBusyMessage(); // Visible in cell
@@ -599,6 +768,14 @@ function withRateLimitProtection(callback) {
       props.setProperty("lastDexToolsCall", Date.now().toString());
     }
   } catch (err) {
+    if (String(err?.message).includes(DEXTOOLS_QUOTA_REFUSAL)) {
+      CACHE.put(DEXTOOLS_QUOTA_CACHE_KEY, "1", DEXTOOLS_QUOTA_PAUSE_SECONDS);
+      console.error(
+        `Apps Script's daily quota of requests is used up, so the script sends no request for ${DEXTOOLS_QUOTA_PAUSE_SECONDS / 60} minutes:`,
+        err,
+      );
+      return dexToolsQuotaMessage();
+    }
     console.error("Rate limit protection error:", err);
     return "⚠️ API error – check logs";
   } finally {
@@ -614,13 +791,13 @@ function withRateLimitProtection(callback) {
  * Fetches price from DexTools (token or pool endpoint).
  *
  * @param {string} blockchain
- * @param {string} address - token or pool address
+ * @param {string} address - token or pool address, in its canonical form; the request names an EVM address in lower case
  * @param {boolean} isPool
- * @return {number} Price or 0
+ * @return {number|string} The price, 0 for no data, or the busy message when DexTools refuses the request as one too many (429)
  */
 function fetchDexToolsPrice(blockchain, address, isPool) {
   const segment = isPool ? "pool" : "token";
-  const url = `${BASE_URL}/${segment}/${blockchain}/${address}/price`;
+  const url = `${BASE_URL}/${segment}/${blockchain}/${ADDRESS_CHECKS.requestAddress(address)}/price`;
 
   console.log(`[PRICE] Fetching: ${url}`);
 
@@ -630,6 +807,12 @@ function fetchDexToolsPrice(blockchain, address, isPool) {
     console.log(`[PRICE] HTTP: ${code}`);
 
     if (code >= 500) throw new Error(`DexTools failed with HTTP ${code}`);
+    if (code === 429) {
+      console.warn(
+        `[PRICE] HTTP 429: DexTools refused the request as one too many`,
+      );
+      return dexToolsBusyMessage();
+    }
     if (code !== 200) {
       console.error(
         `[PRICE] HTTP Error ${code}: ${response.getContentText().substring(0, 300)}`,
@@ -653,11 +836,11 @@ function fetchDexToolsPrice(blockchain, address, isPool) {
  * Fetches token info object (contains FDV and more).
  *
  * @param {string} blockchain
- * @param {string} tokenAddress
- * @return {Object} Data object or empty {}
+ * @param {string} tokenAddress - The token's address, in its canonical form; the request names an EVM address in lower case
+ * @return {Object|string} The data object, {} for no data, or the busy message when DexTools refuses the request as one too many (429)
  */
 function fetchDexToolsTokenInfo(blockchain, tokenAddress) {
-  const url = `${BASE_URL}/token/${blockchain}/${tokenAddress}/info`;
+  const url = `${BASE_URL}/token/${blockchain}/${ADDRESS_CHECKS.requestAddress(tokenAddress)}/info`;
 
   console.log(`[INFO] Fetching: ${url}`);
 
@@ -667,6 +850,12 @@ function fetchDexToolsTokenInfo(blockchain, tokenAddress) {
     console.log(`[INFO] HTTP: ${code}`);
 
     if (code >= 500) throw new Error(`DexTools failed with HTTP ${code}`);
+    if (code === 429) {
+      console.warn(
+        `[INFO] HTTP 429: DexTools refused the request as one too many`,
+      );
+      return dexToolsBusyMessage();
+    }
     if (code !== 200) {
       console.error(
         `[INFO] HTTP Error ${code}: ${response.getContentText().substring(0, 300)}`,
@@ -712,7 +901,7 @@ function getOptions() {
  * caller must know which pool to query.
  *
  * @param {string} poolAddress - Pool/pair address on X1 (e.g. an XDEX LP)
- * @return {number} Price in USD or 0
+ * @return {number|string} The price in USD, 0 for no data, or the busy message when x1.ninja refuses the request as one too many (429)
  */
 function fetchX1NinjaPrice(poolAddress) {
   const url = `${X1_BASE_URL}/pools/${poolAddress}`;
@@ -724,6 +913,12 @@ function fetchX1NinjaPrice(poolAddress) {
     console.log(`[X1 PRICE] HTTP: ${code}`);
 
     if (code >= 500) throw new Error(`x1.ninja failed with HTTP ${code}`);
+    if (code === 429) {
+      console.warn(
+        `[X1 PRICE] HTTP 429: x1.ninja refused the request as one too many`,
+      );
+      return dexToolsBusyMessage();
+    }
     if (code !== 200) {
       console.error(
         `[X1 PRICE] HTTP Error ${code}: ${response.getContentText().substring(0, 300)}`,
@@ -757,7 +952,7 @@ function fetchX1NinjaPrice(poolAddress) {
  * file.
  *
  * @param {string} poolAddress - Pool/pair address on X1
- * @return {number} FDV in USD or 0
+ * @return {number|string} The FDV in USD, 0 for no data, or the busy message when x1.ninja refuses the request as one too many (429)
  */
 function fetchX1NinjaFDV(poolAddress) {
   const url = `${X1_BASE_URL}/pools/${poolAddress}`;
@@ -769,6 +964,12 @@ function fetchX1NinjaFDV(poolAddress) {
     console.log(`[X1 FDV] HTTP: ${code}`);
 
     if (code >= 500) throw new Error(`x1.ninja failed with HTTP ${code}`);
+    if (code === 429) {
+      console.warn(
+        `[X1 FDV] HTTP 429: x1.ninja refused the request as one too many`,
+      );
+      return dexToolsBusyMessage();
+    }
     if (code !== 200) {
       console.error(
         `[X1 FDV] HTTP Error ${code}: ${response.getContentText().substring(0, 300)}`,
@@ -909,7 +1110,7 @@ function testDexToolsFunctions(verbose = false) {
     // Diagnostic when numeric zero is returned
     if (isNumber && result === 0) {
       console.log(
-        "→ Possible causes: no data available from DexTools, API error, rate limit",
+        "→ Possible causes: DexTools has no data for it, or refused the request with a status below 500 other than 429",
       );
       console.log(
         "→ Note: 0 is returned intentionally so spreadsheet math still works.",

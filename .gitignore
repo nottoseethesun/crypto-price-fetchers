@@ -7,8 +7,8 @@ api-keys.json
 api-keys.json.tmp
 
 # The owner's own settings, which no commit holds: the top folder's, read
-# by the key store, the two Sheets scripts' Node versions' and
-# crypto-price-filler's. Each is laid over its shipped defaults, the
+# by the key store, the two Sheets scripts' Node versions', crypto-price-
+# filler's and its Summ price filler's. Each is laid over its shipped defaults, the
 # config-example.json beside it, which git keeps and which holds every
 # setting with its default.
 /config.json

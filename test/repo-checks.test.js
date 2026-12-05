@@ -10,8 +10,9 @@
  * `docs/project-commands.md`, its test files and helpers named in
  * `docs/engineering.md` or `CLAUDE.md`, its docs' links, and the paths in
  * their code spans that start at the doc's own folder, pointing at what it
- * keeps, and a config-example.json beside each of its
- * config.json files.
+ * keeps, a config-example.json beside each of its config.json files, and
+ * its README's table of api keys in the order the top config-example.json
+ * lists them under `apiKeys`.
  */
 
 import { after, describe, it } from "node:test";
@@ -52,19 +53,14 @@ const ADDRESSES_WRITTEN_OTHERWISE = Object.freeze([
     why: "GeckoTerminal names a token in lower case, in its ids",
   },
   {
-    file: "fetch-from-any-exchange/crypto-price-filler/tests/settings-files.test.js",
-    address: "0x2b591e99afe9f32eaa6214f7b7629768c40eeb39",
-    why: "a contract in lower case, to show supported-tokens.json's schema refuses an address not in EIP-55's form",
+    file: "test/apps-script-build.test.js",
+    address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eb48",
+    why: "USDC's contract with one letter's case flipped, to show the built file's compiled address checks take a mixed case whose EIP-55 checksum fails",
   },
   {
-    file: "test/settings-schema.test.js",
-    address: "0x2b591e99afe9f32eaa6214f7b7629768c40eeb39",
-    why: "an address in lower case, to show the shared format refuses one not in EIP-55's form",
-  },
-  {
-    file: "test/summ-csv-files.test.js",
-    address: "0xefd766ccb38eaf1dfd701853bfce31359239f305",
-    why: "a contract in lower case, to show summ-csv/settings.json's schema refuses a reference token not in EIP-55's form",
+    file: "test/crypto-price-fetchers.test.js",
+    address: "0x2b591e99afE9f32eAA6214f7B7629768c40eeb39",
+    why: "HEX's contract with one letter's case flipped, to show current-price takes, through the address checks the runner hands the script, a mixed case whose EIP-55 checksum fails, and asks for it in lower case",
   },
 ]);
 
@@ -321,7 +317,7 @@ describe("this repo", () => {
     assert.deepEqual(configExampleProblems(REPO_TOP), []);
   });
 
-  it("lists the services in the README's table of api keys in the order the top config-example.json gives them, the default order of priority, as the README says", () => {
+  it("lists the services in the README's table of api keys in the order the top config-example.json lists them under apiKeys", () => {
     const readme = fs.readFileSync(path.join(REPO_TOP, "README.md"), "utf8");
     const section = readme.split("### 3. The Api Keys")[1].split("\n### ")[0];
     const serviceOf = Object.fromEntries(

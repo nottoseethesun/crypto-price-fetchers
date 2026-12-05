@@ -4,7 +4,7 @@
  * @module tests/sheets-sources.test
  *
  * The script, fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs with its
- * `-sources.gs`, runs unchanged in the test's thread
+ * `-requests.gs` and `-sources.gs`, runs unchanged in the test's thread
  * (`helpers/sheets-script.js`), each test answering the urls it asks.
  * A source takes the time in UTC milliseconds and "average", "high",
  * "low" or "close", and gives the price in USD, or null.
@@ -17,6 +17,7 @@ import { mexcKlines } from "../../../test/helpers/stand-in-mexc.js";
 
 const SHEETS_SCRIPT_PATH = [
   "../../src/getPriceOfAnyCryptoAtAnyTime.gs",
+  "../../src/getPriceOfAnyCryptoAtAnyTime-requests.gs",
   "../../src/getPriceOfAnyCryptoAtAnyTime-sources.gs",
 ].map((file) => path.resolve(__dirname, file));
 

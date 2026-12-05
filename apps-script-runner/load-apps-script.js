@@ -9,7 +9,8 @@
  *
  * - `loadAppsScript` runs the text of the script's files, in order, in one
  *   fresh `vm` context whose globals are the Apps Script services
- *   (`apps-script-services.js`). A script too long for one file, by LP
+ *   (`apps-script-services.js`), with any libraries the runner hands the
+ *   script. A script too long for one file, by LP
  *   Ranger's 500 lines of code, is split into several. Every file is
  *   compiled before any runs. Their top-level function declarations become
  *   properties of the context, and their top-level `const` and `let` values
@@ -70,7 +71,7 @@ function compileFile({ source, filename }) {
  * globals are the services.
  *
  * @param {Array<{source: string, filename: string}>} files - The script's files, in the order they are loaded: each one's text, and its path for error messages
- * @param {Object} services - The Apps Script services, by name (`createAppsScriptServices`)
+ * @param {Object} services - The script's globals, by name: the Apps Script services (`createAppsScriptServices`), and any libraries the runner hands it
  * @returns {Object} The context, holding the script's top-level functions
  * @throws {Error} When a file does not compile, naming it, before any file runs; or what the script throws as it loads
  */

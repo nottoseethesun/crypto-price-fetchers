@@ -19,16 +19,21 @@ import { makeTempFolder } from "./temp-folders.js";
 
 /**
  * Makes a project folder whose shipped defaults, `config-example.json`,
- * list the services given.
+ * list the services given, and the price services it ranks for each job
+ * when they are given.
  *
  * @param {Array<string>|undefined} apiKeys - The services, or undefined for shipped defaults without the list
+ * @param {Object<string, Array<string>>} [priceServices] - The price services for each job, as `priceServices` lists them; none when absent
  * @returns {string} The folder
  */
-export function makeProject(apiKeys) {
+export function makeProject(apiKeys, priceServices) {
   const folder = makeTempFolder("key-manager");
   fs.writeFileSync(
     path.join(folder, "config-example.json"),
-    JSON.stringify(apiKeys === undefined ? {} : { apiKeys }),
+    JSON.stringify({
+      ...(apiKeys === undefined ? {} : { apiKeys }),
+      ...(priceServices === undefined ? {} : { priceServices }),
+    }),
   );
   return folder;
 }

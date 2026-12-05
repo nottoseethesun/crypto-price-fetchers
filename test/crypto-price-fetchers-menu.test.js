@@ -4,7 +4,7 @@
  * @module test/crypto-price-fetchers-menu.test
  *
  * The menu's file runs unchanged under Node, with the price scripts whose
- * busy messages it reads, as in the built file, the runner's services, and
+ * busy and daily quota messages it reads, as in the built file, the runner's services, and
  * a spreadsheet held in memory (`helpers/stand-in-spreadsheet.js`), which
  * records each formula written, each flush and each message. The runner's
  * sleep is replaced by one that records each wait and returns at once.
@@ -25,7 +25,9 @@ import { standInSpreadsheet } from "./helpers/stand-in-spreadsheet.js";
 const SCRIPT_FILES = [
   "../src/crypto-price-fetchers-menu.gs",
   "../crypto-price-fetchers/src/crypto-price-fetchers.gs",
+  "../crypto-price-fetchers/src/crypto-price-fetchers-current.gs",
   "../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs",
+  "../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-requests.gs",
   "../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-sources.gs",
 ].map((file) => ({
   source: fs.readFileSync(new URL(file, import.meta.url), "utf8"),
@@ -37,6 +39,9 @@ const PRICE = '=dexToolsGetTokenPrice("pulse", "0x1")';
 
 /** A past price, as a cell calls for it. */
 const PAST = '=getCryptoPrice("btc", "2026-01-15 14:30:00", "UTC", "high")';
+
+/** The start of the price scripts' messages for Apps Script's daily quota. */
+const QUOTA = "⌛ Daily request quota used up: ";
 
 /**
  * Loads the menu with a stand-in spreadsheet.
@@ -214,6 +219,44 @@ describe("the Crypto Price Fetchers menu", () => {
     assert.deepEqual(sheet.record.toasts, []);
   });
 
+  it("the timer's run runs no cell while the price scripts keep Apps Script's refusal for its daily quota, and runs the quota's cells once it is no longer kept", () => {
+    const { script, sheet } = loadMenu({
+      tabs: {
+        Prices: [
+          [
+            { formula: PRICE, display: `${QUOTA}retrying by itself` },
+            { formula: PAST, display: "⌛ Busy: retrying by itself" },
+          ],
+        ],
+      },
+    });
+    const cache = script.CacheService.getScriptCache();
+    cache.put("urlfetchQuotaUsedUp", "1", 3600);
+    script.retryBusyCells();
+    assert.equal(sheet.runsOf("Prices!A1"), 0);
+    assert.equal(sheet.runsOf("Prices!B1"), 0);
+    cache.remove("urlfetchQuotaUsedUp");
+    script.retryBusyCells();
+    assert.equal(sheet.runsOf("Prices!A1"), 1);
+    assert.equal(sheet.runsOf("Prices!B1"), 1);
+  });
+
+  it("Clean up errors runs again each cell that shows the daily quota's message, of either price script", () => {
+    const { script, sheet } = loadMenu({
+      tabs: {
+        Prices: [
+          [
+            { formula: PRICE, display: `${QUOTA}Clean up errors later` },
+            { formula: PAST, display: `${QUOTA}ask again later` },
+          ],
+        ],
+      },
+    });
+    script.cleanUpErrors();
+    assert.equal(sheet.runsOf("Prices!A1"), 1);
+    assert.equal(sheet.runsOf("Prices!B1"), 1);
+  });
+
   it("shows the Help page the build sets, in a dialog the sheet stays usable behind, and a pointer to the build without it", () => {
     const bare = loadMenu({ tabs: { Sheet1: [] } });
     bare.script.showCryptoPriceFetchersHelp();
@@ -384,7 +427,7 @@ describe("Refresh", () => {
 });
 
 describe("Clean up errors", () => {
-  it("runs again only the cells that show #ERROR! or a busy message and whose own formula calls a price function", () => {
+  it("runs again the cells that show #ERROR! or a busy message whose own formula calls a price function, and neither a cell that shows a number nor one whose formula calls no price function", () => {
     const shown = (formula, display) => ({ formula, display });
     const { script, sheet } = loadMenu({
       tabs: {
@@ -515,7 +558,7 @@ describe("Refresh & freeze historical prices", () => {
 });
 
 describe("the menu's settings", () => {
-  it("run no more than 20 cells at once", () => {
+  it("run no more than 20 cells at once, within a run's time, its waits and its pause that add up to less than 6 minutes", () => {
     const { script } = loadMenu({ tabs: { Sheet1: [] } });
     const config = vm.runInContext("MENU_CONFIG", script);
     assert.ok(config.BLOCK_SIZE <= 20);

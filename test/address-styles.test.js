@@ -13,8 +13,10 @@ import assert from "node:assert/strict";
 import {
   ADDRESS_STYLES,
   STYLE_NAMES,
+  canonicalAddress,
   eip55,
   isEip55Address,
+  requestAddress,
   isEvmAddress,
   isEvmTransactionHash,
   isSvmAddress,
@@ -29,14 +31,14 @@ const HEX = "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39";
 const WRAPPED_SOL = "So11111111111111111111111111111111111111112";
 
 describe("isEvmAddress", () => {
-  it("takes 0x and 40 hex digits in one letter case, or in EIP-55's", () => {
+  it("takes 0x and 40 hex digits in any letter case, a mixed case whose EIP-55 checksum fails among them", () => {
     assert.equal(isEvmAddress(HEX), true);
     assert.equal(isEvmAddress(HEX.toLowerCase()), true);
     assert.equal(isEvmAddress(`0x${HEX.slice(2).toUpperCase()}`), true);
+    assert.equal(isEvmAddress(`0x2B${HEX.slice(4)}`), true);
   });
 
-  it("refuses mixed case whose checksum fails, a wrong length, other digits, an ICAP address and what is no text", () => {
-    assert.equal(isEvmAddress(`0x2B${HEX.slice(4)}`), false);
+  it("refuses a wrong length, other digits, an ICAP address and what is no text", () => {
     assert.equal(isEvmAddress(HEX.slice(0, 41)), false);
     assert.equal(isEvmAddress(`${HEX}00`), false);
     assert.equal(isEvmAddress(`0xZZ${HEX.slice(4)}`), false);
@@ -85,15 +87,32 @@ describe("isSvmTransactionHash", () => {
   });
 });
 
+describe("canonicalAddress and requestAddress", () => {
+  it("put an EVM address in EIP-55's case, whatever case it comes in, and leave an SVM address and other text as written", () => {
+    assert.equal(canonicalAddress(HEX.toLowerCase()), HEX);
+    assert.equal(canonicalAddress(`0x2B${HEX.slice(4)}`), HEX);
+    assert.equal(canonicalAddress(WRAPPED_SOL), WRAPPED_SOL);
+    assert.equal(canonicalAddress("0x1234"), "0x1234");
+    assert.equal(canonicalAddress(undefined), undefined);
+  });
+
+  it("name an EVM address in a request in lower case, and an SVM address as written", () => {
+    assert.equal(requestAddress(HEX), HEX.toLowerCase());
+    assert.equal(requestAddress(WRAPPED_SOL), WRAPPED_SOL);
+  });
+});
+
 describe("eip55 and isEip55Address", () => {
   it("write an address in EIP-55's case, whatever case it comes in", () => {
     assert.equal(eip55(HEX.toLowerCase()), HEX);
     assert.equal(eip55(`0x${HEX.slice(2).toUpperCase()}`), HEX);
+    assert.equal(eip55(`0x2B${HEX.slice(4)}`), HEX);
   });
 
   it("take only an address already in EIP-55's case", () => {
     assert.equal(isEip55Address(HEX), true);
     assert.equal(isEip55Address(HEX.toLowerCase()), false);
+    assert.equal(isEip55Address(`0x2B${HEX.slice(4)}`), false);
     assert.equal(isEip55Address(WRAPPED_SOL), false);
   });
 });
@@ -105,7 +124,13 @@ describe("ADDRESS_STYLES", () => {
     assert.equal(ADDRESS_STYLES.evm.isTransactionHash, isEvmTransactionHash);
     assert.equal(ADDRESS_STYLES.svm.isAddress, isSvmAddress);
     assert.equal(ADDRESS_STYLES.svm.isTransactionHash, isSvmTransactionHash);
-    assert.equal(ADDRESS_STYLES.evm.caseFree, true);
-    assert.equal(ADDRESS_STYLES.svm.caseFree, false);
+    const hash = `0x${"AB".repeat(32)}`;
+    assert.equal(ADDRESS_STYLES.evm.canonicalAddress(HEX.toLowerCase()), HEX);
+    assert.equal(
+      ADDRESS_STYLES.evm.canonicalTransactionHash(hash),
+      hash.toLowerCase(),
+    );
+    assert.equal(ADDRESS_STYLES.svm.canonicalAddress(WRAPPED_SOL), WRAPPED_SOL);
+    assert.equal(ADDRESS_STYLES.svm.canonicalTransactionHash("Ab"), "Ab");
   });
 });

@@ -15,7 +15,7 @@
  * How: the manager is the key store's (`api-key-store/key-manager.js`),
  * run with the repo's top folder, two above this one, as the project's
  * top folder, and with a note on CoinGecko for its question of the order
- * of priority (`RANKING_NOTES`).
+ * of priority for historical values (`RANKING_NOTES`).
  */
 
 import { fileURLToPath } from "node:url";
@@ -23,15 +23,18 @@ import { runKeyManager } from "../../api-key-store/index.js";
 import { endQuietlyWhenOutputCloses } from "../../lib/closed-output.js";
 
 /**
- * The notes the question of the order of priority shows below the list of
- * services, by the service each is about: CoinGecko's, since with a paid
+ * The notes the question of an order of priority shows below the list of
+ * services, by the job of the order and the service each is about: under
+ * the historical order, CoinGecko's, since with a paid
  * plan's CoinGecko key crypto-price-filler asks GeckoTerminal through
  * CoinGecko's Pro api, and ranks it as CoinGecko (`fillerSources`, in its
  * `sources/price.js`).
  */
 const RANKING_NOTES = Object.freeze({
-  coingecko:
-    "Note: with a paid plan's CoinGecko key saved, crypto-price-filler gets GeckoTerminal's prices of a token that trades in pools with that key, through CoinGecko's Pro api, and asks GeckoTerminal right before CoinGecko, so ranking CoinGecko ranks GeckoTerminal too. With no CoinGecko key, or a Demo key, it asks GeckoTerminal right after Moralis.",
+  historical: Object.freeze({
+    coingecko:
+      "Note: with a paid plan's CoinGecko key saved, crypto-price-filler gets GeckoTerminal's prices of a token that trades in pools with that key, through CoinGecko's Pro api, and asks GeckoTerminal right before CoinGecko, so ranking CoinGecko ranks GeckoTerminal too. With no CoinGecko key, or a Demo key, it asks GeckoTerminal right after Moralis.",
+  }),
 });
 
 endQuietlyWhenOutputCloses();

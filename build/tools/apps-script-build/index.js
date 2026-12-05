@@ -6,7 +6,8 @@
  * project: every Sheets script of the repo, joined, with the api keys
  * saved in the repo (`npm run api-keys`), the settings each script's Node
  * version reads, its shipped defaults with its config.json laid over
- * them, and the pages the menu's User Manual and Help items show, all set
+ * them, and the pages the menu's User Manual, How To Get Started and Help
+ * items show, all set
  * at its end, so no key is typed into a script by hand.
  * DEX Screener's Google Sheets functions go in too when the person
  * building says so. The file goes to the clipboard, with how to paste it.
@@ -14,12 +15,16 @@
  * How:
  *
  * - The parts, in the order they run in Apps Script: the menu
- *   (`crypto-price-fetchers-menu.gs`), then the files of each Sheets
- *   script whose Node version exports a build spec, `APPS_SCRIPT_BUILD`
- *   (`APPS_SCRIPTS` below): crypto-price-fetchers.gs, with the DexTools and
- *   x1.ninja keys, and getPriceOfAnyCryptoAtAnyTime.gs with its
+ *   (`crypto-price-fetchers-menu.gs`); then the libraries the scripts read
+ *   as globals, each compiled with the packages it imports
+ *   (`script-libraries.js`), as the current-price script's address checks;
+ *   then the files of each Sheets script whose Node version exports a
+ *   build spec, `APPS_SCRIPT_BUILD` (`APPS_SCRIPTS` below): the
+ *   current-price script's two files, with the keys of the services it
+ *   asks, and getPriceOfAnyCryptoAtAnyTime.gs with its requests, its
  *   sources and its in-editor tests, with the CoinGecko and CoinPaprika
- *   keys.
+ *   keys; and last, DEX Screener's functions, when the person building
+ *   includes them.
  * - Each script's shipped defaults, the `config-example.json` its spec
  *   names (`shippedConfigFile`), and its config.json are read first and
  *   checked against the spec's schemas of the script's config objects
@@ -55,6 +60,8 @@
  *   in the clear, then writes the file to `dist/apps-script/` at the
  *   repo's top, which git ignores, readable by its owner alone, and prints
  *   its path.
+ * - With `--file`, the run writes the file there in any case, after the
+ *   same warning, and looks for no clipboard tool.
  * - No line printed holds any character of a key: the file's text goes
  *   only to the clipboard or to that file.
  *
@@ -88,6 +95,7 @@ import {
   runAtTerminal,
 } from "../../../install/os-dependencies.js";
 import { dexScreenerPart } from "./dex-screener.js";
+import { libraryPart } from "./script-libraries.js";
 import { DEX_SCREENER } from "./dex-screener-files.js";
 import { helpPage, helpSection } from "./help-page.js";
 
@@ -111,6 +119,7 @@ import { helpPage, helpSection } from "./help-page.js";
  * @property {string} shippedConfigFile - The config-example.json its Node version reads, its shipped defaults, which sets every field the schemas name
  * @property {string} defaultConfigFile - The config.json its Node version reads, laid over the shipped defaults, which may be missing
  * @property {Object<string, Object>} configSchemas - Each of its config objects' JSON Schema, by name, which both files are checked against
+ * @property {import('./script-libraries.js').ScriptLibrary[]} [libraries] - The libraries it reads as globals, which the build compiles into parts before the scripts' files (`script-libraries.js`)
  */
 
 /** The Sheets scripts the build joins, after the menu. */
@@ -151,13 +160,6 @@ export const BUILD_FOLDER = path.join("dist", "apps-script");
 /** The script file in Apps Script that the file is pasted into. */
 const APPS_SCRIPT_FILE = path.basename(BUILT_FILE_NAME, ".gs");
 
-/** The script files of earlier installs that the one file replaces. */
-const REPLACED_FILES = Object.freeze([
-  "getCryptoPriceFromCentralizedExchange",
-  "getCryptoPriceFromCentralizedExchange-sources",
-  "getCryptoPriceFromCentralizedExchange-tests",
-]);
-
 /** What the help says after the commands. */
 const HELP_AFTER = `
 It first reads the settings each script's Node version reads, its shipped
@@ -171,9 +173,10 @@ includes them. The keys come from the repo's key file (npm run api-keys
 saves them), opened with the password in API_KEYS_PASSWORD (source
 ./bin/unlock-api-keys.sh keeps it for a terminal), or else one asked for. No
 line printed shows a key: the file goes to the clipboard, which is cleared
-once you press Enter, or, with no clipboard tool installed and none
-installed when offered, to ${BUILD_FOLDER}/${BUILT_FILE_NAME}, which only
-you can read.
+once you press Enter, or to ${BUILD_FOLDER}/${BUILT_FILE_NAME}, which
+only you can read, with --file, or with no clipboard tool installed and
+none installed when offered; the build then says first that the api keys
+in it are written to disk in the clear.
 
 Examples:
   Build the one file to paste into a spreadsheet; at the question, Enter
@@ -183,10 +186,14 @@ Examples:
   not ask for it:
     $ source ./bin/unlock-api-keys.sh
     $ npm run build apps-script
+  Write the file to ${BUILD_FOLDER}/${BUILT_FILE_NAME} in place of the
+  clipboard, as when a paste failed once the clipboard was cleared:
+    $ npm run build apps-script -- --file
 
 Exit codes: 0 once the file is on the clipboard or written; 1 when a
 settings file is refused, DEX Screener's functions cannot be downloaded,
-checked or compiled, the keys cannot be opened, a service refuses its key,
+checked or compiled, a script's library cannot be compiled, the keys
+cannot be opened, a service refuses its key,
 the parts do not make one Apps Script project, the clipboard tool fails or
 the file cannot be written, or the arguments are wrong.`;
 
@@ -232,19 +239,26 @@ async function askDexScreener(run) {
 }
 
 /**
- * The parts of the file, with their text, in the order they run.
+ * The parts of the file, with their text, in the order they run: the
+ * menu, the libraries the scripts read, the scripts' files, and DEX
+ * Screener's part.
  *
  * @param {Object} run - The run (`runBuild`)
  * @param {?{text: string}} dexScreener - DEX Screener's part, or null for none
+ * @param {Array<{name: string, source: string, help: boolean}>} libraries - The libraries' parts (`libraryPart`)
  * @returns {Array<{name: string, source: string, help: boolean}>} The parts
  */
-function partsOf(run, dexScreener) {
-  const files = [MENU_FILE, ...run.scripts.flatMap((spec) => spec.files)];
-  const parts = files.map((file) => ({
+function partsOf(run, dexScreener, libraries) {
+  const fileOf = (file) => ({
     name: path.relative(REPO_TOP, file.path).split(path.sep).join("/"),
     source: fs.readFileSync(file.path, "utf8"),
     help: file.help === true,
-  }));
+  });
+  const parts = [
+    fileOf(MENU_FILE),
+    ...libraries,
+    ...run.scripts.flatMap((spec) => spec.files).map(fileOf),
+  ];
   if (dexScreener !== null) {
     const { repo, commit } = run.dexScreenerVersion;
     parts.push({
@@ -276,11 +290,9 @@ function preambleOf(run, parts) {
     " *",
     " * INSTALL",
     " *   In the spreadsheet: Extensions > Apps Script. Paste this whole text",
-    ` *   over the text of the script file ${APPS_SCRIPT_FILE}, save, and`,
-    " *   delete the files it replaces; the README's Install section, at the",
-    " *   url above, lists them. Then reload the spreadsheet: the Crypto Price",
-    " *   Fetchers menu appears, and its User Manual item says how to use each",
-    " *   function.",
+    ` *   over the text of the script file ${APPS_SCRIPT_FILE}, and save. Then`,
+    " *   reload the spreadsheet: the Crypto Price Fetchers menu appears, and",
+    " *   its User Manual item says how to use each function.",
     " *",
     " * THE PARTS, in the order they run, each after a comment naming it",
     ...parts.map((part) => ` *   - ${part.name}`),
@@ -299,8 +311,8 @@ function preambleOf(run, parts) {
  * asked, opens the keys, and joins the parts.
  *
  * @param {Object} run - The run (`runBuild`)
- * @returns {Promise<{text: string, holdsKeys: boolean, withDexScreener: boolean}>} The text, whether it holds a key, and whether DEX Screener's functions are in it
- * @throws {Error} When a script's shipped defaults or config.json break its Node version's schemas, DEX Screener's functions cannot be had, the keys cannot be opened, a service refuses its key, or the parts do not make one project
+ * @returns {Promise<{text: string, holdsKeys: boolean}>} The text, and whether it holds a key
+ * @throws {Error} When a script's shipped defaults or config.json break its Node version's schemas, DEX Screener's functions cannot be had, a script's library cannot be compiled, the keys cannot be opened, a service refuses its key, or the parts do not make one project
  */
 async function buildText(run) {
   const configs = run.scripts.map((spec) =>
@@ -334,7 +346,12 @@ async function buildText(run) {
     );
     values = layConfig(values, layConfig(configs[index], spec.keyConfig(keys)));
   }
-  const parts = partsOf(run, dexScreener);
+  const libraries = await Promise.all(
+    run.scripts
+      .flatMap((spec) => spec.libraries ?? [])
+      .map((library) => libraryPart(library)),
+  );
+  const parts = partsOf(run, dexScreener, libraries);
   const sections = parts
     .filter((part) => part.help)
     .map((part) => helpSection(part.source, part.name));
@@ -374,7 +391,7 @@ async function buildText(run) {
     values,
     required: dexScreener?.required ?? [],
   });
-  return { text, holdsKeys, withDexScreener };
+  return { text, holdsKeys };
 }
 
 /**
@@ -406,39 +423,19 @@ async function clipboardTool(run) {
   return findClipboardTool(run.computer);
 }
 
-/**
- * How to paste the file, for a person at the spreadsheet.
- *
- * @param {boolean} withDexScreener - Whether DEX Screener's functions are in the file
- * @returns {string} The steps, indented
- */
-function pasteSteps(withDexScreener) {
-  const replaced = withDexScreener
-    ? [...REPLACED_FILES, "DEX Screener's own file"]
-    : REPLACED_FILES;
-  const lines = [
-    `  1. In the spreadsheet: Extensions > Apps Script. Open the script file ${APPS_SCRIPT_FILE}`,
-    `     (Files, +, Script makes it; name it ${APPS_SCRIPT_FILE}), select all of its text,`,
-    "     paste over it, and save.",
-    `  2. Delete the script files it replaces, where the project has them: ${replaced.join(", ")}.`,
-  ];
-  if (!withDexScreener) {
-    lines.push(
-      "     DEX Screener's own file, if you keep it, sets an onOpen of its own, so either menu can be the one that appears;",
-      "     build again and press Enter at the first question to have DEX Screener's functions under this menu.",
-    );
-  }
-  lines.push(
-    "  3. Reload the spreadsheet: the Crypto Price Fetchers menu appears, and its User Manual item says how to use each function.",
-  );
-  return lines.join("\n");
-}
+/** How to paste the file, for a person at the spreadsheet: the steps, indented. */
+const PASTE_STEPS = [
+  `  1. In the spreadsheet: Extensions > Apps Script. Open the script file ${APPS_SCRIPT_FILE}`,
+  `     (Files, +, Script makes it; name it ${APPS_SCRIPT_FILE}), select all of its text,`,
+  "     paste over it, and save.",
+  "  2. Reload the spreadsheet: the Crypto Price Fetchers menu appears, and its User Manual item says how to use each function.",
+].join("\n");
 
 /**
  * Puts the file on the clipboard, says how to paste it, waits for Enter,
  * and clears the clipboard.
  *
- * @param {{text: string, withDexScreener: boolean}} built - The file
+ * @param {{text: string}} built - The file
  * @param {{command: string, args: string[]}} tool - The clipboard tool
  * @param {Object} run - The run (`runBuild`)
  * @returns {Promise<void>} Settles once the clipboard is cleared
@@ -447,7 +444,7 @@ async function copyFile(built, tool, run) {
   await run.copy(tool, built.text);
   const lines = built.text.split("\n").length;
   run.say(`The script, ${lines} lines, is on your clipboard.`);
-  run.say(pasteSteps(built.withDexScreener));
+  run.say(PASTE_STEPS);
   await run.ask("Press Enter once it is pasted, to clear the clipboard. ");
   await run.copy(tool, "");
   run.say("The clipboard is cleared.");
@@ -457,7 +454,7 @@ async function copyFile(built, tool, run) {
  * Writes the file to the build folder, readable by its owner alone,
  * having said first when the api keys in it go to disk in the clear.
  *
- * @param {{text: string, holdsKeys: boolean, withDexScreener: boolean}} built - The file
+ * @param {{text: string, holdsKeys: boolean}} built - The file
  * @param {Object} run - The run (`runBuild`)
  * @returns {void}
  */
@@ -476,17 +473,23 @@ function writeFile(built, run) {
   fs.chmodSync(target, 0o600);
   run.say(`${target}:`);
   run.say("  Open it in a text editor, select all of its text, and copy it.");
-  run.say(pasteSteps(built.withDexScreener));
+  run.say(PASTE_STEPS);
 }
 
 /**
- * Builds the file and hands it over.
+ * Builds the file and hands it over: on the clipboard, or to the build
+ * folder's file when asked for one or when there is no clipboard tool.
  *
  * @param {Object} run - The run (`runBuild`)
+ * @param {boolean} toFile - Whether `--file` asks for the file in place of the clipboard
  * @returns {Promise<number>} The exit code
  */
-async function buildAppsScript(run) {
+async function buildAppsScript(run, toFile) {
   const built = await buildText(run);
+  if (toFile) {
+    writeFile(built, run);
+    return 0;
+  }
   const tool = await clipboardTool(run);
   if (tool === null) writeFile(built, run);
   else await copyFile(built, tool, run);
@@ -560,12 +563,16 @@ export async function runBuild(argv, project, deps = {}) {
   program
     .command("apps-script")
     .description(
-      "gives every Sheets script of the repo as one file, with the saved api keys set in it, on the clipboard, with how to paste it into a spreadsheet",
+      "gives every Sheets script of the repo as one file, with the saved api keys set in it, on the clipboard or, with --file, in a file, with how to paste it into a spreadsheet",
+    )
+    .option(
+      "--file",
+      `write the file to ${BUILD_FOLDER}/${BUILT_FILE_NAME}, which only you can read, in place of the clipboard, and print its path; the api keys in it go to disk in the clear`,
     )
     .allowExcessArguments(false)
     .addHelpText("after", HELP_AFTER)
-    .action(async () => {
-      exitCode = await buildAppsScript(run);
+    .action(async (options) => {
+      exitCode = await buildAppsScript(run, options.file === true);
     });
   try {
     await program.parseAsync(argv);

@@ -139,7 +139,9 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     for (const name of [
       "src/crypto-price-fetchers-menu.gs",
       "crypto-price-fetchers/src/crypto-price-fetchers.gs",
+      "crypto-price-fetchers/src/crypto-price-fetchers-current.gs",
       "fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-tests.gs",
+      "ADDRESS_CHECKS: isEvmAddress, isSvmAddress, canonicalAddress, requestAddress of lib/address-styles.js, compiled with the packages it imports",
     ]) {
       assert.ok(file.includes(`\n// ${name}\n`), name);
     }
@@ -151,7 +153,21 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     assert.match(file, /\nCONFIG\.COINPAPRIKA_API_KEY = "paprika-key-2";\n/);
     assert.match(
       file,
-      /\nCONFIG\.API_KEY_PRIORITY = \["coingecko","coinpaprika","dextools","x1ninja"\];\n/,
+      /\nCURRENT_CONFIG\.COINGECKO_API_KEY = "gecko-key-1";\n/,
+    );
+    assert.match(file, /\nCURRENT_CONFIG\.COINGECKO_API_KEY_TYPE = "paid";\n/);
+    assert.match(
+      file,
+      /\nCURRENT_CONFIG\.MORALIS_API_KEY = "moralis-key-5";\n/,
+    );
+    assert.match(
+      file,
+      /\nCURRENT_CONFIG\.COINPAPRIKA_API_KEY = "paprika-key-2";\n/,
+    );
+    assert.match(file, /\nCURRENT_CONFIG\.SUPPORTED_TOKENS = \{"420":\{/);
+    assert.match(
+      file,
+      /\nCONFIG\.API_KEY_PRIORITY = \["coingecko","coinpaprika","dextools","x1ninja","moralis"\];\n/,
     );
     assert.match(file, /\nHELP_PAGE\.HTML = "<!DOCTYPE html>.*";\n$/);
     assert.match(
@@ -159,16 +175,12 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
       /^The script, \d+ lines, is on your clipboard\.$/m,
     );
     assert.match(result.stdout, /Extensions > Apps Script/);
-    assert.match(
-      result.stdout,
-      /getCryptoPriceFromCentralizedExchange-tests, DEX Screener's own file\./,
-    );
     assert.match(result.stdout, /The clipboard is cleared\./);
     assert.equal(result.questions.length, 2);
     assertNoKey(result.output);
   });
 
-  it("gives a file that loads as one Apps Script project, with the keys, the menu and the Help page set", async () => {
+  it("gives a file that loads as one Apps Script project, with the keys, the menu, the Help page and the User Manual set, and the address checks compiled in, which take an EVM address whose checksum fails and refuse what is no address", async () => {
     const result = await build(["apps-script"]);
     const context = loadBuilt(result.copies[0].text);
     const read = (expression) => vm.runInContext(expression, context);
@@ -177,6 +189,7 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     for (const name of [
       "onOpen",
       "dexToolsGetTokenPrice",
+      "getTokenCurrentPrice",
       "getCryptoPrice",
       "testGetCryptoPrice",
       "DEX_SCREENER_PAIR_PROP",
@@ -184,11 +197,29 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
       assert.equal(typeof context[name], "function", name);
     }
     assert.equal(context.DEX_SCREENER_PAIR_PROP(), 7);
+    assert.equal(
+      read(
+        'ADDRESS_CHECKS.isEvmAddress("0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eb48")',
+      ),
+      true,
+    );
+    const usdc = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
+    assert.equal(
+      read(
+        `ADDRESS_CHECKS.canonicalAddress(${JSON.stringify(usdc.toLowerCase())})`,
+      ),
+      usdc,
+    );
+    assert.match(
+      context.getTokenCurrentPrice("ether", "0xA0b86991"),
+      /^Unknown token "0xA0b86991"/,
+    );
     const help = read("USER_MANUAL_PAGE.HTML");
     assert.match(read("HELP_PAGE.HTML"), /Questions and answers/);
     for (const heading of [
       "The Crypto Price Fetchers menu",
       "Current prices: dexToolsGetTokenPrice and dexToolsGetTokenFDV",
+      "Current values from the ranked services: getTokenCurrentPrice and getTokenCurrentFDV",
       "Past prices: getCryptoPrice",
       "DEX Screener's functions",
     ]) {
@@ -196,7 +227,16 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     }
   });
 
-  it("answered n, leaves DEX Screener's functions and their help out, and says how to keep DEX Screener's own file", async () => {
+  it("lists the packages the address checks' part ships, ethers and @solana/addresses, as dependencies, which the gate's npm audit checks", () => {
+    const { dependencies } = JSON.parse(
+      fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+    );
+    for (const name of ["ethers", "@solana/addresses"]) {
+      assert.equal(typeof dependencies[name], "string", name);
+    }
+  });
+
+  it("answered n, leaves DEX Screener's functions and their help out", async () => {
     const result = await build(["apps-script"], {
       answer: (prompt) => (prompt.includes("DEX Screener") ? "n" : ""),
     });
@@ -205,8 +245,6 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     const file = result.copies[0].text;
     assert.ok(!file.includes("DEX_SCREENER_FUNCTIONS"));
     assert.ok(!file.includes("<h2>DEX Screener"));
-    assert.match(result.stdout, /either menu can be the one that appears/);
-    assert.ok(!result.stdout.includes("DEX Screener's own file."));
   });
 
   it("asks again on an answer that is neither y nor n, and takes y when the input ends", async () => {
@@ -321,7 +359,7 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     assert.deepEqual(result.copies, []);
   });
 
-  it("gives the scripts as committed, with only the shipped defaults, the order of priority and the Help page set, when no key is saved", async () => {
+  it("gives the scripts as committed, with only the shipped defaults, the orders of priority, the token list and the Help page set, when no key is saved", async () => {
     const result = await build(["apps-script"], {
       env: { API_KEYS_FILE_PATH: path.join(project.top, "no-such-keys.json") },
     });
@@ -330,18 +368,25 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     assertInOrder(file, [MENU_SOURCE, ...COMMITTED]);
     const block = file.slice(file.lastIndexOf("// ---"));
     const set = block.split("\n").filter((line) => / = /.test(line));
-    const shipped = APPS_SCRIPTS.flatMap((spec) =>
-      Object.entries(
+    const laidWithoutKeys = {
+      "crypto-price-fetchers": [
+        "CURRENT_CONFIG.SUPPORTED_TOKENS",
+        "CURRENT_CONFIG.PRIORITY",
+      ],
+      getPriceOfAnyCryptoAtAnyTime: ["CONFIG.API_KEY_PRIORITY"],
+    };
+    const laid = APPS_SCRIPTS.flatMap((spec) => [
+      ...Object.entries(
         JSON.parse(fs.readFileSync(spec.shippedConfigFile, "utf8")),
       ).flatMap(([name, fields]) =>
         Object.keys(fields).map((field) => `${name}.${field}`),
       ),
-    );
+      ...laidWithoutKeys[spec.name],
+    ]);
     assert.equal(
       set.map((line) => line.split(" = ")[0]).join(", "),
       [
-        ...shipped,
-        "CONFIG.API_KEY_PRIORITY",
+        ...laid,
         "USER_MANUAL_PAGE.HTML",
         "GET_STARTED_PAGE.HTML",
         "HELP_PAGE.HTML",
@@ -426,6 +471,22 @@ describe("npm run build apps-script, with no clipboard tool installed", () => {
     assert.equal(result.copies[0].tool, "wl-copy");
   });
 
+  it("with --file, writes the file readable by its owner alone on a desktop with a clipboard tool too, saying first that the keys go to disk in the clear, and copies nothing", async () => {
+    const file = path.join(project.top, BUILD_FOLDER, BUILT_FILE_NAME);
+    fs.rmSync(file, { force: true });
+    const result = await build(["apps-script", "--file"]);
+    assert.equal(result.exitCode, 0, result.output);
+    assert.deepEqual(result.copies, []);
+    const warning = result.stdout.indexOf("written to disk in the clear");
+    assert.ok(warning >= 0 && warning < result.stdout.indexOf(file));
+    assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+    assert.match(
+      fs.readFileSync(file, "utf8"),
+      /\nDEXTOOLS_CONFIG\.API_KEY = "dex-key-3";\n/,
+    );
+    assertNoKey(result.output);
+  });
+
   it("declined, says the keys go to disk in the clear, then writes the file readable by its owner alone", async () => {
     const result = await build(["apps-script"], {
       installed: ["apt"],
@@ -489,7 +550,7 @@ describe("npm run build apps-script, with no clipboard tool installed", () => {
         path.join(project.top, BUILD_FOLDER, BUILT_FILE_NAME),
         "utf8",
       ),
-      /\nCONFIG\.API_KEY_PRIORITY = \["coingecko","coinpaprika","dextools","x1ninja"\];\n/,
+      /\nCONFIG\.API_KEY_PRIORITY = \["coingecko","coinpaprika","dextools","x1ninja","moralis"\];\n/,
     );
   });
 });

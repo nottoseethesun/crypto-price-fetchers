@@ -46,18 +46,22 @@ the close, of the period around a time. It asks MEXC, CoinGecko and CoinPaprika 
 gives. It caches
 each price, and a lack of one for a shorter time, and its lock makes the calls of many cells take turns.
 
-The script is in three files, in this folder's `src/`, which work as
+The script is in four files, in this folder's `src/`, which work as
 one:
 
 - [`getPriceOfAnyCryptoAtAnyTime.gs`](src/getPriceOfAnyCryptoAtAnyTime.gs):
-  `=getCryptoPrice()`, its settings, the cache, and the requests the price
-  sources send, each sent again after a refusal as one too many.
+  `=getCryptoPrice()`, its settings and the cache.
+- [`getPriceOfAnyCryptoAtAnyTime-requests.gs`](src/getPriceOfAnyCryptoAtAnyTime-requests.gs):
+  the requests the price sources send, each sent again after a refusal as
+  one too many, within the time a call may use, and what a cell shows
+  when a request is cut short, or refused with Apps Script's error for its
+  daily quota of requests.
 - [`getPriceOfAnyCryptoAtAnyTime-sources.gs`](src/getPriceOfAnyCryptoAtAnyTime-sources.gs):
   the price sources.
 - [`getPriceOfAnyCryptoAtAnyTime-tests.gs`](src/getPriceOfAnyCryptoAtAnyTime-tests.gs):
   the tests to run from the Apps Script editor.
 
-The repo's build step, `npm run build apps-script`, puts the three files, with the repo's other Sheets scripts and the Crypto Price
+The repo's build step, `npm run build apps-script`, puts the four files, with the repo's other Sheets scripts and the Crypto Price
 Fetchers menu, which runs a spreadsheet's price cells again, in one file
 to paste into a spreadsheet, with the CoinGecko and
 CoinPaprika keys saved in the repo set at its end: see
@@ -68,7 +72,7 @@ a key. The menu's Refresh & freeze historical prices item runs a tab's
 
 The help section of the header of
 [`getPriceOfAnyCryptoAtAnyTime.gs`](src/getPriceOfAnyCryptoAtAnyTime.gs),
-which the spreadsheet shows under Crypto Price Fetchers > Help, says how
+which the spreadsheet shows under Crypto Price Fetchers > User Manual, says how
 to call the function; the rest of the header covers its settings and
 data sources.
 
@@ -154,7 +158,8 @@ Bitcoin's highest price in the period around 14:30, US Central time, on
 
 The repo's README, under
 [A Past Price](../README.md#a-past-price-getcryptoprice), describes every
-argument, and each message a cell shows in place of a price.
+argument, and when a cell shows a message in place of a price; the User
+Manual lists each message.
 
 ### crypto-price-filler.js
 
@@ -233,9 +238,9 @@ Each tool keeps its own list of the ids each service knows a token by:
 - **crypto-price-filler:** `supported-tokens.json`, which also names a
   pool token's contract and chains
 
-Current tokens: BTC, XMR, GRC, XTM (and any token listed on MEXC) in the
-Apps Script; BTC, GRC, XTM, XTZ and HEX on PulseChain (`phex`) in
-crypto-price-filler.
+Current tokens: BTC, XMR, GRC, XTM and any other coin MEXC lists, by its
+ticker, in the Apps Script; every token its `supported-tokens.json` lists,
+in crypto-price-filler.
 
 ## Contributing
 

@@ -26,6 +26,7 @@
 
 import { fetchWithRetries, requestSettings } from "./web-request.js";
 import { answerNumber } from "./answer-number.js";
+import { requestAddress } from "../lib/address-styles.js";
 
 /** DexTools' api. */
 export const DEXTOOLS_API_URL = "https://public-api.dextools.io";
@@ -68,7 +69,7 @@ export function dexToolsSettings(settings = {}) {
  * @throws {Error} When DexTools answers with an error status, gives no json or gives no price above 0, or a try runs out of time
  */
 export async function currentUsdPrice({ chain, token }, apiKey, settings) {
-  const url = `${settings.host}/${settings.plan}/${settings.version}/token/${chain}/${token}/price`;
+  const url = `${settings.host}/${settings.plan}/${settings.version}/token/${chain}/${requestAddress(token)}/price`;
   const response = await fetchWithRetries(
     url,
     {

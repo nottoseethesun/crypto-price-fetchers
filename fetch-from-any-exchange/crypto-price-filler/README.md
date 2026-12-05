@@ -41,8 +41,8 @@ It prices two kinds of token, each where it trades:
   HEX on PulseChain names none at MEXC. GeckoTerminal's candle of a minute
   or an hour gives no price before that minute or hour is over. The
   token's entry also names its contract and its chain's ids. The contract
-  is an EVM address in EIP-55's case or, on an SVM chain such as Solana or
-  X1, the token's mint, an SVM address.
+  is an EVM address, in any letter case, or, on an SVM chain such as Solana
+  or X1, the token's mint, an SVM address.
 
 The order of the sources, and what each gives, is in
 [The Order of the Filler's Sources](../../docs/price-determination-rules.md#the-order-of-the-fillers-sources).

@@ -1,10 +1,12 @@
 /**
- * Tests for bin/end-user/crypto-price-fetchers.js, the Node version of
- * crypto-price-fetchers/src/crypto-price-fetchers.gs.
+ * Tests for bin/end-user/crypto-price-fetchers.js, the Node version of the
+ * current-price script, crypto-price-fetchers/src/crypto-price-fetchers.gs
+ * and crypto-price-fetchers-current.gs.
  * @module test/crypto-price-fetchers.test
  *
  * The real `.gs` runs under the real runner. Its requests go to a stand-in
  * fetch (`helpers/stand-in-web.js`) that answers for DexTools and x1.ninja,
+ * and, in a test of current-price, CoinGecko,
  * so the tests ask nothing outside the computer. Each test opens
  * the script afresh, so its first request never waits for the script's
  * spacing of calls, 0.7 seconds after the last one; a test that makes
@@ -140,6 +142,33 @@ describe("openCryptoPriceFetchers", () => {
         );
       }
     });
+  });
+
+  it("gives a token's current price from the first service, in the order of priority for current values, that has one, and a symbol's from the repo's token list", async () => {
+    const fetch = standInFetch(({ url }) => {
+      if (url.includes("api.coingecko.com"))
+        return [{ current_price: 70000, fully_diluted_valuation: 1.4e12 }];
+      return answerAsDexToolsAndX1Ninja({ url, headers: {} });
+    });
+    const fetchers = await openCryptoPriceFetchers({
+      config: {},
+      apiKeys: { ...KEYS, currentPriority: ["dextools", "coingecko"] },
+      fetch,
+    });
+    try {
+      assert.equal(await fetchers.getTokenCurrentPrice("ether", TOKEN), 1.23);
+      assert.equal(
+        await fetchers.getTokenCurrentPrice("bitcoin", "btc"),
+        70000,
+      );
+      assert.equal(await fetchers.getTokenCurrentFDV("bitcoin", "btc"), 1.4e12);
+      assert.match(
+        await fetchers.getTokenCurrentPrice("ether", "no-such-token"),
+        /^Unknown token "no-such-token"/,
+      );
+    } finally {
+      await fetchers.close();
+    }
   });
 
   it("gives a token's FDV from DexTools", async () => {
@@ -371,6 +400,48 @@ describe("crypto-price-fetchers.js, the command line", () => {
     );
   });
 
+  it("prints current-price's number from the services in the order of priority for current values, opening the keys it sends", async () => {
+    const result = await run([
+      "current-price",
+      "ether",
+      TOKEN,
+      "--config",
+      configFile,
+    ]);
+    assert.deepEqual(printed(result), {
+      exitCode: 0,
+      stdout: "1.23\n",
+      stderr: "",
+    });
+    const priceRequest = result.fetch.requests.find((request) =>
+      request.url.endsWith("/price"),
+    );
+    assert.equal(priceRequest.headers["x-api-key"], "dextools-key");
+  });
+
+  it("takes on current-price an EVM address whose EIP-55 checksum fails, through the address checks the runner hands the script, and asks for it in lower case", async () => {
+    const flipped = "0x2b591e99afE9f32eAA6214f7B7629768c40eeb39";
+    const result = await run([
+      "current-price",
+      "ether",
+      flipped,
+      "--config",
+      configFile,
+    ]);
+    assert.deepEqual(printed(result), {
+      exitCode: 0,
+      stdout: "1.23\n",
+      stderr: "",
+    });
+    const priceRequest = result.fetch.requests.find((request) =>
+      request.url.endsWith("/price"),
+    );
+    assert.ok(
+      priceRequest.url.endsWith(`/${flipped.toLowerCase()}/price`),
+      priceRequest.url,
+    );
+  });
+
   it("prints a holding's sea creature size on stdout, with exit code 0, opening no key and asking nothing", async () => {
     const result = await run(["sea-creature-size", "0.0005"]);
     assert.equal(result.stdout, "🐬 Dabbing Dolphin\n");
@@ -438,8 +509,14 @@ describe("crypto-price-fetchers.js, the command line", () => {
     assert.equal(result.stderr, "");
   });
 
-  it("says, in its help and each command's, what a 0 it prints means, and lists the whole command's options in each command's", async () => {
-    for (const command of [[], ["price"], ["fdv"]]) {
+  it("says, in its help and each price command's, what a 0 it prints means, and lists the whole command's options in each command's", async () => {
+    for (const command of [
+      [],
+      ["price"],
+      ["fdv"],
+      ["current-price"],
+      ["current-fdv"],
+    ]) {
       const result = await run([...command, "--help"], {
         env: { API_KEYS_FILE_PATH: keyFile },
         ask: askNothing,

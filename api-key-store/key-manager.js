@@ -6,17 +6,21 @@
  * What:
  *
  * - With no command, it lists the services the project's settings name
- *   under `apiKeys` (`readNeededKeys`), numbered in their order of priority
- *   (`projectPriority`), each with its key "saved" or "not saved", a
+ *   under `apiKeys` (`readNeededKeys`), numbered: in their order of
+ *   priority, for a project that ranks one list; else in the order
+ *   `apiKeys` lists them in. Each has its key "saved" or "not saved", a
  *   saved key of a service whose keys come in types with its type, such
- *   as "saved, a paid plan's key", and asks for each key not saved; Enter
- *   alone skips one. Then, for two services or more, when the key file
- *   holds no order of priority that ranks exactly those services, it asks
- *   for one (`key-ranking.js`): where more than one service can do one
- *   job, a program asks them in that order.
+ *   as "saved, a paid plan's key", and it asks for each key not saved;
+ *   Enter alone skips one. Then, for each list the project ranks that
+ *   holds two services or more and has no order of priority saved that
+ *   ranks it, it asks for one (`key-ranking.js`): where more than one
+ *   service can do one job, a program asks them in that order. A project
+ *   ranks one list, its `apiKeys`, or, when its settings name
+ *   `priceServices`, a list for each job, current values, then historical
+ *   values (`projectPriorities`).
  * - `set <service>` asks for one key, in place of the one saved, and then
  *   for an order of priority when none is saved, as above.
- * - `rank` shows the order of priority and asks for a new one.
+ * - `rank` shows each list's order of priority and asks for a new one.
  * - `check-password` says whether the password in `API_KEYS_PASSWORD`
  *   opens every key saved. `bin/unlock-api-keys.sh` runs it before it keeps a
  *   password for a terminal.
@@ -71,9 +75,10 @@ import {
   keyFileFor,
   PROJECT_CONFIG_FILE,
   PROJECT_SHIPPED_FILE,
-  projectPriority,
+  projectPriorities,
   readNeededKeys,
 } from "./project-keys.js";
+import { PRICE_SERVICES } from "./price-services.js";
 import { SERVICES, serviceNamed } from "./services.js";
 
 /** What the help says after the commands. */
@@ -90,12 +95,16 @@ key in one form, a Demo key and a paid plan's key, each taken at an api of
 its own, so a CoinGecko key is checked as a Demo key, then as a paid plan's
 key, and saved with the type CoinGecko takes it as, which the list shows.
 
-The list numbers the services in their order of priority: where more than
-one can do one job, as CoinGecko and CoinPaprika can each give a past
-price, the programs ask them in that order. Until one is saved, they ask
-them in the order the project's apiKeys lists them in, in
-config-example.json or the config.json beside it, and the manager asks
-for an order, typed as the services' numbers, highest priority first.
+The services have an order of priority: where more than one can do one
+job, as CoinGecko and CoinPaprika can each give a past price, the
+programs ask them in that order. A project whose settings, in
+config-example.json or the config.json beside it, name priceServices has
+an order for each job, current values and historical values, of the
+services each lists there, and the list numbers the keys in the order
+apiKeys lists them in; else it has one order, of its apiKeys, and the list
+numbers the keys in it. Until an order is saved, the programs follow the
+order the settings list its services in, and the manager asks for one,
+typed as the services' numbers, highest priority first.
 
 Examples:
   List each service's key, saved or not, and ask for each one not saved,
@@ -110,7 +119,7 @@ Examples:
     $ npm run api-keys -- check-password
 
 Exit codes:
-  0  every key asked for is saved or skipped, and an order of priority is saved, unless the project lists fewer than two services; check-password: the password opens the keys
+  0  every key asked for is saved or skipped, and an order of priority is saved for each list of two services or more; check-password: the password opens the keys
   1  a key was not saved, the input ended before an order of priority was typed, the password does not open the keys, or the arguments were wrong`;
 
 /** What the help of `set` says after its arguments. */
@@ -124,17 +133,18 @@ Examples:
 
 Exit codes:
   0  the key is saved, or Enter alone was typed, which saves nothing and
-     leaves a key already saved as it was; and an order of priority is saved,
-     unless the project lists fewer than two services
+     leaves a key already saved as it was; and an order of priority is saved
+     for each list of two services or more
   1  the key was not saved, as when its service refuses it, the input ended
      before an order of priority was typed, or the project names no such service`;
 
 /** What the help of `rank` says after its usage. */
 const RANK_HELP_AFTER = `
 The services are shown numbered in their order of priority, the one saved
-or, before one is, the order the project's apiKeys lists them in. Type their numbers,
+or, before one is, the order the project's settings list them in. Type their numbers,
 highest priority first, such as 2 1 3 4 5, to save that order; Enter alone
-saves the order shown.
+saves the order shown. A project whose settings name priceServices has an
+order for each job, asked in turn: current values, then historical values.
 
 Examples:
   Put the second service first, keeping the others in turn:
@@ -142,8 +152,8 @@ Examples:
     (then type: 2 1 3 4 5)
 
 Exit codes:
-  0  an order of priority is saved, or the project lists fewer than two
-     services, which need none
+  0  an order of priority is saved for each list of two services or more,
+     or no list holds two, which need none
   1  the input ended before an order was typed, or the arguments were wrong`;
 
 /** What the help of `check-password` says after its usage. */
@@ -224,35 +234,80 @@ function keyState(file, service) {
 }
 
 /**
- * The services the project lists, in its order of priority
- * (`projectPriority`), and whether that order is the one saved.
+ * The lists the project ranks, each with its job, null for a project's
+ * single list, its services in its order of priority, and whether that
+ * order is the one saved (`projectPriorities`).
  *
  * @param {Object} run - The run (`runKeyManager`)
- * @returns {{services: Array<import('./services.js').Service>, saved: boolean}} The services, highest priority first, and whether the order is saved
+ * @returns {Array<{job: ?string, services: Array<{service: string, name: string}>, saved: boolean}>} The lists, in the order to ask for them
  * @throws {Error} When a settings file or the key file cannot be read, or breaks its schema
  */
-function rankedServices(run) {
-  const { services, saved } = projectPriority(run.projectTop, {
+function rankedLists(run) {
+  return projectPriorities(run.projectTop, {
     env: run.spec.env,
     known: run.known,
-  });
+  }).map((list) => ({
+    job: list.job,
+    saved: list.saved,
+    services: list.services.map((name) =>
+      list.job === null ? serviceNamed(name, run.known) : PRICE_SERVICES[name],
+    ),
+  }));
+}
+
+/**
+ * The services whose keys the list numbers: a project's single list, in
+ * its order of priority; else the services `apiKeys` lists, in its order.
+ *
+ * @param {Object} run - The run (`runKeyManager`)
+ * @param {Array<Object>} lists - The lists the project ranks (`rankedLists`)
+ * @returns {Array<import('./services.js').Service>} The services
+ */
+function listedServices(run, lists) {
+  const single = lists.find((list) => list.job === null);
+  return single === undefined
+    ? readNeededKeys(run.projectTop, run.known, run.spec.env)
+    : single.services;
+}
+
+/**
+ * What the question of a list's order of priority is handed: the key file
+ * and the way to reach the person, with the project's notes for the list:
+ * for its single list, the notes by service; for a job's, the notes the
+ * project gives under the job's name.
+ *
+ * @param {Object} run - The run (`runKeyManager`)
+ * @param {?string} job - The list's job, or null for the single list
+ * @returns {import('./key-ranking.js').RankingSpec} The spec
+ */
+function rankingFor(run, job) {
+  const forJob = job === null ? run.rankingNotes : run.rankingNotes[job];
   return {
-    services: services.map((name) => serviceNamed(name, run.known)),
-    saved,
+    ...run.ranking,
+    notes: typeof forJob === "object" && forJob !== null ? forJob : {},
   };
 }
 
 /**
- * Asks for an order of priority when the project lists two services or
- * more and none is saved for them (`key-ranking.js`).
+ * Asks for an order of priority of each list the project ranks that holds
+ * two services or more and has none saved (`key-ranking.js`), in turn,
+ * until the input ends.
  *
  * @param {Object} run - The run (`runKeyManager`)
  * @returns {Promise<number>} The exit code: 1 when the input ended before an order was typed
  */
 async function rankWhenUnranked(run) {
-  const ranked = rankedServices(run);
-  if (ranked.saved || ranked.services.length < 2) return 0;
-  return askPriority(run.ranking, ranked.services, false);
+  for (const list of rankedLists(run)) {
+    if (list.saved || list.services.length < 2) continue;
+    const exitCode = await askPriority(
+      rankingFor(run, list.job),
+      list.services,
+      false,
+      list.job,
+    );
+    if (exitCode !== 0) return exitCode;
+  }
+  return 0;
 }
 
 /**
@@ -272,37 +327,41 @@ async function enterKeysThenRank(run, services) {
 }
 
 /**
- * Lists the services the project uses, numbered in their order of
- * priority, each with its key saved or not, asks for each key not saved,
- * and then for an order of priority when none is saved.
+ * Lists the services the project uses, each with its key saved or not,
+ * numbered in their order of priority for a project that ranks one list,
+ * else in the order `apiKeys` lists them in; asks for each key not saved,
+ * and then for each order of priority not saved.
  *
  * @param {Object} run - The run (`runKeyManager`)
  * @returns {Promise<number>} The exit code
  */
 async function listAndAsk(run) {
-  const ranked = rankedServices(run);
-  if (ranked.services.length === 0) {
+  const lists = rankedLists(run);
+  const listed = listedServices(run, lists);
+  if (listed.length === 0) {
     run.io.stdout.write(
       "The project's apiKeys lists no service, so it keeps no api key.\n",
     );
     return 0;
   }
-  const width = Math.max(
-    ...ranked.services.map((service) => service.name.length),
-  );
+  const width = Math.max(...listed.map((service) => service.name.length));
+  const inOrder = lists.some((list) => list.job === null)
+    ? ", in their order of priority"
+    : "";
   run.io.stdout.write(
-    `Api keys of the services the project's apiKeys lists, in their order of priority, kept in ${run.spec.file}:\n`,
+    `Api keys of the services the project's apiKeys lists${inOrder}, kept in ${run.spec.file}:\n`,
   );
-  for (const [index, service] of ranked.services.entries()) {
+  for (const [index, service] of listed.entries()) {
     run.io.stdout.write(
       `  ${index + 1}. ${service.name.padEnd(width)}  ${keyState(run.spec.file, service)}\n`,
     );
   }
-  const missing = ranked.services.filter(
+  const missing = listed.filter(
     (service) => !hasEncryptedKey(run.spec.file, service.service),
   );
-  const ranks = ranked.services.length > 1;
-  if (missing.length === 0 && (ranked.saved || !ranks)) {
+  const ranks = lists.some((list) => list.services.length > 1);
+  const ranked = lists.every((list) => list.saved || list.services.length < 2);
+  if (missing.length === 0 && ranked) {
     const rankHint = ranks
       ? `; to change their order of priority: ${MANAGE_COMMAND} -- rank`
       : "";
@@ -327,21 +386,33 @@ function setOne(run, service) {
 }
 
 /**
- * Shows the services' order of priority and asks for a new one; a project
- * that lists fewer than two services needs none.
+ * Shows each list's order of priority and asks for a new one, in turn,
+ * until the input ends; a list of fewer than two services needs none.
  *
  * @param {Object} run - The run (`runKeyManager`)
  * @returns {Promise<number>} The exit code
  */
-function rankServices(run) {
-  const ranked = rankedServices(run);
-  if (ranked.services.length < 2) {
+async function rankServices(run) {
+  const all = rankedLists(run);
+  const lists = all.filter((list) => list.services.length > 1);
+  if (lists.length === 0) {
     run.io.stdout.write(
-      "The project's apiKeys lists fewer than two services, so they need no order of priority.\n",
+      all.some((list) => list.job !== null)
+        ? "Each of the project's lists of price services holds fewer than two, so none needs an order of priority.\n"
+        : "The project's apiKeys lists fewer than two services, so they need no order of priority.\n",
     );
     return 0;
   }
-  return askPriority(run.ranking, ranked.services, ranked.saved);
+  for (const list of lists) {
+    const exitCode = await askPriority(
+      rankingFor(run, list.job),
+      list.services,
+      list.saved,
+      list.job,
+    );
+    if (exitCode !== 0) return exitCode;
+  }
+  return 0;
 }
 
 /**
@@ -408,7 +479,7 @@ async function checkPassword(run) {
  * @param {Object} project - The project
  * @param {string} project.projectTop - Its top folder, which holds its settings files and the key file
  * @param {Object<string, import('./services.js').Service>} [project.known=SERVICES] - The services known
- * @param {Object<string, string>} [project.rankingNotes={}] - A line the question of the order of priority shows below the list of services, by the name `apiKeys` lists the service it is about under, for each service listed that has one, such as what ranking that service also ranks (`key-ranking.js`)
+ * @param {Object<string, *>} [project.rankingNotes={}] - Lines the question of an order of priority shows below the list of services, each for a service listed (`key-ranking.js`), such as what ranking that service also ranks: for a project's single list, a line by the service's name; for a project that ranks its price services for each job, such an object under each job's name, as `{ historical: { coingecko: "…" } }`
  * @param {Object} [deps] - What a test replaces
  * @param {Object<string, string>} [deps.env=process.env] - The environment, for `API_KEYS_PASSWORD` and `API_KEYS_FILE_PATH`
  * @param {function(string): Promise<string>} [deps.ask] - Answers the prompts for keys and passwords, in place of the terminal
@@ -437,10 +508,10 @@ export async function runKeyManager(argv, project, deps = {}) {
     spec,
     io,
     ask: deps.ask,
+    rankingNotes: project.rankingNotes ?? {},
     ranking: {
       file: spec.file,
       stderr: io.stderr,
-      notes: project.rankingNotes ?? {},
       askLine:
         deps.askLine ??
         ((prompt) =>
@@ -452,8 +523,8 @@ export async function runKeyManager(argv, project, deps = {}) {
     .name("manage-api-keys")
     .description(
       `Lists the api keys of the services the project's apiKeys names, in ${PROJECT_SHIPPED_FILE} or the ${PROJECT_CONFIG_FILE} beside it, each saved or not, ` +
-        "in their order of priority, asks for each one not saved, keeping it encrypted, " +
-        "and asks for an order of priority when none is saved.",
+        "numbered in their order of priority for a project that ranks one list, else in the order apiKeys lists them in; " +
+        "asks for each one not saved, keeping it encrypted, and asks for each order of priority not saved.",
     )
     .exitOverride()
     .configureOutput({

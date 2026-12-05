@@ -13,7 +13,9 @@
  * to the repo: every npm target and bin that
  * runs a JavaScript file, and every file that declares a command with
  * commander, must be in it, so a command line added later is held to the
- * rule as well. A fourth checks that the checks find what a help lacks.
+ * rule as well. A fourth checks that the checks find what a help lacks,
+ * and a fifth that `helpOf` and `helpIntoClosedPipe` run a command line
+ * with the environment it is given.
  */
 
 import { after, describe, it } from "node:test";
@@ -57,6 +59,8 @@ const COMMAND_LINES = Object.freeze([
   { file: "bin/end-user/crypto-price-fetchers.js", command: [] },
   { file: "bin/end-user/crypto-price-fetchers.js", command: ["price"] },
   { file: "bin/end-user/crypto-price-fetchers.js", command: ["fdv"] },
+  { file: "bin/end-user/crypto-price-fetchers.js", command: ["current-price"] },
+  { file: "bin/end-user/crypto-price-fetchers.js", command: ["current-fdv"] },
   {
     file: "bin/end-user/getPriceOfAnyCryptoAtAnyTime.js",
     command: [],
@@ -65,6 +69,7 @@ const COMMAND_LINES = Object.freeze([
   { file: "bin/end-user/backfill.js", command: [] },
   { file: "bin/end-user/summ-price-filler.js", command: [] },
   { file: "install/install-os-dependencies.js", command: [] },
+  { file: "util/dev-tools/current-services-check.js", command: [] },
   { program: "bash", file: "bin/unlock-api-keys.sh", command: [] },
 ]);
 

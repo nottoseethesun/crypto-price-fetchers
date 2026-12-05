@@ -13,12 +13,14 @@
  * flags every `object[name]`.
  *
  * no-secrets passes the strings that hold `PUBLIC_ADDRESSES`: addresses
- * on X1, written in base58, which look random to it but are public.
+ * on X1 and Solana, written in base58, which look random to it but are
+ * public.
  *
  * It passes over `dist/`, as the main lint does: the build step writes
  * the file to paste there when there is no clipboard, and that file holds
- * the api keys and the compiled code of DEX Screener, zod and lodash,
- * which are not this repo's.
+ * the api keys and compiled code: this repo's address checks, with ethers
+ * and `@solana/addresses`, and, when asked for, DEX Screener's, with zod
+ * and lodash.
  */
 
 import noSecrets from "eslint-plugin-no-secrets";
@@ -26,14 +28,17 @@ import security from "eslint-plugin-security";
 import noSecretLogging from "./eslint-rules/no-secret-logging.js";
 
 /**
- * Public addresses on X1 that the code names: the pool x1.ninja's check
- * of a key asks about, which the Sheets script's examples name too, and
- * the token and the pool of its in-editor test of an FDV on X1.
+ * Public addresses on X1 and Solana that the code names: the pool
+ * x1.ninja's check of a key asks about, which the Sheets script's examples
+ * name too, and the token and the pool of its in-editor test of an FDV on
+ * X1; and the Solana address the developer's check of the current-price
+ * services asks about as USDC's (`util/dev-tools/`).
  */
 const PUBLIC_ADDRESSES = [
   "CAJeVEoSm1QQZccnCqYu9cnNF7TTD2fcUA3E5HQoxRvR",
   "DQ6sApYPMJ8LwpvyUjthL7amykNBJ3fx5jZi2koN7vHb",
   "6oTV8xMRP6w592xK79Untuq8vqCttFDHZnw3bN5Suxry",
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
 ];
 
 export default [

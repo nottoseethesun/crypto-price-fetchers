@@ -2,13 +2,17 @@
  * getPriceOfAnyCryptoAtAnyTime-tests.gs: the tests of
  * getPriceOfAnyCryptoAtAnyTime.gs that run in Apps Script,
  * Google's platform for scripts that run inside its apps, against the real
- * services, from the editor's "Run" button: test, which runs them all,
- * testCoinGeckoUnderTheLock and testGetCryptoPrice.
+ * services, from the editor's "Run" button: test, the one to run, which
+ * runs the two others, testCoinGeckoUnderTheLock and testGetCryptoPrice,
+ * and sums them up. A case whose call gets the busy message or the daily
+ * quota's, as when Apps Script refuses the call's requests, is not
+ * checked: it neither passes nor fails, and the summaries name it.
  *
  * The repo's build step, `npm run build apps-script` (npm is the package
  * manager of Node, the program that runs JavaScript outside a browser),
  * joins it with
- * getPriceOfAnyCryptoAtAnyTime.gs and
+ * getPriceOfAnyCryptoAtAnyTime.gs,
+ * getPriceOfAnyCryptoAtAnyTime-requests.gs and
  * getPriceOfAnyCryptoAtAnyTime-sources.gs into the one file
  * pasted into a spreadsheet's Apps Script project; the sheet needs it for
  * nothing but these tests.
@@ -16,8 +20,39 @@
  * @see https://github.com/nottoseethesun/crypto-price-fetchers
  */
 
-// Declared in getPriceOfAnyCryptoAtAnyTime.gs, in the same project:
-/* global getCryptoPrice */
+// Declared in getPriceOfAnyCryptoAtAnyTime.gs and
+// getPriceOfAnyCryptoAtAnyTime-requests.gs, in the same project:
+/* global getCryptoPrice, EXCHANGE_BUSY_MESSAGES, EXCHANGE_QUOTA_MESSAGES */
+
+/**
+ * A test's verdicts: it passed, it failed, or the services gave it no
+ * answer to check.
+ */
+const CRYPTO_PRICE_TEST_VERDICTS = Object.freeze({
+  PASS: "PASS",
+  FAIL: "FAIL",
+  NOT_CHECKED: "NOT CHECKED",
+});
+
+/**
+ * Whether getCryptoPrice gave no answer of its own, but the message of a
+ * call the services gave no answer to: the busy one, or the daily
+ * quota's, as when Apps Script refuses the call's requests
+ * (EXCHANGE_BUSY_MESSAGES, EXCHANGE_QUOTA_MESSAGES). A case that gets one
+ * is not checked.
+ *
+ * @param {*} result - What getCryptoPrice gave
+ * @returns {boolean} Whether it is such a message
+ */
+function cryptoPriceTestUnanswered(result) {
+  return (
+    typeof result === "string" &&
+    [
+      ...Object.values(EXCHANGE_BUSY_MESSAGES),
+      ...Object.values(EXCHANGE_QUOTA_MESSAGES),
+    ].includes(result)
+  );
+}
 
 /** ============================================================================
  *                                 TESTS
@@ -30,7 +65,7 @@ function test() {
   console.log("══════════════════════════════════════════════════════════════");
   console.log("MASTER TEST SUITE - " + new Date().toISOString());
   console.log(
-    "getCryptoPrice, in three files: the function, its sources, and these tests",
+    "getCryptoPrice, in four files: the function, its requests, its sources, and these tests",
   );
   console.log(
     "══════════════════════════════════════════════════════════════\n",
@@ -41,13 +76,13 @@ function test() {
   // The lock's path first: it is quick
   results.push({
     name: "CoinGecko under the lock",
-    passed: testCoinGeckoUnderTheLock(),
+    verdict: testCoinGeckoUnderTheLock(),
   });
 
   // Run main price tests
   results.push({
     name: "Price Fetching",
-    passed: testGetCryptoPrice(),
+    verdict: testGetCryptoPrice(),
   });
 
   // Summary
@@ -56,11 +91,22 @@ function test() {
   );
   console.log("MASTER TEST SUMMARY");
   console.log("══════════════════════════════════════════════════════════════");
+  const { PASS, FAIL, NOT_CHECKED } = CRYPTO_PRICE_TEST_VERDICTS;
+  const marks = { [PASS]: "✓", [FAIL]: "✗", [NOT_CHECKED]: "–" };
   results.forEach((r) => {
-    console.log(`  ${r.passed ? "✓" : "✗"} ${r.name}`);
+    const unchecked =
+      r.verdict === NOT_CHECKED
+        ? ": not checked in full, as the services gave no answer"
+        : "";
+    console.log(`  ${marks[r.verdict]} ${r.name}${unchecked}`);
   });
-  const allPassed = results.every((r) => r.passed);
-  console.log(`\nOverall: ${allPassed ? "ALL PASSED" : "SOME FAILED"}`);
+  const verdicts = results.map((r) => r.verdict);
+  const overall = verdicts.includes(FAIL)
+    ? "SOME FAILED"
+    : verdicts.includes(NOT_CHECKED)
+      ? "NONE FAILED, SOME NOT CHECKED: run test again later"
+      : "ALL PASSED";
+  console.log(`\nOverall: ${overall}`);
   console.log("══════════════════════════════════════════════════════════════");
 }
 
@@ -68,10 +114,10 @@ function test() {
  * Prices GRC, for which the script asks MEXC nothing, so getCryptoPrice's lookup goes on
  * to CoinGecko while getCryptoPrice holds the script lock. CoinGecko's
  * step takes no lock of its own. The test passes when the call gives a
- * price, or the
- * message for no data.
+ * price, or the message for no data, and is not checked when it gets the
+ * busy message or the daily quota's (cryptoPriceTestUnanswered).
  *
- * @returns {boolean} Whether it passed
+ * @returns {string} The verdict, of CRYPTO_PRICE_TEST_VERDICTS
  */
 function testCoinGeckoUnderTheLock() {
   console.log("\n┌── CoinGecko, priced while getCryptoPrice holds the lock");
@@ -97,20 +143,28 @@ function testCoinGeckoUnderTheLock() {
   );
   console.log(`│ Duration: ${durationMs} ms`);
 
-  const passed =
+  const { PASS, FAIL, NOT_CHECKED } = CRYPTO_PRICE_TEST_VERDICTS;
+  let verdict = FAIL;
+  if (cryptoPriceTestUnanswered(result)) verdict = NOT_CHECKED;
+  else if (
     typeof result === "number" ||
-    (typeof result === "string" && result.includes("No data"));
-  console.log(`│ Status: ${passed ? "PASS" : "FAIL"}`);
+    (typeof result === "string" && result.includes("No data"))
+  )
+    verdict = PASS;
+  console.log(`│ Status: ${verdict}`);
   console.log(
     "└──────────────────────────────────────────────────────────────",
   );
 
-  return passed;
+  return verdict;
 }
 
 /**
- * Tests price fetching across multiple tokens and scenarios.
- * @returns {boolean} True if all tests pass
+ * Tests price fetching across multiple tokens and scenarios. A case is
+ * not checked when its call gets the busy message or the daily quota's
+ * (cryptoPriceTestUnanswered).
+ *
+ * @returns {string} The verdict, of CRYPTO_PRICE_TEST_VERDICTS: FAIL when a case failed, else NOT CHECKED when a case was not checked, else PASS
  */
 function testGetCryptoPrice() {
   console.log("\n┌── PRICE FETCHING TESTS");
@@ -182,6 +236,8 @@ function testGetCryptoPrice() {
       tz: "CST",
       mode: "high",
       expectedRange: null,
+      // With no CoinPaprika key, the message goes on about the key
+      expectedMessage: "No data available from any source",
     },
     {
       name: "Future date",
@@ -194,11 +250,14 @@ function testGetCryptoPrice() {
       tz: "CST",
       mode: "high",
       expectedRange: null,
+      expectedMessage: "No data available for future dates",
     },
   ];
 
+  const { PASS, FAIL, NOT_CHECKED } = CRYPTO_PRICE_TEST_VERDICTS;
   let passed = 0;
   const failedTests = [];
+  const uncheckedTests = [];
 
   testCases.forEach((test, index) => {
     console.log(`│`);
@@ -225,7 +284,12 @@ function testGetCryptoPrice() {
     console.log(`│   Time:   ${durationMs} ms`);
 
     let isPass = false;
-    if (test.expectedRange) {
+    const unanswered = cryptoPriceTestUnanswered(result);
+    if (unanswered) {
+      console.log(
+        "│   Not checked: the services gave no answer, busy or over the daily quota",
+      );
+    } else if (test.expectedRange) {
       if (typeof result === "number" && !isNaN(result)) {
         isPass =
           result >= test.expectedRange[0] && result <= test.expectedRange[1];
@@ -236,11 +300,13 @@ function testGetCryptoPrice() {
         console.log("│   Range: N/A (got string/error)");
       }
     } else {
-      isPass = typeof result === "string";
+      isPass =
+        typeof result === "string" && result.startsWith(test.expectedMessage);
       console.log(`│   Expected error: ${isPass ? "PASS" : "FAIL"}`);
     }
 
-    if (isPass) passed++;
+    if (unanswered) uncheckedTests.push(test.name);
+    else if (isPass) passed++;
     else failedTests.push(test.name);
 
     if (index < testCases.length - 1) {
@@ -249,18 +315,22 @@ function testGetCryptoPrice() {
     }
   });
 
-  const total = testCases.length;
-  const passRate = Math.round((passed / total) * 100);
-
   console.log(`│`);
-  console.log(`│ Summary: ${passed}/${total} passed (${passRate}%)`);
+  console.log(
+    `│ Summary: ${passed} passed, ${failedTests.length} failed, ${uncheckedTests.length} not checked, of ${testCases.length}`,
+  );
   if (failedTests.length > 0) {
     console.log(`│ Failed:`);
     failedTests.forEach((name) => console.log(`│   - ${name}`));
+  }
+  if (uncheckedTests.length > 0) {
+    console.log(`│ Not checked, as the services gave no answer:`);
+    uncheckedTests.forEach((name) => console.log(`│   - ${name}`));
   }
   console.log(
     "└──────────────────────────────────────────────────────────────",
   );
 
-  return failedTests.length === 0;
+  if (failedTests.length > 0) return FAIL;
+  return uncheckedTests.length > 0 ? NOT_CHECKED : PASS;
 }

@@ -1,11 +1,15 @@
 /**
  * Tests that guard fixed bugs of the current-price script,
- * `crypto-price-fetchers/src/crypto-price-fetchers.gs`, and of the menu,
+ * `crypto-price-fetchers/src/crypto-price-fetchers.gs` with
+ * `crypto-price-fetchers-current.gs`, and of the menu,
  * each running in the test's thread: a cell's own cache seconds, the
  * script's cache, the pool a cell names, what a request with no answer
  * gives and the time it keeps, what an answer with a status of 500 or
- * above gives, the wait for the script lock, and the
- * menu's Refresh. The repo's
+ * above gives, the wait for the script lock, the
+ * menu's Refresh, the busy message for a refusal as one too many from
+ * DexTools or x1.ninja, and, of getTokenCurrentPrice and
+ * getTokenCurrentFDV, the token list's entry of an address on two chains
+ * and DexTools' FDV in each field of its answer. The repo's
  * `docs/engineering.md` (Known Bugs) lists the other
  * files of fixed bugs' tests; a bug found later gets its test in
  * `known-bugs.test.js`, declared with `it.fails` while the bug is there,
@@ -17,19 +21,34 @@
  * `tests/helpers/sheets-script.js`, against a stand-in DexTools and
  * x1.ninja, and, for the wait, a script lock that is never free; the
  * menu's Refresh runs against the spreadsheet of
- * `test/helpers/stand-in-spreadsheet.js` at the repo's top.
+ * `test/helpers/stand-in-spreadsheet.js` at the repo's top. The ranked
+ * services' tests run the script's two files alone, with the address
+ * checks of `lib/address-styles.js` as the runner hands them, against a
+ * stand-in CoinGecko or DexTools; the tests of a refusal as one too many
+ * run them alone too, against a stand-in web that refuses every request
+ * with 429.
  */
 
 import { describe, it, expect } from "vitest";
 import {
+  ADDRESS_CHECKS,
   CUSTOM_FUNCTION_LIMIT_MS,
   busyLockService,
   loadSheetsScript,
   noResponse,
   reply,
 } from "./helpers/sheets-script.js";
-import { MENU_AND_DEXTOOLS_SCRIPTS } from "./helpers/regression-runs.js";
+import {
+  CURRENT_PRICE_SCRIPTS,
+  MENU_AND_DEXTOOLS_SCRIPTS,
+} from "./helpers/regression-runs.js";
 import { standInSpreadsheet } from "../../../test/helpers/stand-in-spreadsheet.js";
+
+/** USDC's contract on Ethereum. */
+const USDC = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
+
+/** HEX's contract, the same address on Ethereum and on PulseChain. */
+const HEX = "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39";
 
 describe("a cell's own cache seconds", () => {
   const token = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
@@ -64,7 +83,7 @@ describe("a cell's own cache seconds", () => {
     return { script, asked, kept };
   }
 
-  it("dexToolsGetTokenPrice and dexToolsGetTokenFDV refuse cache seconds outside 1 to 21600 with a message, asking DexTools nothing", () => {
+  it("dexToolsGetTokenPrice and dexToolsGetTokenFDV refuse cache seconds that are not a whole number from 1 to 21600 with a message, asking DexTools nothing", () => {
     const { script, asked } = scriptWithDexTools();
     for (const name of ["dexToolsGetTokenPrice", "dexToolsGetTokenFDV"]) {
       for (const seconds of [0, 21601, 2.5, "five"]) {
@@ -158,7 +177,7 @@ describe("the menu's Refresh", () => {
 describe("the current-price script, when a request gets no answer", () => {
   it("gives the script's error message, not 0", () => {
     const script = loadSheetsScript(MENU_AND_DEXTOOLS_SCRIPTS, () => {
-      throw new Error("Service invoked too many times for one day: urlfetch.");
+      throw new Error("Address unavailable: https://public-api.dextools.io");
     });
     expect(
       script.dexToolsGetTokenPrice(
@@ -170,7 +189,7 @@ describe("the current-price script, when a request gets no answer", () => {
 
   it("keeps the time of a request that got no answer", () => {
     const script = loadSheetsScript(MENU_AND_DEXTOOLS_SCRIPTS, () => {
-      throw new Error("Service invoked too many times for one day: urlfetch.");
+      throw new Error("Address unavailable: https://public-api.dextools.io");
     });
     script.dexToolsGetTokenPrice(
       "ether",
@@ -209,7 +228,7 @@ describe("the current-price script, when a service fails", () => {
   it("gives the script's error message, not 0, when a request gets no answer", () => {
     for (const [name, call] of Object.entries(CALLS)) {
       const script = loadSheetsScript(MENU_AND_DEXTOOLS_SCRIPTS, () =>
-        noResponse("Service invoked too many times for one day: urlfetch."),
+        noResponse("Request timed out"),
       );
       expect(call(script), name).toBe("⚠️ API error – check logs");
     }
@@ -241,4 +260,101 @@ describe("the current-price script, while other cells hold the script lock", () 
       );
     },
   );
+});
+
+describe("getTokenCurrentPrice and getTokenCurrentFDV, the ranked services", () => {
+  it("take the ids of the token list's entry for the chain the cell names, when an address is on two chains", () => {
+    const script = loadSheetsScript(
+      CURRENT_PRICE_SCRIPTS,
+      (url) => {
+        const ids = new URL(url).searchParams.get("ids");
+        return [{ current_price: ids === "hex" ? 0.002 : 0.0009 }];
+      },
+      {
+        config: {
+          CURRENT_CONFIG: {
+            PRIORITY: ["coingecko"],
+            SUPPORTED_TOKENS: {
+              phex: {
+                name: "HEX on PulseChain",
+                coingecko_id: "hex-pulsechain",
+                coinpaprika_id: null,
+                contract: HEX,
+                geckoterminal_network: "pulsechain",
+              },
+              hex: {
+                name: "HEX on Ethereum",
+                coingecko_id: "hex",
+                coinpaprika_id: null,
+                contract: HEX,
+                geckoterminal_network: "eth",
+              },
+            },
+          },
+        },
+        services: { ADDRESS_CHECKS },
+      },
+    );
+    expect(script.getTokenCurrentPrice("pulse", HEX)).toBe(0.0009);
+    expect(script.getTokenCurrentPrice("ether", HEX)).toBe(0.002);
+  });
+
+  it("read DexTools' FDV from every field dexToolsGetTokenFDV reads, its metrics' among them", () => {
+    for (const info of [
+      { fdv: 5000000 },
+      { fullyDilutedValue: 5000000 },
+      { fdvUsd: 5000000 },
+      { metrics: { fdv: 5000000 } },
+    ]) {
+      const script = loadSheetsScript(
+        CURRENT_PRICE_SCRIPTS,
+        (url) => (url.endsWith("/info") ? { data: info } : null),
+        {
+          config: { CURRENT_CONFIG: { PRIORITY: ["dextools"] } },
+          services: { ADDRESS_CHECKS },
+        },
+      );
+      expect(script.dexToolsGetTokenFDV("ether", USDC)).toBe(5000000);
+      expect(script.getTokenCurrentFDV("ether", USDC)).toBe(5000000);
+    }
+  });
+});
+
+describe("the current-price script, when DexTools or x1.ninja refuses a request as one too many (429)", () => {
+  /** Wrapped XNT's mint on X1, the same as Wrapped SOL's on Solana. */
+  const wxnt = "So11111111111111111111111111111111111111112";
+
+  /** Wrapped XNT's pool with USDC.X on X1. */
+  const x1Pool = "CAJeVEoSm1QQZccnCqYu9cnNF7TTD2fcUA3E5HQoxRvR";
+
+  /** The busy message a copy of the script without the menu gives. */
+  const busy = "⌛ Busy: ask again later";
+
+  /**
+   * Loads the current-price script's two files against a stand-in web that
+   * refuses every request as one too many.
+   *
+   * @param {Object<string, *>} [current={}] - Fields of CURRENT_CONFIG
+   * @returns {Object} The script
+   */
+  const refusingScript = (current = {}) =>
+    loadSheetsScript(CURRENT_PRICE_SCRIPTS, () => reply(429, {}), {
+      config: { CURRENT_CONFIG: current },
+      services: { ADDRESS_CHECKS },
+    });
+
+  it("dexToolsGetTokenPrice and dexToolsGetTokenFDV give the busy message, on X1 too", () => {
+    const script = refusingScript();
+    expect(script.dexToolsGetTokenPrice("ether", USDC)).toBe(busy);
+    expect(script.dexToolsGetTokenFDV("ether", USDC)).toBe(busy);
+    expect(script.dexToolsGetTokenPrice("x1", wxnt, x1Pool)).toBe(busy);
+    expect(script.dexToolsGetTokenFDV("x1", wxnt, x1Pool)).toBe(busy);
+  });
+
+  it("getTokenCurrentPrice and getTokenCurrentFDV give the busy message when no other service gives a number", () => {
+    const script = refusingScript({ PRIORITY: ["dextools"] });
+    expect(script.getTokenCurrentPrice("ether", USDC)).toBe(busy);
+    expect(script.getTokenCurrentFDV("ether", USDC)).toBe(busy);
+    expect(script.getTokenCurrentPrice("x1", wxnt, x1Pool)).toBe(busy);
+  });
 });

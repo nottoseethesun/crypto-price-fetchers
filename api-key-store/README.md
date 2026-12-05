@@ -40,18 +40,25 @@ each key, and saves it encrypted once its service takes it:
   `saved, a paid plan's key`. A program then sends the key where its type
   says.
 - Where more than one service can do one job, a program asks them in the
-  order of priority the owner ranked them in. The manager lists the
-  services numbered in that order, and, while the key file holds no order
-  that ranks exactly the services `apiKeys` lists, asks for one,
+  order of priority the owner ranked them in. A project ranks one list,
+  the services `apiKeys` lists; or, when its settings name
+  `priceServices`, a list for each job: current values, a price or an FDV
+  now, and historical values, a price at a past time, each of the price
+  services the programs ask to do it (`price-services.js`), DEX Screener,
+  which they ask without a key, among them. While the key file holds no order that ranks a
+  list's services, the manager asks for one, the services numbered,
   typed as those numbers, highest priority first, with Enter alone keeping
-  the order shown (`key-ranking.js`). As it asks, it shows, below the
+  the order shown (`key-ranking.js`). The list of keys is numbered in the
+  order of priority of a project that ranks one list, else in the order
+  `apiKeys` lists them in. As it asks, it shows, below the
   services, the note the project gives for each one listed, as this repo
   notes that with a paid plan's CoinGecko key, crypto-price-filler asks
   GeckoTerminal right before CoinGecko, so ranking CoinGecko ranks
   GeckoTerminal too
   ([The Order of the Filler's Sources](../docs/price-determination-rules.md#the-order-of-the-fillers-sources)).
   Until one is saved, a program asks
-  them in the order `apiKeys` lists them in (`projectPriority`).
+  them in the order the settings list them in: `apiKeys` for a single
+  list, and `priceServices`' list for a job's (`projectPriorities`).
 - The key and the password are typed at a prompt that shows nothing of what
   is typed. Neither is ever a command-line argument, which shell history
   would keep.
@@ -92,8 +99,10 @@ here DexTools':
 npm run api-keys -- set dextools
 ```
 
-The services' order of priority shown, numbered, and a new one saved,
-typed as those numbers, highest priority first, such as `2 1 3`:
+Each order of priority shown, numbered, and a new one saved, typed as
+those numbers, highest priority first, such as `2 1 3`; a project that
+names `priceServices` is asked for current values' order, then
+historical values':
 
 ```bash
 npm run api-keys -- rank
@@ -111,7 +120,9 @@ npm run api-keys -- check-password
 
 A key of a service whose
 keys come in types has its type beside it, in plain text, since a type is
-no secret, and so is the services' order of priority, under `priority`:
+no secret, and so are the services' orders of priority, under
+`priority`: a list, for a project that ranks one, or a list for each job,
+as here:
 
 ```json
 {
@@ -123,7 +134,10 @@ no secret, and so is the services' order of priority, under `priority`:
     "ciphertextHex": "…"
   },
   "coingeckoKeyType": "paid",
-  "priority": ["moralis", "coingecko", "coinpaprika"]
+  "priority": {
+    "current": ["dextools", "dexscreener", "coingecko", "moralis", "coinpaprika"],
+    "historical": ["moralis", "coingecko", "coinpaprika"]
+  }
 }
 ```
 
@@ -131,8 +145,10 @@ The store holds the file to its JSON Schema (`KEY_FILE_SCHEMA` in
 `key-file.js`) as it reads it and before it writes it: each key's entry
 an object, each type one its service gives, `"demo"` or `"paid"` for
 CoinGecko, a CoinGecko key saved with its type and a type with its key,
-the order of priority a list of services' names, each once, and no other
-entry. A file with a problem stops the program, with every
+the order of priority a list of services' names, each once, or such a
+list for each job, and no other entry. A single list in the file of a
+project that ranks a list for each job, as an earlier version saved, is
+read as its historical order. A file with a problem stops the program, with every
 problem listed, one line each, and the store writes no file its next read
 would refuse.
 
@@ -178,10 +194,12 @@ its own key manager and programs:
    });
    ```
 
-   A project may also give `rankingNotes`, a line for each service it
-   wants a note on, by the name `apiKeys` lists it under, which the
-   question of the order of priority shows below the list, as this repo's
-   `bin/end-user/manage-api-keys.js` gives one for CoinGecko.
+   A project may also give `rankingNotes`, lines the question of an order
+   of priority shows below the list, each for a service listed: by the
+   service's name, for a project's single list, or, for a project that
+   names `priceServices`, under each job's name, as this repo's
+   `bin/end-user/manage-api-keys.js` gives one for CoinGecko under
+   `historical`.
 
 4. As a program starts, open the keys it uses:
 
@@ -194,12 +212,14 @@ its own key manager and programs:
 
    A key of a service whose keys come in types comes with its type
    beside it, under the service's name and `KeyType`: with a CoinGecko key
-   saved, `keys.coingeckoKeyType` is `"demo"` or `"paid"`. `keys.priority`
-   is the services `apiKeys` lists, by name, highest priority first:
-   where more than one can do one job, ask them in that order. For the
-   rest of the run, `getApiKey(service)` gives the key,
-   `getApiKeyType(service)` its type, and `getApiKeyPriority()` the order
-   (`key-holder.js`).
+   saved, `keys.coingeckoKeyType` is `"demo"` or `"paid"`.
+   `keys.priority` is the order of priority for historical values, and
+   `keys.currentPriority` the one for current values, each the services'
+   names, highest priority first; for a project that ranks one list, both
+   are that list: where more than one can do one job, ask them in its
+   order. For the rest of the run, `getApiKey(service)` gives the key,
+   `getApiKeyType(service)` its type, and `getApiKeyPriority(job)` a job's
+   order, `"historical"` when no job is named (`key-holder.js`).
 
 A key a service refuses, or a password that does not open the keys, stops
 the run with an error whose `keyRefused` is true and whose message says
@@ -207,4 +227,5 @@ what to do.
 
 The tests are in `../test/api-key-store.test.js`,
 `../test/key-prompts.test.js`, `../test/key-services.test.js`,
-`../test/key-ranking.test.js` and `../test/key-manager.test.js`.
+`../test/key-ranking.test.js`, `../test/key-manager.test.js` and
+`../test/project-keys.test.js`.

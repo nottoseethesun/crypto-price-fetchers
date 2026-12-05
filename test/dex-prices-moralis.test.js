@@ -194,7 +194,7 @@ describe("tokenPairs and pairListingFirst", () => {
     };
   }
 
-  it("reads every page, by its cursor, with the key in its header only, and gives each pair's facts", async () => {
+  it("reads every page, by its cursor, with the key in its header only, asking for the token in lower case, and gives each pair's facts, each address in EIP-55's case", async () => {
     const { settings, fetch } = standIn(({ url }) =>
       new URL(url).searchParams.get("cursor") === "page-2"
         ? { cursor: null, pairs: [listed(PAIR_2, WPLS, HEX, 900)] }
@@ -208,17 +208,17 @@ describe("tokenPairs and pairListingFirst", () => {
     assert.deepEqual(pairs[0], {
       address: PAIR_1,
       label: "HEX/WPLS",
-      baseToken: HEX.toLowerCase(),
+      baseToken: HEX,
       liquidityUsd: 5000,
       inactive: false,
       tokens: [
-        { address: HEX.toLowerCase(), name: "HEX", symbol: "HEX" },
-        { address: WPLS.toLowerCase(), name: "Wrapped Pulse", symbol: "WPLS" },
+        { address: HEX, name: "HEX", symbol: "HEX" },
+        { address: WPLS, name: "Wrapped Pulse", symbol: "WPLS" },
       ],
     });
-    assert.equal(pairs[1].baseToken, WPLS.toLowerCase());
+    assert.equal(pairs[1].baseToken, WPLS);
     const first = new URL(fetch.requests[0].url);
-    assert.equal(first.pathname, `/api/v2.2/erc20/${HEX}/pairs`);
+    assert.equal(first.pathname, `/api/v2.2/erc20/${HEX.toLowerCase()}/pairs`);
     assert.deepEqual(Object.fromEntries(first.searchParams), {
       chain: "0x171",
     });
@@ -353,7 +353,7 @@ describe("pairCandles", () => {
     toSeconds: 1795219200,
   };
 
-  it("reads every page, by its cursor, and gives the candles oldest first, with the token Moralis priced", async () => {
+  it("reads every page, by its cursor, asking for the pool in lower case, and gives the candles oldest first, with the token Moralis priced in EIP-55's case", async () => {
     // The stand-in's pages, newest first, the second named by the first's cursor
     const { settings, fetch } = standIn(({ url }) =>
       new URL(url).searchParams.get("cursor") === "page-2"
@@ -373,7 +373,7 @@ describe("pairCandles", () => {
       STAND_IN_KEY,
       settings,
     );
-    assert.equal(tokenAddress, HEX.toLowerCase());
+    assert.equal(tokenAddress, HEX);
     assert.deepEqual(
       candles.map(({ seconds, close }) => [seconds, close]),
       [
@@ -383,7 +383,7 @@ describe("pairCandles", () => {
       ],
     );
     const first = new URL(fetch.requests[0].url);
-    assert.equal(first.pathname, `/api/v2.2/pairs/${POOL}/ohlcv`);
+    assert.equal(first.pathname, `/api/v2.2/pairs/${POOL.toLowerCase()}/ohlcv`);
     assert.deepEqual(Object.fromEntries(first.searchParams), {
       chain: "0x171",
       timeframe: "1d",

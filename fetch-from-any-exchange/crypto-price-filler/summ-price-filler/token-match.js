@@ -13,10 +13,11 @@
  *    chain. summ-csv's settings give the chain, by Summ's name for it, its
  *    GeckoTerminal id (`geckoterminalNetwork`), which must be the token's
  *    `geckoterminal_network`, and the contract must be the token's
- *    `contract`: in any letter case on a chain of the EVM style, whose hex
- *    means the same in either case, and exactly on one of the SVM style,
- *    whose base58 does not (`lib/address-styles.js`). No symbol is read
- *    for such a row.
+ *    `contract`, the two compared in their canonical form: on a chain of
+ *    the EVM style, whose hex means the same in either case, in EIP-55's
+ *    case, so any letter case matches; on one of the SVM style, whose
+ *    base58 does not, as written (`lib/address-styles.js`). No symbol is
+ *    read for such a row.
  * 2. A row that names no contract, such as one of a chain's own coin, PLS,
  *    or one on no chain, is matched by its Base Currency: the token
  *    listed under that symbol in lower case, such as `pls` or `btc`.
@@ -48,15 +49,15 @@ import { isBlank } from "../../../summ-csv/values.js";
  */
 
 /**
- * A contract in the form its chain's style compares: in lower case for a
- * style whose text means the same in either case, as written otherwise.
+ * A contract in its canonical form, in which contracts are compared and
+ * named: an EVM address in EIP-55's case, an SVM address as written.
  *
  * @param {string} contract - The contract
  * @param {string} style - The chain's style, a key of `ADDRESS_STYLES`
- * @returns {string} The contract, as compared
+ * @returns {string} The contract, in its canonical form
  */
 function comparedContract(contract, style) {
-  return ADDRESS_STYLES[style].caseFree ? contract.toLowerCase() : contract;
+  return ADDRESS_STYLES[style].canonicalAddress(contract);
 }
 
 /**
@@ -180,15 +181,11 @@ export function tokenOfRow(row, { chains, index, tokens }) {
     return {
       problem: `summ-csv/settings.json gives ${row.blockchain} no geckoterminalNetwork, by which a contract's token is found`,
     };
-  const key = index.get(
-    indexKey(
-      chain.geckoterminalNetwork,
-      comparedContract(row.contractAddress, chain.style),
-    ),
-  );
+  const contract = comparedContract(row.contractAddress, chain.style);
+  const key = index.get(indexKey(chain.geckoterminalNetwork, contract));
   if (key !== undefined) return { token: key };
   return {
-    problem: `no token in crypto-price-filler/supported-tokens.json has the contract ${row.contractAddress} on ${chain.geckoterminalNetwork}`,
+    problem: `no token in crypto-price-filler/supported-tokens.json has the contract ${contract} on ${chain.geckoterminalNetwork}`,
   };
 }
 

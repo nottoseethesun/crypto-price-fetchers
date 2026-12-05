@@ -4,8 +4,10 @@
  * `apiKeys`, from its shipped `config-example.json`, or from the owner's
  * `config.json` in their place, or from the file `PROJECT_CONFIG_FILE_PATH`
  * names in place of that one; the refusals of either file, a key of the
- * owner's that the shipped defaults do not hold among them; the key file's
- * name, and git's ignoring it; and this project's own list.
+ * owner's that the shipped defaults do not hold among them; the price
+ * services its settings list for each job, under `priceServices`, and
+ * their refusals; the key file's name, and git's ignoring it; and this
+ * project's own list.
  * @module test/project-keys.test
  *
  * Each project folder is a temp folder of its own
@@ -26,6 +28,7 @@ import {
   keyFileFor,
   projectConfigFileFor,
   readNeededKeys,
+  readPriceServices,
   SERVICES,
   unlockProjectKeys,
 } from "../api-key-store/index.js";
@@ -155,6 +158,57 @@ describe("a project's key list and key file", () => {
     assert.deepEqual(listedServices(top), ["coingecko"]);
   });
 
+  it("read the price services the shipped defaults rank for each job, a job's list of the owner's config.json in place of the shipped one, and none for a project whose defaults name no priceServices", () => {
+    const top = makeProject(["coingecko"], {
+      current: ["dextools", "coingecko"],
+      historical: ["coingecko"],
+    });
+    assert.deepEqual(readPriceServices(top, { env: {} }), {
+      current: ["dextools", "coingecko"],
+      historical: ["coingecko"],
+    });
+    fs.writeFileSync(
+      path.join(top, "config.json"),
+      JSON.stringify({
+        priceServices: { current: ["coingecko", "dexscreener"] },
+      }),
+    );
+    assert.deepEqual(readPriceServices(top, { env: {} }), {
+      current: ["coingecko", "dexscreener"],
+      historical: ["coingecko"],
+    });
+    assert.equal(
+      readPriceServices(makeProject(["coingecko"]), { env: {} }),
+      null,
+    );
+  });
+
+  it("refuse a price service its job does not have, a service named twice, a job no service does, and priceServices in the owner's config.json when the shipped defaults name none", () => {
+    const refusal = (shipped, own) => {
+      const top = makeProject(["coingecko"], shipped);
+      if (own !== undefined) {
+        fs.writeFileSync(path.join(top, "config.json"), JSON.stringify(own));
+      }
+      return () => readPriceServices(top, { env: {} });
+    };
+    assert.throws(
+      refusal({ historical: ["dextools"] }),
+      /config-example\.json → priceServices\.historical\[0\] must be a service that gives historical values: coingecko, coinpaprika, moralis; it is "dextools"$/,
+    );
+    assert.throws(
+      refusal({ current: ["coingecko", "coingecko"] }),
+      /config-example\.json → priceServices\.current must be the services the project ranks for current values, each once/,
+    );
+    assert.throws(
+      refusal({ future: ["coingecko"] }),
+      /config-example\.json → priceServices\.future is not a setting this tool reads$/,
+    );
+    assert.throws(
+      refusal(undefined, { priceServices: { current: ["coingecko"] } }),
+      /config\.json → priceServices is not a setting this tool reads$/,
+    );
+  });
+
   it("refuse to open a key the project's apiKeys does not list, so the manager offers every key a program uses", async () => {
     const top = makeProject(["coingecko"]);
     await assert.rejects(
@@ -167,7 +221,7 @@ describe("a project's key list and key file", () => {
     );
   });
 
-  it("list in this project's config-example.json the services its programs use, in the order of priority they keep until the owner ranks them", () => {
+  it("list in this project's config-example.json the services whose keys its programs use, in the order the key manager numbers them in", () => {
     assert.deepEqual(
       readNeededKeys(REPO_TOP, SERVICES, SHIPPED_ONLY).map(
         (service) => service.service,

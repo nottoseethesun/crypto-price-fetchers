@@ -12,11 +12,12 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
 
 | Topic | Its home |
 | --- | --- |
-| What each tool does for its user: install, run, configure | [README.md](README.md), and each tool's README: [crypto-price-fetchers/](crypto-price-fetchers/README.md), [fetch-from-any-exchange/](fetch-from-any-exchange/README.md), [crypto-price-filler](fetch-from-any-exchange/crypto-price-filler/README.md), [api-key-store/](api-key-store/README.md), [summ-csv/](summ-csv/README.md) |
+| What each tool does for its user: install, run, configure | [README.md](README.md), and each tool's README: [crypto-price-fetchers/](crypto-price-fetchers/README.md), [fetch-from-any-exchange/](fetch-from-any-exchange/README.md), [crypto-price-filler](fetch-from-any-exchange/crypto-price-filler/README.md), [api-key-store/](api-key-store/README.md), [summ-csv/](summ-csv/README.md), [util/migration/](util/migration/README.md) |
 | How the parts work and fit | [docs/architecture.md](docs/architecture.md) |
 | Which price each tool gives, and in what order it asks its sources | [docs/price-determination-rules.md](docs/price-determination-rules.md) |
 | The files, the programs in `bin/`, the gate, the tests and CI | [docs/engineering.md](docs/engineering.md) |
 | Every command, with its flags and an example | [docs/project-commands.md](docs/project-commands.md) |
+| How to run the developer's tools in `util/dev-tools/`, and read what they print | [docs/dev-tools.md](docs/dev-tools.md) |
 | The basic tools and terms | [docs/glossary.md](docs/glossary.md) |
 | The documentation audit | [docs/claude/CLAUDE-DOC-AUDIT.md](docs/claude/CLAUDE-DOC-AUDIT.md) |
 
@@ -51,7 +52,10 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
   `bin/unlock-api-keys.sh`, of which each keeps a copy that its tests hold
   to this one ([Projects That Use This One](docs/architecture.md#projects-that-use-this-one)).
 - `bin/`, with its subfolders, is the place for the app-level programs
-  that are run from a terminal, not for tools. `bin/end-user/` is for the
+  that are run from a terminal, not for tools; a developer's own tool,
+  run by hand with `node`, goes in `util/dev-tools/` (the owner's rule;
+  [docs/dev-tools.md](docs/dev-tools.md)).
+  `bin/end-user/` is for the
   app-level programs the app's end user runs, who is usually not its
   developer: typically a person at the keyboard, typing in a terminal (the
   owner's rule; [The Parts](docs/architecture.md#the-parts)). A program
@@ -59,6 +63,12 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
   writes its results in its `output/` folder, a folder for each kind of
   file; a test names its own files, in temp folders, and never writes in
   those folders ([Files on Disk](docs/engineering.md#files-on-disk)).
+- A function that reads an EVM or SVM address, from a cell, a command
+  line, a file, a settings file, a caller or a service, takes it in any
+  letter case, puts it in its canonical form at once, and holds, compares,
+  logs and writes only that form; a request to a service names an EVM
+  address in lower case (the owner's rule;
+  [Addresses](docs/architecture.md#addresses)).
 - No README names `bin/unlock-api-keys.sh` (the owner's rule):
   [docs/engineering.md](docs/engineering.md#unlock-api-keyssh) describes
   it, once.
@@ -76,8 +86,9 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
 - A name the security lint's `no-secret-logging` refuses because it
   sounds like a secret, but that holds none, is renamed, never excused
   ([Security Audits](docs/engineering.md#security-audits)).
-- Where more than one service with a key can do one job, the code asks
-  them in the owner's order of priority, through the any-time script's
+- Where more than one service can do one job, the code asks them in the
+  owner's order of priority for that job, current or historical values;
+  for historical values, through the any-time script's
   `sourcesInPriority`, which is written once
   ([The Order of the Sheet's Sources](docs/price-determination-rules.md#the-order-of-the-sheets-sources),
   [The Order of the Filler's Sources](docs/price-determination-rules.md#the-order-of-the-fillers-sources)).
@@ -117,8 +128,9 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
 
 - None of DEX Screener's code is ever committed here: its repo carries no
   license ([The Build Step](docs/architecture.md#the-build-step)).
-- zod and lodash ship in the built file, so `package.json` lists them as
-  dependencies, never as development packages
+- zod and lodash ship in the built file, with DEX Screener's functions,
+  and ethers and `@solana/addresses` with the address checks, so
+  `package.json` lists them as dependencies, never as development packages
   ([Packages That Ship in the Built File](docs/engineering.md#packages-that-ship-in-the-built-file)).
 
 ## Docs
@@ -169,6 +181,10 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
 - actionlint runs only from its author's release, pinned by SHA-256, never
   from an npm package that wraps it
   ([run-actionlint.js](docs/engineering.md#run-actionlintjs)).
+- No package's version is pinned, by `overrides` in `package.json` or
+  otherwise, unless that is needed to avoid a vulnerability of high
+  severity or worse, the level at which the gate's npm audit fails (the
+  owner's rule; [Security Audits](docs/engineering.md#security-audits)).
 - A default is written with `??` or an explicit check, never with `||`
   (`eslint-rules/no-or-default.js`; [Lint](docs/engineering.md#lint)).
 - `main` is protected, and a change reaches it by LP Ranger's eight steps

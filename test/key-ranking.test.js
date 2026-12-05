@@ -1,8 +1,10 @@
 /**
- * Tests for the services' order of priority: how the key manager asks for
- * it and saves it (`api-key-store/key-ranking.js`, `key-manager.js`), and
- * how a program gets it (`projectPriority` and `unlockProjectKeys`,
- * `project-keys.js`, and `getApiKeyPriority`, `key-holder.js`).
+ * Tests for the services' orders of priority: how the key manager asks for
+ * them and saves them (`api-key-store/key-ranking.js`, `key-manager.js`),
+ * and how a program gets them (`projectPriorities`, `projectPriority` and
+ * `unlockProjectKeys`, `project-keys.js`, and `getApiKeyPriority`,
+ * `key-holder.js`): one order, of a project's `apiKeys`, or, for a project
+ * whose settings name `priceServices`, one for each job.
  * @module test/key-ranking.test
  *
  * Each test's project folder and key file are in a temp folder of their
@@ -19,6 +21,7 @@ import {
   askPriority,
   getApiKeyPriority,
   loadEncryptedKey,
+  projectPriorities,
   projectPriority,
   saveEncryptedKey,
   savedPriority,
@@ -189,9 +192,129 @@ describe("a project's order of priority", () => {
         known: KNOWN,
         say: () => {},
       }),
-      { alpha: "a-key", priority: ["beta", "gamma", "alpha"] },
+      {
+        alpha: "a-key",
+        priority: ["beta", "gamma", "alpha"],
+        currentPriority: ["beta", "gamma", "alpha"],
+      },
     );
     assert.deepEqual(getApiKeyPriority(), ["beta", "gamma", "alpha"]);
+    assert.deepEqual(getApiKeyPriority("current"), ["beta", "gamma", "alpha"]);
+  });
+});
+
+describe("a project's orders of priority, when its settings name priceServices", () => {
+  /** The price services the stand-in project ranks for each job. */
+  const JOBS = Object.freeze({
+    current: ["dextools", "dexscreener", "coingecko"],
+    historical: ["moralis", "coingecko"],
+  });
+  let top;
+  let file;
+  let env;
+
+  beforeEach(() => {
+    top = makeProject(["alpha", "beta"], JOBS);
+    file = path.join(top, "api-keys.json");
+    env = { API_KEYS_FILE_PATH: file, API_KEYS_PASSWORD: "pw" };
+    setApiKeyPriority(null);
+    setApiKeyPriority(null, "current");
+  });
+
+  it("are one for each job, each the order priceServices lists until one is saved, then the one saved", () => {
+    assert.deepEqual(projectPriorities(top, { env, known: KNOWN }), [
+      { job: "current", services: JOBS.current, saved: false },
+      { job: "historical", services: JOBS.historical, saved: false },
+    ]);
+    savePriority(file, ["coingecko", "dextools", "dexscreener"], "current");
+    assert.deepEqual(projectPriorities(top, { env, known: KNOWN })[0], {
+      job: "current",
+      services: ["coingecko", "dextools", "dexscreener"],
+      saved: true,
+    });
+  });
+
+  it("read an earlier single list as the historical order, which ranks the historical services it holds, the others dropping out", () => {
+    savePriority(file, ["coingecko", "alpha", "moralis", "beta"]);
+    assert.deepEqual(projectPriorities(top, { env, known: KNOWN }), [
+      { job: "current", services: JOBS.current, saved: false },
+      { job: "historical", services: ["coingecko", "moralis"], saved: true },
+    ]);
+    assert.deepEqual(projectPriority(top, { env, known: KNOWN }), {
+      services: ["coingecko", "moralis"],
+      saved: true,
+    });
+  });
+
+  it("come with the keys a program opens, the historical one as priority and the current one as currentPriority, and are kept for the run, each for its job", async () => {
+    await saveEncryptedKey(file, "alpha", "a-key", "pw");
+    savePriority(file, ["coingecko", "moralis"], "historical");
+    assert.deepEqual(
+      await unlockProjectKeys({
+        projectTop: top,
+        services: ["alpha"],
+        env,
+        known: KNOWN,
+        say: () => {},
+      }),
+      {
+        alpha: "a-key",
+        priority: ["coingecko", "moralis"],
+        currentPriority: JOBS.current,
+      },
+    );
+    assert.deepEqual(getApiKeyPriority(), ["coingecko", "moralis"]);
+    assert.deepEqual(getApiKeyPriority("current"), JOBS.current);
+  });
+
+  it("are asked for in turn on rank, each named by its job, with the notes the project gives under the job's name, and saved each under its job", async () => {
+    const result = await runManager(
+      ["rank"],
+      {
+        projectTop: top,
+        known: KNOWN,
+        rankingNotes: {
+          historical: { coingecko: "Ranking CoinGecko ranks more." },
+        },
+      },
+      { env, askLine: typing(["2 1 3", ""]) },
+    );
+    assert.equal(result.exitCode, 0);
+    assert.match(
+      result.stderr,
+      /^No order of priority for current values \(a price or an FDV now\) is saved for these services\./,
+    );
+    assert.match(
+      result.stderr,
+      /No order of priority for historical values \(a price at a past time\) is saved for these services\.[^]* {2}2\. CoinGecko\nRanking CoinGecko ranks more\.\n/,
+    );
+    assert.equal(result.stderr.match(/Ranking CoinGecko/g).length, 1);
+    assert.deepEqual(savedPriority(file, "current"), [
+      "dexscreener",
+      "dextools",
+      "coingecko",
+    ]);
+    assert.deepEqual(savedPriority(file, "historical"), JOBS.historical);
+  });
+
+  it("are asked for after the keys, the list numbering the keys in apiKeys' order, each order only while none is saved", async () => {
+    savePriority(file, JOBS.current, "current");
+    const askLine = typing([""]);
+    const result = await runManager(
+      [],
+      { projectTop: top, known: KNOWN },
+      { env, ask: typing(["", ""]), askLine },
+    );
+    assert.match(
+      result.stdout,
+      /^Api keys of the services the project's apiKeys lists, kept in \S+:\n {2}1\. Alpha {2}not saved\n {2}2\. Beta {3}not saved\n$/,
+    );
+    assert.equal(askLine.asked.length, 1);
+    assert.match(
+      result.stderr,
+      /No order of priority for historical values \(a price at a past time\) is saved/,
+    );
+    assert.doesNotMatch(result.stderr, /for current values/);
   });
 });
 
@@ -328,6 +451,24 @@ describe("the key manager's order of priority", () => {
       exitCode: 0,
       stdout:
         "The project's apiKeys lists fewer than two services, so they need no order of priority.\n",
+      stderr: "",
+    });
+  });
+
+  it("rank asks nothing for a project whose lists of price services each hold fewer than two, and says so of those lists", async () => {
+    const lone = makeProject(["alpha", "beta"], {
+      current: ["dexscreener"],
+      historical: ["coingecko"],
+    });
+    const result = await runManager(
+      ["rank"],
+      { projectTop: lone, known: KNOWN },
+      { env: { API_KEYS_FILE_PATH: path.join(lone, "api-keys.json") } },
+    );
+    assert.deepEqual(result, {
+      exitCode: 0,
+      stdout:
+        "Each of the project's lists of price services holds fewer than two, so none needs an order of priority.\n",
       stderr: "",
     });
   });

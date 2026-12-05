@@ -30,8 +30,7 @@ import {
 import { closeExchangeSources } from "../sources/exchange.js";
 import { sourceOrder } from "../sources/price.js";
 import {
-  readNeededKeys,
-  SERVICES,
+  readPriceServices,
   setApiKey,
   setApiKeyPriority,
 } from "../../../api-key-store/index.js";
@@ -258,7 +257,7 @@ describe("the filler's sources", () => {
     ]);
   });
 
-  it("are asked, before a run opens its keys, in the order of priority the top config-example.json gives", async () => {
+  it("are asked, before a run opens its keys, in the order of priority for historical values the top config-example.json gives", async () => {
     const declared = await sourceOrder(false);
     expect(declared).toEqual([
       "Moralis",
@@ -268,9 +267,9 @@ describe("the filler's sources", () => {
       "CoinPaprika",
     ]);
     setApiKeyPriority(
-      readNeededKeys(REPO_TOP, SERVICES, {
-        PROJECT_CONFIG_FILE_PATH: `${REPO_TOP}no-such-config.json`,
-      }).map((service) => service.service),
+      readPriceServices(REPO_TOP, {
+        env: { PROJECT_CONFIG_FILE_PATH: `${REPO_TOP}no-such-config.json` },
+      }).historical,
     );
     expect(await sourceOrder(false)).toEqual(declared);
   });

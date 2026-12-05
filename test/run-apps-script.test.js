@@ -6,7 +6,8 @@
  * The requests go to a stand-in web server on this computer, through
  * Node's own fetch, or to a stand-in fetch (`helpers/stand-in-web.js`), so
  * the tests ask nothing outside the computer. The script is
- * `fixtures/runner-check.gs`.
+ * `fixtures/runner-check.gs`. Last, the runner's shipped defaults are
+ * read and held to their schema.
  */
 
 import { after, before, describe, it } from "node:test";
@@ -14,6 +15,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   openAppsScript,
   readOptions,
@@ -24,6 +26,11 @@ import { standInFetch, startStandInWeb } from "./helpers/stand-in-web.js";
 import { makeTempFolder, removeTempFolders } from "./helpers/temp-folders.js";
 
 const RUNNER_CHECK = new URL("./fixtures/runner-check.gs", import.meta.url);
+
+/** The repo's address checks, a module a test hands a script as a library. */
+const ADDRESS_STYLES_MODULE = fileURLToPath(
+  new URL("../lib/address-styles.js", import.meta.url),
+);
 
 /**
  * Opens the fixture with the options given, runs `use` on it, and closes it.
@@ -204,6 +211,30 @@ describe("openAppsScript, the script and its calls", () => {
     });
   });
 
+  it("hands the script each library named, a global that holds the functions named of a module", async () => {
+    const script = await openAppsScript(RUNNER_CHECK, {
+      libraries: [
+        {
+          global: "CHECKS",
+          module: ADDRESS_STYLES_MODULE,
+          names: ["isEvmAddress"],
+        },
+      ],
+    });
+    try {
+      assert.equal(
+        await script.call(
+          "isEvmByLibrary",
+          "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        ),
+        true,
+      );
+      assert.equal(await script.call("isEvmByLibrary", "0xA0b86991"), false);
+    } finally {
+      await script.close();
+    }
+  });
+
   it("fails a call to a function the script lacks", async () => {
     await withScript({}, async (script) => {
       await assert.rejects(script.call("missing"), /no function named missing/);
@@ -290,6 +321,17 @@ describe("openAppsScript, refusing to open", () => {
     );
   });
 
+  it("with a library whose module exports no function of a name given", async () => {
+    await assert.rejects(
+      openAppsScript(RUNNER_CHECK, {
+        libraries: [
+          { global: "CHECKS", module: ADDRESS_STYLES_MODULE, names: ["nope"] },
+        ],
+      }),
+      /address-styles\.js exports no function nope/,
+    );
+  });
+
   it("with options of the wrong kind", async () => {
     await assert.rejects(
       openAppsScript(RUNNER_CHECK, { fetch: "not a function" }),
@@ -303,6 +345,15 @@ describe("openAppsScript, refusing to open", () => {
       openAppsScript(RUNNER_CHECK, { config: ["not", "an", "object"] }),
       /config must be an object/,
     );
+    for (const libraries of [
+      "not a list",
+      [{ global: "1st", module: "m.js", names: ["f"] }],
+    ]) {
+      await assert.rejects(
+        openAppsScript(RUNNER_CHECK, { libraries }),
+        /libraries must be a list of \{global, module, names\}/,
+      );
+    }
     for (const requestTimeoutMs of [0, 2.5, 2147483648]) {
       await assert.rejects(
         openAppsScript(RUNNER_CHECK, { requestTimeoutMs }),

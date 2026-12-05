@@ -6,7 +6,9 @@
  * every problem listed; checks settings about to be written by the same
  * rule (`checkSettings`); and reads a tool's two settings files, its
  * shipped defaults with the owner's file laid over them
- * (`readLaidSettings`).
+ * (`readLaidSettings`); reads shipped defaults that may leave out the
+ * settings named optional (`readShippedSettings`); and lays one object of
+ * settings over another (`laySettings`).
  * @module test/settings-file.test
  *
  * The files are written in a temp folder of the tests' own
@@ -151,12 +153,12 @@ describe("checkSettings", () => {
     properties: { rpcUrl: KINDS.url },
   };
 
-  it("passes settings the schema finds no problem in", () => {
-    assert.equal(
+  it("passes settings the schema finds no problem in, and hands them back", () => {
+    assert.deepEqual(
       checkSettings({ rpcUrl: "https://rpc.test" }, SCHEMA, {
         name: "keys.json",
       }),
-      undefined,
+      { rpcUrl: "https://rpc.test" },
     );
   });
 
@@ -286,6 +288,45 @@ describe("readLaidSettings, a tool's shipped defaults with the owner's file laid
   });
 });
 
+describe("readShippedSettings, with settings the shipped defaults may leave out", () => {
+  const SCHEMA = {
+    type: "object",
+    properties: { apiKeys: KINDS.text, ranked: KINDS.wholeAbove0 },
+  };
+
+  it("requires every setting but those named optional, and holds an optional one to its kind when it is there", () => {
+    const shippedFile = write(
+      "config-example.json",
+      JSON.stringify({ apiKeys: "coingecko" }),
+    );
+    assert.throws(
+      () => readShippedSettings({ shippedFile, schema: SCHEMA }),
+      /config-example\.json → ranked is missing$/,
+    );
+    assert.deepEqual(
+      readShippedSettings({
+        shippedFile,
+        schema: SCHEMA,
+        optional: ["ranked"],
+      }),
+      { apiKeys: "coingecko" },
+    );
+    const withRanked = write(
+      "config-example.json",
+      JSON.stringify({ apiKeys: "coingecko", ranked: 0 }),
+    );
+    assert.throws(
+      () =>
+        readShippedSettings({
+          shippedFile: withRanked,
+          schema: SCHEMA,
+          optional: ["ranked"],
+        }),
+      /config-example\.json → ranked must be/,
+    );
+  });
+});
+
 describe("laySettings", () => {
   it("keeps a group's shipped fields when the settings laid over them hold the group with no value, as a program's own may", () => {
     assert.deepEqual(
@@ -293,6 +334,81 @@ describe("laySettings", () => {
         "CONFIG",
       ]),
       { CONFIG: { a: 1, b: 2 } },
+    );
+  });
+});
+
+describe("the addresses of a settings file", () => {
+  /** HEX's contract, in EIP-55's case. */
+  const HEX = "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39";
+
+  /** The wrapped-SOL mint, an SVM address. */
+  const WRAPPED_SOL = "So11111111111111111111111111111111111111112";
+
+  const SCHEMA = {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      contract: KINDS.contractAddress,
+      wallets: {
+        type: "object",
+        propertyNames: { type: "string", format: "eip55-address" },
+        additionalProperties: KINDS.text,
+        description: "the wallets' names, by address",
+      },
+      list: {
+        type: "array",
+        items: KINDS.contractAddress,
+        description: "a list of addresses",
+      },
+    },
+  };
+
+  it("are handed on in their canonical form, an EVM address in EIP-55's case, a value or a key, whatever case the file writes it in, and an SVM address as written", () => {
+    assert.deepEqual(
+      checkSettings(
+        {
+          contract: HEX.toLowerCase(),
+          wallets: { [`0x${HEX.slice(2).toUpperCase()}`]: "Mine" },
+          list: [WRAPPED_SOL, HEX.toLowerCase()],
+        },
+        SCHEMA,
+        { name: "config.json" },
+      ),
+      { contract: HEX, wallets: { [HEX]: "Mine" }, list: [WRAPPED_SOL, HEX] },
+    );
+  });
+
+  it("refuse an object that names one address twice, in different letter cases, with every other problem", () => {
+    assert.throws(
+      () =>
+        checkSettings(
+          {
+            wallets: { [HEX]: "Mine", [HEX.toLowerCase()]: "Mine too" },
+            colour: "red",
+          },
+          SCHEMA,
+          { name: "config.json" },
+        ),
+      (error) => {
+        assert.deepEqual(error.problems, [
+          `config.json → wallets names the address ${HEX} twice, in different letter cases`,
+          "config.json → colour is not a setting this tool reads",
+        ]);
+        return true;
+      },
+    );
+  });
+
+  it("are handed on in their canonical form by readSettingsFile, with no schema too", () => {
+    const file = path.join(makeTempFolder("settings-addresses"), "config.json");
+    fs.writeFileSync(file, JSON.stringify({ token: HEX.toLowerCase() }));
+    assert.deepEqual(readSettingsFile(file), { token: HEX });
+    assert.deepEqual(
+      readSettingsFile(file, {
+        schema: { type: "object", properties: { token: KINDS.address } },
+      }),
+      { token: HEX },
     );
   });
 });

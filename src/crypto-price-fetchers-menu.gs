@@ -11,7 +11,8 @@
  *   Script project. This file is that file's first
  *   part: the Crypto Price Fetchers menu, which `onOpen` builds each time
  *   the spreadsheet opens, and what its items do. They run the price cells
- *   again, clear cells stuck on #ERROR! or on a busy message, freeze
+ *   again, clear cells stuck on #ERROR!, a busy message or the daily
+ *   quota's message, freeze
  *   historical prices, keep a timer that runs busy cells again, and show
  *   the User Manual, a page the build makes from the help section below and
  *   those of the other scripts' headers, and Help, a page of questions and
@@ -20,58 +21,60 @@
  * <!-- HELP START -->
  * ## The Crypto Price Fetchers menu
  *
- * The menu appears each time the spreadsheet opens. Its items run again
- * the cells that call this file's price functions: `dexToolsGetTokenPrice`
- * and `dexToolsGetTokenFDV`, a token's price and fully diluted value now,
- * from DexTools, a service that prices tokens from the pools of
- * decentralized exchanges, or from x1.ninja, which does the same for X1;
- * `getCryptoPrice`, a token's price at a past time, from centralized
- * exchanges; and the `DEX_SCREENER_` functions of DEX Screener, a service
- * that lists the pairs of decentralized exchanges with their prices, when
- * the file includes them. When an item ends, a message at the bottom right
- * of the sheet says what it did.
+ * The menu appears each time the spreadsheet opens. Its items run the
+ * script's cells again: the cells whose formula calls one of these.
  *
- * - Clean up errors: runs again every cell, in every tab, whose own formula
- *   calls `dexToolsGetTokenPrice`, `dexToolsGetTokenFDV`, `getCryptoPrice`
- *   or a `DEX_SCREENER_` function, and that shows `#ERROR!` or a busy
- *   message, such as `⌛ Busy: Clean up errors`. A cell that shows `#ERROR!`
- *   only because it reads such a cell clears once that cell has run again.
- * - Refresh: runs again every cell, in every tab, that calls
- *   `dexToolsGetTokenPrice`, `dexToolsGetTokenFDV` or a `DEX_SCREENER_`
- *   function. The scripts keep some answers for a time and give them
- *   again when asked within it: a DexTools or x1.ninja price or FDV above
- *   0 for 5 minutes, as the script is written, or for the seconds the
- *   cell's fourth argument gives; a 0, an error or a busy message is asked
- *   for again. So such a cell shows a value at most that old. Cells that
- *   call `getCryptoPrice`, a price at a past time, are left as they are.
+ * - `dexToolsGetTokenPrice` or `dexToolsGetTokenFDV`: a token's price or
+ *   fully diluted value (FDV) now, from DexTools, or from x1.ninja on X1.
+ * - `getTokenCurrentPrice` or `getTokenCurrentFDV`: the same, from the
+ *   first of the price services, in your order of priority, that has it.
+ * - `getCryptoPrice`: a coin's price at a past time.
+ * - A `DEX_SCREENER_` function, when the file includes DEX Screener's
+ *   functions.
+ *
+ * When an item ends, a message at the bottom right of the sheet says what
+ * it did. The first time you choose an item, you are asked to approve
+ * what the script may do: approve it once.
+ *
+ * ### The items
+ *
+ * - Clean up errors: runs again each of those cells, in every tab, that
+ *   shows `#ERROR!`, a busy message (`⌛ Busy: …`) or the daily quota's
+ *   message (`⌛ Daily request quota used up: …`). A cell that shows
+ *   `#ERROR!` only because it reads such a cell clears once that cell has
+ *   run again.
+ * - Refresh: runs again each cell, in every tab, that asks for a price now
+ *   or calls a `DEX_SCREENER_` function. The script keeps a price or FDV
+ *   now above 0 for 5 minutes as shipped (the CACHE_SECONDS setting), or
+ *   for the seconds the cell's fourth argument gives, and gives it again
+ *   when asked within that time; a 0 or a message is asked for again. So a
+ *   refreshed price-now cell shows a value at most that old. Cells that call `getCryptoPrice` are left as they are.
  * - Refresh & freeze historical prices (this tab): on the tab you are on,
- *   runs every cell that calls `getCryptoPrice` again, then replaces each
+ *   runs again each cell that calls `getCryptoPrice`, then replaces each
  *   formula that gave a number with that number. A cell that gave a
- *   message or an error keeps its formula, for another run.
- * - Retry busy cells by itself is 🟢 ON (turn off), or is 🔴 OFF (turn on): the
- *   item says whether its timer is on, and choosing it changes that. While
- *   the timer is on, every 5 minutes it does what Clean up errors does,
- *   with no one choosing anything, and a busy cell shows
- *   `⌛ Busy: retrying by itself` until then. The timer goes on by itself
- *   the first time you choose any item, once you have approved what the
- *   script may do.
+ *   message or an error keeps its formula. Refresh & freeze, under Past
+ *   prices, says when a tab is ready for it.
+ * - Retry busy cells by itself is 🟢 ON (turn off), or 🔴 OFF (turn on):
+ *   says whether its timer is on; choose it to change that. While the timer
+ *   is on, every 5 minutes it does what Clean up errors does, and a busy
+ *   cell shows `⌛ Busy: retrying by itself` until then. In the hour after
+ *   Apps Script refuses a request for its daily quota, the timer runs no
+ *   cell. The timer goes on by itself the first time you choose any item,
+ *   once you have approved what the script may do.
  * - User Manual: shows this page.
  * - How To Get Started: shows what to do once for a spreadsheet. Until it
- *   has been shown once, each opening of the spreadsheet shows it, or a
- *   message at the bottom right that names it.
+ *   has been shown once, the spreadsheet shows it, or a message that names
+ *   it, each time it opens.
  * - Help: shows questions and their answers.
  *
- * The first time you choose an item, you are asked to approve what the
- * script may do: approve once.
+ * ### How a cell runs again
  *
- * ### Why a cell shows #ERROR! and how it clears
- *
- * Clean up errors and Refresh run a cell again by editing its formula: each
- * adds a `!` to the end of the formula, and a second later puts back the
- * formula as you typed it. They work on 20 cells at a time, and wait for
- * those results before the next 20. A cell whose formula changes while they
- * run, for example because you sort the tab, is left alone and named in the
- * message.
+ * Clean up errors and Refresh run a cell again by editing its formula. Each
+ * adds a `!` to the end of the formula, which breaks it, and a second later
+ * puts back the formula as you typed it.
+ * They work on 20 cells at a time, and wait for those results before the
+ * next 20. A cell whose formula changes while they run, as when you sort
+ * the tab, is left alone and named in the message.
  * <!-- HELP END -->
  *
  * HOW THE ITEMS WORK
@@ -81,17 +84,21 @@
  *     the tabs that hold calls (`getDisplayValues`). A formula counts when
  *     it calls one of `PRICE_CALLS`' functions, whatever the case of its
  *     name.
- *   - Clean up errors takes the cells that show `#ERROR!` or a busy
- *     message. The busy messages are the other scripts' own constants,
- *     `DEXTOOLS_BUSY_MESSAGES` and `EXCHANGE_BUSY_MESSAGES`, which the built
+ *   - Clean up errors takes the cells that show `#ERROR!`, a busy message
+ *     or the daily quota's message. Those messages are the other scripts'
+ *     own constants, `DEXTOOLS_BUSY_MESSAGES`, `EXCHANGE_BUSY_MESSAGES`,
+ *     `DEXTOOLS_QUOTA_MESSAGES` and `EXCHANGE_QUOTA_MESSAGES`, which the built
  *     file declares after this part, so they are read when the item runs
  *     (`stuckDisplays_`), never as this file loads, with the two a cell
  *     of an earlier build can still show (`EARLIER_BUSY_MESSAGES`).
  *   - Retry busy cells by itself keeps a timer, a time-driven trigger of
  *     the project, that runs `retryBusyCells` every `RETRY_EVERY_MINUTES`:
- *     what Clean up errors does, with its message in the log only. While
- *     the timer is on, the script property `RETRY_PROPERTY` is "on", which
- *     the price scripts read to choose their busy message.
+ *     what Clean up errors does, with its message in the log only, save
+ *     while the price scripts keep Apps Script's refusal for its daily
+ *     quota of requests (`EXCHANGE_QUOTA_CACHE_KEY`, in the script cache):
+ *     the timer then runs no cell until the refusal is no longer kept. While the
+ *     timer is on, the script property `RETRY_PROPERTY` is "on", which the
+ *     price scripts read to choose their busy and quota messages.
  *   - A cell runs again when its formula is broken and put back
  *     (`rerunInBlocks_`), in blocks of `MENU_CONFIG.BLOCK_SIZE`. Before each
  *     write, the cell's formula is read again, so a cell that changed, as
@@ -122,7 +129,7 @@
  *
  *   No Node version of the scripts loads this file, since nothing here
  *   gives a price. The repo's tests load it, with the scripts whose busy
- *   messages it reads, against a stand-in of the spreadsheet
+ *   and daily quota messages it reads, against a stand-in of the spreadsheet
  *   (`test/helpers/stand-in-spreadsheet.js`).
  *
  * PROJECT & LICENSE INFORMATION
@@ -132,9 +139,9 @@
  */
 
 // Declared in crypto-price-fetchers.gs and
-// getPriceOfAnyCryptoAtAnyTime.gs, which the built file holds
+// getPriceOfAnyCryptoAtAnyTime-requests.gs, which the built file holds
 // after this part:
-/* global DEXTOOLS_BUSY_MESSAGES, EXCHANGE_BUSY_MESSAGES */
+/* global DEXTOOLS_BUSY_MESSAGES, EXCHANGE_BUSY_MESSAGES, DEXTOOLS_QUOTA_MESSAGES, EXCHANGE_QUOTA_MESSAGES, EXCHANGE_QUOTA_CACHE_KEY */
 
 /* ─────────────────────────────────────────────────────────────────────────────
    SETTINGS
@@ -186,7 +193,8 @@ const HELP_PAGE = { HTML: UNBUILT_PAGE_HTML };
 
 /**
  * The script property that is "on" while the timer of Retry busy cells by
- * itself is on. The price scripts read it to choose their busy message.
+ * itself is on. The price scripts read it to choose their busy and daily
+ * quota messages.
  */
 const RETRY_PROPERTY = "retryBusyCells";
 
@@ -221,7 +229,7 @@ const EARLIER_BUSY_MESSAGES = Object.freeze([
 
 /** A call of a function that gives a current value. */
 const CURRENT_CALLS =
-  /\b(?:dexToolsGetTokenPrice|dexToolsGetTokenFDV|DEX_SCREENER_\w*)\s*\(/i;
+  /\b(?:dexToolsGetTokenPrice|dexToolsGetTokenFDV|getTokenCurrentPrice|getTokenCurrentFDV|DEX_SCREENER_\w*)\s*\(/i;
 
 /** A call of the function that gives a price at a past time. */
 const HISTORICAL_CALLS = /\bgetCryptoPrice\s*\(/i;
@@ -373,7 +381,7 @@ function toggleRetryBusyCells() {
   buildMenu_();
   SpreadsheetApp.getActiveSpreadsheet().toast(
     on
-      ? `On. Every ${RETRY_EVERY_MINUTES} minutes, each cell that shows a busy message or #ERROR! runs again.`
+      ? `On. Every ${RETRY_EVERY_MINUTES} minutes, each cell that shows a busy message, the daily quota's message or #ERROR! runs again; no cell runs in the hour after Apps Script's refusal for its daily quota.`
       : "Off. A busy cell waits for Clean up errors.",
     "Retry busy cells by itself",
     10,
@@ -425,11 +433,18 @@ function startRetryTimerOnce_() {
 
 /**
  * What the timer of Retry busy cells by itself runs: what Clean up errors
- * does, with its message in the log only.
+ * does, with its message in the log only; nothing while the price scripts
+ * keep Apps Script's refusal for its daily quota.
  *
  * @return {void}
  */
 function retryBusyCells() {
+  if (CacheService.getScriptCache().get(EXCHANGE_QUOTA_CACHE_KEY) !== null) {
+    console.log(
+      "Retry busy cells by itself: the price scripts keep Apps Script's refusal for its daily quota, so no cell runs again this time",
+    );
+    return;
+  }
   const sheets = SpreadsheetApp.getActiveSpreadsheet().getSheets();
   const stuck = stuckDisplays_();
   runItem_(null, "Retry busy cells by itself", sheets, () =>
@@ -439,7 +454,8 @@ function retryBusyCells() {
 
 /**
  * The Clean up errors item: runs again every cell, in every tab, that
- * calls one of the price functions and shows #ERROR! or a busy message.
+ * calls one of the price functions and shows #ERROR!, a busy message or
+ * the daily quota's message.
  *
  * @return {void}
  */
@@ -531,7 +547,7 @@ function freezeHistoricalPrices() {
 
 /**
  * What a cell shows when it needs to run again: Sheets' error, or one of
- * the price scripts' busy messages.
+ * the price scripts' busy messages or daily quota's messages.
  *
  * @return {string[]} The texts
  */
@@ -540,6 +556,8 @@ function stuckDisplays_() {
     ERROR_DISPLAY,
     ...Object.values(DEXTOOLS_BUSY_MESSAGES),
     ...Object.values(EXCHANGE_BUSY_MESSAGES),
+    ...Object.values(DEXTOOLS_QUOTA_MESSAGES),
+    ...Object.values(EXCHANGE_QUOTA_MESSAGES),
     ...EARLIER_BUSY_MESSAGES,
   ];
 }

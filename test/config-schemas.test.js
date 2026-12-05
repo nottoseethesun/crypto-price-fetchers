@@ -11,7 +11,9 @@
  * held to its schemas and to the values written in its script, and the apis and
  * headers the key store checks CoinGecko's keys at to those the any-time
  * script sends them to. A config.json is then checked against the schemas
- * as the runner and the build check it.
+ * as the runner and the build check it. Last, each script's order of
+ * priority, as committed, is held to the one the top config-example.json
+ * lists under `priceServices`.
  */
 
 import { after, before, describe, it } from "node:test";
@@ -22,7 +24,7 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import {
   COINGECKO_KEY_TYPES,
-  readNeededKeys,
+  readPriceServices,
   SERVICES,
   typeEntryName,
 } from "../api-key-store/index.js";
@@ -37,7 +39,7 @@ import { loadAppsScript } from "../apps-script-runner/load-apps-script.js";
 import { KINDS } from "../lib/settings-schema.js";
 import { makeTempFolder, removeTempFolders } from "./helpers/temp-folders.js";
 
-/** The repo's top folder, whose config.json lists the services. */
+/** The repo's top folder, whose config-example.json lists the services. */
 const REPO_TOP = fileURLToPath(new URL("..", import.meta.url));
 
 /** The fixture script the check's own tests run on. */
@@ -81,10 +83,11 @@ function writtenConfig(script, name) {
 /**
  * The keys a run opens for the services given, as `unlockProjectKeys`
  * gives them: each "key", and, beside the key of a service whose keys come
- * in types, its first type; and the services' order of priority.
+ * in types, its first type; and the services' orders of priority, for
+ * historical and current values.
  *
  * @param {string[]} services - The services, as config.json names them
- * @returns {Object<string, *>} The keys, the types and the order
+ * @returns {Object<string, *>} The keys, the types and the orders
  */
 function openedKeys(services) {
   return {
@@ -99,6 +102,7 @@ function openedKeys(services) {
       }),
     ),
     priority: [...services],
+    currentPriority: [...services],
   };
 }
 
@@ -239,17 +243,34 @@ it("the key store checks CoinGecko's keys at the apis, and in the headers, the a
   assert.equal(written.COINGECKO_API_KEY_TYPE, "demo");
 });
 
-it("the any-time script, as committed, asks CoinGecko and CoinPaprika in the order the top config-example.json lists them in, the order of priority until the owner ranks them", () => {
+it("the any-time script, as committed, asks CoinGecko and CoinPaprika in the order the top config-example.json's priceServices lists them in for historical values, the order of priority until the owner ranks them", () => {
   const exchange = APPS_SCRIPTS.find(
     (spec) => spec.name === "getPriceOfAnyCryptoAtAnyTime",
   );
   const written = writtenConfig(loadedScript(exchange), "CONFIG");
-  const listed = readNeededKeys(REPO_TOP, SERVICES, {
-    PROJECT_CONFIG_FILE_PATH: path.join(REPO_TOP, "no-such-config.json"),
-  }).map((service) => service.service);
+  const listed = readPriceServices(REPO_TOP, {
+    env: {
+      PROJECT_CONFIG_FILE_PATH: path.join(REPO_TOP, "no-such-config.json"),
+    },
+  }).historical;
   assert.deepEqual(
     written.API_KEY_PRIORITY,
     listed.filter((service) => exchange.services.includes(service)),
+  );
+});
+
+it("the current-price script, as committed, asks the services for current values in the order the top config-example.json's priceServices lists them in, the order of priority until the owner ranks them", () => {
+  const current = APPS_SCRIPTS.find(
+    (spec) => spec.name === "crypto-price-fetchers",
+  );
+  const written = writtenConfig(loadedScript(current), "CURRENT_CONFIG");
+  assert.deepEqual(
+    written.PRIORITY,
+    readPriceServices(REPO_TOP, {
+      env: {
+        PROJECT_CONFIG_FILE_PATH: path.join(REPO_TOP, "no-such-config.json"),
+      },
+    }).current,
   );
 });
 

@@ -12,24 +12,27 @@ Do these once for this spreadsheet.
 
 ### 1. Approve what the script may do
 
-Normally Google asks you to approve what the script may do as this page
-first opens, with no other item of the menu to choose. Approve it.
+Normally, Google asks you to approve what the script may do as this page
+first opens. Approve it.
 
 If Google has not asked, choose Crypto Price Fetchers > Refresh, and it
 will. Refresh then says at the bottom right what it did; if it says
 nothing, choose Refresh again.
 
-Until you approve, the items of the menu do not work. One line of what
-Google lists says the script may run when you are not present: Retry busy
-cells by itself needs that, to run cells again on its timer.
+Until you approve, the menu's items do not work. One line of what Google
+lists says the script may run when you are not present: Retry busy cells
+by itself needs that, to run cells again on its timer.
 
 ### 2. Know that busy cells run again by themselves
 
-Once Refresh has run, Retry busy cells by itself is
-on: every 5 minutes, each cell that shows a busy message or `#ERROR!` runs
-again. The item in the menu says whether it is on: "Retry busy cells by
-itself is 🟢 ON (turn off)" or "Retry busy cells by itself is 🔴 OFF (turn on)".
-Choose the item to change it.
+Once Refresh has run, Retry busy cells by itself is on. Every 5 minutes,
+each cell that shows a busy message or `#ERROR!` runs again. A cell that
+shows the daily quota's message runs again once the quota's hour is
+over; during that hour, the timer runs no cell.
+
+The menu's item says whether the timer is on: "Retry busy cells by
+itself is 🟢 ON (turn off)" or "Retry busy cells by itself is 🔴 OFF (turn
+on)". Choose the item to change it.
 
 ### 3. Read the User Manual
 

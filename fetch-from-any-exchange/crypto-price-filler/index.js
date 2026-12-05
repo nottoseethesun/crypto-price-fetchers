@@ -98,13 +98,13 @@
  *   A token that trades in pools names three fields more, which turn on Moralis and
  *   GeckoTerminal for it; the entry names no pool: Moralis is asked without one, and
  *   the tool picks GeckoTerminal's (GECKOTERMINAL_TOP_POOLS_CONSIDERED, below):
- *     "contract": "0x…",                       // its contract address, EIP-55 checksummed
+ *     "contract": "0x…",                       // its contract address, in any letter case
  *     "geckoterminal_network": "pulsechain",   // GeckoTerminal's id for its chain, or null
  *     "moralis_chain": "0x171"                 // Moralis's id for its chain, or null
  *   GeckoTerminal lists its network ids at https://api.geckoterminal.com/api/v2/networks,
  *   and Moralis its chain ids in its documentation. The "phex" entry, HEX on PulseChain,
  *   is an example. On an SVM chain such as Solana or X1, "contract" is the token's mint,
- *   an SVM address (base58 that decodes to 32 bytes), where an EVM chain's is EIP-55.
+ *   an SVM address (base58 that decodes to 32 bytes), where an EVM chain's is 0x and 40 hex digits.
  *
  * ADDING A NEW DATA SOURCE:
  *

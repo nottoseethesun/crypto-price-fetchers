@@ -9,8 +9,13 @@
  * (`services.js`) has the type of its key beside it, under
  * `<service>KeyType`, such as `"coingeckoKeyType": "paid"`, in plain text,
  * since a type is no secret. The order of priority the owner ranked the
- * services in is under `priority`, a list of their names, highest first,
- * in plain text too. `saveEncryptedKey` adds or replaces a key,
+ * services in is under `priority`, in plain text too: a list of their
+ * names, highest first, for a project that ranks one list; or, for one
+ * that ranks its price services for each job (`price-services.js`), an
+ * object of a list for each job, as `{"current": […], "historical": […]}`.
+ * A single list in the file of a project that ranks for each job, as an
+ * earlier version saved, is read as its historical order, until the
+ * manager saves an order for a job. `saveEncryptedKey` adds or replaces a key,
  * with its type, `loadEncryptedKey` opens one with the password,
  * `savedKeyType` gives a key's type, `savePriority` and `savedPriority`
  * save and give the order of priority, `hasEncryptedKey` says whether a key
@@ -26,8 +31,9 @@
  *   and before it is written (`lib/settings-file.js`): each key's entry an
  *   object, each type one of its service's types, a key whose service's
  *   keys come in types saved with its type and a type with its key, the
- *   order of priority a list of services' names, each once, and no other
- *   entry. A file with a problem stops the read, every problem
+ *   order of priority a list of services' names, each once, or such a list
+ *   for each job, and no other entry. A file with a problem stops the
+ *   read, every problem
  *   listed, one line each.
  * - The file is written whole, to a temp file beside it and then renamed
  *   over it, so a write cut off leaves the old file whole, and only its
@@ -45,6 +51,7 @@ import path from "node:path";
 import { checkSettings, readSettingsFile } from "../lib/settings-file.js";
 import { decryptKey, encryptKey } from "./key-crypto.js";
 import { SERVICES } from "./services.js";
+import { PRICE_JOBS } from "./price-services.js";
 
 /** The ending of each key's entry's name. */
 const ENTRY_SUFFIX = "Encrypted";
@@ -66,12 +73,26 @@ const TYPED_SERVICES = Object.values(SERVICES).filter(
   (service) => service.keyTypes !== undefined,
 );
 
+/** A list of services' names, each once, highest priority first: an order of priority. */
+const NAME_LIST = Object.freeze({
+  type: "array",
+  uniqueItems: true,
+  items: {
+    type: "string",
+    pattern: SERVICE_NAME.source,
+    description: "a service's name: a letter, then letters and digits",
+  },
+  description:
+    "a list of the services' names, each once, highest priority first",
+});
+
 /**
  * The JSON Schema of the key file: each key's entry, an object in LP
  * Ranger's format, which `key-crypto.js` checks as it opens it; for each
  * service whose keys come in types, the type of its key, one of the
  * service's types; each of the two with the other; the order of priority,
- * a list of services' names, each once; and no other entry.
+ * a list of services' names, each once, or an object of such a list for
+ * each job; and no other entry.
  */
 const KEY_FILE_SCHEMA = Object.freeze({
   type: "object",
@@ -98,15 +119,19 @@ const KEY_FILE_SCHEMA = Object.freeze({
       ]),
     ),
     [PRIORITY_ENTRY]: {
-      type: "array",
-      uniqueItems: true,
-      items: {
-        type: "string",
-        pattern: SERVICE_NAME.source,
-        description: "a service's name: a letter, then letters and digits",
-      },
+      oneOf: [
+        NAME_LIST,
+        {
+          type: "object",
+          additionalProperties: false,
+          properties: Object.fromEntries(
+            PRICE_JOBS.map((job) => [job, NAME_LIST]),
+          ),
+          description: `an object of a list for each job: ${PRICE_JOBS.join(", ")}`,
+        },
+      ],
       description:
-        "a list of the services' names, each once, highest priority first",
+        "a list of the services' names, each once, highest priority first, or an object of such a list for each job",
     },
   },
   dependentRequired: Object.fromEntries(
@@ -264,27 +289,45 @@ export async function loadEncryptedKey(file, service, password) {
 }
 
 /**
- * Gives the order of priority saved in the file.
+ * Gives an order of priority saved in the file: the single list, or a
+ * job's list. A single list, as an earlier version saved for every
+ * project, is read as the historical order too; it holds no current order.
  *
  * @param {string} file - The file
+ * @param {?string} [job=null] - A job of `PRICE_JOBS`, or null for the single list
  * @returns {?Array<string>} The services, by name, highest priority first; null when none is saved
  * @throws {Error} When the file cannot be read (`readKeyFile`)
  */
-export function savedPriority(file) {
-  return readKeyFile(file)[PRIORITY_ENTRY] ?? null;
+export function savedPriority(file, job = null) {
+  const entry = readKeyFile(file)[PRIORITY_ENTRY];
+  if (entry === undefined) return null;
+  if (Array.isArray(entry)) return job === "current" ? null : entry;
+  return job === null ? null : (entry[job] ?? null);
 }
 
 /**
- * Saves an order of priority, in place of any saved, keeping every key.
+ * Saves an order of priority, in place of any saved, keeping every key:
+ * the single list, or a job's list, which keeps the other job's. A single
+ * list saved before becomes the historical order when a job's is saved.
  *
  * @param {string} file - The file
  * @param {Array<string>} priority - The services, by name, highest priority first
+ * @param {?string} [job=null] - A job of `PRICE_JOBS`, or null for the single list
  * @returns {void}
  * @throws {Error} When the file cannot be read, or the order would break its schema, as a service named twice would
  */
-export function savePriority(file, priority) {
+export function savePriority(file, priority, job = null) {
   const store = readKeyFile(file);
-  store[PRIORITY_ENTRY] = [...priority];
+  if (job === null) {
+    store[PRIORITY_ENTRY] = [...priority];
+  } else {
+    const entry = store[PRIORITY_ENTRY];
+    const orders = Array.isArray(entry)
+      ? { historical: entry }
+      : { ...(entry ?? {}) };
+    orders[job] = [...priority];
+    store[PRIORITY_ENTRY] = orders;
+  }
   writeKeyFile(file, store);
 }
 

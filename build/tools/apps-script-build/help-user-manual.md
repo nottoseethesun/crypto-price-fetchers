@@ -9,9 +9,9 @@ scripts' headers.
 <!-- HELP START -->
 ## User Manual
 
-How to use each function of the script and each item of the Crypto Price
-Fetchers menu.
+How to use each function of the script, and each item of the Crypto
+Price Fetchers menu.
 
-For anything not covered here, see the project on GitHub at:
+For anything this page does not cover, see the project on GitHub:
 [github.com/nottoseethesun/crypto-price-fetchers](https://github.com/nottoseethesun/crypto-price-fetchers)
 <!-- HELP END -->

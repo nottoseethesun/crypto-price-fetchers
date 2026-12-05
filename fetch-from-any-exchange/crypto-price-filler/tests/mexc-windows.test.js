@@ -8,7 +8,7 @@
  * @module tests/mexc-windows.test
  *
  * The script, fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs with its
- * `-sources.gs`, runs unchanged in the test's thread
+ * `-requests.gs` and `-sources.gs`, runs unchanged in the test's thread
  * (`helpers/sheets-script.js`). A stand-in MEXC answers its candle
  * requests (`test/helpers/stand-in-mexc.js`), with a candle
  * for every period it keeps: one in which nothing traded with volume 0 and every
@@ -22,6 +22,7 @@ import { mexcKlines } from "../../../test/helpers/stand-in-mexc.js";
 
 const SHEETS_SCRIPT_PATH = [
   "../../src/getPriceOfAnyCryptoAtAnyTime.gs",
+  "../../src/getPriceOfAnyCryptoAtAnyTime-requests.gs",
   "../../src/getPriceOfAnyCryptoAtAnyTime-sources.gs",
 ].map((file) => path.resolve(__dirname, file));
 

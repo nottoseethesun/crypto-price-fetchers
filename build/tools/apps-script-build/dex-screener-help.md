@@ -2,7 +2,7 @@
 
 This file holds the section that the build step of this repo,
 `npm run build apps-script`, which npm, Node's package manager, runs, puts
-on the Help page of the file it gives when it includes the functions for
+on the User Manual page of the file it gives when it includes the functions for
 Google Sheets, Google's spreadsheet app, that DEX Screener, a service that
 lists the pairs of decentralized exchanges with their prices, wrote.
 `dex-screener.js`, beside this file, says how the build downloads and
