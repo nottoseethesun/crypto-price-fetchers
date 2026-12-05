@@ -6,8 +6,8 @@
  * What: `getPriceFromMoralis` gives a token's USD price at the block its
  * chain had at the row's time. A block's price is one figure, with
  * no high or low, so it answers the close only; for a high or a low it
- * gives null, and the provider chain asks GeckoTerminal, whose candles
- * have them.
+ * gives null, and the provider chain asks its other sources in their
+ * order, GeckoTerminal among them, whose candles have them.
  *
  * How: the shared Moralis client (`dex-prices/moralis.js`, at the repo's
  * top) is asked for the block, then for the price at that block, with the

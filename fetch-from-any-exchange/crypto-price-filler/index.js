@@ -21,7 +21,7 @@
  *   priority the keys are ranked in (npm run api-keys -- rank), Moralis first until they
  *   are; GeckoTerminal right after Moralis, or, with a paid plan's CoinGecko key, whose
  *   Pro api it then asks, ranked as CoinGecko, right before it; and MEXC right before the
- *   first of CoinGecko and CoinPaprika (`sources/price.js`)
+ *   first source ranked as CoinGecko or CoinPaprika (`sources/price.js`)
  * - Every price is that of the row's time, never the current one
  * - Reads dates in a named time zone, daylight saving included
  * - Caching, rate-limit retry, BTC-pair adjustment at the row's time

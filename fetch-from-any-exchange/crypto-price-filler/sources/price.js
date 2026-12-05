@@ -10,8 +10,8 @@
  * sources that take a key, Moralis, CoinGecko and CoinPaprika, in the
  * run's order of priority (`npm run api-keys -- rank`); GeckoTerminal
  * right after Moralis, or, with a paid plan's CoinGecko key, ranked as
- * CoinGecko, right before it; and MEXC right before the first of CoinGecko
- * and CoinPaprika (`fillerSources`).
+ * CoinGecko, right before it; and MEXC right before the first source
+ * ranked as CoinGecko or CoinPaprika (`fillerSources`).
  * Handles caching and verbose logging. `getCryptoPrice` gives the price,
  * and `getCryptoPriceAndSource` the price with the name of the source that
  * gave it, which the Summ price filler reports (`summ-price-filler/`).
@@ -35,8 +35,9 @@ import { readSupportedTokens } from "../supported-tokens.js";
 /**
  * The filler's sources, for the Sheets script's rule for the order to ask
  * sources in (`sourcesInPriority`): Moralis, CoinGecko and CoinPaprika,
- * which each take a key; MEXC, which takes none, right before the first of
- * CoinGecko and CoinPaprika; and GeckoTerminal, which reads pools. Without
+ * which each take a key; MEXC, which takes none, right before the first
+ * source ranked as CoinGecko or CoinPaprika; and GeckoTerminal, which
+ * reads pools. Without
  * a paid plan's CoinGecko key, GeckoTerminal asks its own api without a
  * key, and goes right after Moralis, which reads pools too. With one, it
  * asks CoinGecko's Pro api with that key, so it is ranked as CoinGecko,

@@ -554,8 +554,9 @@ decides which the current-price script asks.
   It numbers the services in their order of priority, asks for an order
   when none is saved for them, typed as those numbers, highest priority
   first, and `npm run api-keys -- rank` changes it (`key-ranking.js`).
-  Below the list, the question shows the note the project's manager gives
-  for each service listed (`rankingNotes`): this repo's says that with a
+  As it asks for an order, it shows, below the services, the note the
+  project's manager gives for each one listed (`rankingNotes`): this
+  repo's says that with a
   paid plan's CoinGecko key, ranking CoinGecko ranks GeckoTerminal too
   ([The Order of the Filler's Sources](price-determination-rules.md#the-order-of-the-fillers-sources)).
 - `source ./bin/unlock-api-keys.sh`, a script in the repo's `bin/`, asks

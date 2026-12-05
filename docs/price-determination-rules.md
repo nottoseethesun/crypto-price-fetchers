@@ -589,8 +589,9 @@ family: GeckoTerminal right after Moralis, both of which read pools, and
 MEXC right before the first of CoinGecko and CoinPaprika, as in
 `getCryptoPrice`. With a CoinGecko key of a paid plan saved, GeckoTerminal
 is asked through CoinGecko's Pro api, with that key
-([GeckoTerminal](#geckoterminal)), so it takes CoinGecko's place in the
-order, right before CoinGecko: with CoinGecko ranked first, the order is
+([GeckoTerminal](#geckoterminal)), so it is ranked as CoinGecko, right
+before it, and MEXC goes right before the first source ranked as CoinGecko
+or CoinPaprika: with CoinGecko ranked first, the order is
 MEXC, GeckoTerminal and CoinGecko, then Moralis and CoinPaprika in their
 order of priority. The rule is the Sheets script's own
 (`sourcesInPriority`), which the filler runs through the script's Node
@@ -611,8 +612,8 @@ again to a row of the same token, time and mode without asking.
 Moralis, which takes an api key, gives a token's price at a block of its
 chain. The filler asks Moralis for the block the chain had at the row's
 time, then for the token's price in USD at that block. One price is not
-a range, so Moralis answers close only; for a high or a low, the filler
-asks GeckoTerminal and the sources after it.
+a range, so Moralis answers close only; for a high or a low, it gives no
+price, and the filler asks its other sources in their order.
 
 #### GeckoTerminal
 

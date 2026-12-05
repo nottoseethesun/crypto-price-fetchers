@@ -41,15 +41,16 @@ each key, and saves it encrypted once its service takes it:
   says.
 - Where more than one service can do one job, a program asks them in the
   order of priority the owner ranked them in. The manager lists the
-  services numbered in that order, with the note the project gives for a
-  service listed below them, as this repo notes that with a paid plan's
-  CoinGecko key, crypto-price-filler asks GeckoTerminal right before
-  CoinGecko, so ranking CoinGecko ranks GeckoTerminal too
-  ([The Order of the Filler's Sources](../docs/price-determination-rules.md#the-order-of-the-fillers-sources)),
-  and, while the key file holds no order
+  services numbered in that order, and, while the key file holds no order
   that ranks exactly the services `apiKeys` lists, asks for one,
   typed as those numbers, highest priority first, with Enter alone keeping
-  the order shown (`key-ranking.js`). Until one is saved, a program asks
+  the order shown (`key-ranking.js`). As it asks, it shows, below the
+  services, the note the project gives for each one listed, as this repo
+  notes that with a paid plan's CoinGecko key, crypto-price-filler asks
+  GeckoTerminal right before CoinGecko, so ranking CoinGecko ranks
+  GeckoTerminal too
+  ([The Order of the Filler's Sources](../docs/price-determination-rules.md#the-order-of-the-fillers-sources)).
+  Until one is saved, a program asks
   them in the order `apiKeys` lists them in (`projectPriority`).
 - The key and the password are typed at a prompt that shows nothing of what
   is typed. Neither is ever a command-line argument, which shell history
