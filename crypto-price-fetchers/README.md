@@ -110,7 +110,9 @@ Bitcoin's fully diluted value, by its symbol in the token list:
 ```
 
 The repo's README, under
-[A Price Now](../README.md#a-price-now-dextoolsgettokenprice-and-dextoolsgettokenfdv),
+[A Price Now](../README.md#a-price-now-dextoolsgettokenprice-and-dextoolsgettokenfdv)
+and
+[A Price Now From the Ranked Services](../README.md#a-price-now-from-the-ranked-services-gettokencurrentprice-and-gettokencurrentfdv),
 describes every argument, and what a cell shows when it gives no price.
 
 ### crypto-price-fetchers.js
@@ -148,6 +150,13 @@ CoinPaprika, which price a symbol by its id:
 
 ```bash
 node bin/end-user/crypto-price-fetchers.js current-price bitcoin btc
+```
+
+HEX's fully diluted value on PulseChain, from the first service that has
+one:
+
+```bash
+node bin/end-user/crypto-price-fetchers.js current-fdv pulse 0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39
 ```
 
 `node bin/end-user/crypto-price-fetchers.js --help` lists its options,

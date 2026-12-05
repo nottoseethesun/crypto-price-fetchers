@@ -18,6 +18,17 @@ background.*
 Scripts that fetch crypto token prices in USD: the price now, and the
 price at a past time, down to the minute.
 
+**Current prices.** In a spreadsheet, a cell gives a token's price in USD
+now, or its fully diluted value: from DexTools, or from x1.ninja on X1
+([A Price Now](#a-price-now-dextoolsgettokenprice-and-dextoolsgettokenfdv)),
+or from the first of several price services that has one, DexTools, DEX
+Screener, CoinGecko, Moralis and CoinPaprika, in the order of priority you
+rank them in, for a token's address or the symbol of a token in the repo's
+token list
+([A Price Now From the Ranked Services](#a-price-now-from-the-ranked-services-gettokencurrentprice-and-gettokencurrentfdv)).
+The command line gives the same answers
+([crypto-price-fetchers.js](#crypto-price-fetchersjs-1)).
+
 **Historical prices.** crypto-price-filler, a program you run from a
 terminal, prices a whole CSV file at once, such as a year of a miner's
 payouts or of a wallet's transactions: it finds the price in USD at each
@@ -80,7 +91,9 @@ The one file a spreadsheet runs: Google Apps Script, in which a cell calls
 a script's function as it calls a built-in one. The build step,
 `npm run build apps-script` (`build/tools/build.js`), joins into it the
 Sheets scripts of both tools and the menu, in the top `src/`, with the
-saved api keys set at its end, for one paste into a spreadsheet
+saved api keys, the orders of priority and the repo's token list set at
+its end, and the address checks the ranked functions use compiled in from
+`lib/address-styles.js`, for one paste into a spreadsheet
 ([Install in Google Sheets](#4-install-in-google-sheets)):
 
 - `crypto-price-fetchers/src/crypto-price-fetchers.gs` gives a token's
@@ -90,11 +103,11 @@ saved api keys set at its end, for one paste into a spreadsheet
   `crypto-price-fetchers/src/crypto-price-fetchers-current.gs` gives the
   same from the price services in the order of priority for current
   values, for a token's address or the symbol of a token in the repo's
-  token list.
+  token list, asking them one at a time until one gives a number.
 - The any-time script,
   `fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs`,
-  with its price sources in `-sources.gs` and its in-editor tests in
-  `-tests.gs`, gives a token's price at a past time, as recent as a
+  with its requests in `-requests.gs`, its price sources in `-sources.gs`
+  and its in-editor tests in `-tests.gs`, gives a token's price at a past time, as recent as a
   minute ago: by default the average of the high and the low of a period
   around that time, or else its high, low or close. It asks MEXC, CoinGecko and CoinPaprika, in the
   order [The Order of the Sheet's Sources](docs/price-determination-rules.md#the-order-of-the-sheets-sources)
@@ -106,6 +119,10 @@ saved api keys set at its end, for one paste into a spreadsheet
   with their numbers, run busy cells again on a timer, and show the User Manual, how to use
   each function, made from the help section of each script's header, and
   Help, a page of questions and answers.
+
+Once Apps Script refuses a request because the project has used up its
+daily quota of requests, no cell of either price script sends a request
+for an hour, and such a cell shows the quota's message.
 
 The build can add the Google Sheets functions of DEX Screener, such as `DEX_SCREENER_PAIR_PROP`, downloaded from DEX Screener's repo; this
 repo holds none of their code.
@@ -307,13 +324,13 @@ key store, `api-key-store/`. The top
 `config-example.json` lists the services they are for, under `apiKeys`;
 a list in your own `config.json` beside it takes its place:
 
-| Service     | What it prices                                                          | Without a key                      |
-| ----------- | ----------------------------------------------------------------------- | ---------------------------------- |
-| Moralis     | Past prices of tokens that trade in pools, for crypto-price-filler      | Not asked                          |
-| CoinGecko   | Past prices, for the any-time script and crypto-price-filler            | Asked without one, at a lower rate |
-| CoinPaprika | Past prices, the same; a key is for one of its paid plans               | Its free server: close prices only |
-| DexTools    | Current prices and fully diluted values, for `crypto-price-fetchers.gs` | No price                           |
-| x1.ninja    | The same, on X1                                                         | No price                           |
+| Service     | What it prices                                                                                                                                                   | Without a key                                      |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Moralis     | Past prices of tokens that trade in pools, for crypto-price-filler; current prices and fully diluted values, for `getTokenCurrentPrice` and `getTokenCurrentFDV` | Not asked                                          |
+| CoinGecko   | Past prices, for the any-time script and crypto-price-filler; current prices and fully diluted values, for `getTokenCurrentPrice` and `getTokenCurrentFDV`       | Asked without one, at a lower rate                 |
+| CoinPaprika | The same, past and current; a key is for one of its paid plans                                                                                                   | Its free server: of past prices, close prices only |
+| DexTools    | Current prices and fully diluted values, for `crypto-price-fetchers.gs`                                                                                          | No price                                           |
+| x1.ninja    | The same, on X1                                                                                                                                                  | No price                                           |
 
 `npm run api-keys` runs the key store's manager, `bin/end-user/manage-api-keys.js`. To
 save the keys, from the repo's top folder:
@@ -633,16 +650,30 @@ case the script asks nothing.
 `getTokenCurrentFDV(chain, token, [pool], [seconds])` give the same as
 the two above, from the price services in the order of priority for
 current values ([The Api Keys](#3-the-api-keys)): the first number above 0
-a service gives. `token` is an EVM or an SVM address, or the symbol of a
-token in the repo's token list, such as `btc`, for a coin with no
-address; anything else gets a message, and no service is asked. A
-service that cannot price what the cell names is passed over: a symbol
+a service gives. They ask the services one at a time, and each request
+waits its turn behind the other cells' requests, as those of the two
+above do.
+
+- `chain` and `seconds`: as above.
+- `token` is an EVM address, in one letter case or in mixed case with
+  EIP-55's checksum; an SVM address; or the symbol of a token in the
+  repo's token list, such as `btc`, for a coin with no address. Anything
+  else, a mixed-case address whose checksum fails among them, gets a
+  message, and no service is asked. An address takes the CoinGecko and
+  CoinPaprika ids of the token list's entry for it on the cell's chain,
+  when the list has one, since one address can be on two chains, as on
+  Ethereum and PulseChain. A symbol's entry gives its ids, and its address
+  and chain when it has an address, so the cell's chain is then not read.
+- `pool` names a pool, as above, which DexTools and DEX Screener read; on
+  X1, x1.ninja is asked first, for that pool.
+
+A service that cannot price what the cell names is passed over: a symbol
 with no address is priced only by CoinGecko and CoinPaprika, and Moralis
-is asked only with a key. On X1, x1.ninja is asked first, for the pool
-the cell names.
+is asked only with a key.
 
 ```text
 =getTokenCurrentPrice("pulse", "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39")
+=getTokenCurrentFDV("pulse", "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39")
 =getTokenCurrentPrice("bitcoin", "btc")
 ```
 
@@ -735,8 +766,8 @@ The Crypto Price Fetchers menu, in the spreadsheet's menu bar, runs the
 price cells again:
 
 - Clean up errors runs again every cell that calls one of the functions
-  above, or a DEX Screener function, and shows `#ERROR!` or a busy
-  message.
+  above, or a DEX Screener function, and shows `#ERROR!`, a busy message
+  or the daily quota's message.
 - Refresh runs again every cell that asks for a price now, or a DEX
   Screener function.
 - Refresh & freeze historical prices (this tab) runs again every cell of
@@ -816,9 +847,10 @@ Screener's listing of a pair on PulseChain:
 
 ##### Building the File Again
 
-The build sets the saved keys in the file, so a key saved or changed
-reaches the spreadsheet once the file is built and pasted again. The
-file, built with the key store's password, from `API_KEYS_PASSWORD` or
+The build sets the saved keys and orders of priority, and the repo's
+token list, in the file, so a key or an order saved or changed, or a
+token added to the list, reaches the spreadsheet once the file is built
+and pasted again ([The Api Keys](#3-the-api-keys)). The file, built with the key store's password, from `API_KEYS_PASSWORD` or
 typed when the build asks for it:
 
 ```bash
@@ -832,9 +864,12 @@ node bin/end-user/crypto-price-fetchers.js price ether 0xA0b86991c6218b36c1d19D4
 ```
 
 This prints USDC's price on Ethereum:
-`bin/end-user/crypto-price-fetchers.js` prints what a cell of
-`crypto-price-fetchers/src/crypto-price-fetchers.gs` would show, `price`
-a token's price in USD now, and `fdv` its fully diluted value.
+`bin/end-user/crypto-price-fetchers.js` prints what a cell of the
+current-price script would show: `price` a token's price in USD now and
+`fdv` its fully diluted value, from DexTools, or x1.ninja for X1;
+`current-price` and `current-fdv` the same, from the first service, in
+the order of priority for current values, that has it; and
+`sea-creature-size` a holding's sea creature size.
 
 #### Usage of crypto-price-fetchers.js
 
@@ -842,13 +877,21 @@ It sends DexTools' key, or x1.ninja's for X1, opened with the password,
 from `API_KEYS_PASSWORD` or asked for; `current-price` and `current-fdv`
 send CoinGecko's, Moralis's and CoinPaprika's too. `--pool` names a pool:
 `price` then gives that pool's price, whatever token is named, and X1
-needs one.
+needs one for `price` and `fdv`; `current-price` and `current-fdv` hand it
+to DexTools and DEX Screener, and to x1.ninja, asked first on X1.
 
 Bitcoin's price, by its symbol in the repo's token list, from the first
 service, in the order of priority for current values, that has one:
 
 ```bash
 node bin/end-user/crypto-price-fetchers.js current-price bitcoin btc
+```
+
+HEX's fully diluted value on PulseChain, from the first service, in the
+order of priority for current values, that has one:
+
+```bash
+node bin/end-user/crypto-price-fetchers.js current-fdv pulse 0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39
 ```
 
 Wrapped XNT's price on X1, in its pool with USDC.X:
@@ -874,10 +917,11 @@ node bin/end-user/crypto-price-fetchers.js sea-creature-size 0.0005
 
 It prints the number, with exit code 0, or the script's message on stderr,
 with exit code 1. A 0 is the script's answer when the service has no data
-for the token or refused the request, as it gives a cell; a request that
-got no answer, a service that failed, or an answer that cannot be read
-gives the script's message. A run on X1 with no `--pool` is refused, with
-exit code 1, before anything is asked.
+for the token or refused the request, or, for `current-price` and
+`current-fdv`, when no service asked had data, as it gives a cell; a
+request that got no answer, a service that failed, or an answer that
+cannot be read gives the script's message. A `price` or `fdv` run on X1
+with no `--pool` is refused, with exit code 1, before anything is asked.
 
 ### getPriceOfAnyCryptoAtAnyTime.js
 
@@ -1125,12 +1169,12 @@ over. No commit holds a `config.json`: each is yours, and git ignores it.
 
 | File | Read by | Holds |
 | ---- | ------- | ----- |
-| `config.json`, at the repo's top, which git ignores | the key store and the build | `apiKeys`, the services whose keys the project keeps, in place of the list in the top `config-example.json` |
+| `config.json`, at the repo's top, which git ignores | the key store and the build | `apiKeys`, the services whose keys the project keeps, and `priceServices`, each job's price services, for current and historical values, in the order the programs follow until you rank them, each in place of the one in the top `config-example.json` |
 | `crypto-price-fetchers/config.json`, which git ignores | `bin/end-user/crypto-price-fetchers.js` and the build | `DEXTOOLS_CONFIG`, with `CACHE_SECONDS`, how long a price above 0 is kept, from 1 to 21600 seconds, and `LOCK_WAIT_MS`, how long a call waits for the script's lock, from 0 to 20000 milliseconds |
 | `fetch-from-any-exchange/config.json`, which git ignores | `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js` and the build | fields of the any-time script's `CONFIG`, such as `QUOTE_CURRENCY`, `USDT` or `USDC`, the stablecoin of the MEXC pairs it asks |
 | `fetch-from-any-exchange/crypto-price-filler/config.json`, which git ignores | crypto-price-filler | the settings that differ from its committed `config-example.json`, the defaults of `--output`, `--mode` and `--tz` among them: `OUTPUT_FILE`, a path read from the filler's folder, `PRICE_TARGET` and `TIME_ZONE` |
 | `fetch-from-any-exchange/crypto-price-filler/summ-price-filler/config.json`, which git ignores | the Summ price filler | the settings that differ from its committed `config-example.json`: `pricedTypes`, the types of rows it prices, and `priceTarget`, the `--mode` when none is typed |
-| `fetch-from-any-exchange/crypto-price-filler/supported-tokens.json` | crypto-price-filler and the Summ price filler | the tokens crypto-price-filler's `--token` takes and the Summ price filler prices, each with its ids at CoinGecko and CoinPaprika and its symbol at MEXC and, for a token that trades in pools, its contract and its chain's ids at GeckoTerminal and Moralis |
+| `fetch-from-any-exchange/crypto-price-filler/supported-tokens.json` | crypto-price-filler, the Summ price filler, `bin/end-user/crypto-price-fetchers.js` and the build | the tokens crypto-price-filler's `--token` takes, the Summ price filler prices, and `getTokenCurrentPrice` and `getTokenCurrentFDV` take by symbol, each with its ids at CoinGecko and CoinPaprika and its symbol at MEXC and, for a token that trades in pools, its contract and its chain's ids at GeckoTerminal and Moralis |
 | `summ-csv/settings.json` | the Summ CSV writer and the Summ price filler | each chain's facts: its own coin, the style of its hashes and addresses, and, for the Summ price filler, its id at GeckoTerminal and the tokens that price a reference price's currencies |
 
 Beside each `config.json` is a `config-example.json`, which git keeps,
@@ -1142,7 +1186,7 @@ under Node, keeps its own shipped default in
 `apps-script-runner/config-example.json`: the time a script's request
 may take. The build writes the two
 Node versions' settings, the shipped defaults with `config.json` laid over
-them, into the Sheets file, so a spreadsheet runs on the settings the Node
+them, into the Sheets file, with the token list, so a spreadsheet runs on the settings the Node
 versions run on. The header of
 each script describes its settings, and
 [Settings Files](docs/architecture.md#settings-files) explains the
@@ -1225,8 +1269,10 @@ A Node version lets a Node program or the command line call a Sheets
 function, and get what its cell would show. It runs the Sheets script
 itself. The runner in `apps-script-runner/` loads the `.gs` file under
 Node, and supplies the Apps Script services the script calls: web
-requests, cache, lock, script properties, sleep, date formatting and logs.
-It runs the script in a worker thread, a second thread of JavaScript that
+requests, cache, lock, script properties, sleep, date formatting and logs;
+it also hands the script the libraries the build compiles into the sheet's
+file, such as the current-price script's address checks,
+`lib/address-styles.js`. It runs the script in a worker thread, a second thread of JavaScript that
 Node runs beside the main one, so the script can wait for each web
 request as it does in Apps Script ([why](docs/architecture.md#the-runner)).
 
@@ -1237,7 +1283,9 @@ What differs from the sheet:
   in a cell, and shows the busy message when no source gave a price and a
   request got no answer, as in a cell.
 - The api keys come from the repo's encrypted key file
-  ([The Api Keys](#3-the-api-keys)), not from the script. Each Node
+  ([The Api Keys](#3-the-api-keys)), not from the script; so, for the
+  current-price script, does the order of priority for current values,
+  and the token list comes from `supported-tokens.json`. Each Node
   version sets them in the script's config as it opens the script, as the
   build step sets them in the file it gives for the sheet.
 - The cache lasts while the script is open: for the command line, one run.
@@ -1274,6 +1322,14 @@ sends the keys given, the CoinGecko key to the api its type, `"demo"` or
 opens. `openCentralizedExchangeSources` opens the script's three price
 sources instead, each taking an id, a time in UTC milliseconds and a
 target, as crypto-price-filler asks them.
+`openCryptoPriceFetchers({ apiKeys })`, of
+`bin/end-user/crypto-price-fetchers.js`, opens the current-price script
+the same way, with its functions `dexToolsGetTokenPrice`,
+`dexToolsGetTokenFDV`, `getTokenCurrentPrice`, `getTokenCurrentFDV` and
+`getSeaCreatureSize`; `apiKeys` holds the keys, `dextools`, `x1ninja`,
+`coingecko` with `coingeckoKeyType`, `moralis` and `coinpaprika`, and
+`currentPriority`, the order of priority for current values, as
+`unlockProjectKeys` opens them.
 
 ### Tokens That Trade in Pools
 
