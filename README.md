@@ -102,7 +102,7 @@ Sheets scripts of both tools and the menu, in the top `src/`, for one
 paste into a spreadsheet
 ([Install in Google Sheets](#4-install-in-google-sheets)). It also sets,
 at the file's end, the saved api keys, the orders of priority and the
-repo's token list, and compiles in the address checks the ranked
+repo's token list, and compiles in the address checks the current-price
 functions use, from `lib/address-styles.js`. The file holds:
 
 - `crypto-price-fetchers/src/crypto-price-fetchers.gs` gives a token's
