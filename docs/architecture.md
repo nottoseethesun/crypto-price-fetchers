@@ -904,8 +904,7 @@ there, should a project ever need something built from this repo.
   `lib/address-styles.js`, in every build. zod and lodash, the two
   packages DEX Screener's code imports, and ethers and `@solana/addresses`,
   which the address checks import, are dependencies: the built
-  file holds their code, and the gate's npm audit checks dependencies
-  only.
+  file holds their code.
 - **actionlint's official release**, through `run-actionlint`, for the
   check of the workflow files, rather than an npm package that wraps it:
   the program comes from its author's GitHub release, and the run refuses

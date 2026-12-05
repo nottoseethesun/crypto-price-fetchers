@@ -291,7 +291,7 @@ follows, its formatting, the workflows, and files nothing uses.
 | Tool | Configured in | What it holds the repo to |
 | ---- | ------------- | ------------------------------------------- |
 | ESLint | `eslint.config.js` | Its rules, with no warning allowed: cyclomatic complexity ≤ 17, ≤ 500 lines of code a file (blank lines and comments not counted), lines ≤ 80 characters but strings, template literals, regular expressions, urls and comments, `===`, no unused name, no `var`, `const` where nothing is reassigned, no `Math.random`, no comment that tells Prettier, the formatter in the row below, to skip code, and every import resolved; and `no-or-default` (`eslint-rules/`), this repo's rule against `a \|\| b` whose value is kept, as a default is, when `b` is no boolean, since `\|\|` takes its fallback for every falsy value, a 0 or an empty string held on purpose among them: a default is written with `??` or an explicit check. It reads the Sheets scripts too, as the paragraph below the table says. |
-| markdownlint | `.markdownlint-cli2.jsonc` | Its settings, over every Markdown file, such as one top heading first and no HTML. |
+| markdownlint | `.markdownlint-cli2.jsonc` | Its settings, over every Markdown file, such as one top heading first and no HTML. Its math extension names katex `^0.16.0`, whose versions up to 0.18.1 have a security advisory, and loads it, though markdownlint only parses math and never renders it; `overrides` in `package.json` sets the katex it loads to `^0.19.1`. |
 | Prettier | `.prettierrc`, `.prettierignore` | Its formatting: in check mode, it fails on any JavaScript, Sheets script, JSON or YAML file the repo keeps whose layout its formatting would change. |
 | actionlint | `actionlint/release.js` | The GitHub Actions workflow files, in `.github/workflows/`, free of mistakes in their syntax, their expressions and the shell scripts their steps run. The lint runs the official release of actionlint through this repo's bin `run-actionlint` (`bin/run-actionlint.js`, `actionlint/`): the first run downloads the archive for its system, refuses it unless its SHA-256 is the one `actionlint/release.js` pins, refuses the program in it unless its own SHA-256 is the one pinned beside it, and keeps the program in `node_modules/.cache/actionlint/`; each later run checks the kept program's SHA-256 again, and downloads the archive again when the program has changed. |
 | knip | `knip.json` | Finds files outside the top folder's `test/` that nothing imports or runs, and fails on any. See [Dead Code Detection](#dead-code-detection). |
@@ -728,7 +728,7 @@ every file but those `.secretlintignore` names, through secretlint.
 
 | Command | What it runs | What it catches |
 | ------- | ------------ | --------------- |
-| `npm run audit:deps` | `npm audit --audit-level=high --omit=dev`, for the repo and crypto-price-filler, its workspace, whose packages the one lockfile holds, then `npm run audit:dex-screener` and `npm run audit:actionlint` | Known vulnerabilities, of high severity or worse, in the packages that ship; then what the next two rows say. |
+| `npm run audit:deps` | `npm audit --audit-level=high`, over every package the one lockfile holds, the repo's and those of crypto-price-filler, its workspace, the development packages among them, since the end user installs them too, to build the file to paste, then `npm run audit:dex-screener` and `npm run audit:actionlint` | Known vulnerabilities, of high severity or worse, in any of those packages; then what the next two rows say. |
 | `npm run audit:dex-screener` | `build/tools/audit-dex-screener.js`: downloads each file of DEX Screener's Google Sheets functions at the commit `build/tools/apps-script-build/dex-screener-files.js` names | A file that cannot be downloaded, or whose SHA-256 differs from the one written there. npm audit covers only packages installed from npm, and this code is not one. The build step runs the same audit before it compiles those files. |
 | `npm run audit:actionlint` | `run-actionlint --check`: downloads every archive of the actionlint release `actionlint/release.js` names | An archive that cannot be downloaded, or whose SHA-256, or its program's, differs from the one written there. npm audit does not cover actionlint, which is no npm package; the lint makes the same checks on the one archive it runs. |
 | `npm run audit:security` | ESLint with `eslint-security.config.js` | Code open to attack (eslint-plugin-security), strings that look like keys (eslint-plugin-no-secrets), and printing a name that may hold a secret (`no-secret-logging`). |
@@ -765,8 +765,8 @@ compiles DEX Screener's Google Sheets functions into that file.
 DEX Screener's code imports zod and lodash. esbuild compiles both,
 from this repo's `node_modules`, into the pasted file, where they run in
 the spreadsheet with DEX Screener's functions. So `package.json` lists them
-as dependencies, not development packages, and the gate's npm audit, which
-skips development packages (`--omit=dev`), checks them.
+as dependencies, not development packages: the built file holds their
+code.
 `test/dex-screener.test.js` holds them there, and compiles a stand-in that
 checks an answer with them.
 
