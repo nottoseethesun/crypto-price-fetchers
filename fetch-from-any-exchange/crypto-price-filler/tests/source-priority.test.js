@@ -2,8 +2,8 @@
  * Tests of the order the any-time script and crypto-price-filler ask their
  * sources in: the script's rule (`sourcesInPriority`), the sheet's sources
  * in the order of priority `CONFIG.API_KEY_PRIORITY` gives, and the
- * filler's sources in the run's order of priority (`sourceOrder`,
- * `sources/price.js`).
+ * filler's sources in the run's order of priority and by the type of its
+ * CoinGecko key (`sourceOrder`, `sources/price.js`).
  * @module tests/source-priority.test
  *
  * The script runs unchanged in the test's thread
@@ -32,6 +32,7 @@ import { sourceOrder } from "../sources/price.js";
 import {
   readNeededKeys,
   SERVICES,
+  setApiKey,
   setApiKeyPriority,
 } from "../../../api-key-store/index.js";
 
@@ -43,8 +44,8 @@ const KEY_MESSAGE =
   "No data available from any source; CoinPaprika gives average, high and low only with an api key";
 
 /**
- * Sources as the filler declares its own: two families, each with one
- * source that takes no key.
+ * Sources as the filler declares its own without a paid plan's CoinGecko
+ * key: two families, each with one source that takes no key.
  */
 const FAMILIES = [
   { name: "Moralis", service: "moralis" },
@@ -237,8 +238,12 @@ describe("the sheet's price cache", () => {
 });
 
 describe("the filler's sources", () => {
+  /** A made-up key, which no service takes. */
+  const MADE_UP_KEY = "made-up-key-for-a-test";
+
   afterEach(async () => {
     setApiKeyPriority(null);
+    setApiKey("coingecko", null);
     await closeExchangeSources();
   });
 
@@ -268,5 +273,37 @@ describe("the filler's sources", () => {
       }).map((service) => service.service),
     );
     expect(await sourceOrder(false)).toEqual(declared);
+  });
+
+  it("rank GeckoTerminal as CoinGecko, right before it, with a paid plan's CoinGecko key, whose Pro api it then asks with that key", async () => {
+    setApiKey("coingecko", MADE_UP_KEY, "paid");
+    setApiKeyPriority(["coingecko", "coinpaprika", "moralis", "dextools"]);
+    expect(await sourceOrder(false)).toEqual([
+      "MEXC",
+      "GeckoTerminal",
+      "CoinGecko",
+      "CoinPaprika",
+      "Moralis",
+    ]);
+    setApiKeyPriority(["moralis", "coingecko", "coinpaprika"]);
+    expect(await sourceOrder(false)).toEqual([
+      "Moralis",
+      "MEXC",
+      "GeckoTerminal",
+      "CoinGecko",
+      "CoinPaprika",
+    ]);
+  });
+
+  it("keep GeckoTerminal right after Moralis with a Demo key, with which it asks its own api", async () => {
+    setApiKey("coingecko", MADE_UP_KEY, "demo");
+    setApiKeyPriority(["coingecko", "coinpaprika", "moralis"]);
+    expect(await sourceOrder(false)).toEqual([
+      "MEXC",
+      "CoinGecko",
+      "CoinPaprika",
+      "Moralis",
+      "GeckoTerminal",
+    ]);
   });
 });

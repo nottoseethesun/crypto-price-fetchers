@@ -32,10 +32,10 @@
  * key, GeckoTerminal's own api, without one.
  * An error is logged when verbose and answered with null.
  *
- * Fit: `sources/price.js` asks it right after Moralis
- * (`sources/moralis.js`) for a token that names its contract and
- * GeckoTerminal's id for its chain in `supported-tokens.json`, and before
- * the exchange sources until the keys are ranked otherwise.
+ * Fit: `sources/price.js` asks it for a token that names its contract and
+ * GeckoTerminal's id for its chain in `supported-tokens.json`: right after
+ * Moralis (`sources/moralis.js`), or, with a paid plan's CoinGecko key
+ * (`usesPaidCoinGeckoKey`), ranked as CoinGecko, right before it.
  *
  * @author Christopher M. Balz with Claude
  */
@@ -58,17 +58,27 @@ import { logv } from "../utils/log.js";
 const TIMEFRAMES = Object.freeze(["minute", "hour"]);
 
 /**
- * The settings that choose the api the client asks: CoinGecko's Pro api,
- * with the run's CoinGecko key, when the key store opened a paid plan's
- * key; else GeckoTerminal's own api, without one.
+ * Whether the source asks CoinGecko's Pro api, with the run's CoinGecko
+ * key: when the key store opened a paid plan's key. Without one, it asks
+ * GeckoTerminal's own api, without a key. The order of the filler's
+ * sources reads it too, since with the key the source is ranked as
+ * CoinGecko (`sources/price.js`).
+ *
+ * @returns {boolean} Whether the run's CoinGecko key is a paid plan's
+ */
+export function usesPaidCoinGeckoKey() {
+  return (
+    getApiKey("coingecko") !== null && getApiKeyType("coingecko") === "paid"
+  );
+}
+
+/**
+ * The settings that choose the api the client asks (`usesPaidCoinGeckoKey`).
  *
  * @returns {{paidKey?: string}} The paid plan's key, when the run has one
  */
 function apiChoice() {
-  const key = getApiKey("coingecko");
-  return key !== null && getApiKeyType("coingecko") === "paid"
-    ? { paidKey: key }
-    : {};
+  return usesPaidCoinGeckoKey() ? { paidKey: getApiKey("coingecko") } : {};
 }
 
 /**

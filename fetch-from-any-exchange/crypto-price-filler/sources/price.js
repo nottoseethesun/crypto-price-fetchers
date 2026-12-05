@@ -9,8 +9,9 @@
  * order is the one the script's rule gives (`sourcesInPriority`): the
  * sources that take a key, Moralis, CoinGecko and CoinPaprika, in the
  * run's order of priority (`npm run api-keys -- rank`); GeckoTerminal
- * right after Moralis; and MEXC right before the first of CoinGecko and
- * CoinPaprika (`FILLER_SOURCES`).
+ * right after Moralis, or, with a paid plan's CoinGecko key, ranked as
+ * CoinGecko, right before it; and MEXC right before the first of CoinGecko
+ * and CoinPaprika (`fillerSources`).
  * Handles caching and verbose logging. `getCryptoPrice` gives the price,
  * and `getCryptoPriceAndSource` the price with the name of the source that
  * gave it, which the Summ price filler reports (`summ-price-filler/`).
@@ -21,7 +22,10 @@
 
 import { getApiKeyPriority } from "../../../api-key-store/index.js";
 import { getPriceFromMoralis } from "./moralis.js";
-import { getPriceFromGeckoTerminal } from "./geckoterminal.js";
+import {
+  getPriceFromGeckoTerminal,
+  usesPaidCoinGeckoKey,
+} from "./geckoterminal.js";
 import { exchangeSources } from "./exchange.js";
 import { getCache, setCache } from "../utils/cache.js";
 import { parseInputToUtcMs } from "../utils/date.js";
@@ -30,28 +34,35 @@ import { readSupportedTokens } from "../supported-tokens.js";
 
 /**
  * The filler's sources, for the Sheets script's rule for the order to ask
- * sources in (`sourcesInPriority`): Moralis, which takes a key, with
- * GeckoTerminal, which prices pools without one, right after it; and MEXC,
- * which takes none, right before the first of CoinGecko and CoinPaprika,
- * which each take one. Those that take a key are asked in the run's order
- * of priority; with none, as before a run opens its keys, in the order
- * written here.
+ * sources in (`sourcesInPriority`): Moralis, CoinGecko and CoinPaprika,
+ * which each take a key; MEXC, which takes none, right before the first of
+ * CoinGecko and CoinPaprika; and GeckoTerminal, which reads pools. Without
+ * a paid plan's CoinGecko key, GeckoTerminal asks its own api without a
+ * key, and goes right after Moralis, which reads pools too. With one, it
+ * asks CoinGecko's Pro api with that key, so it is ranked as CoinGecko,
+ * and, written before it, is asked right before it. Those that take a key
+ * are asked in the run's order of priority; with none, as before a run
+ * opens its keys, in the order written here.
+ *
+ * @param {boolean} paidCoinGeckoKey - Whether GeckoTerminal's source asks CoinGecko's Pro api with the run's key (`usesPaidCoinGeckoKey`)
+ * @returns {Array<{name: string, service?: string, before?: Array<string>, after?: string}>} The sources, as the rule takes them
  */
-const FILLER_SOURCES = Object.freeze([
-  Object.freeze({ name: "Moralis", service: "moralis" }),
-  Object.freeze({ name: "GeckoTerminal", after: "moralis" }),
-  Object.freeze({
-    name: "MEXC",
-    before: Object.freeze(["coingecko", "coinpaprika"]),
-  }),
-  Object.freeze({ name: "CoinGecko", service: "coingecko" }),
-  Object.freeze({ name: "CoinPaprika", service: "coinpaprika" }),
-]);
+function fillerSources(paidCoinGeckoKey) {
+  return [
+    { name: "Moralis", service: "moralis" },
+    paidCoinGeckoKey
+      ? { name: "GeckoTerminal", service: "coingecko" }
+      : { name: "GeckoTerminal", after: "moralis" },
+    { name: "MEXC", before: ["coingecko", "coinpaprika"] },
+    { name: "CoinGecko", service: "coingecko" },
+    { name: "CoinPaprika", service: "coinpaprika" },
+  ];
+}
 
 /**
- * The order to ask the filler's sources in (`FILLER_SOURCES`), as the
+ * The order to ask the filler's sources in (`fillerSources`), as the
  * Sheets script orders sources (`sourcesInPriority`), from the run's order
- * of priority (`getApiKeyPriority`).
+ * of priority (`getApiKeyPriority`) and the type of its CoinGecko key.
  *
  * @param {boolean} verbose - Enable verbose logging, for the script's sources as they open
  * @returns {Promise<Array<string>>} The sources' names, in the order to ask them
@@ -59,7 +70,10 @@ const FILLER_SOURCES = Object.freeze([
  */
 export async function sourceOrder(verbose) {
   const sources = await exchangeSources(verbose);
-  return sources.sourcesInPriority(FILLER_SOURCES, getApiKeyPriority() ?? []);
+  return sources.sourcesInPriority(
+    fillerSources(usesPaidCoinGeckoKey()),
+    getApiKeyPriority() ?? [],
+  );
 }
 
 /**
@@ -270,7 +284,7 @@ async function firstPriceAboveZero(order, askSource, verbose) {
  * A price, and the source that gave it.
  * @typedef {Object} PriceAndSource
  * @property {number|null} price - The price in USD, or null when no source gave one
- * @property {string|null} source - The source's name, such as 'GeckoTerminal', as `FILLER_SOURCES` names it; null when no source gave the price, or for a price from a test's own cache
+ * @property {string|null} source - The source's name, such as 'GeckoTerminal', as `fillerSources` names it; null when no source gave the price, or for a price from a test's own cache
  */
 
 /**

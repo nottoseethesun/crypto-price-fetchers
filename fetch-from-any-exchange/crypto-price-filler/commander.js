@@ -118,7 +118,7 @@ export function setupCommander() {
     .name("crypto-price-filler")
     .description(
       "Fill a CSV file's USD price columns with a token's price at each row's time: " +
-        "from the pools a pool token trades in (Moralis, then GeckoTerminal), " +
+        "from the pools a pool token trades in (Moralis and GeckoTerminal), " +
         "and from MEXC, CoinGecko and CoinPaprika",
     )
     .version("1.0.0", "-v, --version", "output the version number")

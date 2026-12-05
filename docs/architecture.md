@@ -369,7 +369,7 @@ priority ([The Order of the Filler's Sources](price-determination-rules.md#the-o
 
 - For a token whose entry in `supported-tokens.json` names its contract
   and chains, the pool sources: Moralis (`sources/moralis.js`), when a
-  Moralis key is saved, then GeckoTerminal (`sources/geckoterminal.js`),
+  Moralis key is saved, and GeckoTerminal (`sources/geckoterminal.js`),
   through the price clients (see
   [Prices of Tokens That Trade in Pools](#prices-of-tokens-that-trade-in-pools)).
 - For every token, MEXC, CoinGecko and CoinPaprika: the any-time

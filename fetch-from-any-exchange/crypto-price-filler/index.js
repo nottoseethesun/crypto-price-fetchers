@@ -7,7 +7,7 @@
  *
  * Features:
  * - A token that trades in pools: Moralis, with a saved Moralis key (the close at the
- *   block of the row's time), then GeckoTerminal (1m & 1h candles of the token's pools,
+ *   block of the row's time), and GeckoTerminal (1m & 1h candles of the token's pools,
  *   among the first it lists, deepest first, until one has the candle of the time, once
  *   the minute or hour is over)
  * - Every token, where its entry names the source's symbol or id: MEXC (the minute or hour
@@ -19,8 +19,9 @@
  *   which this tool runs unchanged through the repo's runner (`sources/exchange.js`)
  * - The order: Moralis, CoinGecko and CoinPaprika, which each take a key, in the order of
  *   priority the keys are ranked in (npm run api-keys -- rank), Moralis first until they
- *   are; GeckoTerminal right after Moralis, and MEXC right before the first of CoinGecko
- *   and CoinPaprika (`sources/price.js`)
+ *   are; GeckoTerminal right after Moralis, or, with a paid plan's CoinGecko key, whose
+ *   Pro api it then asks, ranked as CoinGecko, right before it; and MEXC right before the
+ *   first of CoinGecko and CoinPaprika (`sources/price.js`)
  * - Every price is that of the row's time, never the current one
  * - Reads dates in a named time zone, daylight saving included
  * - Caching, rate-limit retry, BTC-pair adjustment at the row's time

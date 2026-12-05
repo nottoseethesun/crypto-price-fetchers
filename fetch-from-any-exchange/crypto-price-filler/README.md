@@ -33,7 +33,9 @@ It prices two kinds of token, each where it trades:
   key is saved, and of GeckoTerminal,
   and, as every token is, of MEXC, CoinGecko and CoinPaprika, in an order
   the ranking of the keys sets (`npm run api-keys -- rank`, in the repo's
-  top folder).
+  top folder), with GeckoTerminal ranked as CoinGecko when the CoinGecko
+  key is a paid plan's
+  ([The Order of the Filler's Sources](../../docs/price-determination-rules.md#the-order-of-the-fillers-sources)).
   Each of the last three is asked under the id the token's entry in
   `supported-tokens.json` names, and skipped where the entry names none:
   HEX on PulseChain names none at MEXC. GeckoTerminal's candle of a minute

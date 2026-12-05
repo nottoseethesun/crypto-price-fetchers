@@ -587,11 +587,17 @@ in the order of priority the owner ranked their keys in
 (`npm run api-keys -- rank`). The two that take none go with their
 family: GeckoTerminal right after Moralis, both of which read pools, and
 MEXC right before the first of CoinGecko and CoinPaprika, as in
-`getCryptoPrice`. The rule is the Sheets script's own
+`getCryptoPrice`. With a CoinGecko key of a paid plan saved, GeckoTerminal
+is asked through CoinGecko's Pro api, with that key
+([GeckoTerminal](#geckoterminal)), so it takes CoinGecko's place in the
+order, right before CoinGecko: with CoinGecko ranked first, the order is
+MEXC, GeckoTerminal and CoinGecko, then Moralis and CoinPaprika in their
+order of priority. The rule is the Sheets script's own
 (`sourcesInPriority`), which the filler runs through the script's Node
 version, so a coin a sheet and the filler both price is asked of the same
 sources in the same order. Until the owner ranks the keys, Moralis comes
-first, so the order is the one in the list above.
+first, so the order is the one in the list above, or, with a paid plan's
+CoinGecko key, Moralis, MEXC, GeckoTerminal, CoinGecko and CoinPaprika.
 
 A saved key is checked before any row is priced: a key its service
 refuses, or a password that does not open the keys, stops the run, and

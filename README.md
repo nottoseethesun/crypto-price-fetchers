@@ -1210,7 +1210,7 @@ target, as crypto-price-filler asks them.
 A token that trades in a blockchain's pools, such as HEX on PulseChain, is
 priced by the services that read those pools:
 Moralis, which gives the price at the block the chain had at the
-time, when a Moralis key is saved; then GeckoTerminal, from the candles of
+time, when a Moralis key is saved; and GeckoTerminal, from the candles of
 the token's pools: of the first pools GeckoTerminal lists for the token,
 each that holds it, deepest first, until one has the candle of the time. With no CoinGecko key saved, or a Demo
 key, GeckoTerminal's own api is asked for the last 180 days; with the key
