@@ -12,7 +12,7 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
 
 | Topic | Its home |
 | --- | --- |
-| What each tool does for its user: install, run, configure | [README.md](README.md), and each tool's README: [crypto-price-fetchers/](crypto-price-fetchers/README.md), [fetch-from-any-exchange/](fetch-from-any-exchange/README.md), [crypto-price-filler](fetch-from-any-exchange/crypto-price-filler/README.md), [api-key-store/](api-key-store/README.md), [summ-csv/](summ-csv/README.md) |
+| What each tool does for its user: install, run, configure | [README.md](README.md), and each tool's README: [crypto-price-fetchers/](crypto-price-fetchers/README.md), [fetch-from-any-exchange/](fetch-from-any-exchange/README.md), [crypto-price-filler](fetch-from-any-exchange/crypto-price-filler/README.md), [api-key-store/](api-key-store/README.md), [summ-csv/](summ-csv/README.md), [util/migration/](util/migration/README.md) |
 | How the parts work and fit | [docs/architecture.md](docs/architecture.md) |
 | Which price each tool gives, and in what order it asks its sources | [docs/price-determination-rules.md](docs/price-determination-rules.md) |
 | The files, the programs in `bin/`, the gate, the tests and CI | [docs/engineering.md](docs/engineering.md) |

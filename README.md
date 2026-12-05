@@ -703,6 +703,10 @@ number, it can also show the daily quota's message, a busy message or
 [What a Price-Now Cell Shows](docs/price-determination-rules.md#what-a-price-now-cell-shows)
 says when each comes.
 
+To switch a sheet's cells from the two functions above to these,
+[`util/migration/`](util/migration/README.md) holds a script that renames
+the calls in every formula, keeping their arguments.
+
 ##### A Past Price: getCryptoPrice
 
 `getCryptoPrice(token, dateStr, tz, mode)` gives a coin's price in USD at
