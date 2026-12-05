@@ -76,8 +76,9 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
 - A name the security lint's `no-secret-logging` refuses because it
   sounds like a secret, but that holds none, is renamed, never excused
   ([Security Audits](docs/engineering.md#security-audits)).
-- Where more than one service with a key can do one job, the code asks
-  them in the owner's order of priority, through the any-time script's
+- Where more than one service can do one job, the code asks them in the
+  owner's order of priority for that job, current or historical values;
+  for historical values, through the any-time script's
   `sourcesInPriority`, which is written once
   ([The Order of the Sheet's Sources](docs/price-determination-rules.md#the-order-of-the-sheets-sources),
   [The Order of the Filler's Sources](docs/price-determination-rules.md#the-order-of-the-fillers-sources)).

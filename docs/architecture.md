@@ -540,17 +540,23 @@ A project lists the services whose keys its programs send in its top
 them, which git ignores, each encrypted by AES-256-GCM with a key made from
 one password by PBKDF2-SHA512 at 600,000 rounds.
 A key of a service whose keys come in
-types has its type beside it, the services' order of priority is kept
+types has its type beside it, the services' orders of priority are kept
 there too, and the file is held to its JSON Schema (`key-file.js`) as it
 is read and before it is written.
 
-Where more than one service with a key can do one job, a program asks
-them in the order of priority the owner ranked them in: the any-time
-script asks CoinGecko and CoinPaprika in it, and crypto-price-filler
-Moralis, CoinGecko and CoinPaprika. Until the owner ranks them, the order
-is the one `apiKeys` lists them in (`projectPriority`,
-`project-keys.js`). DexTools and x1.ninja never do one job: the chain
-decides which the current-price script asks.
+Where more than one service can do one job, a program asks them in the
+order of priority the owner ranked them in. This repo's top
+`config-example.json` names `priceServices`, so it has an order for each
+job (`price-services.js`): current values, a price or an FDV now, of
+DexTools, DexScreener, CoinGecko, Moralis and CoinPaprika; and
+historical values, a price at a past time, of Moralis, CoinGecko and
+CoinPaprika, in which the any-time script asks CoinGecko and
+CoinPaprika, and crypto-price-filler Moralis, CoinGecko and CoinPaprika.
+Until the owner ranks them, each is the order `priceServices` lists them
+in (`projectPriorities`, `project-keys.js`). A project whose settings
+name no `priceServices` has one order, of the services `apiKeys` lists.
+x1.ninja is in neither: the chain decides when the current-price script
+asks it.
 
 - `npm run api-keys`, the key manager (`key-manager.js`), lists the keys,
   saved or not, never showing a key's characters, and saves each key typed
@@ -558,9 +564,10 @@ decides which the current-price script asks.
   The manager checks a CoinGecko key as each of two types in turn, as a
   Demo key at CoinGecko's public api and as a paid plan's key at its Pro
   api, saves it with the type CoinGecko takes it as, and lists that type.
-  It numbers the services in their order of priority, asks for an order
-  when none is saved for them, typed as those numbers, highest priority
-  first, and `npm run api-keys -- rank` changes it (`key-ranking.js`).
+  It numbers the keys in the order `apiKeys` lists them in, asks for each
+  order of priority not saved, typed as the services' numbers, highest
+  priority first, and `npm run api-keys -- rank` changes each
+  (`key-ranking.js`).
   As it asks for an order, it shows, below the services, the note the
   project's manager gives for each one listed (`rankingNotes`): this
   repo's says that with a
@@ -572,8 +579,9 @@ decides which the current-price script asks.
 - A program calls `unlockProjectKeys` as it starts. It opens the keys it
   uses with that password, or asks for one, has each service check its key,
   as the type saved with it, and keeps the keys in memory for the run, with
-  their types and the order of priority (`key-holder.js`), which it also
-  gives with the keys, as `priority`. A key a service refuses stops the run with
+  their types and the two orders of priority (`key-holder.js`), which it
+  also gives with the keys, as `priority`, the historical order, and
+  `currentPriority`. A key a service refuses stops the run with
   a message that says how to save a new one.
 
 The password is kept nowhere on disk, and the plain keys only in memory.
@@ -702,9 +710,9 @@ The settings files of this repo, and the schemas they are held to:
 
 | File | Schema | Read by |
 | --- | --- | --- |
-| A project's top `config-example.json` and `config.json`, their `apiKeys` | `shippedKeysSchema` and `ownKeysSchema` in `api-key-store/project-keys.js`: `apiKeys`, a list of services the key store knows, each once, which the example must hold; the example's other keys are the project's, which its own schemas hold, and `config.json` may hold `apiKeys` and those keys and no other, so a misspelled key is refused. `PROJECT_CONFIG_FILE_PATH` names a file to read in place of `config.json`, as the tests name one no test writes | The key store, for any project |
+| A project's top `config-example.json` and `config.json`, their `apiKeys` and `priceServices` | `shippedKeysSchema` and `ownKeysSchema` in `api-key-store/project-keys.js`: `apiKeys`, a list of services the key store knows, each once, which the example must hold; `priceServices`, which the example may hold, a list for each job, current and historical values, of the price services that can do it (`price-services.js`), each once, which `config.json` may replace job by job only when the example holds it; the example's other keys are the project's, which its own schemas hold, and `config.json` may hold `apiKeys` and those keys and no other, so a misspelled key is refused. `PROJECT_CONFIG_FILE_PATH` names a file to read in place of `config.json`, as the tests name one no test writes | The key store, for any project |
 | `apps-script-runner/config-example.json`, the runner's shipped defaults | `SETTINGS_SCHEMA` in `apps-script-runner/runner-defaults.js`: `requestTimeoutMs`, the time limit on a script's request unless the caller gives another; `cacheSecondsWhenNoneGiven`, how long Apps Script's cache keeps a value a script puts in it without a time of its own; and the comment beside that value, `_cacheSecondsWhenNoneGiven_comment` | The runner, as a script opens and as its services are built (`readRunnerDefaults`) |
-| `api-keys.json`, the key file | `KEY_FILE_SCHEMA` in `api-key-store/key-file.js`: each key's entry an object; for each service whose keys come in types, CoinGecko's, the type of its key, `"demo"` or `"paid"`, with the key and only with it; the order of priority, `priority`, a list of services' names, each once; and no other entry. It is checked as the file is read and before it is written | The key store, for any project |
+| `api-keys.json`, the key file | `KEY_FILE_SCHEMA` in `api-key-store/key-file.js`: each key's entry an object; for each service whose keys come in types, CoinGecko's, the type of its key, `"demo"` or `"paid"`, with the key and only with it; the order of priority, `priority`, a list of services' names, each once, or such a list for each job; and no other entry. It is checked as the file is read and before it is written | The key store, for any project |
 | A Node version's `config-example.json`, its shipped defaults, and its `config.json`, in its tool's folder: `crypto-price-fetchers/`, `fetch-from-any-exchange/` | `CONFIG_SCHEMAS` in the Node version (`bin/end-user/crypto-price-fetchers.js`, `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`), which it passes to the runner and the build as `configSchemas`: for each config object it names, every field the script reads each time it is called, of its kind of value. An api key, a key's type or the order of priority, which the key store sets, and a field the script reads as it loads, which a value laid after the load does not reach, are refused. The runner's `configSchemaProblems` (`apps-script-runner/config-schema-check.js`) holds each schema to its script: it loads the script with each config object watched, and names a field a schema names that the script reads as it loads, that the key store sets or that the object lacks, a field read only when called that no schema names, and a value of the script's own that its schema refuses; `test/config-schemas.test.js` runs it on each Node version | The runner, before the script opens (`apps-script-runner/config-file.js`), and the build step, before its first question |
 | `crypto-price-filler/config-example.json`, `crypto-price-filler/config.json` | `SETTINGS_SCHEMA` in `config.js` | crypto-price-filler |
 | `crypto-price-filler/summ-price-filler/config-example.json`, `crypto-price-filler/summ-price-filler/config.json` | `SETTINGS_SCHEMA` in `summ-price-filler/config.js`: `pricedTypes`, one or more of the types Summ's csv import takes, each once, and `priceTarget`, `high`, `low` or `close` | The Summ price filler (`loadSummPriceFillerConfig`) |

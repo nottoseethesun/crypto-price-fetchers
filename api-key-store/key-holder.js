@@ -7,14 +7,19 @@
  * key, and `getApiKeyType` its type, to the code that sends it, such as a
  * price source, which so never sees the password or the key file. A run
  * sets a key once, as it starts (`key-prompts.js`).
- * `setApiKeyPriority` keeps the services' order of priority for the run,
- * as it opens its keys (`project-keys.js`), and `getApiKeyPriority` gives
- * it to the code that chooses which service to ask first.
+ * `setApiKeyPriority` keeps the services' order of priority for a job of
+ * `price-services.js`, current or historical values, for the run, as it
+ * opens its keys (`project-keys.js`), and `getApiKeyPriority` gives it to
+ * the code that chooses which service to ask first; a job named by
+ * neither function is historical values, the one order the programs read
+ * before the orders were split.
  *
- * How: two maps for the process, the keys and their types, and the order
- * of priority, held in this module and written nowhere, so each lasts as
- * long as the process does.
+ * How: two maps for the process, the keys and their types, and an order
+ * of priority for each job, held in this module and written nowhere, so
+ * each lasts as long as the process does.
  */
+
+import { PRICE_JOBS } from "./price-services.js";
 
 /** The keys the run has opened, by service. */
 const keys = new Map();
@@ -22,8 +27,23 @@ const keys = new Map();
 /** The types of the keys the run has opened, by service, for each service whose keys come in types. */
 const keyTypes = new Map();
 
-/** The run's order of priority, its services' names highest first; null until the run opens its keys. */
-let priority = null;
+/** The run's order of priority for each job, its services' names highest first; null until the run opens its keys. */
+const priorities = new Map(PRICE_JOBS.map((job) => [job, null]));
+
+/**
+ * Checks a job's name.
+ *
+ * @param {string} job - The name
+ * @returns {void}
+ * @throws {TypeError} When it is not a job of `PRICE_JOBS`
+ */
+function checkJob(job) {
+  if (!PRICE_JOBS.includes(job)) {
+    throw new TypeError(
+      `A job is one of ${PRICE_JOBS.join(", ")}, not ${JSON.stringify(job)}`,
+    );
+  }
+}
 
 /**
  * Keeps a service's key in memory for the run, with its type, or forgets
@@ -77,15 +97,18 @@ export function getApiKeyType(service) {
 }
 
 /**
- * Keeps the services' order of priority for the run, or forgets it.
+ * Keeps the services' order of priority for a job for the run, or forgets
+ * it.
  *
  * @param {?Array<string>} services - The services' names, highest priority first, or null to forget the order kept
+ * @param {string} [job="historical"] - The job, of `PRICE_JOBS`
  * @returns {void}
- * @throws {TypeError} When it is neither a list of names, each a string that is not empty, nor null
+ * @throws {TypeError} When it is neither a list of names, each a string that is not empty, nor null, or the job is not one of `PRICE_JOBS`
  */
-export function setApiKeyPriority(services) {
+export function setApiKeyPriority(services, job = "historical") {
+  checkJob(job);
   if (services === null) {
-    priority = null;
+    priorities.set(job, null);
     return;
   }
   if (
@@ -96,14 +119,17 @@ export function setApiKeyPriority(services) {
       "An order of priority is a list of services' names, or null to forget one",
     );
   }
-  priority = Object.freeze([...services]);
+  priorities.set(job, Object.freeze([...services]));
 }
 
 /**
- * Gives the run's order of priority.
+ * Gives the run's order of priority for a job.
  *
+ * @param {string} [job="historical"] - The job, of `PRICE_JOBS`
  * @returns {?ReadonlyArray<string>} The services' names, highest priority first; null before the run opens its keys
+ * @throws {TypeError} When the job is not one of `PRICE_JOBS`
  */
-export function getApiKeyPriority() {
-  return priority;
+export function getApiKeyPriority(job = "historical") {
+  checkJob(job);
+  return priorities.get(job);
 }

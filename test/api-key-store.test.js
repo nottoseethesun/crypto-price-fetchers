@@ -38,6 +38,7 @@ import {
   savePriority,
   setApiKey,
   setApiKeyPriority,
+  getApiKeyPriority,
 } from "../api-key-store/index.js";
 import { capturedOutput } from "./helpers/captured-output.js";
 import { makeTempFolder, removeTempFolders } from "./helpers/temp-folders.js";
@@ -262,14 +263,46 @@ describe("the key file", () => {
       () => savePriority(file, ["alpha", "alpha"]),
       (error) =>
         error.message ===
-        `${file} → priority must be a list of the services' names, each once, highest priority first; it is ["alpha","alpha"]`,
+        `${file} → priority must be a list of the services' names, each once, highest priority first, or an object of such a list for each job; it is ["alpha","alpha"]`,
     );
     assert.equal(fs.existsSync(file), false);
     fs.writeFileSync(file, JSON.stringify({ priority: "alpha" }));
     assert.throws(
       () => savedPriority(file),
-      /→ priority must be a list of the services' names, each once, highest priority first; it is "alpha"$/,
+      /→ priority must be a list of the services' names, each once, highest priority first, or an object of such a list for each job; it is "alpha"$/,
     );
+    fs.writeFileSync(
+      file,
+      JSON.stringify({ priority: { current: ["alpha", "alpha"] } }),
+    );
+    assert.throws(
+      () => savedPriority(file, "current"),
+      /it is \{"current":\["alpha","alpha"\]\}$/,
+    );
+  });
+
+  it("saves an order of priority for each job, keeping the other job's, and reads an earlier single list as the historical order, which a job's save keeps as that", () => {
+    savePriority(file, ["gamma", "alpha", "beta"]);
+    assert.deepEqual(savedPriority(file), ["gamma", "alpha", "beta"]);
+    assert.deepEqual(savedPriority(file, "historical"), [
+      "gamma",
+      "alpha",
+      "beta",
+    ]);
+    assert.equal(savedPriority(file, "current"), null);
+    savePriority(file, ["beta", "alpha"], "current");
+    assert.equal(savedPriority(file), null);
+    assert.deepEqual(savedPriority(file, "current"), ["beta", "alpha"]);
+    assert.deepEqual(savedPriority(file, "historical"), [
+      "gamma",
+      "alpha",
+      "beta",
+    ]);
+    savePriority(file, ["alpha"], "historical");
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")).priority, {
+      current: ["beta", "alpha"],
+      historical: ["alpha"],
+    });
   });
 
   it("refuses a service whose name is not a letter, then letters and digits", () => {
@@ -356,6 +389,19 @@ describe("setApiKey, getApiKey and getApiKeyType", () => {
     assert.throws(() => setApiKey("holdertest", "held-key", 1), TypeError);
     assert.throws(() => setApiKeyPriority("alpha"), TypeError);
     assert.throws(() => setApiKeyPriority(["alpha", ""]), TypeError);
+    assert.throws(() => setApiKeyPriority(["alpha"], "future"), TypeError);
+    assert.throws(() => getApiKeyPriority("future"), TypeError);
+  });
+
+  it("keep an order of priority for each job, the historical one when no job is named", () => {
+    setApiKeyPriority(["alpha", "beta"]);
+    setApiKeyPriority(["beta", "gamma"], "current");
+    assert.deepEqual(getApiKeyPriority(), ["alpha", "beta"]);
+    assert.deepEqual(getApiKeyPriority("historical"), ["alpha", "beta"]);
+    assert.deepEqual(getApiKeyPriority("current"), ["beta", "gamma"]);
+    setApiKeyPriority(null);
+    setApiKeyPriority(null, "current");
+    assert.equal(getApiKeyPriority("current"), null);
   });
 });
 

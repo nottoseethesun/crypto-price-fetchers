@@ -1,3 +1,13 @@
 {
-  "apiKeys": ["moralis", "coingecko", "coinpaprika", "dextools", "x1ninja"]
+  "apiKeys": ["moralis", "coingecko", "coinpaprika", "dextools", "x1ninja"],
+  "priceServices": {
+    "current": [
+      "dextools",
+      "dexscreener",
+      "coingecko",
+      "moralis",
+      "coinpaprika"
+    ],
+    "historical": ["moralis", "coingecko", "coinpaprika"]
+  }
 }

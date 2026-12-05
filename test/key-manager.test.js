@@ -440,8 +440,8 @@ describe("bin/end-user/manage-api-keys.js, as a program", () => {
     assert.match(run.stdout, /Usage: manage-api-keys/);
   });
 
-  it("lists this project's keys and takes answers typed on its stdin: Enter alone skips each, and keeps the order of priority shown", () => {
-    const run = runProgram([], "\n\n\n\n\n\n");
+  it("lists this project's keys and takes answers typed on its stdin: Enter alone skips each, and keeps each order of priority shown, the current one, then the historical one", () => {
+    const run = runProgram([], "\n\n\n\n\n\n\n");
     assert.equal(run.status, 0, run.stderr);
     assert.match(
       run.stdout,
@@ -453,16 +453,20 @@ describe("bin/end-user/manage-api-keys.js, as a program", () => {
     );
     assert.match(
       run.stderr,
-      /The order of priority is saved in \S*api-keys\.json: Moralis, CoinGecko, CoinPaprika, DexTools, x1\.ninja\.\n$/,
+      /The order of priority for current values \(a price or an FDV now\) is saved in \S*api-keys\.json: DexTools, DexScreener, CoinGecko, Moralis, CoinPaprika\.\n/,
+    );
+    assert.match(
+      run.stderr,
+      /The order of priority for historical values \(a price at a past time\) is saved in \S*api-keys\.json: Moralis, CoinGecko, CoinPaprika\.\n$/,
     );
   });
 
-  it("notes on rank, below the list, that with a paid plan's CoinGecko key, ranking CoinGecko ranks GeckoTerminal too", () => {
-    const run = runProgram(["rank"], "\n");
+  it("notes on rank, below the historical order's list, that with a paid plan's CoinGecko key, ranking CoinGecko ranks GeckoTerminal too", () => {
+    const run = runProgram(["rank"], "\n\n");
     assert.equal(run.status, 0, run.stderr);
     assert.match(
       run.stderr,
-      /\n {2}5\. x1\.ninja\nNote: with a paid plan's CoinGecko key saved, crypto-price-filler gets GeckoTerminal's prices of a token that trades in pools with that key, through CoinGecko's Pro api, and asks GeckoTerminal right before CoinGecko, so ranking CoinGecko ranks GeckoTerminal too\. With no CoinGecko key, or a Demo key, it asks GeckoTerminal right after Moralis\.\n/,
+      /historical values \(a price at a past time\)[^]*\n {2}3\. CoinPaprika\nNote: with a paid plan's CoinGecko key saved, crypto-price-filler gets GeckoTerminal's prices of a token that trades in pools with that key, through CoinGecko's Pro api, and asks GeckoTerminal right before CoinGecko, so ranking CoinGecko ranks GeckoTerminal too\. With no CoinGecko key, or a Demo key, it asks GeckoTerminal right after Moralis\.\n/,
     );
   });
 });

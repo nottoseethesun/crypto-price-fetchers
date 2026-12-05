@@ -286,6 +286,45 @@ describe("readLaidSettings, a tool's shipped defaults with the owner's file laid
   });
 });
 
+describe("readShippedSettings, with settings the shipped defaults may leave out", () => {
+  const SCHEMA = {
+    type: "object",
+    properties: { apiKeys: KINDS.text, ranked: KINDS.wholeAbove0 },
+  };
+
+  it("requires every setting but those named optional, and holds an optional one to its kind when it is there", () => {
+    const shippedFile = write(
+      "config-example.json",
+      JSON.stringify({ apiKeys: "coingecko" }),
+    );
+    assert.throws(
+      () => readShippedSettings({ shippedFile, schema: SCHEMA }),
+      /config-example\.json → ranked is missing$/,
+    );
+    assert.deepEqual(
+      readShippedSettings({
+        shippedFile,
+        schema: SCHEMA,
+        optional: ["ranked"],
+      }),
+      { apiKeys: "coingecko" },
+    );
+    const withRanked = write(
+      "config-example.json",
+      JSON.stringify({ apiKeys: "coingecko", ranked: 0 }),
+    );
+    assert.throws(
+      () =>
+        readShippedSettings({
+          shippedFile: withRanked,
+          schema: SCHEMA,
+          optional: ["ranked"],
+        }),
+      /config-example\.json → ranked must be/,
+    );
+  });
+});
+
 describe("laySettings", () => {
   it("keeps a group's shipped fields when the settings laid over them hold the group with no value, as a program's own may", () => {
     assert.deepEqual(

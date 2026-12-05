@@ -320,7 +320,7 @@ It lists each key, saved or not, never showing its characters, and asks for
 each one not saved; after the first key typed in a run, it asks for the
 password, showing nothing of what is typed. The password is typed twice
 while no key is saved, and once after that. A typed password gets three
-tries, and one refused at the third ends the run. Then, while no order of priority is saved, it asks for one. A program that opens the keys, the key manager among them,
+tries, and one refused at the third ends the run. Then it asks for each order of priority not saved, below. A program that opens the keys, the key manager among them,
 takes the password from the environment variable `API_KEYS_PASSWORD`
 when it holds one, and asks for it only when it does not;
 [`docs/engineering.md`](docs/engineering.md#the-programs-in-bin) says how
@@ -332,26 +332,34 @@ scripts send the key to that api. With a paid plan's key, crypto-price-filler
 also asks CoinGecko's Pro api for the pools and the candles of a token that
 trades in pools ([Tokens That Trade in Pools](#tokens-that-trade-in-pools)).
 
-The keys also have an order of priority. Where more than one service
-with a key can do one job, the programs ask them in that order: the
-any-time script asks CoinGecko and CoinPaprika in it, in the sheet and
-under Node, and crypto-price-filler asks Moralis, CoinGecko and
-CoinPaprika in it ([The Order of the Sheet's Sources](docs/price-determination-rules.md#the-order-of-the-sheets-sources),
-[The Order of the Filler's Sources](docs/price-determination-rules.md#the-order-of-the-fillers-sources)). DexTools and x1.ninja
-never do one job, since the chain decides which is asked. With a paid
-plan's CoinGecko key saved, crypto-price-filler gets GeckoTerminal's
-prices of a token that trades in pools with that key, through CoinGecko's
-Pro api, and asks GeckoTerminal right before CoinGecko, so ranking
-CoinGecko ranks GeckoTerminal too; with no CoinGecko key, or a Demo key,
-it asks GeckoTerminal right after Moralis. The manager lists the services
-numbered in that order. While no order is saved, the
-programs follow the order the top `config-example.json` lists them in,
-which the table above follows, and the manager asks
-for an order: type the services' numbers, highest priority first, such
-as `2 1 3 4 5`, or Enter alone to keep the order shown. As it asks, it
-notes, below the services, where crypto-price-filler asks GeckoTerminal.
-The order is saved in `api-keys.json` beside the keys, in plain text, since it is no
-secret. [manage-api-keys.js](#manage-api-keysjs-1), under
+The price services also have two orders of priority, one for each job:
+where more than one service can do the job, the programs ask them in its
+order. The top `config-example.json` lists each job's services under
+`priceServices`, in the order the programs follow until you rank them:
+
+- Current values, a price or an FDV now: DexTools, DexScreener,
+  CoinGecko, Moralis, then CoinPaprika. DexScreener takes no key.
+- Historical values, a price at a past time: Moralis, CoinGecko, then
+  CoinPaprika. The any-time script asks CoinGecko and CoinPaprika in this
+  order, in the sheet and under Node, and crypto-price-filler asks
+  Moralis, CoinGecko and CoinPaprika in it
+  ([The Order of the Sheet's Sources](docs/price-determination-rules.md#the-order-of-the-sheets-sources),
+  [The Order of the Filler's Sources](docs/price-determination-rules.md#the-order-of-the-fillers-sources)).
+  With a paid plan's CoinGecko key saved, crypto-price-filler gets
+  GeckoTerminal's prices of a token that trades in pools with that key,
+  through CoinGecko's Pro api, and asks GeckoTerminal right before
+  CoinGecko, so ranking CoinGecko ranks GeckoTerminal too; with no
+  CoinGecko key, or a Demo key, it asks GeckoTerminal right after Moralis.
+
+x1.ninja is in neither order, since the chain decides when it is asked.
+The manager lists the keys numbered in the order `apiKeys` lists them in,
+and, while a job's order is not saved, asks for it: type the services'
+numbers, highest priority first, such as `2 1 3 4 5`, or Enter alone to
+keep the order shown. As it asks for the historical order, it notes,
+below the services, where crypto-price-filler asks GeckoTerminal. Both
+orders are saved in `api-keys.json` beside the keys, in plain text, since
+they are no secret; an order saved by an earlier version, a single list,
+is read as the historical order. [manage-api-keys.js](#manage-api-keysjs-1), under
 [Run](#run), shows its other uses. The store itself is a module
 any Node project can use: see [its README](./api-key-store/README.md).
 
@@ -1039,8 +1047,9 @@ its type:
 npm run api-keys -- set coingecko
 ```
 
-The keys' order of priority shown, numbered, and a new one saved, typed as
-those numbers, highest priority first, or Enter alone to keep it:
+Each order of priority, current values', then historical values', shown
+numbered, and a new one saved, typed as those numbers, highest priority
+first, or Enter alone to keep it:
 
 ```bash
 npm run api-keys -- rank

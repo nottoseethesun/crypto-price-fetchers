@@ -271,8 +271,8 @@ price one of them gives:
 1. MEXC, which publishes each of its markets' candles. It takes no api
    key.
 2. CoinGecko and CoinPaprika, which each take an api key, one
-   after the other in the order of priority the owner ranked their keys
-   in (`npm run api-keys -- rank`), which the build step writes into the
+   after the other in the order of priority for historical values the
+   owner ranked them in (`npm run api-keys -- rank`), which the build step writes into the
    script as `CONFIG.API_KEY_PRIORITY`. Until the owner ranks them, and in
    the script as committed, CoinGecko comes first.
 
@@ -585,7 +585,7 @@ with a low of 0, is no price, and the next source is asked:
   entry names none, as HEX on PulseChain names none at MEXC.
 
 Moralis, CoinGecko and CoinPaprika, which each take an api key, are asked
-in the order of priority the owner ranked their keys in
+in the order of priority for historical values the owner ranked them in
 (`npm run api-keys -- rank`). The two that take none go with their
 family: GeckoTerminal right after Moralis, both of which read pools, and
 MEXC right before the first of CoinGecko and CoinPaprika, as in

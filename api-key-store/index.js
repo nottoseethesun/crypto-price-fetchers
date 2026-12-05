@@ -15,8 +15,8 @@
  *   asks for those not saved, each saved once its service takes it, with
  *   its type for a service whose keys come in types, such as CoinGecko's
  *   Demo keys and its paid plans' keys; and it asks for the services'
- *   order of priority when none is saved, which `rank` changes
- *   (`key-ranking.js`).
+ *   orders of priority, one for each list the project ranks, when none is
+ *   saved, which `rank` changes (`key-ranking.js`).
  * - `bin/unlock-api-keys.sh`:
  *   sourced in a terminal, it asks for the password once and keeps it in
  *   the environment variable `API_KEYS_PASSWORD` for that terminal.
@@ -25,9 +25,11 @@
  *   for the password when that is not set, has each service check its key
  *   once, and keeps them in memory for the run, where `getApiKey` gives
  *   them, `getApiKeyType` a key's type, and `getApiKeyPriority` the
- *   services' order of priority (`projectPriority`): where more than one
- *   service can do one job, a program asks them in that order
- *   (`key-holder.js`).
+ *   services' order of priority for a job, current or historical values
+ *   (`projectPriorities`): where more than one service can do one job, a
+ *   program asks them in that order (`key-holder.js`). A project ranks one
+ *   list, its `apiKeys`, or, when its settings name `priceServices`, the
+ *   price services each job lists there (`price-services.js`).
  *
  * Underneath: `services.js` holds the services known and how each checks
  * a key; `key-prompts.js` the flows that open and save keys; `key-file.js`
@@ -82,8 +84,16 @@ export {
   PROJECT_CONFIG_FILE,
   PROJECT_SHIPPED_FILE,
   projectConfigFileFor,
+  projectPriorities,
   projectPriority,
   readNeededKeys,
+  readPriceServices,
   unlockProjectKeys,
 } from "./project-keys.js";
+export {
+  PRICE_JOB_WORDS,
+  PRICE_JOBS,
+  PRICE_SERVICES,
+  priceServicesFor,
+} from "./price-services.js";
 export { COINGECKO_KEY_TYPES, SERVICES, serviceNamed } from "./services.js";

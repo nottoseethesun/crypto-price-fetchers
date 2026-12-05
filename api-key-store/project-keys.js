@@ -21,14 +21,27 @@
  * - `keyFileFor` names the project's key file: `api-keys.json` in its top
  *   folder, which its `.gitignore` names, or the file the environment
  *   variable `API_KEYS_FILE_PATH` names, as a test names a file of its own.
+ * - `readPriceServices` reads the price services a project ranks for each
+ *   job, its `priceServices`, such as
+ *   `{ "current": ["dextools", "dexscreener"], "historical": ["coingecko"] }`,
+ *   from the same settings: a list for each job of `price-services.js`,
+ *   each service one that can do the job. A project whose settings name no
+ *   `priceServices` ranks one list, its `apiKeys`. The owner's file may
+ *   hold `priceServices` only when the shipped defaults do, and its lists
+ *   replace the shipped ones job by job.
  * - `unlockProjectKeys` opens the keys a program uses (`unlockApiKeys`),
  *   once it has checked that `apiKeys` lists each, so that the manager
  *   offers every key a program asks for, and gives them with the services'
- *   order of priority, which it keeps for the run (`key-holder.js`).
- * - `projectPriority` gives that order: the one the owner ranked the
- *   services in, saved in the key file, when it ranks exactly the services
- *   `apiKeys` lists; else the order `apiKeys` lists them in. Where more
- *   than one service can do one job, a program asks them in it.
+ *   orders of priority, which it keeps for the run (`key-holder.js`).
+ * - `projectPriorities` gives those orders, one for each list the project
+ *   ranks: each the one the owner ranked the list's services in, saved in
+ *   the key file, when it ranks exactly those services; else the order the
+ *   settings list them in. A job's saved order ranks them when it holds
+ *   each once, whatever else it holds, so an earlier single list, read as
+ *   the historical order, ranks the historical services it holds.
+ *   `projectPriority` gives the order a program asks for historical values
+ *   in. Where more than one service can do one job, a program asks them in
+ *   its order.
  *
  * Fit: a project's programs call `unlockProjectKeys`; its
  * `bin/end-user/manage-api-keys.js` runs the manager (`key-manager.js`),
@@ -44,6 +57,7 @@ import {
 import { savedPriority } from "./key-file.js";
 import { setApiKeyPriority } from "./key-holder.js";
 import { unlockApiKeys } from "./key-prompts.js";
+import { PRICE_JOBS, priceServicesFor } from "./price-services.js";
 import { SERVICES, serviceNamed } from "./services.js";
 
 /** The file, in a project's top folder, of its shipped settings, which lists the services it uses. */
@@ -105,23 +119,63 @@ function apiKeysKind(services) {
 }
 
 /**
+ * The JSON Schema of `priceServices`: a list for each job, of the price
+ * services that can do it, each once (`price-services.js`).
+ *
+ * @returns {Object} The schema
+ */
+function priceServicesKind() {
+  return {
+    type: "object",
+    additionalProperties: false,
+    properties: Object.fromEntries(
+      PRICE_JOBS.map((job) => {
+        const names = priceServicesFor(job);
+        return [
+          job,
+          {
+            type: "array",
+            uniqueItems: true,
+            items: {
+              enum: names,
+              description: `a service that gives ${job} values: ${names.join(", ")}`,
+            },
+            description: `the services the project ranks for ${job} values, each once, in their order before the owner ranks them`,
+          },
+        ];
+      }),
+    ),
+    description: `the services the project ranks for each job: ${PRICE_JOBS.join(", ")}`,
+  };
+}
+
+/**
  * The JSON Schema of a project's shipped defaults as the key store reads
  * them: `apiKeys`, which the shared reader requires of them
- * (`readShippedSettings`). Their other keys are the project's, which its
- * own schemas hold, so this one names none of them and refuses none.
+ * (`readShippedSettings`), and `priceServices`, which they may leave out
+ * (`optional`, as `readProjectSettings` reads them). Their
+ * other keys are the project's, which its own schemas hold, so this one
+ * names none of them and refuses none.
  *
  * @param {Object<string, import('./services.js').Service>} services - The services known
  * @returns {Object} The schema
  */
 function shippedKeysSchema(services) {
-  return { type: "object", properties: { apiKeys: apiKeysKind(services) } };
+  return {
+    type: "object",
+    properties: {
+      apiKeys: apiKeysKind(services),
+      priceServices: priceServicesKind(),
+    },
+  };
 }
 
 /**
  * The JSON Schema of the owner's `config.json` as the key store reads it:
- * `apiKeys`, and the other keys the shipped defaults hold, which the
- * project's own schemas hold, and no other key, so a misspelled one, such
- * as `apikeys`, is refused.
+ * `apiKeys`; `priceServices`, when the shipped defaults hold it; and the
+ * other keys the shipped defaults hold, which the project's own schemas
+ * hold; and no other key, so a misspelled one, such as `apikeys`, is
+ * refused.
  *
  * @param {Object<string, import('./services.js').Service>} services - The services known
  * @param {Object<string, *>} shipped - The shipped defaults, as read
@@ -134,6 +188,9 @@ function ownKeysSchema(services, shipped) {
     properties: {
       ...Object.fromEntries(Object.keys(shipped).map((key) => [key, true])),
       apiKeys: apiKeysKind(services),
+      ...(Object.hasOwn(shipped, "priceServices")
+        ? { priceServices: priceServicesKind() }
+        : {}),
     },
   };
 }
@@ -155,6 +212,23 @@ export function readNeededKeys(
   services = SERVICES,
   env = process.env,
 ) {
+  return readProjectSettings(projectTop, services, env).apiKeys.map((name) =>
+    serviceNamed(name, services),
+  );
+}
+
+/**
+ * Reads a project's settings as the key store holds them: the shipped
+ * defaults, held to `shippedKeysSchema`, with the owner's file, held to
+ * `ownKeysSchema`, laid over them, `priceServices` job by job.
+ *
+ * @param {string} projectTop - The project's top folder
+ * @param {Object<string, import('./services.js').Service>} services - The services known
+ * @param {Object<string, string>} env - The environment (`projectConfigFileFor`)
+ * @returns {Object<string, *>} The settings
+ * @throws {Error} As `readNeededKeys` does
+ */
+function readProjectSettings(projectTop, services, env) {
   const files = {
     shippedFile: path.join(projectTop, PROJECT_SHIPPED_FILE),
     ownFile: projectConfigFileFor(projectTop, env),
@@ -162,56 +236,127 @@ export function readNeededKeys(
   const shipped = readShippedSettings({
     ...files,
     schema: shippedKeysSchema(services),
+    optional: ["priceServices"],
   });
   const own = readOwnSettings({
     ...files,
     schema: ownKeysSchema(services, shipped),
   });
-  return laySettings(shipped, own).apiKeys.map((name) =>
-    serviceNamed(name, services),
-  );
+  return laySettings(shipped, own, ["priceServices"]);
 }
 
 /**
- * The order of priority of the services a project lists: the one saved in
- * its key file, when it ranks exactly those services, each once; else the
- * order they are listed in.
+ * Reads the price services a project ranks for each job, its
+ * `priceServices`, from the settings `readNeededKeys` reads.
  *
- * @param {Array<string>} listed - The services `apiKeys` lists, in its order
- * @param {string} file - The key file (`keyFileFor`)
- * @returns {{services: Array<string>, saved: boolean}} The services, highest priority first, and whether that order is the one saved
- * @throws {Error} When the key file cannot be read (`key-file.js`)
+ * @param {string} projectTop - The project's top folder
+ * @param {Object} [options] - What a test replaces
+ * @param {Object<string, string>} [options.env=process.env] - The environment, for `PROJECT_CONFIG_FILE_PATH`
+ * @param {Object<string, import('./services.js').Service>} [options.known=SERVICES] - The services known
+ * @returns {?Object<string, Array<string>>} A list of services' names for each job the project ranks; null when its settings name no `priceServices`
+ * @throws {Error} As `readNeededKeys` does
  */
-function priorityOf(listed, file) {
-  const saved = savedPriority(file);
+export function readPriceServices(projectTop, options = {}) {
+  const settings = readProjectSettings(
+    projectTop,
+    options.known ?? SERVICES,
+    options.env ?? process.env,
+  );
+  return settings.priceServices ?? null;
+}
+
+/**
+ * An order of priority of a list's services: the order saved, when it
+ * ranks them; else the order they are listed in. A single list ranks them
+ * when it holds exactly them, each once; a job's, when it holds each once,
+ * whatever else it holds, which drops out.
+ *
+ * @param {Array<string>} listed - The list's services, in their order in the settings
+ * @param {?Array<string>} saved - The order saved for the list (`savedPriority`), or null
+ * @param {boolean} forJob - Whether the list is a job's
+ * @returns {{services: Array<string>, saved: boolean}} The services, highest priority first, and whether that order is the one saved
+ */
+function priorityOf(listed, saved, forJob) {
+  const ranked =
+    saved === null
+      ? null
+      : saved.filter((name) => !forJob || listed.includes(name));
   const ranksListed =
-    saved !== null &&
-    saved.length === listed.length &&
-    listed.every((name) => saved.includes(name));
+    ranked !== null &&
+    ranked.length === listed.length &&
+    listed.every((name) => ranked.includes(name));
   return ranksListed
-    ? { services: saved, saved: true }
+    ? { services: ranked, saved: true }
     : { services: [...listed], saved: false };
 }
 
 /**
- * Gives a project's order of priority: the order the owner ranked the
- * services its `apiKeys` lists in, saved in its key file
- * (`npm run api-keys -- rank`), when it ranks exactly those services; else
- * the order `apiKeys` lists them in.
+ * Gives a project's orders of priority, one for each list it ranks: with
+ * `priceServices`, one for each job it lists services for, in the order of
+ * `PRICE_JOBS`; without, one, of the services `apiKeys` lists. Each is the
+ * order the owner ranked the list's services in, saved in the key file
+ * (`npm run api-keys -- rank`), when it ranks them (`priorityOf`); else the
+ * order the settings list them in.
  *
  * @param {string} projectTop - The project's top folder
  * @param {Object} [options] - What a test replaces
  * @param {Object<string, string>} [options.env=process.env] - The environment, for `API_KEYS_FILE_PATH` and `PROJECT_CONFIG_FILE_PATH`
  * @param {Object<string, import('./services.js').Service>} [options.known=SERVICES] - The services known
- * @returns {{services: Array<string>, saved: boolean}} The services' names, highest priority first, and whether that order is the one the owner saved
+ * @returns {Array<{job: ?string, services: Array<string>, saved: boolean}>} Each list's job, null for the single list, its services' names, highest priority first, and whether that order is the one the owner saved
  * @throws {Error} When a settings file or the key file cannot be read, or breaks its schema
  */
-export function projectPriority(projectTop, options = {}) {
+export function projectPriorities(projectTop, options = {}) {
   const env = options.env ?? process.env;
-  const listed = readNeededKeys(projectTop, options.known ?? SERVICES, env).map(
-    (service) => service.service,
+  const settings = readProjectSettings(
+    projectTop,
+    options.known ?? SERVICES,
+    env,
   );
-  return priorityOf(listed, keyFileFor(projectTop, env));
+  const file = keyFileFor(projectTop, env);
+  const jobs = settings.priceServices;
+  if (jobs === undefined) {
+    return [
+      {
+        job: null,
+        ...priorityOf(settings.apiKeys, savedPriority(file), false),
+      },
+    ];
+  }
+  return PRICE_JOBS.filter((job) => Object.hasOwn(jobs, job)).map((job) => ({
+    job,
+    ...priorityOf(jobs[job], savedPriority(file, job), true),
+  }));
+}
+
+/**
+ * Gives the order of priority a project's programs ask services for
+ * historical values in: the historical list's, or, for a project that
+ * ranks one list, that list's (`projectPriorities`).
+ *
+ * @param {string} projectTop - The project's top folder
+ * @param {Object} [options] - What a test replaces, as `projectPriorities` takes it
+ * @returns {{services: Array<string>, saved: boolean}} The services' names, highest priority first, and whether that order is the one the owner saved
+ * @throws {Error} As `projectPriorities` does
+ */
+export function projectPriority(projectTop, options = {}) {
+  return orderFor(projectPriorities(projectTop, options), "historical");
+}
+
+/**
+ * The order of a job among a project's orders: the job's, else the single
+ * list's, else none.
+ *
+ * @param {Array<{job: ?string, services: Array<string>, saved: boolean}>} lists - The orders (`projectPriorities`)
+ * @param {string} job - The job
+ * @returns {{services: Array<string>, saved: boolean}} The order
+ */
+function orderFor(lists, job) {
+  const found =
+    lists.find((list) => list.job === job) ??
+    lists.find((list) => list.job === null);
+  return found === undefined
+    ? { services: [], saved: false }
+    : { services: found.services, saved: found.saved };
 }
 
 /**
@@ -226,7 +371,7 @@ export function projectPriority(projectTop, options = {}) {
  * @param {function(string): void} [options.say] - Prints a line, in place of stderr
  * @param {import('./services.js').CheckOptions} [options.checkOptions] - What the services' checks are handed, such as a test's fetch
  * @param {Object<string, import('./services.js').Service>} [options.known=SERVICES] - The services known
- * @returns {Promise<Object<string, *>>} Each service's key, or null when none is saved; beside the key of a service whose keys come in types, its type (`unlockApiKeys`); and `priority`, the names of the services `apiKeys` lists, highest priority first (`projectPriority`), which it keeps for the run (`setApiKeyPriority`)
+ * @returns {Promise<Object<string, *>>} Each service's key, or null when none is saved; beside the key of a service whose keys come in types, its type (`unlockApiKeys`); `priority`, the names of the services in the order of priority for historical values, highest first, and `currentPriority`, those in the order for current values, each the single list's for a project that ranks one (`projectPriorities`), which it keeps for the run (`setApiKeyPriority`)
  * @throws {Error} When `apiKeys` does not list a service the program uses; with `keyRefused` set, when the keys cannot be opened or a service refuses its key
  */
 export async function unlockProjectKeys(options) {
@@ -252,7 +397,10 @@ export async function unlockProjectKeys(options) {
     },
     options.services.map((name) => serviceNamed(name, known)),
   );
-  const { services: priority } = priorityOf(listed, file);
-  setApiKeyPriority(priority);
-  return { ...keys, priority };
+  const lists = projectPriorities(options.projectTop, { env, known });
+  const priority = orderFor(lists, "historical").services;
+  const currentPriority = orderFor(lists, "current").services;
+  setApiKeyPriority(priority, "historical");
+  setApiKeyPriority(currentPriority, "current");
+  return { ...keys, priority, currentPriority };
 }

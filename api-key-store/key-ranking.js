@@ -5,9 +5,11 @@
  * them in this order.
  * @module api-key-store/key-ranking
  *
- * What: `askPriority` shows the services in their order of priority,
- * numbered from 1, asks for a new order, typed as those numbers, highest
- * priority first, and saves it in the key file (`savePriority`); Enter
+ * What: `askPriority` shows the services of a list in their order of
+ * priority, numbered from 1, asks for a new order, typed as those numbers,
+ * highest priority first, and saves it in the key file (`savePriority`):
+ * the project's single list, or, for a project that ranks its price
+ * services for each job, a job's list, which the messages name; Enter
  * alone keeps the order shown, and saves it. Below the list, it shows the
  * note the project gives for each service listed that has one, such as
  * what ranking that service also ranks (`rankingNotes`, `key-manager.js`).
@@ -19,13 +21,13 @@
  * nothing. The order is no secret, so the question shows what is typed
  * (`lib/ask-line.js`).
  *
- * Fit: the key manager (`key-manager.js`) asks for an order when the key
- * file holds none for the services `apiKeys` lists
- * (`projectPriority`, `project-keys.js`), as it lists the keys or sets one,
- * and on `rank`.
+ * Fit: the key manager (`key-manager.js`) asks for an order of each list
+ * the key file holds none for (`projectPriorities`, `project-keys.js`),
+ * as it lists the keys or sets one, and for each list on `rank`.
  */
 
 import { savePriority } from "./key-file.js";
+import { PRICE_JOB_WORDS } from "./price-services.js";
 
 /**
  * Reads an order of priority typed as the numbers of the services shown.
@@ -73,16 +75,18 @@ function exampleOrder(count) {
  * and saves the one typed, or, for Enter alone, the one shown.
  *
  * @param {RankingSpec} spec - Where the order is kept, and how to reach the person
- * @param {Array<import('./services.js').Service>} services - The services, in their order of priority now, 2 or more
- * @param {boolean} saved - Whether that order is the one saved; else it is the order `apiKeys` lists them in
+ * @param {Array<{service: string, name: string}>} services - The services, in their order of priority now, 2 or more: those whose keys the store keeps (`services.js`), or price services (`price-services.js`)
+ * @param {boolean} saved - Whether that order is the one saved; else it is the order the settings list them in
+ * @param {?string} [job=null] - The list's job, of `PRICE_JOBS`, or null for the project's single list
  * @returns {Promise<number>} The exit code: 0 once an order is saved, 1 when the input ended before one was typed
  * @throws {Error} When the key file cannot be read or written
  */
-export async function askPriority(spec, services, saved) {
+export async function askPriority(spec, services, saved, job = null) {
+  const forJob = job === null ? "" : ` for ${PRICE_JOB_WORDS[job]}`;
   spec.stderr.write(
     saved
-      ? `The services' order of priority, saved in ${spec.file}:\n`
-      : "No order of priority is saved for these services. Where more than one can do one job, the programs ask them in this order until one is:\n",
+      ? `The services' order of priority${forJob}, saved in ${spec.file}:\n`
+      : `No order of priority${forJob} is saved for these services. Where more than one can do one job, the programs ask them in this order until one is:\n`,
   );
   for (const [index, service] of services.entries())
     spec.stderr.write(`  ${index + 1}. ${service.name}\n`);
@@ -115,9 +119,10 @@ export async function askPriority(spec, services, saved) {
     savePriority(
       spec.file,
       ranked.map((service) => service.service),
+      job,
     );
     spec.stderr.write(
-      `The order of priority is saved in ${spec.file}: ${ranked.map((service) => service.name).join(", ")}.\n`,
+      `The order of priority${forJob} is saved in ${spec.file}: ${ranked.map((service) => service.name).join(", ")}.\n`,
     );
     return 0;
   }
