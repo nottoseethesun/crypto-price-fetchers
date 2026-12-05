@@ -892,6 +892,13 @@ in that temporary copy, and none of them in the project. That is left as
 it is (the owner's choice): it costs little, and what a build needs is
 there, should a project ever need something built from this repo.
 
+A package of the repo's own may have an install script of its own: of
+them, esbuild's runs, after installing, a check that its program for the
+computer's system is there. npm 11.16 and later warn of a package whose
+script `allowScripts`, in `package.json`, does not name, and npm 12 runs
+none such. `allowScripts` names esbuild, by name alone, so every version
+of it runs its script, and `npm ci` warns of none.
+
 ---
 
 ## Technology Choices
