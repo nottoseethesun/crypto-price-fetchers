@@ -359,8 +359,9 @@ export async function runSummPriceFiller(argv, deps = {}) {
     }
     const { rows, outcomes } = applyPrices(run.entries, run.plans, prices);
     const written = writeRows(run, rows);
+    const count = written.rowCount === 1 ? "1 row" : `${written.rowCount} rows`;
     io.stdout.write(
-      `${[...reportLines(outcomes), `Wrote ${written.rowCount} rows to ${written.outPath}.`].join("\n")}\n`,
+      `${[...reportLines(outcomes), `Wrote ${count} to ${written.outPath}.`].join("\n")}\n`,
     );
     return 0;
   } catch (thrown) {
