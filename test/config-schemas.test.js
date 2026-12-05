@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import {
   COINGECKO_KEY_TYPES,
-  readNeededKeys,
+  readPriceServices,
   SERVICES,
   typeEntryName,
 } from "../api-key-store/index.js";
@@ -81,7 +81,8 @@ function writtenConfig(script, name) {
 /**
  * The keys a run opens for the services given, as `unlockProjectKeys`
  * gives them: each "key", and, beside the key of a service whose keys come
- * in types, its first type; and the services' order of priority.
+ * in types, its first type; and the services' orders of priority, for
+ * historical and current values.
  *
  * @param {string[]} services - The services, as config.json names them
  * @returns {Object<string, *>} The keys, the types and the order
@@ -99,6 +100,7 @@ function openedKeys(services) {
       }),
     ),
     priority: [...services],
+    currentPriority: [...services],
   };
 }
 
@@ -239,17 +241,34 @@ it("the key store checks CoinGecko's keys at the apis, and in the headers, the a
   assert.equal(written.COINGECKO_API_KEY_TYPE, "demo");
 });
 
-it("the any-time script, as committed, asks CoinGecko and CoinPaprika in the order the top config-example.json lists them in, the order of priority until the owner ranks them", () => {
+it("the any-time script, as committed, asks CoinGecko and CoinPaprika in the order the top config-example.json's priceServices lists them in for historical values, the order of priority until the owner ranks them", () => {
   const exchange = APPS_SCRIPTS.find(
     (spec) => spec.name === "getPriceOfAnyCryptoAtAnyTime",
   );
   const written = writtenConfig(loadedScript(exchange), "CONFIG");
-  const listed = readNeededKeys(REPO_TOP, SERVICES, {
-    PROJECT_CONFIG_FILE_PATH: path.join(REPO_TOP, "no-such-config.json"),
-  }).map((service) => service.service);
+  const listed = readPriceServices(REPO_TOP, {
+    env: {
+      PROJECT_CONFIG_FILE_PATH: path.join(REPO_TOP, "no-such-config.json"),
+    },
+  }).historical;
   assert.deepEqual(
     written.API_KEY_PRIORITY,
     listed.filter((service) => exchange.services.includes(service)),
+  );
+});
+
+it("the current-price script, as committed, asks the services for current values in the order the top config-example.json's priceServices lists them in, the order of priority until the owner ranks them", () => {
+  const current = APPS_SCRIPTS.find(
+    (spec) => spec.name === "crypto-price-fetchers",
+  );
+  const written = writtenConfig(loadedScript(current), "CURRENT_CONFIG");
+  assert.deepEqual(
+    written.PRIORITY,
+    readPriceServices(REPO_TOP, {
+      env: {
+        PROJECT_CONFIG_FILE_PATH: path.join(REPO_TOP, "no-such-config.json"),
+      },
+    }).current,
   );
 });
 

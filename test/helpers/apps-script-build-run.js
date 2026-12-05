@@ -35,6 +35,7 @@ export const KEYS = Object.freeze({
   coinpaprika: "paprika-key-2",
   dextools: "dex-key-3",
   x1ninja: "x1-key-4",
+  moralis: "moralis-key-5",
 });
 
 /** The types the test saves its keys with: the CoinGecko key as a paid plan's. */

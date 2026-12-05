@@ -86,7 +86,11 @@ saved api keys set at its end, for one paste into a spreadsheet
 - `crypto-price-fetchers/src/crypto-price-fetchers.gs` gives a token's
   current price, and its fully diluted value. It asks DexTools, for tokens on
   chains such as PulseChain, Ethereum and Solana. For X1,
-  it asks x1.ninja instead.
+  it asks x1.ninja instead. With it,
+  `crypto-price-fetchers/src/crypto-price-fetchers-current.gs` gives the
+  same from the price services in the order of priority for current
+  values, for a token's address or the symbol of a token in the repo's
+  token list.
 - The any-time script,
   `fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs`,
   with its price sources in `-sources.gs` and its in-editor tests in
@@ -108,7 +112,9 @@ repo holds none of their code.
 
 #### crypto-price-fetchers.js
 
-The Node version of `crypto-price-fetchers/src/crypto-price-fetchers.gs`: it runs that script,
+The Node version of the current-price script,
+`crypto-price-fetchers/src/crypto-price-fetchers.gs` and
+`crypto-price-fetchers-current.gs`: it runs the script's two files,
 unchanged, under Node, and prints what its cell would show, a token's
 price or fully diluted value now.
 
@@ -621,6 +627,31 @@ answer cannot be read, which the cell asks again the next time it runs;
 and a message naming the rule when `seconds` is another value, in which
 case the script asks nothing.
 
+##### A Price Now From the Ranked Services: getTokenCurrentPrice and getTokenCurrentFDV
+
+`getTokenCurrentPrice(chain, token, [pool], [seconds])` and
+`getTokenCurrentFDV(chain, token, [pool], [seconds])` give the same as
+the two above, from the price services in the order of priority for
+current values ([The Api Keys](#3-the-api-keys)): the first number above 0
+a service gives. `token` is an EVM or an SVM address, or the symbol of a
+token in the repo's token list, such as `btc`, for a coin with no
+address; anything else gets a message, and no service is asked. A
+service that cannot price what the cell names is passed over: a symbol
+with no address is priced only by CoinGecko and CoinPaprika, and Moralis
+is asked only with a key. On X1, x1.ninja is asked first, for the pool
+the cell names.
+
+```text
+=getTokenCurrentPrice("pulse", "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39")
+=getTokenCurrentPrice("bitcoin", "btc")
+```
+
+A cell shows 0 when no service asked had data; the daily quota's
+message, a busy message, or `⚠️ API error – check logs` when no service
+gave a number and one failed;
+[What a Price-Now Cell Shows](docs/price-determination-rules.md#what-a-price-now-cell-shows)
+lists them.
+
 ##### A Past Price: getCryptoPrice
 
 `getCryptoPrice(token, dateStr, tz, mode)` gives a coin's price in USD
@@ -799,8 +830,17 @@ a token's price in USD now, and `fdv` its fully diluted value.
 #### Usage of crypto-price-fetchers.js
 
 It sends DexTools' key, or x1.ninja's for X1, opened with the password,
-from `API_KEYS_PASSWORD` or asked for. `--pool` names a pool: `price`
-then gives that pool's price, whatever token is named, and X1 needs one.
+from `API_KEYS_PASSWORD` or asked for; `current-price` and `current-fdv`
+send CoinGecko's, Moralis's and CoinPaprika's too. `--pool` names a pool:
+`price` then gives that pool's price, whatever token is named, and X1
+needs one.
+
+Bitcoin's price, by its symbol in the repo's token list, from the first
+service, in the order of priority for current values, that has one:
+
+```bash
+node bin/end-user/crypto-price-fetchers.js current-price bitcoin btc
+```
 
 Wrapped XNT's price on X1, in its pool with USDC.X:
 

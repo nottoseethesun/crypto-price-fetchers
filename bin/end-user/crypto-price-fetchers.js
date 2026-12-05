@@ -1,30 +1,40 @@
 /**
- * The Node version of crypto-price-fetchers/src/crypto-price-fetchers.gs:
- * a token's price and fully diluted value (FDV) in USD, from DexTools, or
- * from x1.ninja for X1, for Node programs and the command line.
+ * The Node version of the current-price script,
+ * crypto-price-fetchers/src/crypto-price-fetchers.gs and
+ * crypto-price-fetchers-current.gs: a token's price and fully diluted
+ * value (FDV) in USD, from DexTools, or from x1.ninja for X1, or from the
+ * price services in the owner's order of priority for current values, for
+ * Node programs and the command line.
  * @module bin/end-user/crypto-price-fetchers
  *
- * What: the same answers as the Sheets functions `dexToolsGetTokenPrice`
- * and `dexToolsGetTokenFDV`, worked out by the same code, because this
- * file runs `crypto-price-fetchers/src/crypto-price-fetchers.gs` itself,
- * unchanged, through the shared runner (`apps-script-runner/`). The `.gs` file's header says what
- * the two functions take and return: a number, 0 when there is no data, or
- * a message for the cell.
+ * What: the same answers as the Sheets functions `dexToolsGetTokenPrice`,
+ * `dexToolsGetTokenFDV`, `getTokenCurrentPrice` and `getTokenCurrentFDV`,
+ * worked out by the same code, because this file runs the script's two
+ * files themselves, unchanged, through the shared runner
+ * (`apps-script-runner/`). The `.gs` file's header says what the functions
+ * take and return: a number, 0 when there is no data, or a message for the
+ * cell.
  *
  * How:
  *
- * - `openCryptoPriceFetchers` opens the script once and returns its two
+ * - `openCryptoPriceFetchers` opens the script once and returns its
  *   functions as async calls, with the Sheets arguments, plus `close`. The
- *   DexTools and x1.ninja keys passed to it go to the script as
- *   `DEXTOOLS_CONFIG.API_KEY` and `X1_CONFIG.API_KEY`, which it reads each
- *   time it sends a request.
+ *   keys passed to it go to the script, which reads them each time it
+ *   sends a request: DexTools' and x1.ninja's as `DEXTOOLS_CONFIG.API_KEY`
+ *   and `X1_CONFIG.API_KEY`, and CoinGecko's, with its type, Moralis's and
+ *   CoinPaprika's in `CURRENT_CONFIG`, with the order of priority for
+ *   current values, `currentPriority`, and the repo's token list,
+ *   `supported-tokens.json`, which it always gets (`keyConfig`).
  * - The command line, `node bin/end-user/crypto-price-fetchers.js price <chain> <token>`
  *   or `fdv <chain> <token>`, with `--pool <address>` for a pool, prints the
- *   number (`--help` gives the rest). A run on x1 with no `--pool` is
- *   refused before anything is asked
- *   (`checkPoolForX1`). Before it asks for a price, it opens
- *   the key the call sends, from the project's encrypted key file: x1.ninja's
- *   for x1, DexTools' for any other chain (`api-key-store/`). It opens it
+ *   number, and `current-price` and `current-fdv`, with the same
+ *   arguments, the ranked services' (`--help` gives the rest). A `price`
+ *   or `fdv` run on x1 with no `--pool` is refused before anything is
+ *   asked (`checkPoolForX1`). Before it asks for a value, it opens the keys
+ *   the call sends, from the project's encrypted key file: x1.ninja's for
+ *   x1, DexTools' for any other chain, and, for `current-price` and
+ *   `current-fdv`, CoinGecko's, Moralis's and CoinPaprika's too
+ *   (`api-key-store/`). It opens them
  *   with the password in `API_KEYS_PASSWORD`, which `bin/unlock-api-keys.sh`
  *   keeps for a terminal, or asks for the password; with no key saved, the
  *   script sends the placeholder written in it, which the service refuses.
@@ -64,12 +74,19 @@ import {
   runScriptCommandLine,
 } from "../../apps-script-runner/index.js";
 import { endQuietlyWhenOutputCloses } from "../../lib/closed-output.js";
+import { readSupportedTokens } from "../../fetch-from-any-exchange/crypto-price-filler/supported-tokens.js";
 
-/** The Sheets script this runs. */
-export const SHEETS_SCRIPT = new URL(
-  "../../crypto-price-fetchers/src/crypto-price-fetchers.gs",
-  import.meta.url,
-);
+/** The Sheets script this runs: its two files, the one whose header holds the help first. */
+export const SHEETS_SCRIPT = [
+  new URL(
+    "../../crypto-price-fetchers/src/crypto-price-fetchers.gs",
+    import.meta.url,
+  ),
+  new URL(
+    "../../crypto-price-fetchers/src/crypto-price-fetchers-current.gs",
+    import.meta.url,
+  ),
+];
 
 /** The shipped defaults, which git keeps: every field `CONFIG_SCHEMAS` names. */
 export const SHIPPED_CONFIG_FILE = fileURLToPath(
@@ -88,8 +105,18 @@ const PROJECT_TOP = fileURLToPath(new URL("../..", import.meta.url));
 const FUNCTION_NAMES = [
   "dexToolsGetTokenPrice",
   "dexToolsGetTokenFDV",
+  "getTokenCurrentPrice",
+  "getTokenCurrentFDV",
   "getSeaCreatureSize",
 ];
+
+/** The services whose keys `current-price` and `current-fdv` open, besides x1.ninja's on x1. */
+const CURRENT_KEYED_SERVICES = Object.freeze([
+  "dextools",
+  "coingecko",
+  "moralis",
+  "coinpaprika",
+]);
 
 /**
  * The longest `DEXTOOLS_CONFIG.LOCK_WAIT_MS` may be.
@@ -123,10 +150,13 @@ export const CONFIG_SCHEMAS = Object.freeze({
 });
 
 /**
- * The config values that hand the script the keys given.
+ * The config values that hand the script the keys given, with the order
+ * of priority for current values among them, and the repo's token list,
+ * read when this is called (`readSupportedTokens`).
  *
- * @param {{dextools: (?string|undefined), x1ninja: (?string|undefined)}} keys - The keys, null or absent for none
- * @returns {Object<string, Object>} The values: `DEXTOOLS_CONFIG.API_KEY` for DexTools and `X1_CONFIG.API_KEY` for x1.ninja
+ * @param {Object<string, *>} keys - The keys, null or absent for none, as `unlockProjectKeys` gives them: `dextools`, `x1ninja`, `coingecko` with `coingeckoKeyType`, `moralis`, `coinpaprika`, and `currentPriority`
+ * @returns {Object<string, Object>} The values: `DEXTOOLS_CONFIG.API_KEY` for DexTools, `X1_CONFIG.API_KEY` for x1.ninja, and `CURRENT_CONFIG`'s fields
+ * @throws {Error} When the token list cannot be read, or its schema finds a problem in it
  */
 function keyConfig(keys) {
   const config = {};
@@ -134,21 +164,41 @@ function keyConfig(keys) {
     config.DEXTOOLS_CONFIG = { API_KEY: keys.dextools };
   if (typeof keys.x1ninja === "string")
     config.X1_CONFIG = { API_KEY: keys.x1ninja };
+  const current = { SUPPORTED_TOKENS: readSupportedTokens().tokens };
+  if (Array.isArray(keys.currentPriority))
+    current.PRIORITY = [...keys.currentPriority];
+  if (typeof keys.coingecko === "string") {
+    current.COINGECKO_API_KEY = keys.coingecko;
+    current.COINGECKO_API_KEY_TYPE = keys.coingeckoKeyType;
+  }
+  if (typeof keys.moralis === "string") current.MORALIS_API_KEY = keys.moralis;
+  if (typeof keys.coinpaprika === "string")
+    current.COINPAPRIKA_API_KEY = keys.coinpaprika;
+  config.CURRENT_CONFIG = current;
   return config;
 }
 
 /**
  * What `npm run build apps-script` puts of this script in the one file it
- * gives for the sheet (`build/tools/apps-script-build/`): its one file,
- * whose header holds a help section, with the DexTools and x1.ninja keys
- * set at the end of the built file as `keyConfig` sets them here.
+ * gives for the sheet (`build/tools/apps-script-build/`): its two files,
+ * the first one's header holding a help section, with the keys of the
+ * services it asks, the order of priority for current values and the
+ * token list set at the end of the built file as `keyConfig` sets them
+ * here.
  */
 export const APPS_SCRIPT_BUILD = Object.freeze({
   name: "crypto-price-fetchers",
   files: Object.freeze([
-    Object.freeze({ path: fileURLToPath(SHEETS_SCRIPT), help: true }),
+    Object.freeze({ path: fileURLToPath(SHEETS_SCRIPT[0]), help: true }),
+    Object.freeze({ path: fileURLToPath(SHEETS_SCRIPT[1]) }),
   ]),
-  services: Object.freeze(["dextools", "x1ninja"]),
+  services: Object.freeze([
+    "dextools",
+    "x1ninja",
+    "coingecko",
+    "moralis",
+    "coinpaprika",
+  ]),
   keyConfig,
   shippedConfigFile: SHIPPED_CONFIG_FILE,
   defaultConfigFile: DEFAULT_CONFIG_FILE,
@@ -161,10 +211,10 @@ export const APPS_SCRIPT_BUILD = Object.freeze({
  * @param {Object} [options] - How to open it (`openScriptFunctions`)
  * @param {Object<string, Object>} [options.config] - Values for the script's config objects, in place of the config file
  * @param {string} [options.configFile] - A config file in place of `crypto-price-fetchers/config.json`
- * @param {{dextools: (?string|undefined), x1ninja: (?string|undefined)}} [options.apiKeys={}] - The DexTools and x1.ninja keys the script sends, such as `unlockProjectKeys` opens; none when absent
+ * @param {Object<string, *>} [options.apiKeys={}] - The keys the script sends, with the order of priority for current values, as `unlockProjectKeys` opens them (`keyConfig`); none when absent
  * @param {function(string, Object): Promise<Response>} [options.fetch] - Does the script's web requests, in place of Node's fetch
  * @param {?function({level: string, text: string}): void} [options.onLog] - Takes each line the script logs
- * @returns {Promise<{dexToolsGetTokenPrice: function(string, string, Array=, number=): Promise<number|string>, dexToolsGetTokenFDV: function(string, string, Array=, number=): Promise<number|string>, getSeaCreatureSize: function(number): Promise<string>, close: function(): Promise<void>}>} The functions, with the Sheets arguments
+ * @returns {Promise<{dexToolsGetTokenPrice: function(string, string, Array=, number=): Promise<number|string>, dexToolsGetTokenFDV: function(string, string, Array=, number=): Promise<number|string>, getTokenCurrentPrice: function(string, string, Array=, number=): Promise<number|string>, getTokenCurrentFDV: function(string, string, Array=, number=): Promise<number|string>, getSeaCreatureSize: function(number): Promise<string>, close: function(): Promise<void>}>} The functions, with the Sheets arguments
  */
 export function openCryptoPriceFetchers(options = {}) {
   const { apiKeys = {}, ...rest } = options;
@@ -181,17 +231,20 @@ export function openCryptoPriceFetchers(options = {}) {
 const KEY_HELP = `
 Api keys:
   DexTools' key, for any chain but x1, and x1.ninja's, for x1, are kept
-  encrypted in the project's api-keys.json (npm run api-keys saves them).
-  The command opens the one it sends with the password in API_KEYS_PASSWORD,
-  which source ./bin/unlock-api-keys.sh keeps for a terminal, or else asks for
-  the password on stderr.`;
+  encrypted in the project's api-keys.json (npm run api-keys saves them);
+  current-price and current-fdv send CoinGecko's, Moralis's and
+  CoinPaprika's too, in the order of priority for current values that npm
+  run api-keys -- rank saves. The command opens the keys it sends with the
+  password in API_KEYS_PASSWORD, which source ./bin/unlock-api-keys.sh keeps
+  for a terminal, or else asks for the password on stderr.`;
 
 /** What the help says of the number printed, for the top command and each command. */
 const RESULT_HELP = `
 What it prints:
   The number the script would give a cell: the price, or the FDV, in USD.
   A 0 means that DexTools, or x1.ninja for x1, has no data for the token or
-  pool, or refused the request: the script gives 0 then, so that a
+  pool, or refused the request, or, for current-price and current-fdv,
+  that no service asked had data: the script gives 0 then, so that a
   sheet's sums keep working. A request that got no answer, a service
   that failed, or an answer that cannot be read gives the script's
   message instead, on stderr, with exit code 1. --verbose shows the
@@ -206,6 +259,11 @@ Examples:
     $ node bin/end-user/crypto-price-fetchers.js price x1 So11111111111111111111111111111111111111112 --pool CAJeVEoSm1QQZccnCqYu9cnNF7TTD2fcUA3E5HQoxRvR
   A token's fully diluted value on PulseChain:
     $ node bin/end-user/crypto-price-fetchers.js fdv pulse 0xF84b84dAAce6Ac00DbBAed26CA32Ff3570Aaf66C
+  HEX's price on PulseChain, from the first service in the order of
+  priority for current values that has one:
+    $ node bin/end-user/crypto-price-fetchers.js current-price pulse 0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39
+  Bitcoin's price, by its symbol in supported-tokens.json:
+    $ node bin/end-user/crypto-price-fetchers.js current-price bitcoin btc
   The sea creature size of a holding of 0.05% of a token's fully diluted total:
     $ node bin/end-user/crypto-price-fetchers.js sea-creature-size 0.0005`;
 
@@ -225,6 +283,23 @@ Examples:
     $ node bin/end-user/crypto-price-fetchers.js fdv pulse 0xF84b84dAAce6Ac00DbBAed26CA32Ff3570Aaf66C
   The same, with the script's log on stderr, to see what DexTools answered:
     $ node bin/end-user/crypto-price-fetchers.js --verbose fdv pulse 0xF84b84dAAce6Ac00DbBAed26CA32Ff3570Aaf66C`,
+  "current-price": `
+Examples:
+  HEX's price on PulseChain, from the first service in the order of
+  priority for current values that has one:
+    $ node bin/end-user/crypto-price-fetchers.js current-price pulse 0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39
+  Bitcoin's price, by its symbol in supported-tokens.json, from CoinGecko
+  or CoinPaprika, which price a symbol by its id:
+    $ node bin/end-user/crypto-price-fetchers.js current-price bitcoin btc
+  Wrapped XNT's price on X1, from x1.ninja first, in its pool with USDC.X:
+    $ node bin/end-user/crypto-price-fetchers.js current-price x1 So11111111111111111111111111111111111111112 --pool CAJeVEoSm1QQZccnCqYu9cnNF7TTD2fcUA3E5HQoxRvR`,
+  "current-fdv": `
+Examples:
+  HEX's fully diluted value on PulseChain, from the first service in the
+  order of priority for current values that has one:
+    $ node bin/end-user/crypto-price-fetchers.js current-fdv pulse 0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39
+  The same, with the script's log on stderr, to see each service asked:
+    $ node bin/end-user/crypto-price-fetchers.js --verbose current-fdv pulse 0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39`,
 });
 
 /**
@@ -274,8 +349,8 @@ function poolCells(pool) {
 }
 
 /**
- * Describes the command line: its three commands, `price`, `fdv` and
- * `sea-creature-size`.
+ * Describes the command line: its five commands, `price`, `fdv`,
+ * `current-price`, `current-fdv` and `sea-creature-size`.
  *
  * @param {import('commander').Command} program - The program, with the shared options
  * @param {function(string, Array, import('commander').Command): Promise<void>} runCall - Runs a script function and prints what it returned
@@ -285,7 +360,7 @@ function describeCommandLine(program, runCall) {
   program
     .name("crypto-price-fetchers")
     .description(
-      "A token's price or fully diluted value (FDV) in USD, from DexTools, or from x1.ninja for X1, or a holding's sea creature size, " +
+      "A token's price or fully diluted value (FDV) in USD, from DexTools, or from x1.ninja for X1, or from the services in the order of priority for current values, or a holding's sea creature size, " +
         "worked out by crypto-price-fetchers.gs run under Node.",
     )
     .addHelpText("after", KEY_HELP)
@@ -319,6 +394,41 @@ function describeCommandLine(program, runCall) {
       .addHelpText("after", RESULT_HELP)
       .addHelpText("after", COMMAND_EXAMPLES_HELP[commandName])
       .hook("preAction", (command) => checkPoolForX1(command))
+      .action((chain, token, options, command) =>
+        runCall(functionName, [chain, token, poolCells(options.pool)], command),
+      );
+  }
+  const currentCommands = [
+    ["current-price", "getTokenCurrentPrice", "the token's price in USD"],
+    [
+      "current-fdv",
+      "getTokenCurrentFDV",
+      "the token's fully diluted value in USD",
+    ],
+  ];
+  for (const [commandName, functionName, value] of currentCommands) {
+    program
+      .command(commandName)
+      .description(
+        `${value}, from the first service, in the order of priority for current values, that has it: DexTools, DexScreener, CoinGecko, Moralis, then CoinPaprika, as shipped; on x1, x1.ninja first, for the pool`,
+      )
+      .argument(
+        "<chain>",
+        "the chain's DexTools slug, such as ether, pulse, bsc or solana; or x1; unread for a token named by its symbol",
+        notEmpty,
+      )
+      .argument(
+        "<token>",
+        "the token's EVM or SVM address, or the symbol of a token in supported-tokens.json, such as btc",
+        notEmpty,
+      )
+      .option(
+        "-p, --pool <address>",
+        "a pool: DexTools and DexScreener read it, and x1.ninja, which needs it on x1",
+        notEmpty,
+      )
+      .addHelpText("after", RESULT_HELP)
+      .addHelpText("after", COMMAND_EXAMPLES_HELP[commandName])
       .action((chain, token, options, command) =>
         runCall(functionName, [chain, token, poolCells(options.pool)], command),
       );
@@ -357,19 +467,27 @@ function checkPoolForX1(command) {
 }
 
 /**
- * Opens the key a call sends: x1.ninja's for x1, DexTools' for any other
- * chain, and gives the config values that hand it to the script.
+ * Opens the keys a call sends: x1.ninja's for x1, DexTools' for any other
+ * chain, and, for getTokenCurrentPrice and getTokenCurrentFDV, DexTools',
+ * CoinGecko's, Moralis's and CoinPaprika's, with x1.ninja's on x1; and
+ * gives the config values that hand them to the script.
  *
  * @param {Object} deps - What a test replaces (`runCommandLine`)
- * @param {{args: Array, io: {stderr: {write: function(string): void}}}} call - The call's arguments, the chain first, and where messages go
+ * @param {{name: string, args: Array, io: {stderr: {write: function(string): void}}}} call - The script function, its arguments, the chain first, and where messages go
  * @returns {Promise<{config: Object<string, Object>}>} The config values: none when no key is saved
  * @throws {Error} With `keyRefused` set, when the key cannot be opened or its service refuses it
  */
 async function openCallKey(deps, { name, args, io }) {
   if (name === "getSeaCreatureSize") return { config: {} };
+  const onX1 = String(args[0]).toLowerCase() === "x1";
+  const current =
+    name === "getTokenCurrentPrice" || name === "getTokenCurrentFDV";
   const keys = await unlockProjectKeys({
     projectTop: PROJECT_TOP,
-    services: [String(args[0]).toLowerCase() === "x1" ? "x1ninja" : "dextools"],
+    services: [
+      ...(current ? CURRENT_KEYED_SERVICES : [onX1 ? "x1ninja" : "dextools"]),
+      ...(current && onX1 ? ["x1ninja"] : []),
+    ],
     env: deps.env,
     ask: deps.ask,
     say: (line) => io.stderr.write(`${line}\n`),

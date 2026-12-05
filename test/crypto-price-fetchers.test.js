@@ -142,6 +142,33 @@ describe("openCryptoPriceFetchers", () => {
     });
   });
 
+  it("gives a token's current price from the first service, in the order of priority for current values, that has one, and a symbol's from the repo's token list", async () => {
+    const fetch = standInFetch(({ url }) => {
+      if (url.includes("api.coingecko.com"))
+        return [{ current_price: 70000, fully_diluted_valuation: 1.4e12 }];
+      return answerAsDexToolsAndX1Ninja({ url, headers: {} });
+    });
+    const fetchers = await openCryptoPriceFetchers({
+      config: {},
+      apiKeys: { ...KEYS, currentPriority: ["dextools", "coingecko"] },
+      fetch,
+    });
+    try {
+      assert.equal(await fetchers.getTokenCurrentPrice("ether", TOKEN), 1.23);
+      assert.equal(
+        await fetchers.getTokenCurrentPrice("bitcoin", "btc"),
+        70000,
+      );
+      assert.equal(await fetchers.getTokenCurrentFDV("bitcoin", "btc"), 1.4e12);
+      assert.match(
+        await fetchers.getTokenCurrentPrice("ether", "no-such-token"),
+        /^Unknown token "no-such-token"/,
+      );
+    } finally {
+      await fetchers.close();
+    }
+  });
+
   it("gives a token's FDV from DexTools", async () => {
     await withFetchers(async (fetchers) => {
       assert.equal(await fetchers.dexToolsGetTokenFDV("pulse", TOKEN), 5000000);
@@ -369,6 +396,25 @@ describe("crypto-price-fetchers.js, the command line", () => {
       result.fetch.requests[0].headers["x-api-key"],
       "set_by_the_build_step",
     );
+  });
+
+  it("prints current-price's number from the services in the order of priority for current values, opening the keys it sends", async () => {
+    const result = await run([
+      "current-price",
+      "ether",
+      TOKEN,
+      "--config",
+      configFile,
+    ]);
+    assert.deepEqual(printed(result), {
+      exitCode: 0,
+      stdout: "1.23\n",
+      stderr: "",
+    });
+    const priceRequest = result.fetch.requests.find((request) =>
+      request.url.endsWith("/price"),
+    );
+    assert.equal(priceRequest.headers["x-api-key"], "dextools-key");
   });
 
   it("prints a holding's sea creature size on stdout, with exit code 0, opening no key and asking nothing", async () => {

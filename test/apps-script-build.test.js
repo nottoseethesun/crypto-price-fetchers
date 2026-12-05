@@ -139,6 +139,7 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     for (const name of [
       "src/crypto-price-fetchers-menu.gs",
       "crypto-price-fetchers/src/crypto-price-fetchers.gs",
+      "crypto-price-fetchers/src/crypto-price-fetchers-current.gs",
       "fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-tests.gs",
     ]) {
       assert.ok(file.includes(`\n// ${name}\n`), name);
@@ -151,7 +152,21 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     assert.match(file, /\nCONFIG\.COINPAPRIKA_API_KEY = "paprika-key-2";\n/);
     assert.match(
       file,
-      /\nCONFIG\.API_KEY_PRIORITY = \["coingecko","coinpaprika","dextools","x1ninja"\];\n/,
+      /\nCURRENT_CONFIG\.COINGECKO_API_KEY = "gecko-key-1";\n/,
+    );
+    assert.match(file, /\nCURRENT_CONFIG\.COINGECKO_API_KEY_TYPE = "paid";\n/);
+    assert.match(
+      file,
+      /\nCURRENT_CONFIG\.MORALIS_API_KEY = "moralis-key-5";\n/,
+    );
+    assert.match(
+      file,
+      /\nCURRENT_CONFIG\.COINPAPRIKA_API_KEY = "paprika-key-2";\n/,
+    );
+    assert.match(file, /\nCURRENT_CONFIG\.SUPPORTED_TOKENS = \{"420":\{/);
+    assert.match(
+      file,
+      /\nCONFIG\.API_KEY_PRIORITY = \["coingecko","coinpaprika","dextools","x1ninja","moralis"\];\n/,
     );
     assert.match(file, /\nHELP_PAGE\.HTML = "<!DOCTYPE html>.*";\n$/);
     assert.match(
@@ -321,7 +336,7 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     assert.deepEqual(result.copies, []);
   });
 
-  it("gives the scripts as committed, with only the shipped defaults, the order of priority and the Help page set, when no key is saved", async () => {
+  it("gives the scripts as committed, with only the shipped defaults, the orders of priority, the token list and the Help page set, when no key is saved", async () => {
     const result = await build(["apps-script"], {
       env: { API_KEYS_FILE_PATH: path.join(project.top, "no-such-keys.json") },
     });
@@ -330,18 +345,25 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     assertInOrder(file, [MENU_SOURCE, ...COMMITTED]);
     const block = file.slice(file.lastIndexOf("// ---"));
     const set = block.split("\n").filter((line) => / = /.test(line));
-    const shipped = APPS_SCRIPTS.flatMap((spec) =>
-      Object.entries(
+    const laidWithoutKeys = {
+      "crypto-price-fetchers": [
+        "CURRENT_CONFIG.SUPPORTED_TOKENS",
+        "CURRENT_CONFIG.PRIORITY",
+      ],
+      getPriceOfAnyCryptoAtAnyTime: ["CONFIG.API_KEY_PRIORITY"],
+    };
+    const laid = APPS_SCRIPTS.flatMap((spec) => [
+      ...Object.entries(
         JSON.parse(fs.readFileSync(spec.shippedConfigFile, "utf8")),
       ).flatMap(([name, fields]) =>
         Object.keys(fields).map((field) => `${name}.${field}`),
       ),
-    );
+      ...laidWithoutKeys[spec.name],
+    ]);
     assert.equal(
       set.map((line) => line.split(" = ")[0]).join(", "),
       [
-        ...shipped,
-        "CONFIG.API_KEY_PRIORITY",
+        ...laid,
         "USER_MANUAL_PAGE.HTML",
         "GET_STARTED_PAGE.HTML",
         "HELP_PAGE.HTML",
@@ -489,7 +511,7 @@ describe("npm run build apps-script, with no clipboard tool installed", () => {
         path.join(project.top, BUILD_FOLDER, BUILT_FILE_NAME),
         "utf8",
       ),
-      /\nCONFIG\.API_KEY_PRIORITY = \["coingecko","coinpaprika","dextools","x1ninja"\];\n/,
+      /\nCONFIG\.API_KEY_PRIORITY = \["coingecko","coinpaprika","dextools","x1ninja","moralis"\];\n/,
     );
   });
 });

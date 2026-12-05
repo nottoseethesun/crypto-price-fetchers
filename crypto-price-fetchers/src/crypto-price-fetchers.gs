@@ -130,6 +130,48 @@
  *   choose `testDexToolsVerbose` in the list of functions at the top, and
  *   click Run: the log shows each request and its answer.
  *
+ * ## Current values from the ranked services: getTokenCurrentPrice and getTokenCurrentFDV
+ *
+ * `getTokenCurrentPrice(chain, token, [pool], [seconds])` gives a token's
+ * current price in USD, and `getTokenCurrentFDV(chain, token, [pool],
+ * [seconds])` its fully diluted value. Each asks the price services in the
+ * order of priority for current values, which `npm run api-keys -- rank`
+ * saves before the build: DexTools, DexScreener, CoinGecko, Moralis, then
+ * CoinPaprika, as shipped. It gives the first number above 0 a service
+ * gives, and keeps it as dexToolsGetTokenPrice keeps its number. On X1,
+ * x1.ninja is asked first, when the cell names the pool.
+ *
+ * - `chain`: the chain as DexTools names it, such as `pulse`, `ether`,
+ *   `bsc`, `base` or `solana`; or `x1`.
+ * - `token`: the token's address, an EVM address, `0x` and 40 hex digits,
+ *   whose letter case is not checked against its checksum, or an SVM
+ *   address, as on Solana; or the symbol of a token in the repo's token
+ *   list, `supported-tokens.json`, such as `btc`, for a coin with no
+ *   address, as Bitcoin. A symbol's entry gives the token's ids, and its
+ *   address and chain when it has one, so the chain is then not read.
+ * - `pool` and `seconds`: as for dexToolsGetTokenPrice.
+ *
+ * A service that cannot price what the cell names is passed over: a
+ * symbol with no address is priced only by CoinGecko and CoinPaprika,
+ * under the ids its entry gives, and Moralis is asked only when a Moralis
+ * key is saved. Each function gives one of these:
+ *
+ * - a number, in USD;
+ * - 0, when no service asked has data;
+ * - when no service gave a number and one failed: the daily quota's
+ *   message, as for dexToolsGetTokenPrice, which stops the call; else a
+ *   busy message, when one was busy or refused the request as one too
+ *   many; else `⚠️ API error – check logs`;
+ * - `Unknown token "…": …`, when `token` is neither an address nor a
+ *   symbol the token list names; the script then asks nothing;
+ * - the message on cache seconds, as for dexToolsGetTokenPrice.
+ *
+ * ```
+ * =getTokenCurrentPrice("pulse", "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39")
+ * =getTokenCurrentPrice("bitcoin", "btc")
+ * =getTokenCurrentFDV("solana", "So11111111111111111111111111111111111111112")
+ * ```
+ *
  * ## Sea creature size: getSeaCreatureSize
  *
  * `getSeaCreatureSize(fractionalOwnershipOfFullyDilutedTotal)` gives the

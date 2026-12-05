@@ -57,6 +57,8 @@ const COMMAND_LINES = Object.freeze([
   { file: "bin/end-user/crypto-price-fetchers.js", command: [] },
   { file: "bin/end-user/crypto-price-fetchers.js", command: ["price"] },
   { file: "bin/end-user/crypto-price-fetchers.js", command: ["fdv"] },
+  { file: "bin/end-user/crypto-price-fetchers.js", command: ["current-price"] },
+  { file: "bin/end-user/crypto-price-fetchers.js", command: ["current-fdv"] },
   {
     file: "bin/end-user/getPriceOfAnyCryptoAtAnyTime.js",
     command: [],

@@ -25,6 +25,8 @@
  * and `dexToolsGetTokenFDV`, a token's price and fully diluted value now,
  * from DexTools, a service that prices tokens from the pools of
  * decentralized exchanges, or from x1.ninja, which does the same for X1;
+ * `getTokenCurrentPrice` and `getTokenCurrentFDV`, the same from the price
+ * services in the order of priority for current values;
  * `getCryptoPrice`, a token's price at a past time, from centralized
  * exchanges; and the `DEX_SCREENER_` functions of DEX Screener, a service
  * that lists the pairs of decentralized exchanges with their prices, when
@@ -32,15 +34,17 @@
  * of the sheet says what it did.
  *
  * - Clean up errors: runs again every cell, in every tab, whose own formula
- *   calls `dexToolsGetTokenPrice`, `dexToolsGetTokenFDV`, `getCryptoPrice`
- *   or a `DEX_SCREENER_` function, and that shows `#ERROR!` or a busy
- *   message, such as `⌛ Busy: Clean up errors`. A cell that shows `#ERROR!`
+ *   calls `dexToolsGetTokenPrice`, `dexToolsGetTokenFDV`,
+ *   `getTokenCurrentPrice`, `getTokenCurrentFDV`, `getCryptoPrice` or a
+ *   `DEX_SCREENER_` function, and that shows `#ERROR!`, a busy message,
+ *   such as `⌛ Busy: Clean up errors`, or the daily quota's message, such
+ *   as `⌛ Daily request quota used up: Clean up errors later`. A cell that shows `#ERROR!`
  *   only because it reads such a cell clears once that cell has run again.
  * - Refresh: runs again every cell, in every tab, that calls
- *   `dexToolsGetTokenPrice`, `dexToolsGetTokenFDV` or a `DEX_SCREENER_`
- *   function. The scripts keep some answers for a time and give them
- *   again when asked within it: a DexTools or x1.ninja price or FDV above
- *   0 for 5 minutes, as the script is written, or for the seconds the
+ *   `dexToolsGetTokenPrice`, `dexToolsGetTokenFDV`, `getTokenCurrentPrice`,
+ *   `getTokenCurrentFDV` or a `DEX_SCREENER_` function. The scripts keep some answers for a time and give them
+ *   again when asked within it: a current price or FDV above 0, from any
+ *   service, for 5 minutes, as the script is written, or for the seconds the
  *   cell's fourth argument gives; a 0, an error or a busy message is asked
  *   for again. So such a cell shows a value at most that old. Cells that
  *   call `getCryptoPrice`, a price at a past time, are left as they are.
@@ -226,7 +230,7 @@ const EARLIER_BUSY_MESSAGES = Object.freeze([
 
 /** A call of a function that gives a current value. */
 const CURRENT_CALLS =
-  /\b(?:dexToolsGetTokenPrice|dexToolsGetTokenFDV|DEX_SCREENER_\w*)\s*\(/i;
+  /\b(?:dexToolsGetTokenPrice|dexToolsGetTokenFDV|getTokenCurrentPrice|getTokenCurrentFDV|DEX_SCREENER_\w*)\s*\(/i;
 
 /** A call of the function that gives a price at a past time. */
 const HISTORICAL_CALLS = /\bgetCryptoPrice\s*\(/i;

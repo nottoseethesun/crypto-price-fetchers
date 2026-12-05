@@ -5,9 +5,15 @@
 **USE AT YOUR OWN RISK: SEE LICENSE FILE IN PARENT DIRECTORY.**
 
 This folder holds the tool that gives a crypto token's price in USD now,
-and its fully diluted value (FDV): its price times its total supply. It
-asks DexTools, for chains such as
-PulseChain, Ethereum and Solana. For X1, it asks x1.ninja.
+and its fully diluted value (FDV): its price times its total supply. Two
+of its functions ask DexTools, for chains such as PulseChain, Ethereum
+and Solana, and x1.ninja for X1. Two more ask the price services in the
+order of priority for current values, which `npm run api-keys -- rank`
+saves: DexTools, DexScreener, CoinGecko, Moralis and CoinPaprika, as
+shipped, and x1.ninja first for X1. They take a token's address, or the
+symbol of a token in the repo's token list,
+[`supported-tokens.json`](../fetch-from-any-exchange/crypto-price-filler/supported-tokens.json),
+such as `btc` for a coin with no address.
 
 ## Tools
 
@@ -16,31 +22,39 @@ The tool runs in Google Sheets, as Apps Script, and on Node (the repo's
 
 | Tool | Use |
 | ---- | --- |
-| **The Sheets script**, `src/crypto-price-fetchers.gs`, in this folder | A price, or a fully diluted value, in a spreadsheet's cell |
+| **The Sheets script**, `src/crypto-price-fetchers.gs` and `src/crypto-price-fetchers-current.gs`, in this folder | A price, or a fully diluted value, in a spreadsheet's cell |
 | **The Sheets script's Node version**, `bin/end-user/crypto-price-fetchers.js`, at the repo's top | One price, or one fully diluted value, from the command line or a Node program |
 
 ### 1. Google Apps Script (`crypto-price-fetchers.gs`)
 
 [`src/crypto-price-fetchers.gs`](src/crypto-price-fetchers.gs) gives a
 spreadsheet two functions: `=dexToolsGetTokenPrice()`, a token's price,
-and `=dexToolsGetTokenFDV()`, its fully diluted value. The help section of
-its header, which the spreadsheet shows under Crypto Price Fetchers >
-Help, says how to call each.
+and `=dexToolsGetTokenFDV()`, its fully diluted value.
+[`src/crypto-price-fetchers-current.gs`](src/crypto-price-fetchers-current.gs)
+gives two more, `=getTokenCurrentPrice()` and `=getTokenCurrentFDV()`,
+which ask the services in the order of priority for current values. The
+help section of the first file's header, which the spreadsheet shows under
+Crypto Price Fetchers > User Manual, says how to call each.
 
 The repo's build step, `npm run build apps-script`, puts the script, with the repo's other Sheets scripts and the Crypto Price Fetchers
-menu, in one file to paste into a spreadsheet, with the DexTools and
-x1.ninja keys saved in the repo set at its end: see
+menu, in one file to paste into a spreadsheet, with the keys saved in the
+repo that the script sends, DexTools', x1.ninja's, CoinGecko's, Moralis's
+and CoinPaprika's, the order of priority for current values and the token
+list set at its end: see
 [Install in Google Sheets](../README.md#4-install-in-google-sheets) in the
 repo's README.
 
 ### 2. Node version of the Apps Script (`bin/end-user/crypto-price-fetchers.js`)
 
-The repo's `bin/end-user/crypto-price-fetchers.js` runs
-`src/crypto-price-fetchers.gs`, in this folder, itself, unchanged, under
+The repo's `bin/end-user/crypto-price-fetchers.js` runs the script's two
+files, in this folder, themselves, unchanged, under
 Node, so it answers as the spreadsheet's functions do, from a Node program
-or the command line, run from the repo's top folder ([Run](#run)). It sends DexTools' key, or x1.ninja's for X1, saved, encrypted, in the
+or the command line, run from the repo's top folder ([Run](#run)). It sends DexTools' key, or x1.ninja's for X1, and, for
+`current-price` and `current-fdv`, CoinGecko's, Moralis's and
+CoinPaprika's too, saved, encrypted, in the
 repo's key file ([The Api Keys](../README.md#3-the-api-keys)), opened with
-its password, from `API_KEYS_PASSWORD` or asked for. Its settings are the
+its password, from `API_KEYS_PASSWORD` or asked for, with the order of
+priority for current values and the token list. Its settings are the
 fields of the script's `DEXTOOLS_CONFIG` it reads each time it is called:
 `CACHE_SECONDS`, how long a price above 0 is kept, and `LOCK_WAIT_MS`, how
 long a call waits for the script's lock, at most 20000 milliseconds. Their
@@ -80,6 +94,19 @@ Wrapped XNT's price on X1, in its pool with USDC.X, kept for 10 minutes:
 =dexToolsGetTokenPrice("x1", "So11111111111111111111111111111111111111112", {{"CAJeVEoSm1QQZccnCqYu9cnNF7TTD2fcUA3E5HQoxRvR", 0}}, 600)
 ```
 
+HEX's price on PulseChain, from the first service, in the order of
+priority for current values, that has one:
+
+```text
+=getTokenCurrentPrice("pulse", "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39")
+```
+
+Bitcoin's fully diluted value, by its symbol in the token list:
+
+```text
+=getTokenCurrentFDV("bitcoin", "btc")
+```
+
 The repo's README, under
 [A Price Now](../README.md#a-price-now-dextoolsgettokenprice-and-dextoolsgettokenfdv),
 describes every argument, and what a cell shows when it gives no price.
@@ -105,6 +132,20 @@ shows what DexTools answered, on stderr:
 
 ```bash
 node bin/end-user/crypto-price-fetchers.js fdv pulse 0xF84b84dAAce6Ac00DbBAed26CA32Ff3570Aaf66C --verbose
+```
+
+HEX's price on PulseChain, from the first service, in the order of
+priority for current values, that has one:
+
+```bash
+node bin/end-user/crypto-price-fetchers.js current-price pulse 0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39
+```
+
+Bitcoin's price, by its symbol in the token list, from CoinGecko or
+CoinPaprika, which price a symbol by its id:
+
+```bash
+node bin/end-user/crypto-price-fetchers.js current-price bitcoin btc
 ```
 
 `node bin/end-user/crypto-price-fetchers.js --help` lists its options,

@@ -77,7 +77,7 @@ scan. A file a tool writes when no option names one goes in its own
 
 | Part | Where | What it is |
 | ---- | ----- | ---------- |
-| The Sheets scripts | `crypto-price-fetchers/src/crypto-price-fetchers.gs`, `fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime*.gs`, `src/crypto-price-fetchers-menu.gs` | Apps Script functions a sheet's cells call, and the menu that runs them again and shows their help. |
+| The Sheets scripts | `crypto-price-fetchers/src/crypto-price-fetchers*.gs`, `fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime*.gs`, `src/crypto-price-fetchers-menu.gs` | Apps Script functions a sheet's cells call, and the menu that runs them again and shows their help. |
 | The runner | `apps-script-runner/` | Runs a Sheets script under Node, unchanged. |
 | The Node versions | `bin/end-user/crypto-price-fetchers.js`, `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js` | Each Sheets script as a Node module and a command line, through the runner. |
 | The build step | `build/tools/build.js`, `build/tools/apps-script-build/`, `build/tools/audit-dex-screener.js` | Joins the Sheets scripts, and, when asked, the Google Sheets functions that DEX Screener publishes, into one file with the saved api keys set at its end, on the clipboard, for one paste into Apps Script; and audits DEX Screener's files. |
@@ -100,7 +100,17 @@ servers, inside a spreadsheet, where a cell calls one of its functions.
 
 `crypto-price-fetchers/src/crypto-price-fetchers.gs` gives a token's
 current price and its fully diluted value, from DexTools, and from x1.ninja for X1. A cell
-names the chain and the token, or a pool.
+names the chain and the token, or a pool. With it,
+`crypto-price-fetchers-current.gs` gives the same from the price services
+in the order of priority for current values (`CURRENT_CONFIG.PRIORITY`),
+for an EVM or SVM address or the symbol of a token in the repo's token
+list, `supported-tokens.json`: DexTools, DexScreener, CoinGecko, Moralis
+and CoinPaprika, as shipped, each passed over when it cannot price what
+the cell names, and x1.ninja first on X1
+([The Ranked Services](price-determination-rules.md#the-ranked-services-gettokencurrentprice-and-gettokencurrentfdv)).
+The build step, and the Node version, lay that order, the keys of the
+services it asks and the token list over `CURRENT_CONFIG`
+(`keyConfig`, `bin/end-user/crypto-price-fetchers.js`).
 
 `fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs`
 gives a token's price at a past minute: by default the average of the high and the low of the candle
@@ -312,8 +322,9 @@ file that holds them all, with the keys written in, for one paste.
   exports a build spec, `APPS_SCRIPT_BUILD`, which names the script's
   files in Apps Script's order, the services whose keys it sends, and the
   function that lays the keys over its config:
-  `crypto-price-fetchers/src/crypto-price-fetchers.gs`, then the any-time
-  script's four files, its in-editor tests included;
+  `crypto-price-fetchers/src/crypto-price-fetchers.gs` and
+  `crypto-price-fetchers-current.gs`, then the any-time script's four
+  files, its in-editor tests included;
   then DEX Screener's functions, when the owner asks for them.
 - **DEX Screener's functions.** DEX Screener published Google Sheets functions of its own, such as `DEX_SCREENER_PAIR_PROP`,
   and this repo holds none of their code. Every build

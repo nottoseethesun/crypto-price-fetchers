@@ -25,6 +25,7 @@ import { standInSpreadsheet } from "./helpers/stand-in-spreadsheet.js";
 const SCRIPT_FILES = [
   "../src/crypto-price-fetchers-menu.gs",
   "../crypto-price-fetchers/src/crypto-price-fetchers.gs",
+  "../crypto-price-fetchers/src/crypto-price-fetchers-current.gs",
   "../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs",
   "../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-requests.gs",
   "../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-sources.gs",
