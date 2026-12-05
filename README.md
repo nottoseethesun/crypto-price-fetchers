@@ -227,7 +227,7 @@ encrypted with your password, once its service takes it.
 - [Test](#test)
   - [Lint](#lint)
   - [The Tests on Node](#the-tests-on-node)
-  - [testGetCryptoPrice, in Apps Script](#testgetcryptoprice-in-apps-script)
+  - [The Sheets Tests, in Apps Script](#the-sheets-tests-in-apps-script)
   - [Optional: the Clipboard Tool, by Hand](#optional-the-clipboard-tool-by-hand)
 - [Private Key Security](#private-key-security)
 - [Development](#development)
@@ -1299,27 +1299,32 @@ the real services, such as the next one;
 [How the Sheets scripts are tested](docs/engineering.md#how-the-sheets-scripts-gs-are-tested)
 sets the two kinds apart, and says what each Apps Script test checks.
 
-### testGetCryptoPrice, in Apps Script
+### The Sheets Tests, in Apps Script
 
-The file the build gives holds `testGetCryptoPrice`, the test of
-`getCryptoPrice`, the function of past prices. It asks the real services
-for seven past prices of GRC, XTM, XMR and BTC, each of which must fall
-in a range, and for two answers that must be messages: a coin the script
-does not know, and a date in the future. To run it, in a spreadsheet
+The file the build gives holds the tests of `getCryptoPrice`, the
+function of past prices, which ask the real services: past prices of
+GRC, XTM, XMR and BTC, each of which must fall in a range, and the
+messages for a coin the script does not know and for a date in the
+future. Run them with `test`, which runs the file's two tests of
+`getCryptoPrice`, `testCoinGeckoUnderTheLock` and `testGetCryptoPrice`,
+and sums them up; neither is meant to be run alone. In a spreadsheet
 whose project holds that file:
 
 1. Open Extensions > Apps Script, and open the script file
    `crypto-price-fetchers`.
-2. In the list of functions at the top, choose `testGetCryptoPrice`, and
-   click Run. It waits 5 seconds between its nine cases, so it runs for
-   at least 40 seconds.
+2. In the list of functions at the top, choose `test`, and click Run. It
+   waits 5 seconds between the nine cases of `testGetCryptoPrice`, so it
+   runs for at least 40 seconds.
 3. Read the execution log below the code. It shows each case, with what
-   `getCryptoPrice` gave and PASS or FAIL, then a summary, such as
-   `Summary: 9/9 passed (100%)`, and the name of each case that failed.
+   `getCryptoPrice` gave and PASS, FAIL or NOT CHECKED, then each test's
+   summary, such as `Summary: 9 passed, 0 failed, 0 not checked, of 9`,
+   and last `Overall: ALL PASSED`, `SOME FAILED`, or `NONE FAILED, SOME
+   NOT CHECKED`.
 
-`test`, in the same list, runs it with the file's other test of
-`getCryptoPrice`, `testCoinGeckoUnderTheLock`, and ends with a summary of
-the two.
+A case is not checked when its call gets the busy message or the daily
+quota's, as when Apps Script refuses the call's requests: the services
+gave it no answer, so it neither passes nor fails, and the summaries name
+it. Run `test` again later to check it.
 
 ### Optional: the Clipboard Tool, by Hand
 

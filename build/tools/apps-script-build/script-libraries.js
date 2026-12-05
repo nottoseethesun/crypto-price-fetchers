@@ -15,7 +15,13 @@
  * How: esbuild compiles the module and the packages it imports into one
  * script, asked to bundle them (`bundle`), as a function run at once whose
  * result it names the global (`format: "iife"`, `globalName`), for ES2020,
- * minified, with license comments kept inline.
+ * minified, with license comments kept inline. Then each BigInt literal of
+ * the compiled code, such as `2n`, which ethers and `@solana/addresses`
+ * hold, is written as a call that gives the same value, `BigInt("2")`, so
+ * the built file holds no BigInt literal (`withoutBigIntLiterals`): acorn,
+ * a JavaScript parser, finds each one, so no text in a string is touched,
+ * and a literal used as a key, which no call could stand for, stops the
+ * build.
  * The compile's entry exports only the functions named. The build's tests
  * load the built file with the Apps Script services alone
  * (`test/apps-script-build.test.js`).
@@ -26,7 +32,74 @@
 
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { parse } from "acorn";
 import { build } from "esbuild";
+
+/** The kinds of node whose key a BigInt literal may be, as `{ 1n: x }`, which a call could not stand for. */
+const KEYED_NODES = Object.freeze([
+  "Property",
+  "MethodDefinition",
+  "PropertyDefinition",
+]);
+
+/**
+ * Calls a function on each node of a parsed tree, with its parent: every
+ * node, a key that is not computed among them.
+ *
+ * @param {*} node - A node of acorn's tree, a list of them, or a value in one
+ * @param {function(Object, ?Object): void} visit - Called with each node and its parent, null for the top
+ * @param {?Object} [parent=null] - The node that holds this one
+ * @returns {void}
+ */
+function eachNode(node, visit, parent = null) {
+  if (Array.isArray(node)) {
+    for (const child of node) eachNode(child, visit, parent);
+    return;
+  }
+  if (
+    node === null ||
+    typeof node !== "object" ||
+    typeof node.type !== "string"
+  )
+    return;
+  visit(node, parent);
+  for (const child of Object.values(node)) eachNode(child, visit, node);
+}
+
+/**
+ * Code with each BigInt literal written as a call of BigInt that gives the
+ * same value: `2n ** 255n` becomes `BigInt("2") ** BigInt("255")`.
+ *
+ * @param {string} code - The code, a script
+ * @returns {string} The code, with no BigInt literal
+ * @throws {Error} When the code cannot be parsed, or a BigInt literal is a key, which a call cannot stand for
+ */
+export function withoutBigIntLiterals(code) {
+  const literals = [];
+  eachNode(
+    parse(code, { ecmaVersion: "latest", sourceType: "script" }),
+    (node, parent) => {
+      if (node.type !== "Literal" || typeof node.bigint !== "string") return;
+      if (
+        KEYED_NODES.includes(parent?.type) &&
+        parent.key === node &&
+        !parent.computed
+      ) {
+        throw new Error(
+          `The BigInt literal ${node.raw}, at ${node.start}, is a key, which a call cannot stand for`,
+        );
+      }
+      literals.push(node);
+    },
+  );
+  return literals
+    .sort((a, b) => b.start - a.start)
+    .reduce(
+      (text, node) =>
+        `${text.slice(0, node.start)}BigInt(${JSON.stringify(node.bigint)})${text.slice(node.end)}`,
+      code,
+    );
+}
 
 /** This repo's top folder, from this file, which holds each library's module and the packages it imports. */
 const REPO_TOP_URL = new URL("../../..", import.meta.url);
@@ -75,7 +148,7 @@ export async function libraryPart(library) {
     });
     return {
       name: `${library.global}: ${library.names.join(", ")} of ${relative}, compiled with the packages it imports`,
-      source: result.outputFiles[0].text,
+      source: withoutBigIntLiterals(result.outputFiles[0].text),
       help: false,
     };
   } catch (error) {

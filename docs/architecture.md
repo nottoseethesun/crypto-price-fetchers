@@ -342,7 +342,9 @@ file that holds them all, with the keys written in, for one paste.
   read as globals, each a module of this repo compiled with esbuild, with
   the packages it imports, into one minified part whose one top-level name
   is the global, as `ADDRESS_CHECKS`, of `lib/address-styles.js`
-  (`script-libraries.js`); then each script whose Node version
+  (`script-libraries.js`), each BigInt literal the compiled packages hold,
+  such as `2n`, written as a call that gives the same value,
+  `BigInt("2")`, so the file holds none; then each script whose Node version
   exports a build spec, `APPS_SCRIPT_BUILD`, which names the script's
   files in Apps Script's order, the services whose keys it sends, the
   libraries it reads, and the function that lays the keys over its config:
@@ -899,6 +901,10 @@ there, should a project ever need something built from this repo.
 - **Ajv**, for every settings file: draft 2020-12, strict. It is
   a dependency, since the projects that install this repo check their
   settings with `lib/settings-schema.js`.
+- **acorn**, a JavaScript parser and a development package, for the build
+  step's search of the compiled packages for their BigInt literals, each of
+  which it writes as a call of BigInt (`script-libraries.js`): a parser,
+  not a pattern, so no text in a string is touched.
 - **esbuild**, a development package, for the build step's compiles of
   DEX Screener's TypeScript, when asked for, and of the address checks of
   `lib/address-styles.js`, in every build. zod and lodash, the two

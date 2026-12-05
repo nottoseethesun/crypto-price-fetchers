@@ -203,6 +203,13 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
       ),
       true,
     );
+    const usdc = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
+    assert.equal(
+      read(
+        `ADDRESS_CHECKS.canonicalAddress(${JSON.stringify(usdc.toLowerCase())})`,
+      ),
+      usdc,
+    );
     assert.match(
       context.getTokenCurrentPrice("ether", "0xA0b86991"),
       /^Unknown token "0xA0b86991"/,
