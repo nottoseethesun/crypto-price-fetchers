@@ -9,7 +9,7 @@ and its fully diluted value (FDV): its price times its total supply. Two
 of its functions ask DexTools, for chains such as PulseChain, Ethereum
 and Solana, and x1.ninja for X1. Two more ask the price services in the
 order of priority for current values, which `npm run api-keys -- rank`
-saves: DexTools, DexScreener, CoinGecko, Moralis and CoinPaprika, as
+saves: DexTools, DEX Screener, CoinGecko, Moralis and CoinPaprika, as
 shipped, and x1.ninja first for X1. They take a token's address, or the
 symbol of a token in the repo's token list,
 [`supported-tokens.json`](../fetch-from-any-exchange/crypto-price-filler/supported-tokens.json),

@@ -136,7 +136,7 @@
  * current price in USD, and `getTokenCurrentFDV(chain, token, [pool],
  * [seconds])` its fully diluted value. Each asks the price services in the
  * order of priority for current values, which `npm run api-keys -- rank`
- * saves before the build: DexTools, DexScreener, CoinGecko, Moralis, then
+ * saves before the build: DexTools, DEX Screener, CoinGecko, Moralis, then
  * CoinPaprika, as shipped. It gives the first number above 0 a service
  * gives, and keeps it as dexToolsGetTokenPrice keeps its number. On X1,
  * x1.ninja is asked first, when the cell names the pool. Each request

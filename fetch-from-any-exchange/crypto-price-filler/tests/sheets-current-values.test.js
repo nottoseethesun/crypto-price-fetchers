@@ -359,7 +359,7 @@ describe("getTokenCurrentPrice and getTokenCurrentFDV: the script lock", () => {
 });
 
 describe("what each service's answer gives", () => {
-  it("DexScreener: of the pairs that hold the token, the deepest, whose price of it is worked out from the base's when it is the quote; and the FDV of a pair it is the base of", () => {
+  it("DEX Screener: of the pairs that hold the token, the deepest, whose price of it is worked out from the base's when it is the quote; and the FDV of a pair it is the base of", () => {
     const pairs = [
       {
         baseToken: { address: "0xbase" },

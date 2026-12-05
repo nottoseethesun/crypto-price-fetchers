@@ -17,6 +17,7 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
 | Which price each tool gives, and in what order it asks its sources | [docs/price-determination-rules.md](docs/price-determination-rules.md) |
 | The files, the programs in `bin/`, the gate, the tests and CI | [docs/engineering.md](docs/engineering.md) |
 | Every command, with its flags and an example | [docs/project-commands.md](docs/project-commands.md) |
+| How to run the developer's tools in `util/dev-tools/`, and read what they print | [docs/dev-tools.md](docs/dev-tools.md) |
 | The basic tools and terms | [docs/glossary.md](docs/glossary.md) |
 | The documentation audit | [docs/claude/CLAUDE-DOC-AUDIT.md](docs/claude/CLAUDE-DOC-AUDIT.md) |
 
@@ -52,7 +53,8 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
   to this one ([Projects That Use This One](docs/architecture.md#projects-that-use-this-one)).
 - `bin/`, with its subfolders, is the place for the app-level programs
   that are run from a terminal, not for tools; a developer's own tool,
-  run by hand with `node`, goes in `util/dev-tools/` (the owner's rule).
+  run by hand with `node`, goes in `util/dev-tools/` (the owner's rule;
+  [docs/dev-tools.md](docs/dev-tools.md)).
   `bin/end-user/` is for the
   app-level programs the app's end user runs, who is usually not its
   developer: typically a person at the keyboard, typing in a terminal (the

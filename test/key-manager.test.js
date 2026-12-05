@@ -453,7 +453,7 @@ describe("bin/end-user/manage-api-keys.js, as a program", () => {
     );
     assert.match(
       run.stderr,
-      /The order of priority for current values \(a price or an FDV now\) is saved in \S*api-keys\.json: DexTools, DexScreener, CoinGecko, Moralis, CoinPaprika\.\n/,
+      /The order of priority for current values \(a price or an FDV now\) is saved in \S*api-keys\.json: DexTools, DEX Screener, CoinGecko, Moralis, CoinPaprika\.\n/,
     );
     assert.match(
       run.stderr,

@@ -9,7 +9,7 @@
  * (`PRICE_JOB_WORDS`). `PRICE_SERVICES` holds each service a project's
  * settings may list under `priceServices`, by the name it is listed under:
  * its name in messages and the jobs it can do. A service may take no key,
- * as DexScreener does, so the list stands apart from the services whose
+ * as DEX Screener does, so the list stands apart from the services whose
  * keys the store keeps (`services.js`).
  *
  * Fit: `project-keys.js` holds a project's `priceServices` to these, and
@@ -31,7 +31,7 @@ export const PRICE_JOB_WORDS = Object.freeze({
  *
  * @typedef {Object} PriceService
  * @property {string} service - Its name in `priceServices` and the key file, such as 'dexscreener'
- * @property {string} name - Its name in messages, such as 'DexScreener'
+ * @property {string} name - Its name in messages, such as 'DEX Screener'
  * @property {ReadonlyArray<string>} jobs - The jobs of `PRICE_JOBS` it can do
  */
 
@@ -49,7 +49,7 @@ export const PRICE_SERVICES = Object.freeze({
   }),
   dexscreener: Object.freeze({
     service: "dexscreener",
-    name: "DexScreener",
+    name: "DEX Screener",
     jobs: Object.freeze(["current"]),
   }),
   dextools: Object.freeze({

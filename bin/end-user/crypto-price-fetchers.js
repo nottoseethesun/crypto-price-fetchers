@@ -427,7 +427,7 @@ function describeCommandLine(program, runCall) {
     program
       .command(commandName)
       .description(
-        `${value}, from the first service, in the order of priority for current values, that has it: DexTools, DexScreener, CoinGecko, Moralis, then CoinPaprika, as shipped; on x1, x1.ninja first, for the pool`,
+        `${value}, from the first service, in the order of priority for current values, that has it: DexTools, DEX Screener, CoinGecko, Moralis, then CoinPaprika, as shipped; on x1, x1.ninja first, for the pool`,
       )
       .argument(
         "<chain>",
@@ -441,7 +441,7 @@ function describeCommandLine(program, runCall) {
       )
       .option(
         "-p, --pool <address>",
-        "a pool: DexTools and DexScreener read it, and x1.ninja, which needs it on x1",
+        "a pool: DexTools and DEX Screener read it, and x1.ninja, which needs it on x1",
         notEmpty,
       )
       .addHelpText("after", RESULT_HELP)

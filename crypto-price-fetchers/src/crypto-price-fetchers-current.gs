@@ -25,7 +25,7 @@
  * - The services are asked in the order of priority for current values
  *   (`CURRENT_CONFIG.PRIORITY`), on X1 after x1.ninja, which needs the
  *   pool; a service that cannot price what the cell names is passed over
- *   (`CURRENT_SOURCES`): DexTools, DexScreener and Moralis price an
+ *   (`CURRENT_SOURCES`): DexTools, DEX Screener and Moralis price an
  *   address, CoinGecko an address or the CoinGecko id the token list gives
  *   a symbol, and CoinPaprika the CoinPaprika id it gives one. Moralis is
  *   asked only with a key.
@@ -97,7 +97,7 @@ const CURRENT_COINGECKO_HEADERS = Object.freeze({
 
 /**
  * The chains asked of other services than DexTools, by the name DexTools
- * gives them, the cell's first argument: each one's id at DexScreener, its
+ * gives them, the cell's first argument: each one's id at DEX Screener, its
  * platform at CoinGecko, its chain at Moralis, and its network at
  * GeckoTerminal, by which the token list names a token's chain. On a chain
  * not here, DexTools, and the services that price a symbol by its id, are
@@ -394,7 +394,7 @@ const CURRENT_SOURCES = Object.freeze({
     ask: askDexTools,
   }),
   dexscreener: Object.freeze({
-    name: "DexScreener",
+    name: "DEX Screener",
     can: (target) => hasChainId(target, "dexscreener"),
     ask: askDexScreener,
   }),
@@ -550,7 +550,7 @@ function askX1Ninja(kind, target, call) {
 }
 
 /**
- * DexScreener, which takes no key: of the pairs that hold the token, or of
+ * DEX Screener, which takes no key: of the pairs that hold the token, or of
  * the pool the cell names, the deepest; its price of the token, worked out
  * from the base's when the token is the quote, or, for the FDV, the FDV of
  * a pair the token is the base of.
@@ -566,7 +566,7 @@ function askDexScreener(kind, target, call) {
     target.pool === null
       ? `${CURRENT_APIS.DEXSCREENER}/tokens/v1/${chainId}/${target.address}`
       : `${CURRENT_APIS.DEXSCREENER}/latest/dex/pairs/${chainId}/${target.pool}`;
-  const got = currentJson(url, {}, "DexScreener", call);
+  const got = currentJson(url, {}, "DEX Screener", call);
   if (!("json" in got)) return got;
   const body = got.json;
   const pairs = Array.isArray(body) ? body : (body?.pairs ?? []);

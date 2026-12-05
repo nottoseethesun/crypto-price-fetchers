@@ -343,8 +343,8 @@ where more than one service can do the job, the programs ask them in its
 order. The top `config-example.json` lists each job's services under
 `priceServices`, in the order the programs follow until you rank them:
 
-- Current values, a price or an FDV now: DexTools, DexScreener,
-  CoinGecko, Moralis, then CoinPaprika. DexScreener takes no key.
+- Current values, a price or an FDV now: DexTools, DEX Screener,
+  CoinGecko, Moralis, then CoinPaprika. DEX Screener takes no key.
 - Historical values, a price at a past time: Moralis, CoinGecko, then
   CoinPaprika. The any-time script asks CoinGecko and CoinPaprika in this
   order, in the sheet and under Node, and crypto-price-filler asks
@@ -1325,7 +1325,7 @@ his rules on addresses and docs, with
 
 ### Architecture and Engineering References
 
-The `docs/` folder holds six references:
+The `docs/` folder holds seven references:
 
 - [`docs/architecture.md`](docs/architecture.md): how the parts fit.
 - [`docs/price-determination-rules.md`](docs/price-determination-rules.md):
@@ -1337,6 +1337,8 @@ The `docs/` folder holds six references:
   service, on each pull request and each push to `main`.
 - [`docs/project-commands.md`](docs/project-commands.md): every command,
   with its flags and an example.
+- [`docs/dev-tools.md`](docs/dev-tools.md): how to run the developer's
+  tools in `util/dev-tools/`, and read what they print.
 - [`docs/glossary.md`](docs/glossary.md): the tools and terms the docs
   name without introducing them.
 

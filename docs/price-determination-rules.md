@@ -200,7 +200,7 @@ number, in place of the 5 minutes above.
 `crypto-price-fetchers/src/crypto-price-fetchers-current.gs`, give the
 same values as the two functions above, from the price services in the
 order of priority for current values, which the build step writes into
-the script (`CURRENT_CONFIG.PRIORITY`): DexTools, DexScreener,
+the script (`CURRENT_CONFIG.PRIORITY`): DexTools, DEX Screener,
 CoinGecko, Moralis, then CoinPaprika, until the owner ranks them. A cell:
 
 1. Reads its token: an EVM address, in one letter case or in mixed case
@@ -223,7 +223,7 @@ CoinGecko, Moralis, then CoinPaprika, until the owner ranks them. A cell:
    number above 0 a service gives:
    - DexTools, on any chain but X1: the token's price, or the pool's when
      the cell names one, and the token's FDV, as above.
-   - DexScreener, which takes no key: of the pairs that hold the token,
+   - DEX Screener, which takes no key: of the pairs that hold the token,
      or the pool the cell names, the one with the most liquidity; its
      price of the token, worked out from the pair's price when the token
      is its quote token; and the FDV of the deepest pair the token is the

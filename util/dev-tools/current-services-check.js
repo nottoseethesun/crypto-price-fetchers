@@ -10,7 +10,7 @@
  * What: the repo's tests stand in for every service, so they show what the
  * script does with the answers the tests give, and not whether a service
  * still answers that way. This check asks the services themselves, run by
- * hand: DexScreener, CoinGecko's public api and CoinPaprika's free server,
+ * hand: DEX Screener, CoinGecko's public api and CoinPaprika's free server,
  * which take no key, so it opens no key and reads no key file. It runs on
  * the repo's shipped settings, `crypto-price-fetchers/config-example.json`,
  * so it reads no file of the owner's. DexTools, Moralis and x1.ninja, which
@@ -38,7 +38,8 @@
  *
  * Fit: run from the repo's top folder as
  * `node util/dev-tools/current-services-check.js`, whose `--help` gives
- * the rest; `test/current-services-check.test.js` runs it against a
+ * the rest; `docs/dev-tools.md` says when to run it and how to read what
+ * it prints, and `test/current-services-check.test.js` runs it against a
  * stand-in web.
  */
 
@@ -157,11 +158,11 @@ Tokens (--case matches their names):
 ${CASES.map((one) => `  ${one.name}`).join("\n")}
 
 Examples:
-  Ask every service for every token, which takes about five minutes:
+  Ask every service for every token, which takes more than five minutes:
     $ node util/dev-tools/current-services-check.js
   Ask CoinGecko alone:
     $ node util/dev-tools/current-services-check.js --service coingecko
-  Ask DexScreener and CoinPaprika for the USDC tokens alone:
+  Ask DEX Screener and CoinPaprika for the USDC tokens alone:
     $ node util/dev-tools/current-services-check.js --case usdc --service dexscreener coinpaprika
 
 Exit codes:
@@ -229,7 +230,7 @@ function programOf(io) {
   return new Command()
     .name("current-services-check")
     .description(
-      "Asks DexScreener, CoinGecko's public api and CoinPaprika's free server, which take no key, one at a time, for a few tokens' price and FDV, through the current-price script's getTokenCurrentPrice and getTokenCurrentFDV, and prints each service's numbers side by side.",
+      "Asks DEX Screener, CoinGecko's public api and CoinPaprika's free server, which take no key, one at a time, for a few tokens' price and FDV, through the current-price script's getTokenCurrentPrice and getTokenCurrentFDV, and prints each service's numbers side by side.",
     )
     .exitOverride()
     .configureOutput({

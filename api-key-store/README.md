@@ -44,7 +44,7 @@ each key, and saves it encrypted once its service takes it:
   the services `apiKeys` lists; or, when its settings name
   `priceServices`, a list for each job: current values, a price or an FDV
   now, and historical values, a price at a past time, each of the price
-  services that can do it (`price-services.js`), DexScreener, which takes
+  services that can do it (`price-services.js`), DEX Screener, which takes
   no key, among them. While the key file holds no order that ranks a
   list's services, the manager asks for one, the services numbered,
   typed as those numbers, highest priority first, with Enter alone keeping

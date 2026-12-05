@@ -9,7 +9,7 @@
  *
  * Each run opens the current-price script through its Node version, in
  * the runner's worker, once for each service asked, with a stand-in fetch
- * that answers DexScreener, CoinGecko and CoinPaprika by host
+ * that answers DEX Screener, CoinGecko and CoinPaprika by host
  * (`helpers/stand-in-web.js`), a sleep that keeps each wait and returns at
  * once, and output kept for the test (`helpers/captured-output.js`).
  */
@@ -43,7 +43,7 @@ function answering(answers) {
 }
 
 /**
- * A stand-in DexScreener, whose one pair of USDC on Ethereum, against
+ * A stand-in DEX Screener, whose one pair of USDC on Ethereum, against
  * WETH, gives the price and the FDV.
  *
  * @param {number} price - USDC's price in USD
