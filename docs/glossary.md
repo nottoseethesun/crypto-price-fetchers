@@ -136,6 +136,11 @@ Each is an outside party's npm package.
   **9mm**, a decentralized exchange on PulseChain; its rules are the
   coding standards of his projects.
 - **Summ**: the crypto tax calculator the owner keeps his books in.
+- **Ranked Price Services**, or the **Ranked Services**: the price services
+  `getTokenCurrentPrice` and `getTokenCurrentFDV` ask, one at a time, in the
+  order of priority for current values. As shipped, the order is DexTools,
+  DEX Screener, CoinGecko, Moralis, then CoinPaprika; the repo's key manager
+  changes it.
 - **Reference price**: the price per unit of a row's token that a row of a
   csv file for Summ may carry, in the columns `Reference Price Per Unit`
   and `Reference Price Currency`.

@@ -86,11 +86,13 @@ describe("helpSection", () => {
     const files = {
       "src/crypto-price-fetchers-menu.gs": "## The Crypto Price Fetchers menu",
       "crypto-price-fetchers/src/crypto-price-fetchers.gs":
-        "## Current prices: dexToolsGetTokenPrice and dexToolsGetTokenFDV",
+        "## Current values from the ranked services: getTokenCurrentPrice and getTokenCurrentFDV",
       "fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs":
         "## Past prices: getCryptoPrice",
       "build/tools/apps-script-build/dex-screener-help.md":
         "## DEX Screener's functions",
+      "build/tools/apps-script-build/help-chain-names.md":
+        "## Canonical Blockchain Names",
     };
     for (const [file, heading] of Object.entries(files)) {
       const source = fs.readFileSync(
@@ -168,5 +170,40 @@ describe("helpPage", () => {
         "<pre><code>open</code></pre>",
       ].join("\n"),
     );
+  });
+});
+
+describe("the Canonical Blockchain Names", () => {
+  it("are the chains of the script's CURRENT_CHAINS, in its order, in the README's table and the User Manual's last section", () => {
+    const read = (file) =>
+      fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+    const between = (text, start, end) => {
+      const from = text.indexOf(start);
+      assert.ok(from >= 0, `no ${start}`);
+      return text.slice(from, text.indexOf(end, from));
+    };
+    const names = (text, pattern) =>
+      [...text.matchAll(pattern)].map((match) => match[1]);
+    const chains = names(
+      between(
+        read("crypto-price-fetchers/src/crypto-price-fetchers-current.gs"),
+        "const CURRENT_CHAINS",
+        "\n});",
+      ),
+      /^ {2}(\w+): Object\.freeze/gm,
+    );
+    const readme = between(
+      read("README.md"),
+      "###### Canonical Blockchain Names",
+      "##### A Past Price",
+    );
+    const manual = between(
+      read("build/tools/apps-script-build/help-chain-names.md"),
+      "## Canonical Blockchain Names",
+      "<!-- HELP END -->",
+    );
+    assert.ok(chains.length > 0);
+    assert.deepEqual(names(readme, /^\| `(\w+)` \|/gm), chains);
+    assert.deepEqual(names(manual, /^- [^:\n]+: `(\w+)`$/gm), chains);
   });
 });

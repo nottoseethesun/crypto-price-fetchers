@@ -64,15 +64,16 @@ has run again.
 
 The request for a price now got no answer, the service failed, with a
 status of 500 or above, or its answer could not be read. The cell asks again the next time it runs: choose Refresh. To
-see what the service answered, open Extensions > Apps Script, choose
+see what DexTools answered, open Extensions > Apps Script, choose
 `testDexToolsVerbose` in the list of functions at the top, and click Run:
 the log shows each request and its answer.
 
 ### A price now shows 0
 
-The service had no data for the token or pool, or refused the request
-with a status below 500 other than 429; for `getTokenCurrentPrice` and
-`getTokenCurrentFDV`, no service asked had data. A 0 keeps the sheet's
+For `getTokenCurrentPrice` and `getTokenCurrentFDV`, no service asked had
+data for the token or pool. For the older `dexToolsGetTokenPrice` and
+`dexToolsGetTokenFDV`, DexTools, or x1.ninja on X1, had none, or refused
+the request with a status below 500 other than 429. A 0 keeps the sheet's
 sums working, and you can type a number over it.
 
 ### How do I keep a past price from changing?

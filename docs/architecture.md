@@ -93,7 +93,7 @@ scan. A file a tool writes when no option names one goes in its own
 | The versions tool | `bin/github-project-deps.js`, `github-project-deps/` | The bin `github-project-deps`, which sets a project's dependencies from GitHub to their projects' main branch or latest release. |
 | The actionlint runner | `bin/run-actionlint.js`, `actionlint/` | The bin `run-actionlint`, which runs actionlint from its official release, refused unless its SHA-256, and the program's in it, are the ones this repo pins. |
 | The developer's tools | `util/dev-tools/current-services-check.js` | Run by hand: a check of `getTokenCurrentPrice` and `getTokenCurrentFDV` against the real services the script asks without a key, which prints each service's numbers side by side ([The Developer's Tools](dev-tools.md)). |
-| The migration of a sheet | `util/migration/migrate-to-ranked-functions.gs` | Pasted into a spreadsheet's project and run once from Apps Script's editor: renames each call of `dexToolsGetTokenPrice` and `dexToolsGetTokenFDV` in the sheet's formulas to `getTokenCurrentPrice` and `getTokenCurrentFDV`, keeping the arguments ([its README](../util/migration/README.md)). |
+| The migration of a sheet | `util/migration/migrate-to-current-price-functions.gs` | Pasted into a spreadsheet's project and run once from Apps Script's editor: renames each call of `dexToolsGetTokenPrice` and `dexToolsGetTokenFDV` in the sheet's formulas to `getTokenCurrentPrice` and `getTokenCurrentFDV`, keeping the arguments ([its README](../util/migration/README.md)). |
 | The Summ CSV writer | `bin/summ-csv.js`, `summ-csv/` | Writes the CSV files the owner imports into Summ, once every row has passed its rules: `npm run summ-csv`, the bin `summ-csv`, and `writeSummCsv` for a program. |
 | The shared helpers | `lib/` | Code more than one part uses, exported by the package's name for the projects that install this repo (`exports` in package.json): `messageOf`, which gives the message of something thrown (`crypto-price-fetchers/lib/message-of`); the checks of a command line's help, every option its examples use listed in it among them, and of its help into a closed pipe, each help run with the command line's own environment laid over the one it runs in (`…/lib/command-line-help`); for tests, `STAND_IN_SETTINGS_PRELOAD`, a preload for `node --import` that makes a program a test starts read settings files of the test's own, and find them there, each by its full path, through any link, in place of those beside its code, and `standInSettings`, which makes the environment variable that hands them, `STAND_IN_SETTINGS`, so no test reads the owner's `config.json` (`…/lib/stand-in-settings`); `endQuietlyWhenOutputCloses`, which ends a command line quietly when the program reading its output stops (`…/lib/closed-output`); `dayStartSeconds`, a day of the calendar written YYYY-MM-DD as the start of that day in UTC, refusing a day the calendar does not have (`…/lib/calendar-day`); `isHttpUrl` (`…/lib/http-url`); the checks of a repo's tracked files: EVM addresses in EIP-55's form, the npm targets and test files the docs must name, the links in the docs, which must point at files, folders and headings the repo keeps, and the paths in their code spans that start at the doc's own folder, which must point at files and folders it keeps, and the `config-example.json` beside every `config.json` (`…/lib/repo-checks`); `fetchWithinTimeLimit`, which sends a request and reads its whole answer within a time limit, naming the service when the time runs out (`…/lib/time-limited-fetch`): the price clients, the runner, the key store's checks and the downloads of actionlint and of DEX Screener's files send their requests through it; the checks of a settings file against its JSON Schema: the kinds of value, with the words of a refusal (`…/lib/settings-schema`), and `readSettingsFile`, which reads a settings file and checks it against its schema (`…/lib/settings-file`), as [Settings Files](#settings-files) describes; `checkConflicts`, which refuses a typed option that conflicts with one a settings file sets (`…/lib/option-conflicts`); `newFileRefusal`, which says why a folder refuses a new file, by making one there and removing it, for a command line that checks the folders of the files it writes before it asks a service anything (`…/lib/new-file`); `fileToWriteArgument`, which refuses, as commander parses the option that names a file a command line will write, an empty name, a missing folder, a folder, and a folder that takes no new file (`…/lib/file-to-write`); and `fileToReadArgument`, which refuses in the same way, for the option that names a file a command line will read, an empty name and a path at which no file is, a folder among them (`…/lib/file-to-read`). Three more serve this repo's parts alone, and are not exported: `askLine`, which asks a question at the terminal and gives the line typed (`lib/ask-line.js`); the desktop's clipboard tool, found, handed text, and the package that holds one named (`lib/clipboard.js`); and the styles of addresses and transaction hashes, EVM and SVM, each with its checks and the canonical form of each ([Addresses](#addresses); `lib/address-styles.js`), which the Summ CSV writer, the Summ price filler (`summ-price-filler/token-match.js`), the shared settings reader and its formats `eip55-address` and `svm-address`, the price clients of `dex-prices/`, the check of a repo's tracked files, and the Sheets functions of current prices, as `ADDRESS_CHECKS`, use. |
 
@@ -119,109 +119,55 @@ The build step, and the Node version, lay that order, the keys of the
 services it asks and the token list over `CURRENT_CONFIG`
 (`keyConfig`, `bin/end-user/crypto-price-fetchers.js`).
 
-`fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs`
-gives a token's price at a past minute: by default the average of the high and the low of the candle
-that holds it, or else the candle's high, low or close, from MEXC, CoinGecko and CoinPaprika, in the order
-[The Order of the Sheet's Sources](price-determination-rules.md#the-order-of-the-sheets-sources)
-gives, which `sourcesInPriority` works out from `CONFIG.API_KEY_PRIORITY`
-([The Key Store](#the-key-store)). For a time older than about 30 days,
-MEXC's period is the hour that
-holds it. When nothing traded in that minute or hour, MEXC's price comes
-from the first larger period around it, up to a year, in which something
-did. A larger period may hold only trades from after a time that comes
-before the coin's first trade on MEXC, and a candle of the day before shows
-the coin traded before that day.
-So when MEXC gives no candle of a recent time's minute, or of the hour, or
-the request for it fails, the script asks for the day before: with none,
-or when that request fails too, the next source answers. The script takes
-no price from a candle of MEXC's of a minute, an hour or a larger period
-not yet over: for a time in the current minute, of any coin but GridCoin,
-which the script never asks MEXC about, the cell
-says to ask again once the minute is over, and when the next period up
-is not over, MEXC gives no price and the next source answers. CoinGecko's
-price for a time comes from its hourly prices of the 24 hours from 12
-hours before the time to 12 after, and CoinPaprika's from its candle of
-the time's UTC day. Until those hours, or that day, are over, the script
-takes no price from that source.
-For close, when CoinGecko's hours hold no price, CoinGecko's price comes
-from its price at 00:00 UTC the next day, which ends the time's day, and
-which the script asks CoinGecko for from 00:50 UTC that day.
-A price for a time can come from CoinGecko's prices of the next UTC day,
-its hourly prices up to 12 hours after the time or its price at 00:00 UTC
-that ends the time's day, and those can change until the end of the
-second day after that next day, when the fourth day after the time's UTC
-day begins. The menu's Refresh & freeze historical prices runs a tab's
-`getCryptoPrice` cells again and puts each number in place of its formula,
-so it keeps the price each cell kept, which may have been asked of
-CoinGecko up to 12 hours earlier, since the script keeps a cell's price
-for up to 6 hours and the prices CoinGecko gave it for up to 6 more; so
-it is for times 5 days old or more, when the fourth day after the time's
-UTC day began at least a day before. A coin that traded nothing on MEXC
-in the UTC day that holds a time takes the next source's price until
-MEXC can give the average of a larger period that holds the time, each
-in UTC: the week, from Monday 00:00, once it is over;
-or, when nothing traded in the week either, the month, once it and the
-week are over, since a week from Monday can end after its month or its
-year; or, when nothing traded in the month either, the year, once it and
-the week are over. A cell keeps the price it gave for up to 6 hours, so
-such a cell is frozen only once that period and the week have been over
-6 hours. A cell whose price came from MEXC's minute candles, or as
-the hour's average because nothing traded in the minute, is frozen
-within about 30 days of its time. Refresh & freeze historical prices
-takes every `getCryptoPrice` cell of the open tab, with no choice among
-them, so a cell that waits for its week, month or year to be over goes
-in a tab apart from the cells frozen within about 30 days of their
-times.
-While CoinGecko's hours are not over, when CoinGecko prices the coin,
-the cell says when to ask again and the script asks no later source;
-when it does not, as for a ticker no coin has, the script goes on to the next source. While CoinPaprika's day is not over, the script asks
-CoinPaprika nothing, and the cell says,
-for close or with a CoinPaprika key, to ask again once the day is over
-(for an average, a high or a low without a key, see below), whether or
-not CoinPaprika has the coin, save for GridCoin, which the script never
-asks it about: no timer asks for it
-later. A
-person seldom wants a day's price on that day, so the cell says no more.
-crypto-price-filler asks each source itself (`sources/exchange.js`), and
-the sources give it no price from a minute, hours or a day not over, nor
-GeckoTerminal from a minute or an hour not over, so it writes
-`Error` in such a row's price, unless a later source gives a final one:
-for a time less than 12 hours ago in a UTC day already over, it takes
-CoinPaprika's price of that day, where a cell waits for CoinGecko's hours
-to end. CoinPaprika's free server is the one the script asks without a key. A
-day's close is its price at its end, 24:00 UTC, which is 00:00 UTC of the
-next day, so for close the script asks for the price at 00:00 UTC of the
-day after the time's: a date one day later than the time's, on purpose.
-Without a key, the script asks CoinPaprika for no average, high or low,
-goes on to the next source, and a cell no source prices
-says CoinPaprika needs a key; crypto-price-filler, run for a high or a low with no
-CoinPaprika key saved, for a token with a CoinPaprika id, says so and asks
-whether to go on without
-CoinPaprika's prices (`utils/coinpaprika-key.js`). The script's lock makes
-the calls of many cells take turns at the services, and its cache answers a
-question already asked without asking again. Each call keeps to 25 seconds
-(`CALL_BUDGET_MS`): it waits for the lock, or for a
-request refused as one too many (status 429), only while the wait fits in
-them, and sends no request once they are used. A request that gets no
-response at all, as on a timeout, is a failed one, and the next source answers. Such a
-request, an answer with a server error (5xx) or a request timeout (408),
-a refusal still there after the last try or past the time the call could
-wait, and a request it had no time to send are cut short: when no source then gave a price, the cell
-shows the script's busy message, and no source keeps the lack of an
-answer from a request cut short, since it says nothing of whether the
-source has a price. A request Apps Script refuses with its error for the
-daily quota of requests is one that gets no response; both
-price scripts then keep that refusal in the script cache for an hour
-(`EXCHANGE_QUOTA_CACHE_KEY`, `DEXTOOLS_QUOTA_CACHE_KEY`, one key), in
-which no cell of either sends a request, and such a cell shows the
-quota's message rather than the busy one.
-The script is
-in four files: the function and its settings; the call's budget, the
-requests its sources send and the busy and quota messages
-(`-requests.gs`); the price sources
-(`-sources.gs`); and the tests run from the editor (`-tests.gs`). Each file names what it uses from the others in a
-`/* global */` comment, for the lint. How both scripts are tested is in
-[`docs/engineering.md`](engineering.md#how-the-sheets-scripts-gs-are-tested).
+`fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs` gives a
+token's price at a past minute. It reads the candle that holds that minute.
+By default, it gives the average of the candle's high and low. A cell can
+ask instead for its high, low or close. Its sources are MEXC, CoinGecko and
+CoinPaprika. Their order is in [The Order of the Sheet's
+Sources](price-determination-rules.md#the-order-of-the-sheets-sources).
+`sourcesInPriority` works it out from `CONFIG.API_KEY_PRIORITY` ([The Key
+Store](#the-key-store)).
+
+The script is in four files:
+
+- the function and its settings;
+- the call's budget, the requests, and the busy and quota messages
+  (`-requests.gs`);
+- the price sources (`-sources.gs`);
+- the tests run from the editor (`-tests.gs`).
+
+Each file names what it uses from the others. It names them in a `/* global
+*/` comment, for the lint.
+[`docs/engineering.md`](engineering.md#how-the-sheets-scripts-gs-are-tested)
+says how both scripts are tested.
+
+Each source has its own rules for the price of a time. The price rules
+doc gives them, source by source: [MEXC](price-determination-rules.md#mexc),
+[CoinGecko](price-determination-rules.md#coingecko) and [CoinPaprika](price-determination-rules.md#coinpaprika). They
+cover periods not yet over, and a missing key.
+[When a Cell Gets No Price](price-determination-rules.md#when-a-cell-gets-no-price) gives a cell's
+messages.
+[When a Past Price Stops Changing](price-determination-rules.md#when-a-past-price-stops-changing)
+says when to freeze a tab.
+
+crypto-price-filler asks each source itself (`sources/exchange.js`). Its
+rules are in
+[MEXC, CoinGecko and CoinPaprika in the Filler](price-determination-rules.md#mexc-coingecko-and-coinpaprika-in-the-filler).
+Say it runs for a high or low without a CoinPaprika key. Say too that the
+token has a CoinPaprika id. The filler says so, and asks whether to go on
+without it. `utils/coinpaprika-key.js` asks the question.
+
+The script's lock makes many cells take turns at the services. Its cache
+answers a question already asked, without asking again. Each call keeps
+to 25 seconds (`CALL_BUDGET_MS`).
+The details are in
+[Before Any Source Is Asked](price-determination-rules.md#before-any-source-is-asked).
+
+Apps Script may refuse a request for its daily quota. Both price scripts
+then keep the refusal in the script cache. They keep it for an hour,
+under one key. The key has two names: `EXCHANGE_QUOTA_CACHE_KEY` and
+`DEXTOOLS_QUOTA_CACHE_KEY`. For that hour, no cell of either script sends
+a request. Such a cell shows the quota's message.
 
 `crypto-price-fetchers-menu.gs` adds the Crypto Price Fetchers menu, which
 its `onOpen` builds when the spreadsheet opens. The menu's items run a cell
@@ -242,7 +188,9 @@ a current price or FDV above 0, from any service, for 5 minutes, as the script
 is written (`DEXTOOLS_CONFIG.CACHE_SECONDS`), or for the seconds the
 cell's fourth argument gives,
 and ask again for a 0, an error or a busy message. Retry busy cells by itself keeps a timer that does every 5 minutes what Clean up errors does, save while the price scripts keep a refusal for the daily quota. User Manual shows the page the build step
-makes from the help sections of the scripts' headers. No Node version
+makes from the help sections of the scripts' headers, and ends with the
+Canonical Blockchain Names, from
+`build/tools/apps-script-build/help-chain-names.md`. No Node version
 loads the menu, since it gives no price.
 
 The owner pastes the one file the build step gives into a spreadsheet's

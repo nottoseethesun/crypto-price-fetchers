@@ -31,8 +31,10 @@
  *   becomes a link, and the page's `<base target="_blank">` opens each link
  *   in a new tab.
  *
- * Fit: `index.js` builds the page from the scripts' files, and DEX
- * Screener's section (`dex-screener-help.md`) when its functions go in.
+ * Fit: `index.js` builds the page from `help-user-manual.md`, the
+ * scripts' files, DEX Screener's section (`dex-screener-help.md`) when its
+ * functions go in, and, last, the Canonical Blockchain Names
+ * (`help-chain-names.md`).
  */
 
 /** The line that opens a help section. */
