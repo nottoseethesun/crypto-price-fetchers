@@ -1,10 +1,10 @@
 /**
- * Tests of `util/migration/migrate-to-ranked-functions.gs`, which renames,
+ * Tests of `util/migration/migrate-to-current-price-functions.gs`, which renames,
  * in every formula of a spreadsheet, each call of dexToolsGetTokenPrice and
  * dexToolsGetTokenFDV to getTokenCurrentPrice and getTokenCurrentFDV: the
  * calls it renames and those it leaves, what it writes and says, and its
  * preview, which writes nothing.
- * @module test/migrate-to-ranked-functions.test
+ * @module test/migrate-to-current-price-functions.test
  *
  * The file runs unchanged under Node, loaded into one project with the
  * menu's and the two price scripts' files, as the build joins them, so a
@@ -29,7 +29,7 @@ const SCRIPT_FILES = [
   "../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs",
   "../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-requests.gs",
   "../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-sources.gs",
-  "../util/migration/migrate-to-ranked-functions.gs",
+  "../util/migration/migrate-to-current-price-functions.gs",
 ].map((file) => ({
   source: fs.readFileSync(new URL(file, import.meta.url), "utf8"),
   filename: file.slice(3),
@@ -106,16 +106,16 @@ const written = (sheet) =>
     write.formula,
   ]);
 
-describe("util/migration/migrate-to-ranked-functions.gs", () => {
+describe("util/migration/migrate-to-current-price-functions.gs", () => {
   it("renames each call of dexToolsGetTokenPrice and dexToolsGetTokenFDV, in any letter case, in every tab, keeping the arguments, and leaves a longer name, text in quotes and the other cells unwritten", () => {
     const { script, sheet } = loadMigration(TABS);
     const said = "Renamed the calls in 4 formulas: Prices: 3, Other: 1.";
-    assert.equal(script.migrateToRankedFunctions(), said);
+    assert.equal(script.migrateToCurrentPriceFunctions(), said);
     assert.deepEqual(written(sheet), RENAMED);
     assert.deepEqual(sheet.record.toasts, [
       {
         message: said,
-        title: "Migration to the ranked functions",
+        title: "Migration to the current-price functions",
         seconds: 10,
       },
     ]);
@@ -124,7 +124,7 @@ describe("util/migration/migrate-to-ranked-functions.gs", () => {
   it("previews the same change, writing nothing", () => {
     const { script, sheet } = loadMigration(TABS);
     const said = "Would rename the calls in 4 formulas: Prices: 3, Other: 1.";
-    assert.equal(script.previewRankedFunctionMigration(), said);
+    assert.equal(script.previewCurrentPriceMigration(), said);
     assert.deepEqual(written(sheet), []);
     assert.equal(sheet.record.toasts[0].message, said);
   });
@@ -134,7 +134,7 @@ describe("util/migration/migrate-to-ranked-functions.gs", () => {
       Prices: [['=getTokenCurrentPrice("ether", A1)'], [7]],
     });
     assert.equal(
-      script.migrateToRankedFunctions(),
+      script.migrateToCurrentPriceFunctions(),
       "No formula calls dexToolsGetTokenPrice or dexToolsGetTokenFDV.",
     );
     assert.deepEqual(written(sheet), []);

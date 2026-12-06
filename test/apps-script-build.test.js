@@ -218,13 +218,18 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     assert.match(read("HELP_PAGE.HTML"), /Questions and answers/);
     for (const heading of [
       "The Crypto Price Fetchers menu",
-      "Current prices: dexToolsGetTokenPrice and dexToolsGetTokenFDV",
       "Current values from the ranked services: getTokenCurrentPrice and getTokenCurrentFDV",
       "Past prices: getCryptoPrice",
       "DEX Screener's functions",
+      "Canonical Blockchain Names",
     ]) {
       assert.ok(help.includes(`<h2>${heading}</h2>`), heading);
     }
+    assert.ok(!help.includes("dexToolsGetToken"), "names a DexTools function");
+    assert.equal(
+      [...help.matchAll(/<h2>(.*?)<\/h2>/g)].at(-1)[1],
+      "Canonical Blockchain Names",
+    );
   });
 
   it("lists the packages the address checks' part ships, ethers and @solana/addresses, as dependencies, which the gate's npm audit checks", () => {

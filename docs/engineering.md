@@ -327,68 +327,81 @@ Two test suites run in `npm run check`: the top folder's, on Node's own
 test runner, and crypto-price-filler's, on vitest, which its tests were written for. Neither asks a service
 outside the computer, and neither reads the owner's key file or password.
 
-**The top folder's tests** (`test/`, Node's test runner) cover the runner
-(`apps-script-runner/`), which runs a Sheets script under Node; the Node
-versions; the build step; the menu (`src/crypto-price-fetchers-menu.gs`), which
-runs a spreadsheet's price cells again; the price clients (`dex-prices/`),
-which ask the services that price a token from its chain's pools; the key
-store; `no-secret-logging`, the lint rule that refuses printing a name
-that may hold a secret; the versions tool (`github-project-deps/`); the
-Summ CSV writer (`summ-csv/`); the actionlint runner (`actionlint/`);
-`no-or-default`, the lint rule that refuses a default made with `||`; the
-shared helpers (`lib/`); every command line's help, and its help into a
-closed pipe (`test/command-line-help.test.js`), with the checks in
-`lib/command-line-help.js`; the install of the operating system's
-programs (`install/`); the developer's tools (`util/dev-tools/`); and the
-repo's tracked files, with the checks in `lib/repo-checks.js`. The scripts' and the clients' requests
-go to a stand-in fetch or a stand-in server on the computer
-(`test/helpers/stand-in-web.js`; `test/helpers/gecko-terminal-stand-in.js`
-stands in for GeckoTerminal, one of those services). The build step's tests stand in for the
-clipboard, the install, the questions and DEX Screener's part.
-`test/dex-screener.test.js` builds that part from stand-in TypeScript
-sources, written in the test with their checksums, served by a stand-in
-fetch, and compiled with the real esbuild; `test/built-script.test.js`
-checks the joining of parts on short scripts. The menu's tests run
-`src/crypto-price-fetchers-menu.gs` unchanged against a spreadsheet held in
-memory (`test/helpers/stand-in-spreadsheet.js`), which records each
-formula written. The versions tool's tests run
-it on projects in temp folders, with a stand-in npm that writes the
-lockfile an install would (`test/helpers/github-project-deps-stand-ins.js`);
-in part two, git itself lists their package.json files, and npm's dry-run pack shows
-what the package ships for the bin. The shared helpers' tests ask npm's
-dry-run pack whether `lib/message-of.js` ships, and import `messageOf` by the
-package's own name, `crypto-price-fetchers/lib/message-of`, which Node
-resolves through the package's `exports`, as it does in a project that
-installs this repo. The Summ CSV writer's tests change only the values a
-rule is about, in a row that passes every rule, so each test reads that
-rule's problems (`test/helpers/summ-csv-rows.js`), read a copy of the owner's
-template (`test/fixtures/summ-template.csv`), and write their files in
-temp folders; their rows' wallets and hashes are made up, so no address of
-the owner's is in the repo. The key store's tests save keys in temp
-folders of their own (`test/helpers/temp-folders.js`), removed when a test
-file ends; `test/fixtures/lp-ranger-api-keys.json`
-checks that the store opens a key file. A test that starts
-a program gives it an environment without `API_KEYS_PASSWORD`, and a key
-file of its own in `API_KEYS_FILE_PATH`. For the top-level tests, the
-`test` and `test:coverage` targets load `test/helpers/no-keys-preload.js`
-first (`--import`), which takes `API_KEYS_PASSWORD` out of each test
-process and names a key file that is never written, so no program a test
-starts, git and npm among them, is handed the password. In the same way,
-it names in `PROJECT_CONFIG_FILE_PATH` a settings file that is never
-written, in place of the top `config.json`, the owner's own, as
-crypto-price-filler's `vitest.config.js` does for its tests, so the key
-store reads only the shipped `config-example.json` and no test passes or
-fails on the owner's settings. A tool that reads its settings files
-beside its own files takes those of a test's own through the preload of
-`lib/stand-in-settings.js`, which the projects that install this repo
-use too.
-`bin/unlock-api-keys.sh`, the script
-that keeps the password for a terminal, is tested in bash; its tests in zsh run only when the environment variable
-`UNLOCK_SCRIPT_IN_ZSH` is 1, which [In zsh, by Hand](#in-zsh-by-hand)
-sets for their run by hand, since zsh is not on every computer the
-automated tests run on, as that section says.
-`npm run test:coverage` fails below
-80% of lines covered.
+**The top folder's tests** (`test/`, Node's test runner) cover these parts:
+
+- the runner (`apps-script-runner/`), which runs a Sheets script under Node;
+- the Node versions;
+- the build step;
+- the menu (`src/crypto-price-fetchers-menu.gs`), which runs a
+  spreadsheet's price cells again;
+- the price clients (`dex-prices/`), which ask the services that price a
+  token from its chain's pools;
+- the key store;
+- `no-secret-logging`, the lint rule that refuses printing a name that may
+  hold a secret;
+- the versions tool (`github-project-deps/`);
+- the Summ CSV writer (`summ-csv/`);
+- the actionlint runner (`actionlint/`);
+- `no-or-default`, the lint rule that refuses a default made with `||`;
+- the shared helpers (`lib/`);
+- every command line's help, and its help into a closed pipe
+  (`test/command-line-help.test.js`), with the checks in
+  `lib/command-line-help.js`;
+- the install of the operating system's programs (`install/`);
+- the developer's tools (`util/dev-tools/`);
+- and the repo's tracked files, with the checks in `lib/repo-checks.js`.
+
+`npm run test:coverage` fails below 80% of lines covered.
+
+Stand-ins take the place of the services and programs the parts reach. The
+scripts' and the clients' requests go to a stand-in fetch or a stand-in
+server on the computer (`test/helpers/stand-in-web.js`;
+`test/helpers/gecko-terminal-stand-in.js` stands in for GeckoTerminal, one
+of those services). The build step's tests stand in for the clipboard, the
+install, the questions and DEX Screener's part. `test/dex-screener.test.js`
+builds that part from stand-in TypeScript sources, written in the test with
+their checksums, served by a stand-in fetch, and compiled with the real
+esbuild; `test/built-script.test.js` checks the joining of parts on short
+scripts. The menu's tests run `src/crypto-price-fetchers-menu.gs` unchanged
+against a spreadsheet held in memory
+(`test/helpers/stand-in-spreadsheet.js`), which records each formula
+written. The versions tool's tests run it on projects in temp folders, with
+a stand-in npm that writes the lockfile an install would
+(`test/helpers/github-project-deps-stand-ins.js`); in part two, git itself
+lists their package.json files, and npm's dry-run pack shows what the
+package ships for the bin. The shared helpers' tests ask npm's dry-run pack
+whether `lib/message-of.js` ships, and import `messageOf` by the package's
+own name, `crypto-price-fetchers/lib/message-of`, which Node resolves
+through the package's `exports`, as it does in a project that installs this
+repo. The Summ CSV writer's tests change only the values a rule is about, in
+a row that passes every rule, so each test reads that rule's problems
+(`test/helpers/summ-csv-rows.js`), read a copy of the owner's template
+(`test/fixtures/summ-template.csv`), and write their files in temp folders;
+their rows' wallets and hashes are made up, so no address of the owner's is
+in the repo.
+
+No test touches the owner's keys or settings. The key store's tests save
+keys in temp folders of their own (`test/helpers/temp-folders.js`), removed
+when a test file ends; `test/fixtures/lp-ranger-api-keys.json` checks that
+the store opens a key file. A test that starts a program gives it an
+environment without `API_KEYS_PASSWORD`, and a key file of its own in
+`API_KEYS_FILE_PATH`. For the top-level tests, the `test` and
+`test:coverage` targets load `test/helpers/no-keys-preload.js` first
+(`--import`), which takes `API_KEYS_PASSWORD` out of each test process and
+names a key file that is never written, so no program a test starts, git and
+npm among them, is handed the password. In the same way, it names in
+`PROJECT_CONFIG_FILE_PATH` a settings file that is never written, in place
+of the top `config.json`, the owner's own, as crypto-price-filler's
+`vitest.config.js` does for its tests, so the key store reads only the
+shipped `config-example.json` and no test passes or fails on the owner's
+settings. A tool that reads its settings files beside its own files takes
+those of a test's own through the preload of `lib/stand-in-settings.js`,
+which the projects that install this repo use too. `bin/unlock-api-keys.sh`,
+the script that keeps the password for a terminal, is tested in bash; its
+tests in zsh run only when the environment variable `UNLOCK_SCRIPT_IN_ZSH`
+is 1, which [In zsh, by Hand](#in-zsh-by-hand) sets for their run by hand,
+since zsh is not on every computer the automated tests run on, as that
+section says.
 
 `npm test` and `npm run test:coverage` pass `--test-timeout=60000` to
 Node's test runner, so a test or hook still running after a minute fails,
@@ -500,7 +513,7 @@ that this file, or `CLAUDE.md`, names every one.
 | `get-price-of-any-crypto-at-any-time.test.js` | The any-time script's Node version, and its command line. |
 | `github-project-deps.test.js` | The versions tool, part one: the refs it sets and its runs. |
 | `github-project-deps-files.test.js` | The versions tool, part two: the package.json files a run reads, and what the package ships for the bin. |
-| `help-page.test.js` | The pages the menu's User Manual, How To Get Started and Help items show. |
+| `help-page.test.js` | The pages the menu's User Manual, How To Get Started and Help items show, and the Canonical Blockchain Names, which the README's table and the User Manual's last section give as the script's `CURRENT_CHAINS` does. |
 | `http-url.test.js` | `lib/http-url.js`: an http or https url taken, anything else refused. |
 | `key-manager.test.js` | The key manager, which saves a CoinGecko key with the type CoinGecko takes it as, gives a typed password three tries and one in `API_KEYS_PASSWORD` a single one, and names a key file its schema refuses rather than blame the password, and this repo's `bin/end-user/manage-api-keys.js`, which asks for the order of priority of each job in turn, the historical one with a note that with a paid plan's CoinGecko key, ranking CoinGecko ranks GeckoTerminal too. |
 | `key-prompts.test.js` | The flows that open the saved keys with one password, a saved CoinGecko key checked as its saved type alone, and save a key once its service takes it, with a password typed in three tries at most. |
@@ -508,7 +521,7 @@ that this file, or `CLAUDE.md`, names every one.
 | `key-services.test.js` | The key store's services (`api-key-store/services.js`): each service's check of a key, CoinGecko's as each of its two types of key, each at its own api and in its own header, and a service found by its name. |
 | `load-apps-script.test.js` | A Sheets script loaded into a `vm` context, configured and called, in the test's thread; a config value refused when the script's object has no such field or holds another kind of value there. |
 | `message-of.test.js` | `lib/message-of.js`, and that the package ships it. |
-| `migrate-to-ranked-functions.test.js` | `util/migration/migrate-to-ranked-functions.gs`, loaded into one project with the menu's and the price scripts' files, against a spreadsheet held in memory: each call of `dexToolsGetTokenPrice` and `dexToolsGetTokenFDV` renamed, in any letter case, in every tab, its arguments kept; a longer name and text in quotes left as they are; only the changed cells written; what it says; and its preview, which writes nothing. |
+| `migrate-to-current-price-functions.test.js` | `util/migration/migrate-to-current-price-functions.gs`, loaded into one project with the menu's and the price scripts' files, against a spreadsheet held in memory: each call of `dexToolsGetTokenPrice` and `dexToolsGetTokenFDV` renamed, in any letter case, in every tab, its arguments kept; a longer name and text in quotes left as they are; only the changed cells written; what it says; and its preview, which writes nothing. |
 | `new-file.test.js` | `lib/new-file.js`: null for a folder that takes a new file, which it leaves as it was, and the system's code for `/proc`, which refuses one even to root, whose check of modes passes it, which the test shows when run as root; a test skipped on a system without `/proc`. |
 | `no-keys-preload.test.js` | `test/helpers/no-keys-preload.js`: a process it is loaded in, and a program that process starts, hold no `API_KEYS_PASSWORD`, and a key file and a project settings file of the tests' own; and the `test` and `test:coverage` targets load it. |
 | `no-or-default.test.js` | `eslint-rules/no-or-default.js`, the lint's rule against a default made with `\|\|`. |

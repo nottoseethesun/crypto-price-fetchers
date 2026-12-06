@@ -7,8 +7,8 @@
  * Node programs and the command line.
  * @module bin/end-user/crypto-price-fetchers
  *
- * What: the same answers as the Sheets functions `dexToolsGetTokenPrice`,
- * `dexToolsGetTokenFDV`, `getTokenCurrentPrice`, `getTokenCurrentFDV` and
+ * What: the same answers as the Sheets functions `getTokenCurrentPrice`,
+ * `getTokenCurrentFDV`, `dexToolsGetTokenPrice`, `dexToolsGetTokenFDV` and
  * `getSeaCreatureSize`,
  * worked out by the same code, because this file runs the script's two
  * files themselves, unchanged, through the shared runner
@@ -285,36 +285,36 @@ What it prints:
 /** The examples of the top command's help: one of each common use. */
 const EXAMPLES_HELP = `
 Examples:
-  USDC's price on Ethereum, from the pools DexTools picks:
-    $ node bin/end-user/crypto-price-fetchers.js price ether 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48
-  Wrapped XNT's price on X1, in its pool with USDC.X, which x1 needs:
-    $ node bin/end-user/crypto-price-fetchers.js price x1 So11111111111111111111111111111111111111112 --pool CAJeVEoSm1QQZccnCqYu9cnNF7TTD2fcUA3E5HQoxRvR
-  A token's fully diluted value on PulseChain:
-    $ node bin/end-user/crypto-price-fetchers.js fdv pulse 0xF84b84dAAce6Ac00DbBAed26CA32Ff3570Aaf66C
   HEX's price on PulseChain, from the first service in the order of
   priority for current values that has one:
     $ node bin/end-user/crypto-price-fetchers.js current-price pulse 0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39
+  HEX's fully diluted value on Ethereum, from the same services:
+    $ node bin/end-user/crypto-price-fetchers.js current-fdv ether 0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39
   Bitcoin's price, by its symbol in supported-tokens.json:
     $ node bin/end-user/crypto-price-fetchers.js current-price bitcoin btc
   The sea creature size of a holding of 0.05% of a token's fully diluted total:
-    $ node bin/end-user/crypto-price-fetchers.js sea-creature-size 0.0005`;
+    $ node bin/end-user/crypto-price-fetchers.js sea-creature-size 0.0005
+  HEX's price on Ethereum, from the pools DexTools picks:
+    $ node bin/end-user/crypto-price-fetchers.js price ether 0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39
+  Wrapped XNT's price on X1, in its pool with USDC.X, which x1 needs:
+    $ node bin/end-user/crypto-price-fetchers.js price x1 So11111111111111111111111111111111111111112 --pool CAJeVEoSm1QQZccnCqYu9cnNF7TTD2fcUA3E5HQoxRvR`;
 
 /** The examples of each command's own help, by its name. */
 const COMMAND_EXAMPLES_HELP = Object.freeze({
   price: `
 Examples:
-  USDC's price on Ethereum, from the pools DexTools picks:
-    $ node bin/end-user/crypto-price-fetchers.js price ether 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48
+  HEX's price on Ethereum, from the pools DexTools picks:
+    $ node bin/end-user/crypto-price-fetchers.js price ether 0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39
   HEX's price on Ethereum, in one of its pools:
     $ node bin/end-user/crypto-price-fetchers.js price ether 0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39 --pool 0x69D91B94f0AaF8e8A2586909fA77A5c2c89818d5
   Wrapped XNT's price on X1, in its pool with USDC.X, which x1 needs:
     $ node bin/end-user/crypto-price-fetchers.js price x1 So11111111111111111111111111111111111111112 --pool CAJeVEoSm1QQZccnCqYu9cnNF7TTD2fcUA3E5HQoxRvR`,
   fdv: `
 Examples:
-  A token's fully diluted value on PulseChain:
-    $ node bin/end-user/crypto-price-fetchers.js fdv pulse 0xF84b84dAAce6Ac00DbBAed26CA32Ff3570Aaf66C
+  HEX's fully diluted value on PulseChain:
+    $ node bin/end-user/crypto-price-fetchers.js fdv pulse 0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39
   The same, with the script's log on stderr, to see what DexTools answered:
-    $ node bin/end-user/crypto-price-fetchers.js --verbose fdv pulse 0xF84b84dAAce6Ac00DbBAed26CA32Ff3570Aaf66C`,
+    $ node bin/end-user/crypto-price-fetchers.js --verbose fdv pulse 0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39`,
   "current-price": `
 Examples:
   HEX's price on PulseChain, from the first service in the order of

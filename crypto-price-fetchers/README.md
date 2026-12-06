@@ -27,15 +27,16 @@ The tool runs in Google Sheets, as Apps Script, and on Node (the repo's
 
 ### 1. Google Apps Script (`crypto-price-fetchers.gs`)
 
-[`src/crypto-price-fetchers.gs`](src/crypto-price-fetchers.gs) gives a
-spreadsheet `=dexToolsGetTokenPrice()`, a token's price,
-`=dexToolsGetTokenFDV()`, its fully diluted value, and
-`=getSeaCreatureSize()`, the sea creature size of a holding.
 [`src/crypto-price-fetchers-current.gs`](src/crypto-price-fetchers-current.gs)
-gives two more, `=getTokenCurrentPrice()` and `=getTokenCurrentFDV()`,
-which ask the services in the order of priority for current values. The
-help section of the first file's header, which the spreadsheet shows under
-Crypto Price Fetchers > User Manual, says how to call each.
+gives a spreadsheet `=getTokenCurrentPrice()`, a token's price, and
+`=getTokenCurrentFDV()`, its fully diluted value, which ask the services
+in the order of priority for current values.
+[`src/crypto-price-fetchers.gs`](src/crypto-price-fetchers.gs) gives
+`=getSeaCreatureSize()`, the sea creature size of a holding, and the older
+`=dexToolsGetTokenPrice()` and `=dexToolsGetTokenFDV()`, which ask
+DexTools, or x1.ninja on X1. The help section of `crypto-price-fetchers.gs`'s
+header, which the spreadsheet shows under Crypto Price Fetchers > User
+Manual, says how to call each.
 
 The repo's build step, `npm run build apps-script`, puts the script, with the repo's other Sheets scripts and the Crypto Price Fetchers
 menu, in one file to paste into a spreadsheet, with the keys saved in the
@@ -78,17 +79,19 @@ under its Usage, more examples.
 ### crypto-price-fetchers.gs
 
 ```text
-=dexToolsGetTokenPrice("ether", "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48")
+=getTokenCurrentPrice("ether", "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39")
 ```
 
-In a cell, this gives USDC's price on Ethereum, about 1.00.
+In a cell, this gives HEX's price on Ethereum, from the first price
+service that has it.
 
 #### Usage of crypto-price-fetchers.gs
 
-A token's fully diluted value on PulseChain:
+HEX's fully diluted value on PulseChain, from the first price service
+that has it:
 
 ```text
-=dexToolsGetTokenFDV("pulse", "0xF84b84dAAce6Ac00DbBAed26CA32Ff3570Aaf66C")
+=getTokenCurrentFDV("pulse", "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39")
 ```
 
 Wrapped XNT's price on X1, in its pool with USDC.X, kept for 10 minutes:
@@ -119,10 +122,11 @@ describes every argument, and what a cell shows when it gives no price.
 ### crypto-price-fetchers.js
 
 ```bash
-node bin/end-user/crypto-price-fetchers.js price ether 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48
+node bin/end-user/crypto-price-fetchers.js current-price pulse 0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39
 ```
 
-This prints USDC's price on Ethereum.
+This prints HEX's price on PulseChain, from the first price service that
+has it.
 
 #### Usage of crypto-price-fetchers.js
 
@@ -132,11 +136,11 @@ Wrapped XNT's price on X1, in its pool with USDC.X, which X1 needs:
 node bin/end-user/crypto-price-fetchers.js price x1 So11111111111111111111111111111111111111112 --pool CAJeVEoSm1QQZccnCqYu9cnNF7TTD2fcUA3E5HQoxRvR
 ```
 
-A token's fully diluted value on PulseChain, with the script's log, which
+HEX's fully diluted value on PulseChain, with the script's log, which
 shows what DexTools answered, on stderr:
 
 ```bash
-node bin/end-user/crypto-price-fetchers.js fdv pulse 0xF84b84dAAce6Ac00DbBAed26CA32Ff3570Aaf66C --verbose
+node bin/end-user/crypto-price-fetchers.js fdv pulse 0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39 --verbose
 ```
 
 HEX's price on PulseChain, from the first service, in the order of

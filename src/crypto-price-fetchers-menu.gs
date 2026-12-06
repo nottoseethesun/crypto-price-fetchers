@@ -24,10 +24,9 @@
  * The menu appears each time the spreadsheet opens. Its items run the
  * script's cells again: the cells whose formula calls one of these.
  *
- * - `dexToolsGetTokenPrice` or `dexToolsGetTokenFDV`: a token's price or
- *   fully diluted value (FDV) now, from DexTools, or from x1.ninja on X1.
- * - `getTokenCurrentPrice` or `getTokenCurrentFDV`: the same, from the
- *   first of the price services, in your order of priority, that has it.
+ * - `getTokenCurrentPrice` or `getTokenCurrentFDV`: a token's price or
+ *   fully diluted value (FDV) now, from the first of the price services,
+ *   in your order of priority, that has it.
  * - `getCryptoPrice`: a coin's price at a past time.
  * - A `DEX_SCREENER_` function, when the file includes DEX Screener's
  *   functions.

@@ -1,6 +1,6 @@
-# Migration to the Ranked Functions
+# Migration to the Current-Price Functions
 
-`migrate-to-ranked-functions.gs`, in this folder, renames, in every formula
+`migrate-to-current-price-functions.gs`, in this folder, renames, in every formula
 of a spreadsheet, each call of `dexToolsGetTokenPrice` to
 `getTokenCurrentPrice`, and each call of `dexToolsGetTokenFDV` to
 `getTokenCurrentFDV`. The arguments stay as they are: the new functions
@@ -26,15 +26,15 @@ The spreadsheet's project must hold a file the build gave with
 ## Running It
 
 The README's [Install in Google Sheets](../../README.md#4-install-in-google-sheets),
-step 11, gives the steps: paste the file into a script file of its own in
-the spreadsheet's project, run `previewRankedFunctionMigration`, which
-writes nothing, then `migrateToRankedFunctions`; about a minute later, the
+step 10, gives the steps: paste the file into a script file of its own in
+the spreadsheet's project, run `previewCurrentPriceMigration`, which
+writes nothing, then `migrateToCurrentPriceFunctions`; about a minute later, the
 preview again, and the migration once more when it still counts a
 formula, since a first run in Sheets has missed a cell. Deleting the file
 afterwards is optional.
 
 The file's names are its own, so it can stay beside `crypto-price-fetchers`
-in the project; `test/migrate-to-ranked-functions.test.js`
+in the project; `test/migrate-to-current-price-functions.test.js`
 loads the two together.
 
 ## What It Changes

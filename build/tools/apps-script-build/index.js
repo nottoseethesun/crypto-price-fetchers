@@ -149,6 +149,11 @@ const HELP_USER_MANUAL = fileURLToPath(
   new URL("./help-user-manual.md", import.meta.url),
 );
 
+/** The last section of the page of the menu's User Manual item. */
+const HELP_CHAIN_NAMES = fileURLToPath(
+  new URL("./help-chain-names.md", import.meta.url),
+);
+
 /** The page of the menu's How To Get Started item. */
 const HELP_GET_STARTED = fileURLToPath(
   new URL("./help-get-started.md", import.meta.url),
@@ -363,6 +368,12 @@ async function buildText(run) {
       ),
     );
   }
+  sections.push(
+    helpSection(
+      fs.readFileSync(HELP_CHAIN_NAMES, "utf8"),
+      "build/tools/apps-script-build/help-chain-names.md",
+    ),
+  );
   sections.unshift(
     helpSection(
       fs.readFileSync(HELP_USER_MANUAL, "utf8"),

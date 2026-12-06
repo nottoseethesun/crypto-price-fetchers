@@ -3,10 +3,11 @@
 crypto-price-fetchers gives the USD price of crypto tokens in three ways,
 and each decides its price by rules of its own:
 
-- `dexToolsGetTokenPrice` and `dexToolsGetTokenFDV`, which a cell of a
+- `getTokenCurrentPrice` and `getTokenCurrentFDV`, which a cell of a
   spreadsheet calls, give a token's price now, and its fully diluted
-  value; `getTokenCurrentPrice` and `getTokenCurrentFDV` give the same
-  from the price services in the order of priority for current values.
+  value, from the price services in the order of priority for current
+  values; the older `dexToolsGetTokenPrice` and `dexToolsGetTokenFDV`
+  give the same from DexTools, or x1.ninja on X1.
 - `getCryptoPrice`, which a cell calls too, gives a coin's price at a past
   time.
 - crypto-price-filler, a program run from a terminal, prices every row of
@@ -43,13 +44,13 @@ instead.
 - [1. Candles, Periods and Cells](#1-candles-periods-and-cells)
   - [Candles and Periods](#candles-and-periods)
   - [When a Cell Runs](#when-a-cell-runs)
-- [2. A Price Now: dexToolsGetTokenPrice and dexToolsGetTokenFDV](#2-a-price-now-dextoolsgettokenprice-and-dextoolsgettokenfdv)
-  - [The Service Asked](#the-service-asked)
+- [2. A Price Now: getTokenCurrentPrice and getTokenCurrentFDV](#2-a-price-now-gettokencurrentprice-and-gettokencurrentfdv)
+  - [The Ranked Services: getTokenCurrentPrice and getTokenCurrentFDV](#the-ranked-services-gettokencurrentprice-and-gettokencurrentfdv)
   - [The Pool Priced](#the-pool-priced)
   - [What a Price-Now Cell Shows](#what-a-price-now-cell-shows)
   - [How Long a Price Now Is Kept](#how-long-a-price-now-is-kept)
   - [Taking Turns for a Price Now](#taking-turns-for-a-price-now)
-  - [The Ranked Services: getTokenCurrentPrice and getTokenCurrentFDV](#the-ranked-services-gettokencurrentprice-and-gettokencurrentfdv)
+  - [The Older Functions: DexTools Alone](#the-older-functions-dextools-alone)
 - [3. A Past Price: getCryptoPrice](#3-a-past-price-getcryptoprice)
   - [What a Cell Asks For](#what-a-cell-asks-for)
   - [Before Any Source Is Asked](#before-any-source-is-asked)
@@ -119,50 +120,106 @@ ago than the times this page gives for keeping an answer; and a cell
 that shows a message keeps it until its formula changes or a menu item
 runs it again.
 
-## 2. A Price Now: dexToolsGetTokenPrice and dexToolsGetTokenFDV
+## 2. A Price Now: getTokenCurrentPrice and getTokenCurrentFDV
 
-`dexToolsGetTokenPrice(chain, tokenAddress, [pool], [seconds])` gives a
-token's price now in USD, and
-`dexToolsGetTokenFDV(chain, tokenAddress, [pool], [seconds])` its fully
-diluted value (FDV): its price times its total supply. Their script is
-`crypto-price-fetchers/src/crypto-price-fetchers.gs`.
+`getTokenCurrentPrice(chain, token, [pool], [seconds])` gives a token's
+price now in USD, and `getTokenCurrentFDV(chain, token, [pool], [seconds])`
+its fully diluted value (FDV): its price times its total supply. Their
+script is `crypto-price-fetchers/src/crypto-price-fetchers-current.gs`.
+The older `dexToolsGetTokenPrice` and `dexToolsGetTokenFDV` give the same
+from one service
+([The Older Functions: DexTools Alone](#the-older-functions-dextools-alone)).
 
-### The Service Asked
+### The Ranked Services: getTokenCurrentPrice and getTokenCurrentFDV
 
-The script asks one of two services that price tokens from the pools of
-decentralized exchanges ([glossary](glossary.md#terms)),
-chosen by the chain the first argument names:
+The two functions ask the price services in the order of priority for
+current values, which the build step writes into the script
+(`CURRENT_CONFIG.PRIORITY`): DexTools, DEX Screener, CoinGecko, Moralis,
+then CoinPaprika, until the owner ranks them. A cell:
 
-- DexTools, for each chain, named as DexTools
-  names it, such as `ether` for Ethereum or `pulse` for PulseChain.
-- x1.ninja, for X1, named `x1`.
+1. Reads its token: an EVM address, in any letter case, which it holds in
+   its canonical form and asks a service for in lower case
+   ([Addresses](architecture.md#addresses)), an SVM address, or the symbol of a token in the
+   repo's token list, `supported-tokens.json`, which the build step writes
+   into the script too. Anything else gets `Unknown token "…": …`, and no
+   service is asked. The repo's `lib/address-styles.js` checks the
+   addresses, with ethers and `@solana/addresses`, compiled into the built
+   file; a copy pasted without the build has no such checks, and says so
+   in the cell. A symbol's entry
+   gives the token's CoinGecko and CoinPaprika ids, and, when it has one,
+   its address and its chain, so the cell's chain is then not read. An
+   address takes the ids of the entry whose contract it is on the cell's
+   chain, when the list has one: an address may be on two chains, as on
+   Ethereum and PulseChain, each with an entry of its own.
+2. Gives the number the script keeps for it
+   ([How Long a Price Now Is Kept](#how-long-a-price-now-is-kept)).
+3. Asks the services in turn, each request taking its turn for the
+   script's lock ([Taking Turns for a Price Now](#taking-turns-for-a-price-now)),
+   x1.ninja first on X1 when the cell names a pool, and gives the first
+   number above 0 a service gives:
+   - DexTools, on any chain but X1: the token's price, or the pool's when
+     the cell names one, and the token's FDV
+     ([The Pool Priced](#the-pool-priced)).
+   - DEX Screener, asked without a key: of the pairs that hold the token,
+     or the pool the cell names, the one with the most liquidity; its
+     price of the token, worked out from the pair's price when the token
+     is its quote token; and the FDV of the deepest pair the token is the
+     base token of.
+   - CoinGecko: by the CoinGecko id the token list gives, its markets'
+     price and FDV; else, by the address, its price of the token and the
+     FDV the script reads from its facts on the token.
+   - Moralis: an EVM token's price, and the FDV the script reads from its
+     metadata of the token; a Solana token's price, and no FDV.
+   - CoinPaprika: by the CoinPaprika id the token list gives, its
+     ticker's price, and, for the FDV, that price times the coin's most
+     supply, or its total supply when it names no most.
+
+   A service that cannot price what the cell names is passed over: but
+   for DexTools, a service prices an address only on the chains the
+   script knows (`CURRENT_CHAINS`); a symbol with no address is priced
+   only by CoinGecko and CoinPaprika, by its ids; and Moralis is asked
+   only with a key. An answer of 400 or 404 is no data, and so, from
+   DexTools or x1.ninja, is one with a status below 500 other than 200 and
+   429.
+4. When no service gave a number: Apps Script's refusal for its daily
+   quota stops the call with the quota's message; else the busy message
+   comes when a service was kept busy by other cells, when a service
+   refused the request as one too many (429), or when the call used its
+   15 seconds (`CURRENT_CALL_BUDGET_MS`)
+   before every service was asked, since no service is started after
+   them; else `⚠️ API error – check logs` when one failed otherwise; else
+   0.
 
 ### The Pool Priced
 
 The third argument can name one pool:
 
-- With a pool, the script asks the service for that pool's price, and
-  sends it the pool's address alone, never the token's. The cell gets
+- With a pool, the script asks DexTools, or x1.ninja on X1, for that
+  pool's price, and sends it the pool's address alone, never the token's. The cell gets
   the price the service gives for the pool, which is the price of one of
   the pool's two tokens, as the service picks it, whatever token the
   cell names: the token's address only shows a reader of the sheet what
   the cell is meant to price.
-- Without a pool, DexTools gives the token's price. On X1 both functions need
-  one.
-- An FDV belongs to the token, so `dexToolsGetTokenFDV` sends DexTools no
-  pool, whatever pool the cell names. On X1, it gives x1.ninja's FDV for
+- Without a pool, DexTools gives the token's price. On X1, x1.ninja is
+  asked only for a pool the cell names, so the older functions need one
+  there.
+- An FDV belongs to the token, so neither FDV function sends DexTools a
+  pool, whatever pool the cell names. On X1, x1.ninja gives its FDV for
   the pool named.
+- For `getTokenCurrentPrice` and `getTokenCurrentFDV`, DEX Screener reads the pool too
+  ([The Ranked Services](#the-ranked-services-gettokencurrentprice-and-gettokencurrentfdv),
+  step 3).
 
 ### What a Price-Now Cell Shows
 
 | The cell shows | When |
 | --- | --- |
-| A number, in USD | The service gave a price or FDV. |
-| 0 | The service has no data for the token or pool, or refused the request with a status below 500 other than 429; for the ranked services, no service asked has data. |
-| `Unknown token "…": …` | The ranked services' token is neither an EVM or SVM address nor the symbol of a token in the token list; the script asks nothing. |
-| `⌛ Busy: Clean up errors`, or `⌛ Busy: retrying by itself` while the menu's Retry busy cells by itself is on | Other cells kept the script busy for more than 20 seconds ([Taking Turns for a Price Now](#taking-turns-for-a-price-now)), or the service refused the request as one too many (429); for the ranked services, also the call's 15 seconds running out before every service was asked. |
+| A number, in USD | A service gave a price or FDV. |
+| 0 | No service asked has data for the token or pool. From DexTools or x1.ninja, a refusal with a status below 500 other than 429 counts as no data; from the others, a 400 or a 404. |
+| `Unknown token "…": …` | The token of `getTokenCurrentPrice` or `getTokenCurrentFDV` is neither an EVM or SVM address nor the symbol of a token in the token list; the script asks nothing. |
+| `⌛ Busy: Clean up errors`, or `⌛ Busy: retrying by itself` while the menu's Retry busy cells by itself is on | Other cells kept the script busy for more than 20 seconds ([Taking Turns for a Price Now](#taking-turns-for-a-price-now)), or a service refused the request as one too many (429); for `getTokenCurrentPrice` and `getTokenCurrentFDV`, also the call's 15 seconds running out before every service was asked. |
 | `⌛ Daily request quota used up: Clean up errors later`, or `⌛ Daily request quota used up: retrying by itself` while the menu's Retry busy cells by itself is on | Apps Script refused a request with its error for the daily quota of requests (`Service invoked too many times for one day`). For an hour, no cell of either script sends a request, though a cell still gives a number the script keeps for it. |
-| `⚠️ API error – check logs` | The request got no answer, the service failed with a status of 500 or above, or its answer could not be read. |
+| `⚠️ API error – check logs` | A request got no answer, a service failed with a status of 500 or above, or its answer could not be read; for `getTokenCurrentPrice` and `getTokenCurrentFDV`, only when no service gave a number. |
 | `Cache seconds must be a whole number from 1 to 21600, not …` | The fourth argument is another value; the script asks nothing. |
 | `#ERROR!` | Google stopped the call after 30 seconds. The request has no time limit of its own, so a slow answer after a long wait for the lock can take the call past 30 seconds. |
 
@@ -196,66 +253,21 @@ sources, up to most of the 25 seconds it allows itself
 a shorter wait for the lock, and another number of seconds to keep a
 number, in place of the 5 minutes above.
 
-### The Ranked Services: getTokenCurrentPrice and getTokenCurrentFDV
+### The Older Functions: DexTools Alone
 
-`getTokenCurrentPrice(chain, token, [pool], [seconds])` and
-`getTokenCurrentFDV(chain, token, [pool], [seconds])`, in
-`crypto-price-fetchers/src/crypto-price-fetchers-current.gs`, give the
-same values as the two functions above, from the price services in the
-order of priority for current values, which the build step writes into
-the script (`CURRENT_CONFIG.PRIORITY`): DexTools, DEX Screener,
-CoinGecko, Moralis, then CoinPaprika, until the owner ranks them. A cell:
+`dexToolsGetTokenPrice(chain, tokenAddress, [pool], [seconds])` and
+`dexToolsGetTokenFDV(chain, tokenAddress, [pool], [seconds])`, which older
+spreadsheets may call, give the same values from one service. Their
+script, `crypto-price-fetchers/src/crypto-price-fetchers.gs`, picks it by
+the chain the first argument names:
 
-1. Reads its token: an EVM address, in any letter case, which it holds in
-   its canonical form and asks a service for in lower case
-   ([Addresses](architecture.md#addresses)), an SVM address, or the symbol of a token in the
-   repo's token list, `supported-tokens.json`, which the build step writes
-   into the script too. Anything else gets `Unknown token "…": …`, and no
-   service is asked. The repo's `lib/address-styles.js` checks the
-   addresses, with ethers and `@solana/addresses`, compiled into the built
-   file; a copy pasted without the build has no such checks, and says so
-   in the cell. A symbol's entry
-   gives the token's CoinGecko and CoinPaprika ids, and, when it has one,
-   its address and its chain, so the cell's chain is then not read. An
-   address takes the ids of the entry whose contract it is on the cell's
-   chain, when the list has one: an address may be on two chains, as on
-   Ethereum and PulseChain, each with an entry of its own.
-2. Gives the number the script keeps for it, as the functions above do.
-3. Asks the services in turn, each request taking its turn for the
-   script's lock ([Taking Turns for a Price Now](#taking-turns-for-a-price-now)),
-   x1.ninja first on X1 when the cell names a pool, and gives the first
-   number above 0 a service gives:
-   - DexTools, on any chain but X1: the token's price, or the pool's when
-     the cell names one, and the token's FDV, as above.
-   - DEX Screener, asked without a key: of the pairs that hold the token,
-     or the pool the cell names, the one with the most liquidity; its
-     price of the token, worked out from the pair's price when the token
-     is its quote token; and the FDV of the deepest pair the token is the
-     base token of.
-   - CoinGecko: by the CoinGecko id the token list gives, its markets'
-     price and FDV; else, by the address, its price of the token and the
-     FDV the script reads from its facts on the token.
-   - Moralis: an EVM token's price, and the FDV the script reads from its
-     metadata of the token; a Solana token's price, and no FDV.
-   - CoinPaprika: by the CoinPaprika id the token list gives, its
-     ticker's price, and, for the FDV, that price times the coin's most
-     supply, or its total supply when it names no most.
+- DexTools, for each chain, named as DexTools
+  names it, such as `ether` for Ethereum or `pulse` for PulseChain.
+- x1.ninja, for X1, named `x1`.
 
-   A service that cannot price what the cell names is passed over: but
-   for DexTools, a service prices an address only on the chains the
-   script knows (`CURRENT_CHAINS`); a symbol with no address is priced
-   only by CoinGecko and CoinPaprika, by its ids; and Moralis is asked
-   only with a key. An answer of 400 or 404 is no data, and so, from
-   DexTools or x1.ninja, is one with a status below 500 other than 200 and
-   429, as for the two functions above.
-4. When no service gave a number: Apps Script's refusal for its daily
-   quota stops the call with the quota's message; else the busy message
-   comes when a service was kept busy by other cells, when a service
-   refused the request as one too many (429), or when the call used its
-   15 seconds (`CURRENT_CALL_BUDGET_MS`)
-   before every service was asked, since no service is started after
-   them; else `⚠️ API error – check logs` when one failed otherwise; else
-   0.
+Both services price tokens from the pools of decentralized exchanges
+([glossary](glossary.md#terms)). The pool, the cell's messages, the time a
+number is kept and the turns for the lock are as above.
 
 ## 3. A Past Price: getCryptoPrice
 
@@ -498,7 +510,8 @@ Before the day is over, the cell says
 `Too recent for a final price: ask again after …`, naming the day's end,
 midnight UTC, and the script asks CoinPaprika nothing, nor any source
 ranked after it, so this message comes whether or not CoinPaprika has
-the coin.
+the coin. No timer asks again later, since a person seldom wants a day's
+price on that day.
 
 #### CoinPaprika's Close From the Next Day
 
