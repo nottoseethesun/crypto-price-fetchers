@@ -15,6 +15,7 @@
     "./dex-prices/web-request": "./dex-prices/web-request.js",
     "./eslint-rules/no-or-default": "./eslint-rules/no-or-default.js",
     "./eslint-rules/no-secret-logging": "./eslint-rules/no-secret-logging.js",
+    "./lib/address-styles": "./lib/address-styles.js",
     "./lib/calendar-day": "./lib/calendar-day.js",
     "./lib/closed-output": "./lib/closed-output.js",
     "./lib/command-line-help": "./lib/command-line-help.js",
