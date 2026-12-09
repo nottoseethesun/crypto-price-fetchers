@@ -1427,7 +1427,9 @@ Beside each `config.json` is a `config-example.json`, which git keeps,
 holding the same settings with their default values. Each program reads
 its example as its shipped defaults, and each setting in its
 `config.json` takes the place of the same one there, so that file needs
-only the settings you change. The runner, which runs the Sheets scripts
+only the settings you change. Without one, the program runs on its
+example's defaults. To change a setting, copy the example to
+`config.json` in the same folder and edit the copy. The runner, which runs the Sheets scripts
 under Node, keeps its own shipped defaults in
 `apps-script-runner/config-example.json`: the time a script's request
 may take, and how long its cache keeps a value a script puts in it with
