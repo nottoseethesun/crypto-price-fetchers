@@ -43,7 +43,7 @@ The repo follows the coding standards of LP Ranger: its `CLAUDE.md` and
   - [Test Files](#test-files)
   - [How the Sheets Scripts (`.gs`) Are Tested](#how-the-sheets-scripts-gs-are-tested)
     - [The Node Tests](#the-node-tests)
-    - [The Apps Script Tests](#the-apps-script-tests)
+    - [The Apps Script Test](#the-apps-script-test)
 - [Security Audits](#security-audits)
 - [The Build Step](#the-build-step)
   - [Packages That Ship in the Built File](#packages-that-ship-in-the-built-file)
@@ -333,7 +333,10 @@ outside the computer, and neither reads the owner's key file or password.
 - the Node versions;
 - the build step;
 - the menu (`src/crypto-price-fetchers-menu.gs`), which runs a
-  spreadsheet's price cells again;
+  spreadsheet's price cells again, and its Settings dialog
+  (`src/crypto-price-fetchers-settings.gs`, its page in
+  `src/crypto-price-fetchers-settings-page.gs`), whose settings refresh
+  them by themselves;
 - the price clients (`dex-prices/`), which ask the services that price a
   token from its chain's pools;
 - the key store;
@@ -362,10 +365,14 @@ install, the questions and DEX Screener's part. `test/dex-screener.test.js`
 builds that part from stand-in TypeScript sources, written in the test with
 their checksums, served by a stand-in fetch, and compiled with the real
 esbuild; `test/built-script.test.js` checks the joining of parts on short
-scripts. The menu's tests run `src/crypto-price-fetchers-menu.gs` unchanged
+scripts. The menu's tests run `src/crypto-price-fetchers-menu.gs`,
+`src/crypto-price-fetchers-settings.gs` and
+`src/crypto-price-fetchers-settings-page.gs` unchanged
 against a spreadsheet held in memory
 (`test/helpers/stand-in-spreadsheet.js`), which records each formula
-written. The versions tool's tests run it on projects in temp folders, with
+written and the project's triggers. The Settings dialog's page runs in
+jsdom, with stand-ins for Apps Script's calls between the page and the
+script. The versions tool's tests run it on projects in temp folders, with
 a stand-in npm that writes the lockfile an install would
 (`test/helpers/github-project-deps-stand-ins.js`); in part two, git itself
 lists their package.json files, and npm's dry-run pack shows what the
@@ -497,7 +504,11 @@ that this file, or `CLAUDE.md`, names every one.
 | `command-line-help.test.js` | Every command line's help, `--help` and `-h`, and its help into a closed pipe; the list of command lines held to the repo; and the checks of `lib/command-line-help.js`, a command line's own environment laid over the one its help runs in among them. |
 | `config-file.test.js` | A Node version's config file read, with and without its schemas; its shipped defaults read, and refused when they leave out a config object or a field the schemas name, or are missing; the config file laid over them, field by field; the command line and the open function running a script on the shipped defaults, in place of the values written in it, with `--config`'s values or the config given laid over them, on `test/fixtures/runner-check.gs`; and the opened keys laid over its values. |
 | `config-schemas.test.js` | The runner's check of a Node version's schemas of its script's config objects (`configSchemaProblems`), on a small script, `test/fixtures/config-schema-check.gs`; the check run on each Node version's `CONFIG_SCHEMAS`, its script loaded as the build joins it; each Node version's shipped defaults, the `config-example.json` beside the `config.json` it reads, held to its schemas and to the values written in its script; the apis and headers the key store checks CoinGecko's keys at held to those the any-time script sends each type of key to; the any-time script's order of priority, as committed, held to the order the top `config-example.json` lists its services in; the current-price script's committed order for current values, `priceServices.current`'s; and a config.json refused for a field read as it loads, an api key, or a value of the wrong kind. |
-| `crypto-price-fetchers-menu.test.js` | The menu (`src/crypto-price-fetchers-menu.gs`), against a spreadsheet held in memory: among the rest, the timer's run, which runs no cell while the price scripts keep a refusal for Apps Script's daily quota, and Clean up errors, which runs the cells that show the quota's message; the menu runs with the price scripts' files, the current-price script's two among them. |
+| `crypto-price-fetchers-menu.test.js` | The menu (`src/crypto-price-fetchers-menu.gs`), against a spreadsheet held in memory: among the rest, ⚙️ Settings after the items that run cells and before the pages, and Clean up errors, which runs the cells that show the quota's message or a message of the builds whose timer retried busy cells; the menu runs with its Settings dialog's file and the price scripts' files, the current-price script's two among them. |
+| `crypto-price-fetchers-settings.test.js` | The Settings dialog (`src/crypto-price-fetchers-settings.gs`), against a spreadsheet held in memory: its page, which shows the settings as shipped or saved; its save, which refuses settings with a problem, naming each, and sets the triggers of the person who saves by them; the triggers each menu item makes, which remove the timer of earlier builds, as that timer's first run does; Refresh on Open, which refreshes the prices now once they are as old as the age chosen; Auto-refresh, which refreshes them at its interval; neither while the price scripts keep a refusal for Apps Script's daily quota; the prices' age, kept by a refresh that reaches every cell; Last Good Price, whose tab and column a save checks, and which each run ends by copying good prices into, never over a formula or text; and useBestPrice. |
+| `crypto-price-fetchers-tests.test.js` | `test`, the one test to run in Apps Script (`src/crypto-price-fetchers-tests.gs`), under Node with the built file's other parts but DEX Screener's: each check that passes, and the sum; a coin no source knows passed when its answer comes from the cache; a check not checked, neither passed nor failed, when its call gets the busy message or the daily quota's, as when Apps Script refuses every request; and a check failed when its call gives any other message, or throws. |
+| `crypto-price-fetchers-settings-refreshes.test.js` | The Settings dialog, part two: a refresh cut short, gone on with by the next refresh from the first cell it left to the last, which keeps the prices' age, the refresh after it starting at the first cell; Refresh on Open and Auto-refresh running no cell while another refresh holds the document lock; Auto-refresh passing over prices younger than its interval less a minute; and each person's triggers, one of each, the timer made again at the saved interval. |
+| `crypto-price-fetchers-settings-page.test.js` | The Settings dialog's page, run in jsdom: each setting's box turning its fields on and off; Save, which sends the settings as the page shows them and keeps its buttons off until the script answers, then closes the dialog or shows each problem; and Cancel. |
 | `crypto-price-fetchers.test.js` | `bin/end-user/crypto-price-fetchers.js`, the Node version of the script of current prices, its settings file, `crypto-price-fetchers/config.json`, which git ignores, and its command line: `current-price` among its commands, which gives the ranked services' value, a symbol's from the repo's token list, and takes an EVM address whose EIP-55 checksum fails, through the address checks the runner hands the script, asking for it in lower case; and the help of each price command, `current-fdv` among them. |
 | `current-services-check.test.js` | `util/dev-tools/current-services-check.js`, the developer's check of the ranked services against the real ones, run here against a stand-in web: each service's numbers side by side for each token and value, with their spread; the waits after a call that sent a request; the marks of prices more than 5% apart and of a stablecoin's more than 2% from $1, with exit code 2; the requests of a service that gave no number; the services and tokens its options name; and the options it refuses, asking nothing. |
 | `dex-prices-geckoterminal.test.js` | The GeckoTerminal client, part one: its settings, the budget of requests every caller without a key shares, a token's facts and pools, the token's side of each matched in any letter case and asked for in lower case, and the pools to read a past price from, deepest first. |
@@ -543,7 +554,10 @@ that this file, or `CLAUDE.md`, names every one.
 | `unlock-api-keys.test.js` | `bin/unlock-api-keys.sh`, in bash, and in zsh when `UNLOCK_SCRIPT_IN_ZSH` is 1, as [In zsh, by Hand](#in-zsh-by-hand) runs them: sourced, the password it keeps or refuses, the status it returns, which says which, and its help, which asks nothing; run as a program, that it says to source it and stops with exit code 1. |
 
 Its helpers (`test/helpers/`), besides those the paragraphs above name:
-`apps-script-build-run.js`, the stand-in project of the build step's
+`menu-script.js`, which loads the menu's three files, the price scripts' and
+the test to run in Apps Script against the stand-in spreadsheet, with a
+stand-in web a test may give, for the menu's, the Settings dialog's and
+that test's tests; `apps-script-build-run.js`, the stand-in project of the build step's
 tests, with a key file of its own, and a run of the build in process,
 with stand-ins for the clipboard, the installs, the questions, DEX
 Screener's part and the services' checks of the keys;
@@ -589,7 +603,7 @@ from the test, so no run reads the terminal.
 | `regressions-geckoterminal.test.js` | The fixed bugs of crypto-price-filler's GeckoTerminal source: no price from the minute not yet over, nor from the hour not yet over for a minute in which nothing traded; and a past price read from a pool that has the candle of the time, though none of the token's pools traded in the last day, or a shallower pool that did has none; and, while the hour is not over, the next pool's minute read, and no pool's hour. |
 | `regressions-lib.test.js` | The fixed bugs of the repo's shared helpers in `lib/`: a schema compiled once, the words for an empty text and an empty list, the search for command lines, a time limit Node's timers cannot keep refused and a caller's own time limit passed on as the caller's error, the copy to the clipboard, which rejects, naming the exit code, when the tool exits without reading its input, and the questions at the terminal, which give each question its own line of the answers piped in together, null at once to a question asked after the input has ended, and a last answer with no line end, and give the key store's password prompt the line read past an answer; and the password prompt, which hands back once each line it read past its answers, nothing of a password piped in without a line end, once a line it read as the input ended, and nothing of a password it was stopped in with Ctrl+C; and the link check, which reads a code span as Markdown does: it takes no link from one, even one that runs over two lines or opens with two backticks, ends each with its block, as Markdown parses one, opens none at an escaped backtick, opens no block of code at a line that starts with a code span of three backticks, takes no link from an HTML comment that starts a line, and checks a link beside a code span. |
 | `regressions-shared-code.test.js` | The fixed bugs of the code the projects that install this repo use: the runner's cache, which has `getAll`, `putAll` and `removeAll`, and its check of a config object against a Node version's schemas, as of a config file; the runner, which lets a program end once it refuses to open a script, such as one given as a web address or with a config that cannot be passed to it; the Summ csv utility, which refuses a time past the year 9999, as a time in milliseconds given for seconds is, and, told to replace a folder, leaves no file beside it, removes a new file it could not write whole, and lists the gas of one transaction on a second row with the other rules' problems, in one run; the key store's password prompt, which refuses at once a question asked after its input has ended; Moralis's block `null` read as no block, and a candle with a field Moralis gives as `null` dropped rather than read as 0; a request setting given as `undefined` keeping its default; GeckoTerminal's budget, kept when two calls wait at once, and its client's `tokenInfo` and `tokenPools`, which throw on a 401; and the security lint's `no-secret-logging`, which refuses a key printed through Apps Script's `Logger`, `tell` or `logv`, or inside a call, an object, `??`, `?:`, an array, a spread or `await`, or read through `?.`, and one inside a `new`, a tagged template, a key written as a string, an assignment or a sequence, and one printed through an assignment that adds to it or defaults it, or written as a template literal, while it passes a print in those forms of a value that holds no secret; crypto-price-filler's question without a CoinPaprika key, which takes an answer piped in after the key store's password; and the key manager, which saves a paid plan's CoinGecko key. |
-| `regressions-sheets.test.js` | Fixed bugs whose tests run the any-time script in the test's thread: its pairs quoted in `CONFIG.QUOTE_CURRENCY`; and a time before MEXC listed a pair priced by CoinGecko, on an earlier day, before the first trade on the listing day, or, for a recent time, before it in the listing hour, while a time after it still climbs MEXC's windows, as does a recent time whose minute request fails or whose minute MEXC let go in the hour its minute candles begin in; a failed request for the day, which the script goes on past rather than take for no candle; a failed request for the day before, after a minute or an hour with no candle, for which CoinGecko answers, as it does for such a time on the listing day; a request with no response at all, which the next source answers; a call's waits for the lock and for requests refused as too many, within a custom function's time limit, with the busy message, kept nowhere, when no source gave a price; and a call cut short by refusals, by answers with a server error or a request timeout, or by requests with no response, after which CoinGecko is asked again, while its own lack of an answer is kept when only another source's request was cut short. Also CoinGecko's hourly prices kept for the time asked, not for its day, and the message that CoinPaprika needs a key kept for the cell, as no data is, so asking again asks nothing. Also a token that is not text, or is empty, answered with `Invalid token: …`; and the script's in-editor tests, which count a case as not checked, neither passed nor failed, when its call gets the busy message or the daily quota's, as when every request is refused for Apps Script's daily quota, and the invalid token as failed when it gets any other message but its own. |
+| `regressions-sheets.test.js` | Fixed bugs whose tests run the any-time script in the test's thread: its pairs quoted in `CONFIG.QUOTE_CURRENCY`; and a time before MEXC listed a pair priced by CoinGecko, on an earlier day, before the first trade on the listing day, or, for a recent time, before it in the listing hour, while a time after it still climbs MEXC's windows, as does a recent time whose minute request fails or whose minute MEXC let go in the hour its minute candles begin in; a failed request for the day, which the script goes on past rather than take for no candle; a failed request for the day before, after a minute or an hour with no candle, for which CoinGecko answers, as it does for such a time on the listing day; a request with no response at all, which the next source answers; a call's waits for the lock and for requests refused as too many, within a custom function's time limit, with the busy message, kept nowhere, when no source gave a price; and a call cut short by refusals, by answers with a server error or a request timeout, or by requests with no response, after which CoinGecko is asked again, while its own lack of an answer is kept when only another source's request was cut short. Also CoinGecko's hourly prices kept for the time asked, not for its day, and the message that CoinPaprika needs a key kept for the cell, as no data is, so asking again asks nothing. Also a token that is not text, or is empty, answered with `Invalid token: …`. |
 | `regressions-sheets-periods.test.js` | Fixed bugs of the period a price of the any-time script comes from, each test running the script in the test's thread: no MEXC price from the minute not yet over, the cell saying when to ask again, and `getPriceFromMEXC`, which crypto-price-filler calls, giving none, nor from the hour not yet over, for a minute in which nothing traded or one MEXC gives no candle of; for GridCoin, which MEXC is not asked about, the cell saying when CoinGecko's hours end, not the minute; no CoinGecko price for a time whose 24 hours are not over, the cell saying when to ask again once CoinGecko shows it prices the coin, and going on to CoinPaprika when it does not, or, when MEXC's request or the request for CoinGecko's prices so far was cut short, giving the busy message and asking CoinPaprika nothing; no CoinPaprika price from a UTC day not over, the cell saying when to ask again without asking CoinPaprika, no data for GridCoin, or the busy message when an earlier request of the call was cut short; and CoinGecko's close from its price at 00:00 UTC the next day, which ends the time's day, not asked for before 00:50 UTC that day. |
 | `regressions-sheets-price-now.test.js` | Fixed bugs whose tests run the current-price script, with the menu, in the test's thread: a cell's own cache seconds outside 1 to 21600 refused with a message before any request, an empty cell taking the config's; each token's own FDV when two cells name one pool, and an answer kept for one cell's seconds never given to a cell with others; a pool named as text; the script's error message, not 0, for a request with no answer, whose time is still kept for the next call's wait, or for an answer with a status of 500 or above, from any of the script's four requests; a wait for the script lock of at most 20 seconds, after which a cell gives the busy message; the menu's Refresh, which runs again the cells that call `dexToolsGetTokenPrice`; the busy message, from each of the script's functions, when DexTools or x1.ninja refuses a request as one too many (429); and, of `getTokenCurrentPrice` and `getTokenCurrentFDV`, the ids of the token list's entry for the chain a cell names, when its address is on two chains, and DexTools' FDV read from every field `dexToolsGetTokenFDV` reads, its metrics' among them. |
 | `settings-files.test.js` | `config.js` and `supported-tokens.js`: the committed settings and token list held to their schemas, committed settings that leave a setting out refused, a `PRICE_TARGET` or `TIME_ZONE` the tool does not take refused, the owner's `config.json` laid over the committed settings, `INPUT_COLUMNS` among them, set whole, and files with a key no schema names or a value of the wrong kind refused, listing every problem; and a token of an SVM chain, whose contract is its mint, taken, and a mint that is no SVM address refused; and `GECKOTERMINAL_NEAREST_CANDLES_MAX_MINUTES`, 4320 as committed, with 0, a fraction and text refused. |
@@ -613,22 +627,26 @@ The repo has two that give prices, each in the `src/` of its tool's
 folder, and the menu, in the top `src/`.
 The current-price script is two files, in `crypto-price-fetchers/src/`:
 `crypto-price-fetchers.gs` and `crypto-price-fetchers-current.gs`. The
-any-time script is four, in `fetch-from-any-exchange/src/`:
-`getPriceOfAnyCryptoAtAnyTime.gs`, its requests in `-requests.gs`, its
-price sources in `-sources.gs`, and its tests in `-tests.gs`. The menu,
-`src/crypto-price-fetchers-menu.gs`, gives no price and has no Node
-version.
+any-time script is three, in `fetch-from-any-exchange/src/`:
+`getPriceOfAnyCryptoAtAnyTime.gs`, its requests in `-requests.gs`, and its
+price sources in `-sources.gs`. The menu,
+`src/crypto-price-fetchers-menu.gs`, its Settings dialog,
+`src/crypto-price-fetchers-settings.gs`, with its page,
+`src/crypto-price-fetchers-settings-page.gs`, and the test to run in
+Apps Script, `src/crypto-price-fetchers-tests.gs`, give no price and
+have no Node version.
 
 Two separate sets of tests check the scripts:
 
 - **The Node tests** run on this computer, in `npm run check` and in CI.
   They check the scripts' own logic: what each function returns, given the
   answers the price services give.
-- **The Apps Script tests** are functions inside the scripts. The owner
-  runs them by hand, in the Apps Script editor. They check Apps Script's
-  own services, the lock, and the price services' real answers.
+- **The Apps Script test** is `test`, one function in a file of its own.
+  The owner runs it by hand, in the Apps Script editor. It asks Apps
+  Script's own services and the price services for real answers.
 
-The two sets share no code, and neither runs the other.
+The Node tests run `test` too, against stand-ins only
+([The Apps Script Test](#the-apps-script-test)).
 
 #### The Node Tests
 
@@ -673,7 +691,7 @@ answered at once.
 | crypto-price-filler's `tests/sheets-sources.test.js`, `tests/mexc-windows.test.js`, `tests/mexc-pairs.test.js`, `tests/regressions.test.js`, `tests/regressions-sheets.test.js`, `tests/regressions-sheets-price-now.test.js`, `tests/xtm-coingecko-id.test.js`, `tests/coinpaprika-key.test.js`, `tests/regressions-sheets-periods.test.js`, `tests/source-priority.test.js`, `tests/sheets-current-values.test.js`, `tests/sheets-daily-quota.test.js` | In the test's own thread (`tests/helpers/sheets-script.js`). `UrlFetchApp.fetch` answers at once from a function the test gives, so nothing waits. | What each price source gives, the cases the regression tests cover, what CoinPaprika gives without a key, that no file of the any-time script holds a CoinGecko api key, the order of the sources, what `getTokenCurrentPrice` and `getTokenCurrentFDV` give, and both scripts' handling of Apps Script's refusal for its daily quota. |
 | crypto-price-filler's `tests/regressions.test.js`, `tests/xtm-coingecko-id.test.js`, through the tool | Through the any-time script's Node version, in the worker thread, as the tool runs it (`tests/helpers/stand-in-fetch.js`). | The same cases, reached through the tool's provider chain. |
 | `test/load-apps-script.test.js`, `test/apps-script-services.test.js` | Small scripts in `test/fixtures/`, in the test's own thread, with requests answered at once; `apps-script-services.test.js` runs no script, and calls the services themselves. | That a script's files load into one scope, in order, and what each Node service does when called. |
-| `test/crypto-price-fetchers-menu.test.js`; crypto-price-filler's `tests/regressions-sheets-price-now.test.js`, `tests/regressions-sheets.test.js` and `tests/sheets-current-values.test.js` | In the test's own thread, with a spreadsheet held in memory (`test/helpers/stand-in-spreadsheet.js`) or a stand-in lock in place of Apps Script's. | What each menu item writes, in which order, and what it reports; and the price functions' waits for the lock. |
+| `test/crypto-price-fetchers-menu.test.js`, `test/crypto-price-fetchers-settings.test.js`, `test/crypto-price-fetchers-settings-refreshes.test.js`, `test/crypto-price-fetchers-settings-page.test.js`, its page in jsdom, `test/crypto-price-fetchers-tests.test.js`; crypto-price-filler's `tests/regressions-sheets-price-now.test.js`, `tests/regressions-sheets.test.js` and `tests/sheets-current-values.test.js` | In the test's own thread, with a spreadsheet held in memory (`test/helpers/stand-in-spreadsheet.js`) or a stand-in lock in place of Apps Script's. | What each menu item writes, in which order, and what it reports; the Settings dialog's settings, triggers and refreshes; and the price functions' waits for the lock. |
 
 The Node tests run Node's versions of the services, one call at a time,
 against stand-ins for the price services. So three things lie outside
@@ -688,52 +706,42 @@ them:
 - **The price services' real answers.** Each stand-in answers as its
   service answered when the test was written.
 
-The Apps Script tests cover these three.
+The Apps Script test asks Apps Script's own services and the real price
+services, and each of its price calls that asks a service takes the real lock; no check of
+it looks for a lock released twice.
 
 Node's coverage report lists the price scripts' `.gs` files, because the
 runner compiles each under its own path. So their lines count toward the
-top folder's 80% floor. It does not list the menu's file, which its tests
-and the build compile under a name relative to the repo's top. The test functions inside `crypto-price-fetchers/src/crypto-price-fetchers.gs` never run under
-Node, so their lines count as not covered. `test/config-schemas.test.js`
-loads `-tests.gs`, to check the script's settings, and runs none of its
-tests, so most of its lines count as not covered too.
+top folder's 80% floor. It does not list the files in the top `src/`,
+the menu, its Settings dialog and its page, and the test to run in Apps Script, which
+their tests and the build compile under names relative to the repo's
+top.
 crypto-price-filler's coverage, from vitest,
 does not count the `.gs` files.
 
-#### The Apps Script Tests
+#### The Apps Script Test
 
-The Apps Script tests run on Google's servers, through Apps Script's real
-services, and ask the real price services. So they need a network, and the
-api keys the scripts read. The owner runs each one by hand, from the Run
-button in the Apps Script editor, and reads its results in the editor's
-log. No automated run calls them.
+`test`, in `src/crypto-price-fetchers-tests.gs`, which the build step puts
+after the scripts' files, is the one test to run in Apps Script. It runs
+on Google's servers, through Apps Script's real services, and asks the real
+price services, so it needs a network and the api keys the scripts read.
+The owner runs it by hand, from the Run button in the Apps Script editor,
+and reads its results in the editor's log
+([README, The Sheets Test, in Apps Script](../README.md#the-sheets-test-in-apps-script)).
+No automated run calls it in Apps Script; `test/crypto-price-fetchers-tests.test.js`
+runs it under Node, against stand-ins.
 
-- **`crypto-price-fetchers/src/crypto-price-fetchers.gs`** holds its own. `testDexToolsFunctions`
-  asks for the prices and fully diluted values of a few tokens on
-  PulseChain, Ethereum and X1, and logs each result. `testDexToolsVerbose`
-  runs it with more logged for each case: its start and end, the time, the
-  script lock it is about to take, and the result's type and numeric
-  value.
-- **The any-time script's** are in its fourth file,
-  `fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-tests.gs`, which the build step
-  puts in the one file with the rest; the sheet needs it for nothing else.
-  `test`, the one to run, runs the file's two tests and sums them up. A
-  case whose call gets the busy message or the daily quota's, as when Apps
-  Script refuses the call's requests, is not checked: it neither passes
-  nor fails, and each summary names it, so `test` ends with ALL PASSED,
-  SOME FAILED, or NONE FAILED, SOME NOT CHECKED:
-  - `testGetCryptoPrice` prices several coins at past dates through
-    `getCryptoPrice`, and checks that each price falls in its expected
-    range. A coin the script does not know must give a message, not a
-    price.
-  - `testCoinGeckoUnderTheLock` prices through CoinGecko while the lock
-    is held. `getCryptoPrice` holds the script lock while it looks up a
-    price; the test prices GRC, which the script never asks MEXC about, so the lookup
-    goes on to CoinGecko, which takes no lock of its own. Apps Script's
-    lock keeps no count: a second `tryLock` has no effect, and a second
-    `releaseLock` would end the caller's hold, letting another cell's
-    call ask a service at the same time. The test passes when the call
-    gives a price, or the message for no data.
+It touches each of the repo's own parts of the built file once, and changes nothing
+(`TEST_CHECKS`): `getTokenCurrentPrice` and `getTokenCurrentFDV` for HEX
+on PulseChain, and `getTokenCurrentPrice` for wXNT's pool on X1;
+`dexToolsGetTokenPrice` and `dexToolsGetTokenFDV` for HEX; `getCryptoPrice`
+for BTC at a past time, for a coin no source knows and for a time to
+come; `getSeaCreatureSize`; `useBestPrice`; the saved settings, held to
+their rules; the Settings dialog's page; the triggers the settings call
+for; and the menu's search for price cells. A check whose call gets the
+busy message or the daily quota's, of either price script, is not
+checked: it neither passes nor fails. So `test` ends with ALL PASSED, SOME
+FAILED, or NONE FAILED, SOME NOT CHECKED.
 
 ---
 

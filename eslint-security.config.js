@@ -30,14 +30,12 @@ import noSecretLogging from "./eslint-rules/no-secret-logging.js";
 /**
  * Public addresses on X1 and Solana that the code names: the pool
  * x1.ninja's check of a key asks about, which the Sheets script's examples
- * name too, and the token and the pool of its in-editor test of an FDV on
- * X1; and the Solana address the developer's check of the current-price
- * services asks about as USDC's (`util/dev-tools/`).
+ * and its test in Apps Script name too; and the Solana address the
+ * developer's check of the current-price services asks about as USDC's
+ * (`util/dev-tools/`).
  */
 const PUBLIC_ADDRESSES = [
   "CAJeVEoSm1QQZccnCqYu9cnNF7TTD2fcUA3E5HQoxRvR",
-  "DQ6sApYPMJ8LwpvyUjthL7amykNBJ3fx5jZi2koN7vHb",
-  "6oTV8xMRP6w592xK79Untuq8vqCttFDHZnw3bN5Suxry",
   "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
 ];
 

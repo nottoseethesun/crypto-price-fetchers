@@ -46,7 +46,7 @@ the close, of the period around a time. It asks MEXC, CoinGecko and CoinPaprika 
 gives. It caches
 each price, and a lack of one for a shorter time, and its lock makes the calls of many cells take turns.
 
-The script is in four files, in this folder's `src/`, which work as
+The script is in three files, in this folder's `src/`, which work as
 one:
 
 - [`getPriceOfAnyCryptoAtAnyTime.gs`](src/getPriceOfAnyCryptoAtAnyTime.gs):
@@ -58,10 +58,8 @@ one:
   daily quota of requests.
 - [`getPriceOfAnyCryptoAtAnyTime-sources.gs`](src/getPriceOfAnyCryptoAtAnyTime-sources.gs):
   the price sources.
-- [`getPriceOfAnyCryptoAtAnyTime-tests.gs`](src/getPriceOfAnyCryptoAtAnyTime-tests.gs):
-  the tests to run from the Apps Script editor.
 
-The repo's build step, `npm run build apps-script`, puts the four files, with the repo's other Sheets scripts and the Crypto Price
+The repo's build step, `npm run build apps-script`, puts the three files, with the repo's other Sheets scripts and the Crypto Price
 Fetchers menu, which runs a spreadsheet's price cells again, in one file
 to paste into a spreadsheet, with the CoinGecko and
 CoinPaprika keys saved in the repo set at its end: see

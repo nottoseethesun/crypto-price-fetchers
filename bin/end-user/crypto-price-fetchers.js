@@ -62,8 +62,9 @@
  * getTokenCurrentPrice and getTokenCurrentFDV still start no service after
  * their 15 seconds (`CURRENT_CALL_BUDGET_MS`). The cache and the
  * time of the last call, which spaces calls out, last while the script is
- * open: one run of the command line. The sheet's menu, which the build
- * step adds from `src/crypto-price-fetchers-menu.gs`, is not here.
+ * open: one run of the command line. The sheet's menu and its Settings
+ * dialog, which the build step adds from `src/crypto-price-fetchers-menu.gs`
+ * and `src/crypto-price-fetchers-settings.gs`, are not here.
  *
  * Fit: in `bin/end-user/`, the folder of the programs an end user runs;
  * `crypto-price-fetchers/src/crypto-price-fetchers.gs` stays the one copy

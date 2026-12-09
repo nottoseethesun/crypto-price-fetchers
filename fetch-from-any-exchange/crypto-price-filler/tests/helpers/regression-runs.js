@@ -57,15 +57,21 @@ export const SHEETS_SCRIPT_PATH = [
   "../../../src/getPriceOfAnyCryptoAtAnyTime-requests.gs",
   "../../../src/getPriceOfAnyCryptoAtAnyTime-sources.gs",
 ].map((file) => fileURLToPath(new URL(file, import.meta.url)));
-/** The menu and the current-price script's two files, as the build joins them, from the repo's top. */
-export const MENU_AND_DEXTOOLS_SCRIPTS = [
-  "../../../../src/crypto-price-fetchers-menu.gs",
+/** The current-price script's two files, without the menu, as its Node version runs them, from the repo's top. */
+export const CURRENT_PRICE_SCRIPTS = [
   "../../../../crypto-price-fetchers/src/crypto-price-fetchers.gs",
   "../../../../crypto-price-fetchers/src/crypto-price-fetchers-current.gs",
 ].map((file) => fileURLToPath(new URL(file, import.meta.url)));
 
-/** The current-price script's two files, without the menu, as its Node version runs them, from the repo's top. */
-export const CURRENT_PRICE_SCRIPTS = MENU_AND_DEXTOOLS_SCRIPTS.slice(1);
+/** The menu's three files, the menu, its Settings dialog and the dialog's page, and the current-price script's two, as the build joins them, from the repo's top. */
+export const MENU_AND_DEXTOOLS_SCRIPTS = [
+  ...[
+    "../../../../src/crypto-price-fetchers-menu.gs",
+    "../../../../src/crypto-price-fetchers-settings.gs",
+    "../../../../src/crypto-price-fetchers-settings-page.gs",
+  ].map((file) => fileURLToPath(new URL(file, import.meta.url))),
+  ...CURRENT_PRICE_SCRIPTS,
+];
 
 /** The path of Summ's template, the repo's copy. */
 export const SUMM_TEMPLATE = fileURLToPath(

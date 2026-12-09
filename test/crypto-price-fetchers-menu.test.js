@@ -3,36 +3,18 @@
  * that the build step puts first in the one file it gives.
  * @module test/crypto-price-fetchers-menu.test
  *
- * The menu's file runs unchanged under Node, with the price scripts whose
- * busy and daily quota messages it reads, as in the built file, the runner's services, and
- * a spreadsheet held in memory (`helpers/stand-in-spreadsheet.js`), which
- * records each formula written, each flush and each message. The runner's
- * sleep is replaced by one that records each wait and returns at once.
+ * The menu's file runs unchanged under Node, with its Settings dialog's
+ * file and the price scripts whose busy and daily quota messages it reads,
+ * as in the built file, against a spreadsheet held in memory, which
+ * records each formula written, each flush and each message
+ * (`helpers/menu-script.js`). The Settings dialog's tests are in
+ * `crypto-price-fetchers-settings.test.js`.
  */
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import vm from "node:vm";
-import { createAppsScriptServices } from "../apps-script-runner/apps-script-services.js";
-import {
-  applyConfig,
-  loadAppsScript,
-} from "../apps-script-runner/load-apps-script.js";
-import { standInSpreadsheet } from "./helpers/stand-in-spreadsheet.js";
-
-/** The menu's file and the price scripts after it, in the built file's order. */
-const SCRIPT_FILES = [
-  "../src/crypto-price-fetchers-menu.gs",
-  "../crypto-price-fetchers/src/crypto-price-fetchers.gs",
-  "../crypto-price-fetchers/src/crypto-price-fetchers-current.gs",
-  "../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs",
-  "../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-requests.gs",
-  "../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-sources.gs",
-].map((file) => ({
-  source: fs.readFileSync(new URL(file, import.meta.url), "utf8"),
-  filename: file.slice(3),
-}));
+import { loadMenu } from "./helpers/menu-script.js";
 
 /** A current price, as a cell calls for it. */
 const PRICE = '=dexToolsGetTokenPrice("pulse", "0x1")';
@@ -42,30 +24,6 @@ const PAST = '=getCryptoPrice("btc", "2026-01-15 14:30:00", "UTC", "high")';
 
 /** The start of the price scripts' messages for Apps Script's daily quota. */
 const QUOTA = "⌛ Daily request quota used up: ";
-
-/**
- * Loads the menu with a stand-in spreadsheet.
- *
- * @param {Object} spreadsheet - The stand-in spreadsheet's options (`standInSpreadsheet`)
- * @param {Object<string, Object>} [config={}] - Fields to set, such as `{ MENU_CONFIG: { BLOCK_SIZE: 2 } }`
- * @returns {{script: Object, sheet: Object, sleeps: number[]}} The menu's context, the spreadsheet, and the waits the menu made
- */
-function loadMenu(spreadsheet, config = {}) {
-  const sheet = standInSpreadsheet(spreadsheet);
-  const sleeps = [];
-  const services = createAppsScriptServices({
-    fetchSync: () => ({ failure: "the menu asks nothing of the web" }),
-    sleep: (milliseconds) => sleeps.push(milliseconds),
-  });
-  const script = loadAppsScript(SCRIPT_FILES, {
-    ...services,
-    SpreadsheetApp: sheet.SpreadsheetApp,
-    HtmlService: sheet.HtmlService,
-    ScriptApp: sheet.ScriptApp,
-  });
-  applyConfig(script, config);
-  return { script, sheet, sleeps };
-}
 
 /**
  * The formulas written to one cell, in order.
@@ -92,7 +50,7 @@ describe("the Crypto Price Fetchers menu", () => {
         "Clean up errors",
         "Refresh",
         "Refresh & freeze historical prices (this tab)",
-        "Retry busy cells by itself is 🔴 OFF (turn on)",
+        "⚙️ Settings",
         "—",
         "User Manual",
         "How To Get Started",
@@ -119,55 +77,6 @@ describe("the Crypto Price Fetchers menu", () => {
     const [dialog] = built.sheet.record.dialogs;
     assert.equal(dialog.html, "<p>the manual</p>");
     assert.equal(dialog.title, "Crypto Price Fetchers – User Manual");
-  });
-
-  /**
-   * What the menu's item of Retry busy cells by itself reads, as last built.
-   *
-   * @param {Object} sheet - The stand-in spreadsheet
-   * @returns {string} The item's caption
-   */
-  const ON = "Retry busy cells by itself is 🟢 ON (turn off)";
-  const OFF = "Retry busy cells by itself is 🔴 OFF (turn on)";
-  const retryItem = (sheet) =>
-    sheet.record.menus
-      .at(-1)
-      .items.find((item) => item.functionName === "toggleRetryBusyCells")
-      .caption;
-
-  it("turns the timer of Retry busy cells by itself on, then off, saying which in its item and in a message, and the busy messages follow it", () => {
-    const { script, sheet } = loadMenu({ tabs: { Sheet1: [] } });
-    assert.equal(script.dexToolsBusyMessage(), "⌛ Busy: Clean up errors");
-    assert.equal(script.exchangeBusyMessage(), "⌛ Busy: Clean up errors");
-    script.toggleRetryBusyCells();
-    assert.deepEqual(
-      sheet.record.triggers.map((timer) => [timer.functionName, timer.minutes]),
-      [["retryBusyCells", 5]],
-    );
-    assert.equal(retryItem(sheet), ON);
-    assert.match(sheet.record.toasts[0].message, /^On\. Every 5 minutes/);
-    assert.equal(script.dexToolsBusyMessage(), "⌛ Busy: retrying by itself");
-    assert.equal(script.exchangeBusyMessage(), "⌛ Busy: retrying by itself");
-    script.toggleRetryBusyCells();
-    assert.deepEqual(sheet.record.triggers, []);
-    assert.equal(retryItem(sheet), OFF);
-    assert.match(sheet.record.toasts[1].message, /^Off\./);
-    assert.equal(script.dexToolsBusyMessage(), "⌛ Busy: Clean up errors");
-  });
-
-  it("turns that timer on by itself the first time an item runs, and never again once it has been turned off", () => {
-    const { script, sheet } = loadMenu({ tabs: { Sheet1: [] } });
-    script.showCryptoPriceFetchersUserManual();
-    assert.equal(sheet.record.triggers.length, 1);
-    assert.equal(retryItem(sheet), ON);
-    assert.deepEqual(sheet.record.toasts, []);
-    script.cleanUpErrors();
-    assert.equal(sheet.record.triggers.length, 1);
-    script.toggleRetryBusyCells();
-    script.refreshCurrentPrices();
-    script.showCryptoPriceFetchersHelp();
-    assert.deepEqual(sheet.record.triggers, []);
-    assert.equal(retryItem(sheet), OFF);
   });
 
   it("shows How To Get Started by itself the first time the spreadsheet opens, and from its item", () => {
@@ -197,64 +106,23 @@ describe("the Crypto Price Fetchers menu", () => {
     assert.equal(sheet.record.dialogs.length, 1);
   });
 
-  it("the timer's run runs the busy cells and the #ERROR! cells again, with no message on the sheet", () => {
-    const { script, sheet } = loadMenu({
-      tabs: {
-        Prices: [
-          [
-            { formula: PRICE, display: "⌛ Busy: retrying by itself" },
-            { formula: PAST, display: "#ERROR!" },
-            {
-              formula: '=dexToolsGetTokenPrice("pulse", "0x2")',
-              display: "1.5",
-            },
-          ],
-        ],
-      },
-    });
-    script.retryBusyCells();
-    assert.equal(sheet.runsOf("Prices!A1"), 1);
-    assert.equal(sheet.runsOf("Prices!B1"), 1);
-    assert.equal(sheet.runsOf("Prices!C1"), 0);
-    assert.deepEqual(sheet.record.toasts, []);
-  });
-
-  it("the timer's run runs no cell while the price scripts keep Apps Script's refusal for its daily quota, and runs the quota's cells once it is no longer kept", () => {
-    const { script, sheet } = loadMenu({
-      tabs: {
-        Prices: [
-          [
-            { formula: PRICE, display: `${QUOTA}retrying by itself` },
-            { formula: PAST, display: "⌛ Busy: retrying by itself" },
-          ],
-        ],
-      },
-    });
-    const cache = script.CacheService.getScriptCache();
-    cache.put("urlfetchQuotaUsedUp", "1", 3600);
-    script.retryBusyCells();
-    assert.equal(sheet.runsOf("Prices!A1"), 0);
-    assert.equal(sheet.runsOf("Prices!B1"), 0);
-    cache.remove("urlfetchQuotaUsedUp");
-    script.retryBusyCells();
-    assert.equal(sheet.runsOf("Prices!A1"), 1);
-    assert.equal(sheet.runsOf("Prices!B1"), 1);
-  });
-
-  it("Clean up errors runs again each cell that shows the daily quota's message, of either price script", () => {
+  it("Clean up errors runs again each cell that shows the daily quota's message, of either price script, and each that shows a message of the builds whose timer retried busy cells", () => {
     const { script, sheet } = loadMenu({
       tabs: {
         Prices: [
           [
             { formula: PRICE, display: `${QUOTA}Clean up errors later` },
             { formula: PAST, display: `${QUOTA}ask again later` },
+            { formula: PRICE, display: `${QUOTA}retrying by itself` },
+            { formula: PAST, display: "⌛ Busy: retrying by itself" },
           ],
         ],
       },
     });
     script.cleanUpErrors();
-    assert.equal(sheet.runsOf("Prices!A1"), 1);
-    assert.equal(sheet.runsOf("Prices!B1"), 1);
+    for (const key of ["Prices!A1", "Prices!B1", "Prices!C1", "Prices!D1"]) {
+      assert.equal(sheet.runsOf(key), 1, key);
+    }
   });
 
   it("shows the Help page the build sets, in a dialog the sheet stays usable behind, and a pointer to the build without it", () => {

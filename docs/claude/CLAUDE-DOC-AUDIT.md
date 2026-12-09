@@ -156,7 +156,7 @@ The documentation audit covers every text a person meets in a project:
   shows. The repo's build step, `npm run build apps-script`, joins the
   Sheets scripts into one file to paste into a spreadsheet's Apps Script
   project. The menu's User Manual item shows the help page, which the build
-  step makes from the help sections in three Sheets scripts' headers
+  step makes from the help sections in four Sheets scripts' headers
   and, when it adds the Google Sheets functions of DEX Screener, an
   outside service that lists the pairs of decentralized exchanges with
   their prices, from a help file on those functions.

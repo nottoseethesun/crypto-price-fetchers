@@ -55,15 +55,14 @@
  *   with a status below 500 other than 429 as no data; the other services
  *   count a 400 or a 404. A 0 keeps the sheet's sums working, and you can
  *   type a number over it.
- * - `⌛ Daily request quota used up: Clean up errors later`, or
- *   `⌛ Daily request quota used up: retrying by itself` while the timer is
- *   on: Apps Script refused a request with its error for the daily quota of
- *   requests ("Service invoked too many times for one day"). It stops the
- *   call. For an hour, no cell sends a request and the timer runs no cell,
- *   though a cell still gives a number the script keeps for it. After the
- *   hour, a cell asks again, and a new refusal starts another hour.
- * - `⌛ Busy: Clean up errors`, or `⌛ Busy: retrying by itself` while the
- *   menu's timer is on: no service gave a number, and one was kept busy by
+ * - `⌛ Daily request quota used up: Clean up errors later`: Apps Script
+ *   refused a request with its error for the daily quota of requests
+ *   ("Service invoked too many times for one day"). It stops the call. For
+ *   an hour, no cell sends a request, and neither Refresh on Open nor
+ *   Auto-refresh runs a cell, though a cell still gives a number the script
+ *   keeps for it. After the hour, a cell asks again, and a new refusal
+ *   starts another hour.
+ * - `⌛ Busy: Clean up errors`: no service gave a number, and one was kept busy by
  *   other cells or refused the request as one too many (429); or the call's
  *   15 seconds ran out before every service was asked.
  * - `⚠️ API error – check logs`: no service gave a number, and one failed
@@ -112,14 +111,12 @@
  *   the address is the token's contract, not a wallet's.
  * - `⌛ Busy: Clean up errors`: choose Clean up errors, or Refresh, in the
  *   Crypto Price Fetchers menu; each runs the cell again.
- * - `⌛ Busy: retrying by itself`: nothing; the menu's timer runs the cell
- *   again within 5 minutes.
- * - `⌛ Daily request quota used up: …`: wait for the hour to end. While the
- *   timer is on, it then runs the cell again; else choose Clean up errors.
+ * - `⌛ Daily request quota used up: …`: wait for the hour to end, then
+ *   choose Clean up errors.
  * - `#ERROR!`: choose Clean up errors in the Crypto Price Fetchers menu.
- * - To see what DexTools answered, open Extensions > Apps Script, choose
- *   `testDexToolsVerbose` in the list of functions at the top, and click
- *   Run: the log shows each request and its answer.
+ * - To see what the services answer, open Extensions > Apps Script,
+ *   choose `test` in the list of functions at the top, and click Run: the
+ *   log shows what each of its calls gave.
  *
  * ## Sea creature size: getSeaCreatureSize
  *
@@ -204,12 +201,8 @@
  *
  * TESTING
  *   The repo's tests run this file unchanged under Node. In the Apps Script
- *   editor, choose testDexToolsFunctions in the list of functions and click
- *   Run: it asks for 7 prices and FDVs, the last two on X1 through
- *   x1.ninja, and logs PASS for each that gives a number above 0, and a
- *   summary. testDexToolsVerbose runs the same tests and logs each step.
- *   A test that gives 0, with nothing after "Data keys:" in the log,
- *   got an answer with no data.
+ *   editor, `test` (src/crypto-price-fetchers-tests.gs) asks this file's
+ *   functions for a price and an FDV once each.
  *
  * NODE
  *   bin/end-user/crypto-price-fetchers.js, in the repo, runs it
@@ -271,29 +264,18 @@ const X1_CONFIG = {
 /**
  * What a cell shows when the call got no script lock within LOCK_WAIT_MS,
  * or DexTools or x1.ninja refused its request as one too many (429):
- * with the menu, while its timer is off; while its timer is on; and
- * without the menu, as in the script's Node version. The menu's Clean up
- * errors runs again each cell that shows one of them.
+ * with the menu, and without it, as in the script's Node version. The
+ * menu's Clean up errors runs again each cell that shows one of them.
  *
- * @type {{MENU: string, RETRYING: string, ALONE: string}}
+ * @type {{MENU: string, ALONE: string}}
  */
 const DEXTOOLS_BUSY_MESSAGES = Object.freeze({
   MENU: "⌛ Busy: Clean up errors",
-  RETRYING: "⌛ Busy: retrying by itself",
   ALONE: "⌛ Busy: ask again later",
 });
 
 /**
- * The script property the menu's Retry busy cells by itself keeps as "on"
- * while its timer is on (`RETRY_PROPERTY` in the menu's file).
- *
- * @type {string}
- */
-const DEXTOOLS_RETRY_PROPERTY = "retryBusyCells";
-
-/**
- * The busy message for a cell: with the menu, it names Clean up errors,
- * or, while the menu's timer is on, says the cell runs again by itself;
+ * The busy message for a cell: with the menu, it names Clean up errors;
  * without the menu, it says to ask again.
  *
  * @return {string} The message
@@ -304,18 +286,13 @@ function dexToolsBusyMessage() {
 
 /**
  * The message of a set for a cell: with the menu, the one that names Clean
- * up errors, or, while the menu's timer is on, the one that says the cell
- * runs again by itself; without the menu, the one that says to ask again.
+ * up errors; without the menu, the one that says to ask again.
  *
- * @param {{MENU: string, RETRYING: string, ALONE: string}} messages - The set
+ * @param {{MENU: string, ALONE: string}} messages - The set
  * @return {string} The message
  */
 function dexToolsMessageOf(messages) {
-  if (typeof cleanUpErrors !== "function") return messages.ALONE;
-  const timer = PropertiesService.getScriptProperties().getProperty(
-    DEXTOOLS_RETRY_PROPERTY,
-  );
-  return timer === "on" ? messages.RETRYING : messages.MENU;
+  return typeof cleanUpErrors === "function" ? messages.MENU : messages.ALONE;
 }
 
 /**
@@ -339,8 +316,8 @@ const DEXTOOLS_QUOTA_PAUSE_SECONDS = 3600;
 /**
  * The key, in the script cache, of a refusal for the daily quota. The
  * any-time script keeps and reads the same key (`EXCHANGE_QUOTA_CACHE_KEY`),
- * so a refusal either script meets holds both, and the menu's timer reads
- * it.
+ * so a refusal either script meets holds both, and Refresh on Open and
+ * Auto-refresh read it.
  *
  * @type {string}
  */
@@ -348,16 +325,14 @@ const DEXTOOLS_QUOTA_CACHE_KEY = "urlfetchQuotaUsedUp";
 
 /**
  * What a cell shows when Apps Script refused its request for the daily
- * quota, or the script keeps such a refusal: with the menu, while its
- * timer is off; while its timer is on; and without the menu. The menu's
- * Clean up errors runs again each cell that shows one of them, and its
- * timer does once the refusal is no longer kept.
+ * quota, or the script keeps such a refusal: with the menu, and without
+ * it. The menu's Clean up errors runs again each cell that shows one of
+ * them.
  *
- * @type {{MENU: string, RETRYING: string, ALONE: string}}
+ * @type {{MENU: string, ALONE: string}}
  */
 const DEXTOOLS_QUOTA_MESSAGES = Object.freeze({
   MENU: "⌛ Daily request quota used up: Clean up errors later",
-  RETRYING: "⌛ Daily request quota used up: retrying by itself",
   ALONE: "⌛ Daily request quota used up: ask again later",
 });
 
@@ -934,149 +909,4 @@ function getX1Options() {
     },
     muteHttpExceptions: true,
   };
-}
-
-/* ─────────────────────────────────────────────────────────────────────────────
-   TESTING & DEBUGGING – WITH VERBOSE MODE
-   ───────────────────────────────────────────────────────────────────────────── */
-
-/**
- * Runs each DexTools function on a set of known tokens and pools, and
- * logs what each gives: run it from the script editor to check the
- * script's api key, its calls and its cache.
- *
- * @param {boolean} verbose - When true, also logs, for each case, its start,
- *                            the time, the lock it is about to take, the
- *                            result's type and numeric value, and its end.
- *                            Default: false (each case's result and
- *                            status, and the summary)
- */
-function testDexToolsFunctions(verbose = false) {
-  console.log("=== DexTools Full Test Started ===");
-  console.log(
-    `Plan: ${DEXTOOLS_CONFIG.SUBSCRIPTION_PLAN} | Delay: ${DEXTOOLS_CONFIG.MIN_SECONDS_BETWEEN_CALLS}s | Cache: ${DEXTOOLS_CONFIG.CACHE_SECONDS}s | Verbose mode: ${verbose}`,
-  );
-
-  const testCases = [
-    {
-      name: "Pulse token price",
-      fn: () =>
-        dexToolsGetTokenPrice(
-          "pulse",
-          "0xF84b84dAAce6Ac00DbBAed26CA32Ff3570Aaf66C",
-        ),
-    },
-    {
-      name: "Pulse token FDV",
-      fn: () =>
-        dexToolsGetTokenFDV(
-          "pulse",
-          "0xF84b84dAAce6Ac00DbBAed26CA32Ff3570Aaf66C",
-        ),
-    },
-    {
-      name: "USDC (Ethereum) price – expected ~1.00 USD (stablecoin)",
-      fn: () =>
-        dexToolsGetTokenPrice(
-          "ether",
-          "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-        ),
-    },
-    {
-      name: "USDC (Ethereum) FDV – expected very large number (billions)",
-      fn: () =>
-        dexToolsGetTokenFDV(
-          "ether",
-          "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-        ),
-    },
-    {
-      name: "HEX (Ethereum) price with specific LP (> $1M pool)",
-      fn: () =>
-        dexToolsGetTokenPrice(
-          "ether",
-          "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39",
-          [["0x69D91B94f0AaF8e8A2586909fA77A5c2c89818d5", 0]],
-        ),
-    },
-    {
-      name: "X1 wXNT (wrapped XNT) price via x1.ninja – wXNT/USDC.X pool",
-      fn: () =>
-        dexToolsGetTokenPrice(
-          "x1",
-          "So11111111111111111111111111111111111111112",
-          [["CAJeVEoSm1QQZccnCqYu9cnNF7TTD2fcUA3E5HQoxRvR", 0]],
-        ),
-    },
-    {
-      name: "X1 XENCAT (burn) FDV via x1.ninja – XENCAT/wXNT pool",
-      fn: () =>
-        dexToolsGetTokenFDV(
-          "x1",
-          "DQ6sApYPMJ8LwpvyUjthL7amykNBJ3fx5jZi2koN7vHb",
-          [["6oTV8xMRP6w592xK79Untuq8vqCttFDHZnw3bN5Suxry", 0]],
-        ),
-    },
-  ];
-
-  let passes = 0;
-  let fails = 0;
-
-  testCases.forEach((test, i) => {
-    console.log(`\nTest #${i + 1}: ${test.name}`);
-
-    if (verbose) {
-      console.log("[VERBOSE] Starting execution of this test case...");
-      console.log("[VERBOSE] Current timestamp:", new Date().toISOString());
-      console.log("[VERBOSE] Attempting to acquire script lock...");
-    }
-
-    const result = test.fn();
-
-    console.log("→ Result:", result);
-
-    const isNumber = typeof result === "number";
-    const isPass = isNumber && result > 0;
-    console.log("→ Status:", isPass ? "PASS" : "FAIL");
-
-    // Diagnostic when numeric zero is returned
-    if (isNumber && result === 0) {
-      console.log(
-        "→ Possible causes: DexTools has no data for it, or refused the request with a status below 500 other than 429",
-      );
-      console.log(
-        "→ Note: 0 is returned intentionally so spreadsheet math still works.",
-      );
-      console.log("→ You can manually replace 0 with a known value if needed.");
-    }
-
-    // Extra verbose information
-    if (verbose) {
-      console.log("[VERBOSE] Result type:", typeof result);
-      if (isNumber) {
-        console.log("[VERBOSE] Numeric value:", result);
-      }
-      console.log("[VERBOSE] Finished this test case");
-    }
-
-    if (isPass) passes++;
-    else fails++;
-  });
-
-  const total = passes + fails;
-  const rate = total > 0 ? ((passes / total) * 100).toFixed(2) : "0.00";
-
-  console.log("\n=== TEST SUMMARY ===");
-  console.log(`Total tests: ${total}`);
-  console.log(`Passed: ${passes} | Failed: ${fails}`);
-  console.log(`Pass rate: ${rate}%`);
-  console.log("=== Test Finished ===\n");
-}
-
-/**
- * Quick convenience function to run the full test in verbose mode
- * (shows maximum logging detail for debugging)
- */
-function testDexToolsVerbose() {
-  testDexToolsFunctions(true);
 }

@@ -85,6 +85,8 @@ describe("helpSection", () => {
   it("reads the help section of each file the build takes one from", () => {
     const files = {
       "src/crypto-price-fetchers-menu.gs": "## The Crypto Price Fetchers menu",
+      "src/crypto-price-fetchers-settings.gs":
+        "## Refresh on Open and Auto-refresh",
       "crypto-price-fetchers/src/crypto-price-fetchers.gs":
         "## Current values from the ranked services: getTokenCurrentPrice and getTokenCurrentFDV",
       "fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs":

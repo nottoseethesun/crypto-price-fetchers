@@ -117,8 +117,9 @@ cells again:
 
 A price now is as old as its cell's last run, which can be far longer
 ago than the times this page gives for keeping an answer; and a cell
-that shows a message keeps it until its formula changes or a menu item
-runs it again.
+that shows a message keeps it until its formula changes, a menu item runs
+it again, or, for a price now, Refresh on Open or Auto-refresh does
+([The Menu](../README.md#the-menu)).
 
 ## 2. A Price Now: getTokenCurrentPrice and getTokenCurrentFDV
 
@@ -217,8 +218,8 @@ The third argument can name one pool:
 | A number, in USD | A service gave a price or FDV. |
 | 0 | No service asked has data for the token or pool. From DexTools or x1.ninja, a refusal with a status below 500 other than 429 counts as no data; from the others, a 400 or a 404. |
 | `Unknown token "…": …` | The token of `getTokenCurrentPrice` or `getTokenCurrentFDV` is neither an EVM or SVM address nor the symbol of a token in the token list; the script asks nothing. |
-| `⌛ Busy: Clean up errors`, or `⌛ Busy: retrying by itself` while the menu's Retry busy cells by itself is on | Other cells kept the script busy for more than 20 seconds ([Taking Turns for a Price Now](#taking-turns-for-a-price-now)), or a service refused the request as one too many (429); for `getTokenCurrentPrice` and `getTokenCurrentFDV`, also the call's 15 seconds running out before every service was asked. |
-| `⌛ Daily request quota used up: Clean up errors later`, or `⌛ Daily request quota used up: retrying by itself` while the menu's Retry busy cells by itself is on | Apps Script refused a request with its error for the daily quota of requests (`Service invoked too many times for one day`). For an hour, no cell of either script sends a request, though a cell still gives a number the script keeps for it. |
+| `⌛ Busy: Clean up errors` | Other cells kept the script busy for more than 20 seconds ([Taking Turns for a Price Now](#taking-turns-for-a-price-now)), or a service refused the request as one too many (429); for `getTokenCurrentPrice` and `getTokenCurrentFDV`, also the call's 15 seconds running out before every service was asked. |
+| `⌛ Daily request quota used up: Clean up errors later` | Apps Script refused a request with its error for the daily quota of requests (`Service invoked too many times for one day`). For an hour, no cell of either script sends a request, though a cell still gives a number the script keeps for it. |
 | `⚠️ API error – check logs` | A request got no answer, a service failed with a status of 500 or above, or its answer could not be read; for `getTokenCurrentPrice` and `getTokenCurrentFDV`, only when no service gave a number. |
 | `Cache seconds must be a whole number from 1 to 21600, not …` | The fourth argument is another value; the script asks nothing. |
 | `#ERROR!` | Google stopped the call after 30 seconds. The request has no time limit of its own, so a slow answer after a long wait for the lock can take the call past 30 seconds. |
@@ -530,8 +531,8 @@ no price.
 | `No data available from any source` | No source had a price for the coin at that time. `No data available (cached)` repeats it for 5 minutes. |
 | `No data available from any source; CoinPaprika gives average, high and low only with an api key` | No source had an average, a high or a low, and no CoinPaprika key is saved. |
 | `Too recent for a final price: ask again after …` | A period that holds the time is not over: MEXC's minute, CoinGecko's 24 hours or CoinPaprika's day (above). |
-| `⌛ Busy: Clean up errors`, or `⌛ Busy: retrying by itself` while the menu's Retry busy cells by itself is on | Other cells kept the call from its turn, or no source gave a price and a request of the call was cut short (below). |
-| `⌛ Daily request quota used up: Clean up errors later`, or `⌛ Daily request quota used up: retrying by itself` while the menu's Retry busy cells by itself is on | No source gave a price, and Apps Script refused a request of the call with its error for the daily quota of requests. For an hour, no cell of either script sends a request, though a cell still gives a price the script keeps for it; nothing is kept for the cell. |
+| `⌛ Busy: Clean up errors` | Other cells kept the call from its turn, or no source gave a price and a request of the call was cut short (below). |
+| `⌛ Daily request quota used up: Clean up errors later` | No source gave a price, and Apps Script refused a request of the call with its error for the daily quota of requests. For an hour, no cell of either script sends a request, though a cell still gives a price the script keeps for it; nothing is kept for the cell. |
 | `No data available for future dates` | The time is after now. |
 | `Unknown time zone …`, or a message that starts `Invalid` | The token, the time zone or the time cannot be read: a token that is not text gets `Invalid token: …`. |
 | `Error: …` | The script itself failed; the message says why. |
