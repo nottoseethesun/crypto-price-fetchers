@@ -58,9 +58,9 @@ Sheets scripts, in its `src/`, its README and its settings:
 `crypto-price-fetchers/`, a token's price now, and
 `fetch-from-any-exchange/`, a token's price at a past time, by the
 script this doc calls the any-time script,
-`getPriceOfAnyCryptoAtAnyTime.gs` and its three other files, with
+`getPriceOfAnyCryptoAtAnyTime.gs` and its two other files, with
 crypto-price-filler's package, which prices from the pools of
-decentralized exchanges as well as from centralized ones. The top `src/` holds the menu, the build's
+decentralized exchanges as well as from centralized ones. The top `src/` holds the menu, its Settings dialog and the dialog's page, and the test to run in Apps Script; the build's
 tools are in `build/tools/`, the install of the operating system's
 programs the tools use in `install/`, each of those run through its npm
 target, a developer's own tools, run by hand with `node`, in
@@ -81,7 +81,7 @@ scan. A file a tool writes when no option names one goes in its own
 
 | Part | Where | What it is |
 | ---- | ----- | ---------- |
-| The Sheets scripts | `crypto-price-fetchers/src/crypto-price-fetchers*.gs`, `fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime*.gs`, `src/crypto-price-fetchers-menu.gs` | Apps Script functions a sheet's cells call, and the menu that runs them again and shows their help. |
+| The Sheets scripts | `crypto-price-fetchers/src/crypto-price-fetchers*.gs`, `fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime*.gs`, `src/crypto-price-fetchers-menu.gs`, `src/crypto-price-fetchers-settings.gs`, `src/crypto-price-fetchers-settings-page.gs`, `src/crypto-price-fetchers-tests.gs` | Apps Script functions a sheet's cells call, and the menu that runs them again, shows their help, and shows the Settings dialog, whose settings refresh them by themselves. |
 | The runner | `apps-script-runner/` | Runs a Sheets script under Node, unchanged. |
 | The Node versions | `bin/end-user/crypto-price-fetchers.js`, `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js` | Each Sheets script as a Node module and a command line, through the runner. |
 | The build step | `build/tools/build.js`, `build/tools/apps-script-build/`, `build/tools/audit-dex-screener.js` | Joins the Sheets scripts, and, when asked, the Google Sheets functions that DEX Screener publishes, into one file with the saved api keys set at its end, on the clipboard, for one paste into Apps Script; and audits DEX Screener's files. |
@@ -128,13 +128,12 @@ Sources](price-determination-rules.md#the-order-of-the-sheets-sources).
 `sourcesInPriority` works it out from `CONFIG.API_KEY_PRIORITY` ([The Key
 Store](#the-key-store)).
 
-The script is in four files:
+The script is in three files:
 
 - the function and its settings;
 - the call's budget, the requests, and the busy and quota messages
   (`-requests.gs`);
-- the price sources (`-sources.gs`);
-- the tests run from the editor (`-tests.gs`).
+- the price sources (`-sources.gs`).
 
 Each file names what it uses from the others. It names them in a `/* global
 */` comment, for the lint.
@@ -187,11 +186,59 @@ that Refresh runs again may come from a script's cache: the scripts keep
 a current price or FDV above 0, from any service, for 5 minutes, as the script
 is written (`DEXTOOLS_CONFIG.CACHE_SECONDS`), or for the seconds the
 cell's fourth argument gives,
-and ask again for a 0, an error or a busy message. Retry busy cells by itself keeps a timer that does every 5 minutes what Clean up errors does, save while the price scripts keep a refusal for the daily quota. User Manual shows the page the build step
+and ask again for a 0, an error or a busy message. ⚙️ Settings shows the
+Settings dialog. User Manual shows the page the build step
 makes from the help sections of the scripts' headers, and ends with the
 Canonical Blockchain Names, from
 `build/tools/apps-script-build/help-chain-names.md`. No Node version
 loads the menu, since it gives no price.
+
+`crypto-price-fetchers-settings.gs` holds the Settings dialog and what
+its settings do: two refreshes, which each do what Refresh does, and Last
+Good Price, with the cell function `useBestPrice`. The dialog's page,
+with its style and its own script, is in
+`crypto-price-fetchers-settings-page.gs`.
+
+1. The settings live in a script property, as JSON. They are laid over
+   the shipped settings (`SETTINGS_SPEC`) as they are read.
+2. The dialog's Save hands them to the script through
+   `google.script.run`, Apps Script's call from a page to the script. The
+   script refuses a setting it does not read, a
+   missing one, or a value the setting does not take. It names every
+   problem at once and changes nothing.
+3. Two triggers follow the settings, for each person who runs a menu
+   item. Refresh on Open's runs as the spreadsheet opens. It refreshes
+   the prices now when they are as old as the age chosen, or older.
+   Auto-refresh's timer refreshes them at its interval, except while they
+   are younger than that interval less a minute.
+4. Each menu item first makes or removes the person's triggers the
+   settings call for, one of each, the timer made again when its interval
+   is not the settings', and does nothing where none can be made, as
+   when the spreadsheet opens.
+5. The prices' age is a script property. A refresh cut short keeps where
+   it stopped, and the next refresh runs from there to the last cell. Once
+   a round of runs has reached the last cell, the time the round began is
+   kept as the age, and the next refresh starts at the first cell.
+6. Refresh on Open and Auto-refresh each hold the spreadsheet's document
+   lock while they run, so the two never run at once. The menu's Refresh
+   holds none.
+
+Neither refresh runs a cell while the price scripts keep a refusal for
+the daily quota. Refresh on Open is on as shipped, at 12 hours;
+Auto-refresh is off. The help section of the file's header gives the
+choices.
+
+Last Good Price, off as shipped, names a tab and a column, J as shipped. Each run of
+`runItem_`, in the menu's file, which each item that runs cells again and each refresh goes through, ends by copying each price now above 0 on that tab
+into its row's cell of that column. A row's price now is its one cell
+that calls a price-now function; FDV cells do not count. The copy writes
+over a number, never a formula or text. `useBestPrice(currentPrice,
+lastGoodPrice)` gives the first of the two that is a number above 0, or
+else the price now as it is.
+
+`test`, the one test to run in Apps Script, is in
+`src/crypto-price-fetchers-tests.gs`: it touches each of the repo's own
+parts of the built file once, against the real services.
 
 The owner pastes the one file the build step gives into a spreadsheet's
 Apps Script project; the repo is where the scripts change.
@@ -286,7 +333,9 @@ there, and the scripts must work as one.
 file that holds them all, with the keys written in, for one paste.
 
 - **The parts**, in the order they run: the menu
-  (`src/crypto-price-fetchers-menu.gs`); then the libraries the scripts
+  (`src/crypto-price-fetchers-menu.gs`), its Settings dialog
+  (`src/crypto-price-fetchers-settings.gs`) and the dialog's page
+  (`src/crypto-price-fetchers-settings-page.gs`); then the libraries the scripts
   read as globals, each a module of this repo compiled with esbuild, with
   the packages it imports, into one minified part whose one top-level name
   is the global, as `ADDRESS_CHECKS`, of `lib/address-styles.js`
@@ -297,8 +346,9 @@ file that holds them all, with the keys written in, for one paste.
   files in Apps Script's order, the services whose keys it sends, the
   libraries it reads, and the function that lays the keys over its config:
   `crypto-price-fetchers/src/crypto-price-fetchers.gs` and
-  `crypto-price-fetchers-current.gs`, then the any-time script's four
-  files, its in-editor tests included;
+  `crypto-price-fetchers-current.gs`, then the any-time script's three
+  files; then `test`, the one test to run in Apps Script
+  (`src/crypto-price-fetchers-tests.gs`);
   then DEX Screener's functions, when the owner asks for them.
 - **DEX Screener's functions.** DEX Screener published Google Sheets functions of its own, such as `DEX_SCREENER_PAIR_PROP`,
   and this repo holds none of their code. Every build

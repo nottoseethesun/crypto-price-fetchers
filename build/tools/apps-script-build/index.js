@@ -15,16 +15,19 @@
  * How:
  *
  * - The parts, in the order they run in Apps Script: the menu
- *   (`crypto-price-fetchers-menu.gs`); then the libraries the scripts read
+ *   (`crypto-price-fetchers-menu.gs`), its Settings dialog
+ *   (`crypto-price-fetchers-settings.gs`) and the dialog's page
+ *   (`crypto-price-fetchers-settings-page.gs`); then the libraries the scripts read
  *   as globals, each compiled with the packages it imports
  *   (`script-libraries.js`), as the current-price script's address checks;
  *   then the files of each Sheets script whose Node version exports a
  *   build spec, `APPS_SCRIPT_BUILD` (`APPS_SCRIPTS` below): the
  *   current-price script's two files, with the keys of the services it
- *   asks, and getPriceOfAnyCryptoAtAnyTime.gs with its requests, its
- *   sources and its in-editor tests, with the CoinGecko and CoinPaprika
- *   keys; and last, DEX Screener's functions, when the person building
- *   includes them.
+ *   asks, and getPriceOfAnyCryptoAtAnyTime.gs with its requests and its
+ *   sources, with the CoinGecko and CoinPaprika keys; then `test`, the one
+ *   test to run in Apps Script (`crypto-price-fetchers-tests.gs`); and
+ *   last, DEX Screener's functions, when the person building includes
+ *   them.
  * - Each script's shipped defaults, the `config-example.json` its spec
  *   names (`shippedConfigFile`), and its config.json are read first and
  *   checked against the spec's schemas of the script's config objects
@@ -48,8 +51,8 @@
  *   those by the spec's `keyConfig`, as its Node version lays them. The file holds a key when one of the services a
  *   script uses has a key saved.
  * - The Help page is made from the help section of the menu's header, of
- *   each script's first file, and of DEX Screener's functions when they go
- *   in (`help-page.js`).
+ *   its Settings dialog's, of each script's first file, and of DEX
+ *   Screener's functions when they go in (`help-page.js`).
  * - The parts are joined and checked as one Apps Script project
  *   (`built-script.js`).
  * - With no clipboard tool installed (`lib/clipboard.js`), on a desktop
@@ -134,6 +137,33 @@ const MENU_FILE = Object.freeze({
     new URL("../../../src/crypto-price-fetchers-menu.gs", import.meta.url),
   ),
   help: true,
+});
+
+/** The Settings dialog, and the refreshes its settings set, the file's second part. */
+const SETTINGS_FILE = Object.freeze({
+  path: fileURLToPath(
+    new URL("../../../src/crypto-price-fetchers-settings.gs", import.meta.url),
+  ),
+  help: true,
+});
+
+/** The Settings dialog's page, the file's third part. */
+const SETTINGS_PAGE_FILE = Object.freeze({
+  path: fileURLToPath(
+    new URL(
+      "../../../src/crypto-price-fetchers-settings-page.gs",
+      import.meta.url,
+    ),
+  ),
+  help: false,
+});
+
+/** The one test to run in Apps Script, `test`, after the scripts' files. */
+const TESTS_FILE = Object.freeze({
+  path: fileURLToPath(
+    new URL("../../../src/crypto-price-fetchers-tests.gs", import.meta.url),
+  ),
+  help: false,
 });
 
 /** The help section of DEX Screener's functions. */
@@ -245,8 +275,9 @@ async function askDexScreener(run) {
 
 /**
  * The parts of the file, with their text, in the order they run: the
- * menu, the libraries the scripts read, the scripts' files, and DEX
- * Screener's part.
+ * menu, its Settings dialog and the dialog's page, the libraries the
+ * scripts read, the scripts' files, the test to run in Apps Script, and
+ * DEX Screener's part.
  *
  * @param {Object} run - The run (`runBuild`)
  * @param {?{text: string}} dexScreener - DEX Screener's part, or null for none
@@ -261,8 +292,11 @@ function partsOf(run, dexScreener, libraries) {
   });
   const parts = [
     fileOf(MENU_FILE),
+    fileOf(SETTINGS_FILE),
+    fileOf(SETTINGS_PAGE_FILE),
     ...libraries,
     ...run.scripts.flatMap((spec) => spec.files).map(fileOf),
+    fileOf(TESTS_FILE),
   ];
   if (dexScreener !== null) {
     const { repo, commit } = run.dexScreenerVersion;

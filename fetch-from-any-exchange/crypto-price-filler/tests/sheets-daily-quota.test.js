@@ -154,14 +154,14 @@ describe("dexToolsGetTokenPrice and dexToolsGetTokenFDV, when Apps Script refuse
     expect(asked).toEqual([]);
   });
 
-  it("say that the cell runs again by itself while the menu's Retry busy cells by itself is on", () => {
+  it("name Clean up errors even where the timer of earlier builds left its script property on", () => {
     const { script } = load(MENU_AND_DEXTOOLS_SCRIPTS);
     script.PropertiesService.getScriptProperties().setProperty(
       "retryBusyCells",
       "on",
     );
     expect(script.dexToolsGetTokenPrice("ether", TOKEN)).toBe(
-      "⌛ Daily request quota used up: retrying by itself",
+      "⌛ Daily request quota used up: Clean up errors later",
     );
   });
 

@@ -7,15 +7,14 @@
  * The repo's build step, `npm run build apps-script` (npm is the package
  * manager of Node, the program that runs JavaScript outside a browser),
  * joins it with
- * getPriceOfAnyCryptoAtAnyTime.gs, getPriceOfAnyCryptoAtAnyTime-requests.gs
- * and getPriceOfAnyCryptoAtAnyTime-tests.gs into the one file pasted into a
- * spreadsheet's project in Apps Script, Google's platform for scripts that
+ * getPriceOfAnyCryptoAtAnyTime.gs and getPriceOfAnyCryptoAtAnyTime-requests.gs
+ * into the one file pasted into a spreadsheet's project in Apps Script, Google's platform for scripts that
  * run inside its apps, such as Google Sheets, its spreadsheet app. These
  * functions read
  * CONFIG and the cache declared there, and send their requests through the
  * requests of getPriceOfAnyCryptoAtAnyTime-requests.gs (fetchWithRetries),
  * and getCryptoPrice calls them. The
- * script is in four files to keep each under the 500 lines of code; its header,
+ * script is in three files to keep each under the 500 lines of code; its header,
  * in getPriceOfAnyCryptoAtAnyTime.gs, says what it does.
  *
  * Each source takes the time as UTC milliseconds and a target, "average",

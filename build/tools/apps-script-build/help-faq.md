@@ -21,38 +21,43 @@ each item of the menu does. The questions below are the ones it leaves.
 Choose Crypto Price Fetchers > Clean up errors, which runs the cell
 again. The cell got no price this time: other cells kept the script busy,
 a service refused the request as one too many, or a request got no answer
-in time, or, for a past price, failed with a server error. Retry busy cells by itself is off, so the cell does not run again
-by itself.
+in time, or, for a past price, failed with a server error. Only Refresh
+on Open and Auto-refresh run a cell again by themselves, and only a cell
+that asks for a price now.
 
-### Can the busy cells run again by themselves?
+### Can the prices refresh by themselves?
 
-Yes, once you have approved what the script may do (see How To Get
-Started). The menu then shows "Retry busy cells by itself is 🟢 ON (turn
-off)": every 5 minutes, each cell that shows a busy message or `#ERROR!`
-runs again, with no one choosing anything. A cell that shows the daily
-quota's message runs again once the quota's hour is over. Choose the item
-to turn the timer off; it then reads "Retry busy cells by itself is 🔴 OFF
-(turn on)".
+Yes, as Crypto Price Fetchers > ⚙️ Settings sets. Refresh on Open, on as
+shipped, refreshes the prices now as the spreadsheet opens, when they are
+12 hours old or more. Auto-refresh, off as shipped, refreshes them on a
+timer. Each runs again every cell that asks for a price now, busy ones
+among them.
 
-### A cell shows `⌛ Busy: retrying by itself`. What do I do?
+Apps Script's daily quota is small: more than fifty coins every five
+minutes uses it up. So keep the ages and intervals long for a sheet of
+many coins.
 
-Nothing: the timer runs the cell again within 5 minutes, save in the hour
-after Apps Script refuses a request for its daily quota, when it runs no
-cell. To run the cell sooner, choose Clean up errors.
+### A price now failed. Can my sums still use a price?
+
+Yes. In ⚙️ Settings, check Last Good Price, then choose its tab and its
+column, J as shipped. Each refresh keeps each row's last good price
+there. Then use `=useBestPrice(H2, J2)` in place of the price now: it
+gives the last good price whenever the price now is a message or 0. For
+`#ERROR!`, wrap the price now in `IFERROR`, as the User Manual's Best
+price says.
 
 ### A cell shows `⌛ Daily request quota used up: …`. What do I do?
 
 Wait an hour. Apps Script refused a request with its error for the daily
 quota of requests, so for an hour no cell sends a request, though a cell
 still gives a price the script keeps for it. After the hour, a cell asks
-again, and a new refusal starts another hour. While Retry busy cells by
-itself is on, the cell then runs again by itself; else choose Clean up
-errors.
+again, and a new refusal starts another hour. Once the hour is over,
+choose Clean up errors, which runs the cell again.
 
-### A cell shows `⌛ Rate limit / busy – retry soon` or `Rate limit busy - retry later`
+### A cell shows `⌛ Rate limit / busy – retry soon`, `Rate limit busy - retry later`, or a message that ends in `retrying by itself`
 
-Those are the busy messages of an earlier version of the script. Choose
-Clean up errors: it runs those cells again too.
+Those are the messages of earlier versions of the script. Choose Clean
+up errors: it runs those cells again too.
 
 ### A cell shows `#ERROR!`
 
@@ -64,9 +69,9 @@ has run again.
 
 The request for a price now got no answer, the service failed, with a
 status of 500 or above, or its answer could not be read. The cell asks again the next time it runs: choose Refresh. To
-see what DexTools answered, open Extensions > Apps Script, choose
-`testDexToolsVerbose` in the list of functions at the top, and click Run:
-the log shows each request and its answer.
+see what the services answer, open Extensions > Apps Script, choose
+`test` in the list of functions at the top, and click Run: the log shows
+what each of its calls gave.
 
 ### A price now shows 0
 

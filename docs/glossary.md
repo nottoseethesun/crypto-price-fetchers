@@ -45,7 +45,9 @@ is introduced in the doc that is its home, which
   platform for scripts that run inside its apps. A spreadsheet's Apps
   Script project holds its scripts, and runs every script file of it in
   one global scope, as if the files were one. A **Sheets script** is a
-  file of Apps Script in this repo, ending in `.gs`.
+  file of Apps Script in this repo, ending in `.gs`. A **trigger** is a setting of an Apps Script project that
+  runs one of its functions by itself, as the spreadsheet opens or at set
+  times.
 - **Homebrew**: a package manager of macOS and Linux. **apt**: the package
   manager of Debian and Ubuntu.
 - **LTS** (long-term support): Node's name for the even-numbered major
@@ -81,6 +83,9 @@ Each is an outside party's npm package.
   files. **husky**: runs scripts at git's hooks.
 - **vitest**: a test runner, which crypto-price-filler's tests run on.
   The other tests run on Node's own test runner, `node --test`.
+- **jsdom**: a web page held in memory, as a browser holds one, with the
+  page's own scripts run. The tests run the Sheets script's Settings
+  dialog in it.
 
 ## Services the Tools Ask
 

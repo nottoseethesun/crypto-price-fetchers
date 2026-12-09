@@ -1,13 +1,14 @@
 /**
  * A spreadsheet held in memory, standing in for Apps Script's
- * `SpreadsheetApp` and `HtmlService`, for the tests of the menu items a
- * Sheets script adds.
+ * `SpreadsheetApp`, `HtmlService` and `ScriptApp`, for the tests of the
+ * menu items a Sheets script adds and of its Settings dialog.
  * @module test/helpers/stand-in-spreadsheet
  *
  * What: `standInSpreadsheet` builds tabs of cells from rows a test
  * describes, and gives the two services, to hand a Sheets script with the
  * runner's others, with a record of what the script did: each formula
- * written, each flush, each message shown, each menu and dialog.
+ * written, each flush, each message shown, each menu and dialog, and the
+ * project's triggers.
  *
  * How it stands in for Sheets:
  *
@@ -29,6 +30,10 @@
  *   test can change other cells mid-run, as a person sorting the tab
  *   would.
  * - `getUi().alert` answers with the button the test names (`answer`).
+ * - A dialog is recorded with its page, its title and whether it is modal.
+ * - A trigger is recorded with the function it runs and its kind: `open`,
+ *   for the spreadsheet's opening, or `timer`, with its interval in
+ *   minutes.
  */
 
 /**
@@ -85,7 +90,7 @@ function cellOf(text) {
  * @param {string} [options.activeTab] - The tab the person is on; the first when absent
  * @param {string} [options.answer="YES"] - The button `alert` answers with
  * @param {function({tab: string, a1: string, formula: string}, Object): void} [options.onSetFormula] - Called after each formula written, with the spreadsheet's `cellAt`
- * @returns {Object} The services (`SpreadsheetApp`, `HtmlService`) and what the script did
+ * @returns {Object} The services (`SpreadsheetApp`, `HtmlService`, `ScriptApp`) and what the script did
  */
 export function standInSpreadsheet({
   tabs,
@@ -204,6 +209,32 @@ export function standInSpreadsheet({
   };
 
   /**
+   * A block of cells, whose formulas and values can be read, as a whole,
+   * without growing the tab.
+   *
+   * @param {string} tab - The tab's name
+   * @param {number} row - Its first row, from 1
+   * @param {number} column - Its first column, from 1
+   * @param {number} height - How many rows it holds
+   * @param {number} width - How many columns it holds
+   * @returns {Object} The range
+   */
+  const blockRange = (tab, row, column, height, width) => {
+    const read = (field) =>
+      Array.from({ length: height }, (_, r) =>
+        Array.from(
+          { length: width },
+          (_, c) =>
+            (grid.get(tab)[row - 1 + r]?.[column - 1 + c] ?? cellOf(""))[field],
+        ),
+      );
+    return {
+      getFormulas: () => read("formula"),
+      getValues: () => read("value"),
+    };
+  };
+
+  /**
    * A tab, with the methods of Apps Script's sheet that the scripts call.
    *
    * @param {string} tab - The tab's name
@@ -211,7 +242,10 @@ export function standInSpreadsheet({
    */
   const sheetOf = (tab) => ({
     getName: () => tab,
-    getRange: (row, column) => cellRange(tab, row, column),
+    getRange: (row, column, height, width) =>
+      height === undefined
+        ? cellRange(tab, row, column)
+        : blockRange(tab, row, column, height, width ?? 1),
     getDataRange: () => {
       const rows = grid.get(tab);
       const width = Math.max(1, ...rows.map((cells) => cells.length));
@@ -227,6 +261,7 @@ export function standInSpreadsheet({
         getRow: () => 1,
         getColumn: () => 1,
         getFormulas: () => read("formula"),
+        getValues: () => read("value"),
         getDisplayValues: () => read("display"),
       };
     },
@@ -235,12 +270,34 @@ export function standInSpreadsheet({
   const sheets = [...grid.keys()].map(sheetOf);
   const spreadsheet = {
     getSheets: () => sheets,
+    getSheetByName: (name) =>
+      sheets.find((sheet) => sheet.getName() === name) ?? null,
     getActiveSheet: () =>
       sheets.find(
         (sheet) => sheet.getName() === (activeTab ?? sheets[0].getName()),
       ),
     toast: (message, title, seconds) =>
       record.toasts.push({ message, title, seconds }),
+  };
+
+  /**
+   * Records a dialog, or refuses it while dialogs are refused.
+   *
+   * @param {Object} output - The page (`HtmlService.createHtmlOutput`)
+   * @param {string} title - The dialog's title
+   * @param {string} method - The method that shows it
+   * @returns {void}
+   */
+  const showDialog = (output, title, method) => {
+    if (record.dialogsRefused) {
+      throw new Error(`You do not have permission to call ${method}`);
+    }
+    record.dialogs.push({
+      html: output.getContent(),
+      title,
+      output,
+      modal: method === "showModalDialog",
+    });
   };
 
   const ui = {
@@ -267,14 +324,10 @@ export function standInSpreadsheet({
       };
       return builder;
     },
-    showModelessDialog: (output, title) => {
-      if (record.dialogsRefused) {
-        throw new Error(
-          "You do not have permission to call showModelessDialog",
-        );
-      }
-      record.dialogs.push({ html: output.getContent(), title, output });
-    },
+    showModelessDialog: (output, title) =>
+      showDialog(output, title, "showModelessDialog"),
+    showModalDialog: (output, title) =>
+      showDialog(output, title, "showModalDialog"),
   };
 
   const SpreadsheetApp = {
@@ -315,7 +368,7 @@ export function standInSpreadsheet({
     },
   };
 
-  /** The project's timers: each one's function and how often it runs. */
+  /** The project's triggers: each one's function, its kind, and a timer's minutes. */
   record.triggers = [];
   /** Set to true by a test, a dialog is refused, as before the script is approved. */
   record.dialogsRefused = false;
@@ -324,21 +377,31 @@ export function standInSpreadsheet({
     deleteTrigger: (trigger) => {
       record.triggers.splice(record.triggers.indexOf(trigger), 1);
     },
-    newTrigger: (functionName) => ({
-      timeBased: () => ({
-        everyMinutes: (minutes) => ({
-          create: () => {
-            const trigger = {
-              functionName,
-              minutes,
-              getHandlerFunction: () => functionName,
-            };
-            record.triggers.push(trigger);
-            return trigger;
-          },
+    newTrigger: (functionName) => {
+      const made = (fields) => ({
+        create: () => {
+          const trigger = {
+            functionName,
+            ...fields,
+            getHandlerFunction: () => functionName,
+          };
+          record.triggers.push(trigger);
+          return trigger;
+        },
+      });
+      return {
+        timeBased: () => ({
+          everyMinutes: (minutes) => made({ kind: "timer", minutes }),
+          everyHours: (hours) => made({ kind: "timer", minutes: hours * 60 }),
         }),
-      }),
-    }),
+        forSpreadsheet: (target) => {
+          if (target !== spreadsheet) {
+            throw new Error("A trigger names another spreadsheet");
+          }
+          return { onOpen: () => made({ kind: "open" }) };
+        },
+      };
+    },
   };
 
   return {

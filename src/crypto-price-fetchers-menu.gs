@@ -13,9 +13,10 @@
  *   the spreadsheet opens, and what its items do. They run the price cells
  *   again, clear cells stuck on #ERROR!, a busy message or the daily
  *   quota's message, freeze
- *   historical prices, keep a timer that runs busy cells again, and show
- *   the User Manual, a page the build makes from the help section below and
- *   those of the other scripts' headers, and Help, a page of questions and
+ *   historical prices, and show the Settings dialog, which the file's
+ *   second part, `crypto-price-fetchers-settings.gs`, holds; the User
+ *   Manual, a page the build makes from the help section below and those
+ *   of the other scripts' headers; and Help, a page of questions and
  *   answers.
  *
  * <!-- HELP START -->
@@ -48,18 +49,19 @@
  *   for the seconds the cell's fourth argument gives, and gives it again
  *   when asked within that time; a 0 or a message is asked for again. So a
  *   refreshed price-now cell shows a value at most that old. Cells that call `getCryptoPrice` are left as they are.
+ *   A run cut short by Google's time for one run is continued, from the
+ *   first cell it left to the last, by the next Refresh. The Refresh after
+ *   that starts at the first cell.
  * - Refresh & freeze historical prices (this tab): on the tab you are on,
  *   runs again each cell that calls `getCryptoPrice`, then replaces each
  *   formula that gave a number with that number. A cell that gave a
  *   message or an error keeps its formula. Refresh & freeze, under Past
  *   prices, says when a tab is ready for it.
- * - Retry busy cells by itself is 🟢 ON (turn off), or 🔴 OFF (turn on):
- *   says whether its timer is on; choose it to change that. While the timer
- *   is on, every 5 minutes it does what Clean up errors does, and a busy
- *   cell shows `⌛ Busy: retrying by itself` until then. In the hour after
- *   Apps Script refuses a request for its daily quota, the timer runs no
- *   cell. The timer goes on by itself the first time you choose any item,
- *   once you have approved what the script may do.
+ * - ⚙️ Settings: shows the settings, each as it is now: Refresh on Open
+ *   and Auto-refresh, which refresh the prices now by themselves, and Last
+ *   Good Price, which keeps each row's last good price for useBestPrice
+ *   (each below). Change one, then choose Save, which keeps them and says
+ *   at the bottom right what is on; Cancel leaves them as they were.
  * - User Manual: shows this page.
  * - How To Get Started: shows what to do once for a spreadsheet. Until it
  *   has been shown once, the spreadsheet shows it, or a message that names
@@ -88,16 +90,22 @@
  *     own constants, `DEXTOOLS_BUSY_MESSAGES`, `EXCHANGE_BUSY_MESSAGES`,
  *     `DEXTOOLS_QUOTA_MESSAGES` and `EXCHANGE_QUOTA_MESSAGES`, which the built
  *     file declares after this part, so they are read when the item runs
- *     (`stuckDisplays_`), never as this file loads, with the two a cell
- *     of an earlier build can still show (`EARLIER_BUSY_MESSAGES`).
- *   - Retry busy cells by itself keeps a timer, a time-driven trigger of
- *     the project, that runs `retryBusyCells` every `RETRY_EVERY_MINUTES`:
- *     what Clean up errors does, with its message in the log only, save
- *     while the price scripts keep Apps Script's refusal for its daily
- *     quota of requests (`EXCHANGE_QUOTA_CACHE_KEY`, in the script cache):
- *     the timer then runs no cell until the refusal is no longer kept. While the
- *     timer is on, the script property `RETRY_PROPERTY` is "on", which the
- *     price scripts read to choose their busy and quota messages.
+ *     (`stuckDisplays_`), never as this file loads, with those a cell of an
+ *     earlier build can still show (`EARLIER_BUSY_MESSAGES`).
+ *   - Every item first calls `syncTriggers_`, of the settings' file, which
+ *     makes the triggers of the person who runs the item follow the
+ *     settings where a trigger can be made; ⚙️ Settings then shows the
+ *     dialog.
+ *   - Every run ends with the settings' `lastGoodPriceNote_`, which keeps
+ *     the last good prices while Last Good Price is on, and whose note the
+ *     message adds.
+ *   - Refresh runs through `refreshPrices_`, as Refresh on Open and
+ *     Auto-refresh do. A run cut short keeps where it stopped
+ *     (`REFRESH_RESUME_PROPERTY`), and the next run takes only the cells
+ *     from there to the last. Once a round has reached the last cell, it
+ *     keeps the time the round began in the script property
+ *     `REFRESHED_PROPERTY`: the prices' age, which Refresh on Open and
+ *     Auto-refresh read; the next run starts at the first cell.
  *   - A cell runs again when its formula is broken and put back
  *     (`rerunInBlocks_`), in blocks of `MENU_CONFIG.BLOCK_SIZE`. Before each
  *     write, the cell's formula is read again, so a cell that changed, as
@@ -127,9 +135,9 @@
  * NODE
  *
  *   No Node version of the scripts loads this file, since nothing here
- *   gives a price. The repo's tests load it, with the scripts whose busy
- *   and daily quota messages it reads, against a stand-in of the spreadsheet
- *   (`test/helpers/stand-in-spreadsheet.js`).
+ *   gives a price. The repo's tests load it, with the settings' file and the
+ *   scripts whose busy and daily quota messages it reads, against a
+ *   stand-in of the spreadsheet (`test/helpers/stand-in-spreadsheet.js`).
  *
  * PROJECT & LICENSE INFORMATION
  *
@@ -137,10 +145,10 @@
  *   the Apache 2.0 License. Use at your own risk.
  */
 
-// Declared in crypto-price-fetchers.gs and
-// getPriceOfAnyCryptoAtAnyTime-requests.gs, which the built file holds
+// Declared in crypto-price-fetchers-settings.gs, crypto-price-fetchers.gs
+// and getPriceOfAnyCryptoAtAnyTime-requests.gs, which the built file holds
 // after this part:
-/* global DEXTOOLS_BUSY_MESSAGES, EXCHANGE_BUSY_MESSAGES, DEXTOOLS_QUOTA_MESSAGES, EXCHANGE_QUOTA_MESSAGES, EXCHANGE_QUOTA_CACHE_KEY */
+/* global syncTriggers_, lastGoodPriceNote_, DEXTOOLS_BUSY_MESSAGES, EXCHANGE_BUSY_MESSAGES, DEXTOOLS_QUOTA_MESSAGES, EXCHANGE_QUOTA_MESSAGES */
 
 /* ─────────────────────────────────────────────────────────────────────────────
    SETTINGS
@@ -191,17 +199,18 @@ const USER_MANUAL_PAGE = { HTML: UNBUILT_PAGE_HTML };
 const HELP_PAGE = { HTML: UNBUILT_PAGE_HTML };
 
 /**
- * The script property that is "on" while the timer of Retry busy cells by
- * itself is on. The price scripts read it to choose their busy and daily
- * quota messages.
+ * The script property that holds when the last round of refreshes that
+ * reached every cell began, in milliseconds since 1970: the prices' age,
+ * which Refresh on Open and Auto-refresh read.
  */
-const RETRY_PROPERTY = "retryBusyCells";
+const REFRESHED_PROPERTY = "pricesRefreshedAt";
 
-/** What the menu's item of Retry busy cells by itself reads, by whether its timer is on. */
-const RETRY_ITEM = Object.freeze({
-  ON: "Retry busy cells by itself is 🟢 ON (turn off)",
-  OFF: "Retry busy cells by itself is 🔴 OFF (turn on)",
-});
+/**
+ * The script property that holds, as JSON, where the last refresh cut
+ * short stopped: the key of the first cell it left (`cellKey_`), and when
+ * the round of runs it is part of began.
+ */
+const REFRESH_RESUME_PROPERTY = "pricesRefreshResume";
 
 /**
  * The page the How To Get Started item shows. The build sets `HTML` from
@@ -214,16 +223,15 @@ const GET_STARTED_PAGE = { HTML: UNBUILT_PAGE_HTML };
 /** The script property that is "yes" once How To Get Started has been shown. */
 const GET_STARTED_PROPERTY = "getStartedShown";
 
-/** How often the timer of Retry busy cells by itself runs, in minutes. */
-const RETRY_EVERY_MINUTES = 5;
-
-/** The function the timer runs. */
-const RETRY_FUNCTION = "retryBusyCells";
-
-/** The busy messages a cell of an earlier build can still show. */
+/**
+ * The busy and daily quota messages a cell of an earlier build can still
+ * show: the last two from the builds whose timer retried busy cells.
+ */
 const EARLIER_BUSY_MESSAGES = Object.freeze([
   "⌛ Rate limit / busy – retry soon",
   "Rate limit busy - retry later",
+  "⌛ Busy: retrying by itself",
+  "⌛ Daily request quota used up: retrying by itself",
 ]);
 
 /** A call of a function that gives a current value. */
@@ -265,15 +273,12 @@ function onOpen() {
 }
 
 /**
- * Builds the menu. The item of Retry busy cells by itself says whether its
- * timer is on.
+ * Builds the menu: the items that run cells again, then ⚙️ Settings, last
+ * before the pages, then the pages.
  *
  * @return {void}
  */
 function buildMenu_() {
-  const retrying =
-    PropertiesService.getScriptProperties().getProperty(RETRY_PROPERTY) ===
-    "on";
   SpreadsheetApp.getUi()
     .createMenu("Crypto Price Fetchers")
     .addItem("Clean up errors", "cleanUpErrors")
@@ -282,7 +287,7 @@ function buildMenu_() {
       "Refresh & freeze historical prices (this tab)",
       "freezeHistoricalPrices",
     )
-    .addItem(retrying ? RETRY_ITEM.ON : RETRY_ITEM.OFF, "toggleRetryBusyCells")
+    .addItem("⚙️ Settings", "showCryptoPriceFetchersSettings")
     .addSeparator()
     .addItem("User Manual", "showCryptoPriceFetchersUserManual")
     .addItem("How To Get Started", "showCryptoPriceFetchersGetStarted")
@@ -322,7 +327,7 @@ function showGetStartedOnce_() {
  * @return {void}
  */
 function showCryptoPriceFetchersUserManual() {
-  startRetryTimerOnce_();
+  syncTriggers_();
   showPage_(USER_MANUAL_PAGE.HTML, "Crypto Price Fetchers – User Manual");
 }
 
@@ -333,7 +338,7 @@ function showCryptoPriceFetchersUserManual() {
  * @return {void}
  */
 function showCryptoPriceFetchersGetStarted() {
-  startRetryTimerOnce_();
+  syncTriggers_();
   showPage_(
     GET_STARTED_PAGE.HTML,
     "Crypto Price Fetchers – How To Get Started",
@@ -350,7 +355,7 @@ function showCryptoPriceFetchersGetStarted() {
  * @return {void}
  */
 function showCryptoPriceFetchersHelp() {
-  startRetryTimerOnce_();
+  syncTriggers_();
   showPage_(HELP_PAGE.HTML, "Crypto Price Fetchers – Help");
 }
 
@@ -367,91 +372,6 @@ function showPage_(html, title) {
 }
 
 /**
- * The Retry busy cells by itself item: turns its timer on, or off when it
- * is on, and says which, in the item itself and in a message.
- *
- * @return {void}
- */
-function toggleRetryBusyCells() {
-  const on =
-    PropertiesService.getScriptProperties().getProperty(RETRY_PROPERTY) !==
-    "on";
-  setRetryTimer_(on);
-  buildMenu_();
-  SpreadsheetApp.getActiveSpreadsheet().toast(
-    on
-      ? `On. Every ${RETRY_EVERY_MINUTES} minutes, each cell that shows a busy message, the daily quota's message or #ERROR! runs again; no cell runs in the hour after Apps Script's refusal for its daily quota.`
-      : "Off. A busy cell waits for Clean up errors.",
-    "Retry busy cells by itself",
-    10,
-  );
-}
-
-/**
- * Sets the timer of Retry busy cells by itself: removes the one there is,
- * makes one when it is to be on, and keeps which in `RETRY_PROPERTY`.
- *
- * @param {boolean} on - Whether the timer is to be on
- * @return {void}
- */
-function setRetryTimer_(on) {
-  ScriptApp.getProjectTriggers()
-    .filter((trigger) => trigger.getHandlerFunction() === RETRY_FUNCTION)
-    .forEach((trigger) => ScriptApp.deleteTrigger(trigger));
-  if (on) {
-    ScriptApp.newTrigger(RETRY_FUNCTION)
-      .timeBased()
-      .everyMinutes(RETRY_EVERY_MINUTES)
-      .create();
-  }
-  PropertiesService.getScriptProperties().setProperty(
-    RETRY_PROPERTY,
-    on ? "on" : "off",
-  );
-}
-
-/**
- * Turns the timer of Retry busy cells by itself on the first time a menu
- * item runs, unless it has been turned on or off before, and builds the
- * menu again so its item says so. Where a timer cannot be made, as when
- * the spreadsheet opens, it does nothing, and a later item does it.
- *
- * @return {void}
- */
-function startRetryTimerOnce_() {
-  try {
-    const state =
-      PropertiesService.getScriptProperties().getProperty(RETRY_PROPERTY);
-    if (state === "on" || state === "off") return;
-    setRetryTimer_(true);
-    buildMenu_();
-  } catch {
-    // No timer can be made here: a later item makes it
-  }
-}
-
-/**
- * What the timer of Retry busy cells by itself runs: what Clean up errors
- * does, with its message in the log only; nothing while the price scripts
- * keep Apps Script's refusal for its daily quota.
- *
- * @return {void}
- */
-function retryBusyCells() {
-  if (CacheService.getScriptCache().get(EXCHANGE_QUOTA_CACHE_KEY) !== null) {
-    console.log(
-      "Retry busy cells by itself: the price scripts keep Apps Script's refusal for its daily quota, so no cell runs again this time",
-    );
-    return;
-  }
-  const sheets = SpreadsheetApp.getActiveSpreadsheet().getSheets();
-  const stuck = stuckDisplays_();
-  runItem_(null, "Retry busy cells by itself", sheets, () =>
-    findCalls_(sheets, PRICE_CALLS.any, stuck),
-  );
-}
-
-/**
  * The Clean up errors item: runs again every cell, in every tab, that
  * calls one of the price functions and shows #ERROR!, a busy message or
  * the daily quota's message.
@@ -459,7 +379,7 @@ function retryBusyCells() {
  * @return {void}
  */
 function cleanUpErrors() {
-  startRetryTimerOnce_();
+  syncTriggers_();
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   const sheets = spreadsheet.getSheets();
   const stuck = stuckDisplays_();
@@ -475,12 +395,79 @@ function cleanUpErrors() {
  * @return {void}
  */
 function refreshCurrentPrices() {
-  startRetryTimerOnce_();
-  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-  const sheets = spreadsheet.getSheets();
-  runItem_(spreadsheet, "Refresh", sheets, () =>
-    findCalls_(sheets, PRICE_CALLS.current, null),
-  );
+  syncTriggers_();
+  refreshPrices_(SpreadsheetApp.getActiveSpreadsheet(), "Refresh");
+}
+
+/**
+ * Runs again every cell, in every tab, that calls a current-value
+ * function, for Refresh, Refresh on Open and Auto-refresh. After a run cut
+ * short, the next run takes only the cells from the first one it left
+ * (`REFRESH_RESUME_PROPERTY`) to the last. Once a round of runs has
+ * reached the last cell, it keeps the time the round began
+ * (`REFRESHED_PROPERTY`): the prices' age; the next run starts at the
+ * first cell.
+ *
+ * @param {?Object} spreadsheet - The spreadsheet to show the message in, or null to write it in the log only
+ * @param {string} title - What runs it, for the message
+ * @return {void}
+ */
+function refreshPrices_(spreadsheet, title) {
+  const startedAt = Date.now();
+  const properties = PropertiesService.getScriptProperties();
+  const round = refreshRound_(properties);
+  const sheets = SpreadsheetApp.getActiveSpreadsheet().getSheets();
+  let resumed = false;
+  const run = runItem_(spreadsheet, title, sheets, () => {
+    const cells = findCalls_(sheets, PRICE_CALLS.current, null);
+    const at =
+      round === null
+        ? -1
+        : cells.findIndex((cell) => cellKey_(cell) === round.at);
+    if (at < 0) return cells;
+    resumed = true;
+    return cells.slice(at);
+  });
+  const since = resumed ? round.since : startedAt;
+  if (run.left.length > 0) {
+    properties.setProperty(
+      REFRESH_RESUME_PROPERTY,
+      JSON.stringify({ at: cellKey_(run.left[0]), since }),
+    );
+    return;
+  }
+  properties.deleteProperty(REFRESH_RESUME_PROPERTY);
+  properties.setProperty(REFRESHED_PROPERTY, String(since));
+}
+
+/**
+ * Where the last refresh cut short stopped, as `REFRESH_RESUME_PROPERTY`
+ * holds it.
+ *
+ * @param {Object} properties - The script's properties
+ * @return {?{at: string, since: number}} The first cell left, and when its round began; null when no refresh was cut short, or what is kept cannot be read
+ */
+function refreshRound_(properties) {
+  const text = properties.getProperty(REFRESH_RESUME_PROPERTY);
+  if (text === null) return null;
+  try {
+    const round = JSON.parse(text);
+    const readable =
+      typeof round?.at === "string" && Number.isFinite(round.since);
+    return readable ? round : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A cell's key: its tab, row and column.
+ *
+ * @param {CallCell} cell - The cell
+ * @return {string} Such as "Prices!2:3"
+ */
+function cellKey_(cell) {
+  return `${cell.sheet.getName()}!${cell.row}:${cell.column}`;
 }
 
 /**
@@ -491,7 +478,7 @@ function refreshCurrentPrices() {
  * @return {void}
  */
 function freezeHistoricalPrices() {
-  startRetryTimerOnce_();
+  syncTriggers_();
   const ui = SpreadsheetApp.getUi();
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = spreadsheet.getActiveSheet();
@@ -564,14 +551,15 @@ function stuckDisplays_() {
 /**
  * Runs one item: puts back broken formulas left behind, finds the cells,
  * runs them again, a block at a time with the item's step after each, puts
- * back any broken formula left again, and reports.
+ * back any broken formula left again, keeps the last good prices, and
+ * reports.
  *
  * @param {?Object} spreadsheet - The spreadsheet to show the message in, or null to write it in the log only
  * @param {string} title - The item's name, for the message
  * @param {Object[]} sheets - The tabs it works on
  * @param {function(): CallCell[]} find - Finds the cells to run again
  * @param {BlockStep} [step] - What it does after each block
- * @return {void}
+ * @return {RunResult} What the run did
  */
 function runItem_(spreadsheet, title, sheets, find, step) {
   const startedAt = Date.now();
@@ -580,7 +568,10 @@ function runItem_(spreadsheet, title, sheets, find, step) {
   const run = rerunInBlocks_(find(), startedAt, eachBlock);
   const repaired = repairedBefore + restoreLeftovers_(sheets);
   const notes = step === undefined ? [] : step.notes(run.outcomes);
+  const kept = lastGoodPriceNote_();
+  if (kept !== null) notes.push(kept);
   report_(spreadsheet, title, run, notes, repaired);
+  return run;
 }
 
 /**

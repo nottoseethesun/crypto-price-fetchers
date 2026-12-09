@@ -45,8 +45,8 @@ loads the two together.
 - It reads the formulas of every tab, and writes back only those that
   change; no other cell is written.
 - Each changed cell runs again, and asks the services anew, so for a while
-  some cells may show a busy message, which the menu's Retry busy cells by
-  itself runs again.
+  some cells may show a busy message, which the menu's Clean up errors
+  runs again.
 
 ## Going Back
 

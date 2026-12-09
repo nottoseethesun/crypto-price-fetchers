@@ -31,11 +31,24 @@ import {
 } from "./helpers/apps-script-build-run.js";
 import { removeTempFolders } from "./helpers/temp-folders.js";
 
-/** The menu, the built file's first part. */
-const MENU_SOURCE = fs.readFileSync(
-  new URL("../src/crypto-price-fetchers-menu.gs", import.meta.url),
-  "utf8",
-);
+/**
+ * The text of one of this repo's files.
+ *
+ * @param {string} file - Its path, from this folder
+ * @returns {string} Its text
+ */
+const sourceOf = (file) =>
+  fs.readFileSync(new URL(file, import.meta.url), "utf8");
+
+/** The menu, its Settings dialog and the dialog's page, the built file's first three parts. */
+const MENU_SOURCES = [
+  sourceOf("../src/crypto-price-fetchers-menu.gs"),
+  sourceOf("../src/crypto-price-fetchers-settings.gs"),
+  sourceOf("../src/crypto-price-fetchers-settings-page.gs"),
+];
+
+/** The test to run in Apps Script, which the build joins after the scripts' files. */
+const TESTS_SOURCE = sourceOf("../src/crypto-price-fetchers-tests.gs");
 
 /** The committed text of each script file the build joins after the menu, in its order. */
 const COMMITTED = APPS_SCRIPTS.flatMap((spec) => spec.files).map((file) =>
@@ -132,15 +145,18 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     );
     assert.match(file, /Built on 2026-11-20 \(UTC\)/);
     assertInOrder(file, [
-      MENU_SOURCE,
+      ...MENU_SOURCES,
       ...COMMITTED,
+      TESTS_SOURCE,
       STAND_IN_DEX_SCREENER.text,
     ]);
     for (const name of [
       "src/crypto-price-fetchers-menu.gs",
+      "src/crypto-price-fetchers-settings.gs",
+      "src/crypto-price-fetchers-settings-page.gs",
       "crypto-price-fetchers/src/crypto-price-fetchers.gs",
       "crypto-price-fetchers/src/crypto-price-fetchers-current.gs",
-      "fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-tests.gs",
+      "src/crypto-price-fetchers-tests.gs",
       "ADDRESS_CHECKS: isEvmAddress, isSvmAddress, canonicalAddress, requestAddress of lib/address-styles.js, compiled with the packages it imports",
     ]) {
       assert.ok(file.includes(`\n// ${name}\n`), name);
@@ -191,7 +207,7 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
       "dexToolsGetTokenPrice",
       "getTokenCurrentPrice",
       "getCryptoPrice",
-      "testGetCryptoPrice",
+      "test",
       "DEX_SCREENER_PAIR_PROP",
     ]) {
       assert.equal(typeof context[name], "function", name);
@@ -370,7 +386,7 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     });
     assert.equal(result.exitCode, 0, result.output);
     const file = result.copies[0].text;
-    assertInOrder(file, [MENU_SOURCE, ...COMMITTED]);
+    assertInOrder(file, [...MENU_SOURCES, ...COMMITTED, TESTS_SOURCE]);
     const block = file.slice(file.lastIndexOf("// ---"));
     const set = block.split("\n").filter((line) => / = /.test(line));
     const laidWithoutKeys = {

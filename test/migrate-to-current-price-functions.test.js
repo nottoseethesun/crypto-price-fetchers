@@ -21,9 +21,11 @@ import { createAppsScriptServices } from "../apps-script-runner/apps-script-serv
 import { loadAppsScript } from "../apps-script-runner/load-apps-script.js";
 import { standInSpreadsheet } from "./helpers/stand-in-spreadsheet.js";
 
-/** The menu's and the price scripts' files, in the build's order, then the migration's. */
+/** The menu's three files and the price scripts', in the build's order, then the migration's. */
 const SCRIPT_FILES = [
   "../src/crypto-price-fetchers-menu.gs",
+  "../src/crypto-price-fetchers-settings.gs",
+  "../src/crypto-price-fetchers-settings-page.gs",
   "../crypto-price-fetchers/src/crypto-price-fetchers.gs",
   "../crypto-price-fetchers/src/crypto-price-fetchers-current.gs",
   "../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs",

@@ -20,19 +20,18 @@ will. Refresh then says at the bottom right what it did; if it says
 nothing, choose Refresh again.
 
 Until you approve, the menu's items do not work. One line of what Google
-lists says the script may run when you are not present: Retry busy cells
-by itself needs that, to run cells again on its timer.
+lists says the script may run when you are not present: Refresh on Open
+and Auto-refresh, which step 2 describes, need that, to run by themselves.
 
-### 2. Know that busy cells run again by themselves
+### 2. Know when the prices refresh by themselves
 
-Once Refresh has run, Retry busy cells by itself is on. Every 5 minutes,
-each cell that shows a busy message or `#ERROR!` runs again. A cell that
-shows the daily quota's message runs again once the quota's hour is
-over; during that hour, the timer runs no cell.
+Once Refresh has run, Refresh on Open is on. As the spreadsheet opens,
+it refreshes the prices now when they are 12 hours old or more.
+Auto-refresh, which refreshes them on a timer, is off.
 
-The menu's item says whether the timer is on: "Retry busy cells by
-itself is 🟢 ON (turn off)" or "Retry busy cells by itself is 🔴 OFF (turn
-on)". Choose the item to change it.
+To change either, choose Crypto Price Fetchers > ⚙️ Settings. Apps
+Script's daily quota is small, so refresh many coins seldom: the User
+Manual's Refresh on Open and Auto-refresh says why.
 
 ### 3. Read the User Manual
 

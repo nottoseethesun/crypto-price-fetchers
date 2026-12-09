@@ -11,14 +11,10 @@
  * The any-time script runs unchanged in the test's thread, through
  * `tests/helpers/sheets-script.js`, against a stand-in MEXC
  * (`test/helpers/stand-in-mexc.js`), a stand-in CoinGecko
- * and, for the waits, a script lock that is never free; and, with its
- * in-editor tests, as the build joins them, against a stand-in that throws
- * Apps Script's error for its daily quota on every request, with a
- * stand-in console that keeps each line the tests print.
+ * and, for the waits, a script lock that is never free.
  */
 
 import { describe, it, expect } from "vitest";
-import { fileURLToPath } from "url";
 import {
   CUSTOM_FUNCTION_LIMIT_MS,
   busyLockService,
@@ -451,71 +447,5 @@ describe("getCryptoPrice's token", () => {
       expect(script.getCryptoPrice(token, time, "UTC", "close", 0)).toBe(
         'Invalid token: give the coin\'s symbol as text, such as "btc"',
       );
-  });
-});
-
-describe("the any-time script's in-editor tests", () => {
-  /** The any-time script's files, with its in-editor tests, as the build joins them. */
-  const withEditorTests = [
-    ...SHEETS_SCRIPT_PATH,
-    fileURLToPath(
-      new URL(
-        "../../src/getPriceOfAnyCryptoAtAnyTime-tests.gs",
-        import.meta.url,
-      ),
-    ),
-  ];
-
-  /**
-   * Loads the scripts with their in-editor tests against a web that
-   * answers every request as `answer` does, keeping each line logged.
-   *
-   * @param {function(string): *} answer - The web's answer (`loadSheetsScript`)
-   * @returns {{script: Object, lines: string[]}} The loaded scripts, and the lines logged
-   */
-  function loadEditorTests(answer) {
-    const lines = [];
-    const script = loadSheetsScript(withEditorTests, answer, {
-      services: {
-        console: {
-          log: (line) => lines.push(String(line)),
-          warn: () => {},
-          error: () => {},
-        },
-      },
-    });
-    return { script, lines };
-  }
-
-  it("count a case as not checked, neither passed nor failed, when its call gets the busy message or the daily quota's, as when Apps Script refuses every request for its daily quota, and say so in each summary", () => {
-    const { script, lines } = loadEditorTests(() => {
-      throw new Error("Service invoked too many times for one day: urlfetch.");
-    });
-    script.test();
-    expect(lines).toContain(
-      "│ Summary: 1 passed, 0 failed, 8 not checked, of 9",
-    );
-    const unchecked = lines.indexOf(
-      "│ Not checked, as the services gave no answer:",
-    );
-    expect(lines.slice(unchecked)).toContain("│   - Invalid token");
-    expect(lines).not.toContain("│ Failed:");
-    expect(lines).toContain(
-      "  – CoinGecko under the lock: not checked in full, as the services gave no answer",
-    );
-    expect(lines).toContain(
-      "\nOverall: NONE FAILED, SOME NOT CHECKED: run test again later",
-    );
-  });
-
-  it("count the invalid token as failed when getCryptoPrice gives a message other than its own, the busy one and the daily quota's", () => {
-    const { script, lines } = loadEditorTests(() => null);
-    script.getCryptoPrice = () => "⚠️ API error – check logs";
-    expect(script.testGetCryptoPrice()).toBe("FAIL");
-    const failed = lines.indexOf("│ Failed:");
-    expect(lines.slice(failed)).toContain("│   - Invalid token");
-    expect(lines).toContain(
-      "│ Summary: 0 passed, 9 failed, 0 not checked, of 9",
-    );
   });
 });

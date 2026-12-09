@@ -61,9 +61,10 @@
  * What differs from the sheet: it runs on this computer, so there is no
  * daily cap on requests, though the script keeps the budget of 25 seconds
  * a call (CALL_BUDGET_MS). The cache lasts
- * while the script is open: one run of the command line. The sheet's menu,
- * which the build step adds from `crypto-price-fetchers-menu.gs`, is not
- * here. The script waits its 200 milliseconds before each lookup, as in
+ * while the script is open: one run of the command line. The sheet's menu
+ * and its Settings dialog, which the build step adds from
+ * `crypto-price-fetchers-menu.gs` and `crypto-price-fetchers-settings.gs`,
+ * are not here. The script waits its 200 milliseconds before each lookup, as in
  * the sheet.
  *
  * Fit: in `bin/end-user/`, the folder of the programs an end user runs;
@@ -94,8 +95,8 @@ import { endQuietlyWhenOutputCloses } from "../../lib/closed-output.js";
 import { KINDS } from "../../lib/settings-schema.js";
 
 /**
- * The Sheets script this runs: its three files the function needs, the
- * function's own first. The fourth, its in-sheet tests, is left out.
+ * The Sheets script this runs: its three files, the function's own
+ * first.
  */
 export const SHEETS_SCRIPT = [
   new URL(
@@ -224,12 +225,6 @@ export const CONFIG_SCHEMAS = Object.freeze({
   }),
 });
 
-/** The script's in-editor tests, which the sheet works without. */
-const SHEETS_TESTS = new URL(
-  "../../fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime-tests.gs",
-  import.meta.url,
-);
-
 /** The script's price sources, and its rule for the order to ask sources in, which `openCentralizedExchangeSources` returns. */
 const SOURCE_FUNCTIONS = Object.freeze([
   "getPriceFromMEXC",
@@ -275,9 +270,8 @@ export function keyConfig(apiKeys) {
 
 /**
  * What `npm run build apps-script` puts of this script in the one file it
- * gives for the sheet (`build/tools/apps-script-build/`): its four
- * files, the in-editor tests included, the first one's header holding a
- * help section, with the CoinGecko and CoinPaprika keys and the order of
+ * gives for the sheet (`build/tools/apps-script-build/`): its three
+ * files, the first one's header holding a help section, with the CoinGecko and CoinPaprika keys and the order of
  * priority for historical values set at the end of the built file as
  * `keyConfig` sets them here.
  */
@@ -288,7 +282,6 @@ export const APPS_SCRIPT_BUILD = Object.freeze({
     ...SHEETS_SCRIPT.slice(1).map((url) =>
       Object.freeze({ path: fileURLToPath(url) }),
     ),
-    Object.freeze({ path: fileURLToPath(SHEETS_TESTS) }),
   ]),
   services: Object.freeze(["coingecko", "coinpaprika"]),
   keyConfig,

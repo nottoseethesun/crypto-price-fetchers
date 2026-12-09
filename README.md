@@ -117,8 +117,8 @@ functions use, from `lib/address-styles.js`. The file holds:
   token list, asking them one at a time until one gives a number.
 - The any-time script,
   `fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs`,
-  with its requests in `-requests.gs`, its price sources in `-sources.gs`
-  and its in-editor tests in `-tests.gs`, gives a token's price at a past time, as recent as a
+  with its requests in `-requests.gs` and its price sources in `-sources.gs`,
+  gives a token's price at a past time, as recent as a
   minute ago: by default the average of the high and the low of a period
   around that time, or else its high, low or close. It asks MEXC, CoinGecko and CoinPaprika, in the
   order [The Order of the Sheet's Sources](docs/price-determination-rules.md#the-order-of-the-sheets-sources)
@@ -127,10 +127,17 @@ functions use, from `lib/address-styles.js`. The file holds:
 - `src/crypto-price-fetchers-menu.gs` adds the Crypto Price Fetchers menu
   to the spreadsheet. Its items run the price cells again, clear cells
   stuck on `#ERROR!`, a busy message or the daily quota's message, replace past prices' formulas
-  with their numbers, run busy cells again on a timer, and show three
+  with their numbers, and show the Settings dialog and three
   pages: the User Manual, how to use each function, made from the help
   section of each script's header; How To Get Started, what to do once
   for a spreadsheet; and Help, questions and answers.
+- `src/crypto-price-fetchers-settings.gs` holds the Settings dialog, whose
+  page is in `src/crypto-price-fetchers-settings-page.gs`. Its
+  settings refresh the prices now by themselves, as the spreadsheet opens
+  and on a timer, and keep each row's last good price for the cell
+  function `useBestPrice`.
+- `src/crypto-price-fetchers-tests.gs` holds `test`, the one test to run
+  in Apps Script ([The Sheets Test, in Apps Script](#the-sheets-test-in-apps-script)).
 
 Apps Script's daily quota limits the web requests one Google account
 sends. As of December 2026, a personal (gmail.com) account gets 20,000 a
@@ -234,7 +241,7 @@ encrypted with your password, once its service takes it.
 - [Test](#test)
   - [Lint](#lint)
   - [The Tests on Node](#the-tests-on-node)
-  - [The Sheets Tests, in Apps Script](#the-sheets-tests-in-apps-script)
+  - [The Sheets Test, in Apps Script](#the-sheets-test-in-apps-script)
   - [Optional: the Clipboard Tool, by Hand](#optional-the-clipboard-tool-by-hand)
 - [Private Key Security](#private-key-security)
 - [Development](#development)
@@ -472,9 +479,9 @@ out ([Configure](#configure)).
     at the bottom right what it did; if it says nothing, choose Refresh
     again. Until you approve, the items of the menu do not work, so do
     this now. One line of what Google lists says the script may run when
-    you are not present. The menu's timer needs that
-    ([The Menu](#the-menu)), and it cannot be left out while the script
-    has the timer.
+    you are not present. Refresh on Open and Auto-refresh need that, to
+    run by themselves ([The Menu](#the-menu)), and it cannot be left out
+    while the script has them.
 10. **Optional: Switch the cells to the current-price functions.** If you were
     running an older version of `crypto-price-fetchers`, you may have
     `dexTools...` functions listed in your Google Sheet cells. To have the
@@ -504,7 +511,7 @@ out ([Configure](#configure)).
        `migrate-to-current-price-functions`, which nothing else uses.
 
     Each renamed cell runs again, so for a while some may show a busy
-    message, which the menu's timer runs again ([The Menu](#the-menu)).
+    message, which Clean up errors runs again ([The Menu](#the-menu)).
     [Migration to the Current-Price Functions](util/migration/README.md) says
     what it renames and what it leaves, and how to go back.
 
@@ -586,9 +593,13 @@ installs this repo takes its newest commit with this repo's bin
 1. In each spreadsheet that has the scripts, open Extensions > Apps
    Script, delete the script file `crypto-price-fetchers`, which holds your
    api keys, and reload the spreadsheet: the Crypto Price Fetchers menu is
-   gone. The script also kept the time of its last request to a price
-   service as a script property, `lastDexToolsCall`, which Project Settings > Script
-   Properties lists and can delete.
+   gone. The menu's items made triggers for each person who chose one,
+   Refresh on Open's and, while Auto-refresh is on, its timer's
+   ([The Menu](#the-menu)): delete them in Apps Script's Triggers page. The
+   script also kept, as script properties, its settings, where its
+   refreshes stand and the time of its last request to a price service,
+   `lastDexToolsCall`, which Project Settings > Script Properties lists and
+   can delete.
 2. In each terminal where `API_KEYS_PASSWORD` holds the password, run
    `unset API_KEYS_PASSWORD`, or close the terminal.
 3. From the folder that holds it, delete the repo's folder, which holds
@@ -846,7 +857,10 @@ price cells again:
   above, or a DEX Screener function, and shows `#ERROR!`, a busy message
   or the daily quota's message.
 - Refresh runs again every cell that asks for a price now, or a DEX
-  Screener function.
+  Screener function. A run cut short by Google's time for one run is
+  continued, from the first cell it left to the last, by the next Refresh,
+  Refresh on Open or Auto-refresh. The refresh after that starts at the
+  first cell.
 - Refresh & freeze historical prices (this tab) runs again every cell of
   the tab you are on that calls `getCryptoPrice`, then replaces each
   formula that gave a number with that number, since a past price does
@@ -874,20 +888,65 @@ price cells again:
 
   So keep a cell that waits for its week, month or year to be over in a
   tab apart from the cells to freeze within about 30 days of their times.
-- Retry busy cells by itself is 🟢 ON (turn off), or is 🔴 OFF (turn on): the
-  item says whether its timer is on, and choosing it changes that. While
-  it is on, every 5 minutes each cell that shows a busy message or
-  `#ERROR!` runs again, and a busy cell shows
-  `⌛ Busy: retrying by itself`. A cell that shows the daily quota's
-  message, `⌛ Daily request quota used up: retrying by itself`, runs again too,
-  once the hour in which no cell sends a request is over; the timer runs
-  no cell during that hour. The timer goes on by itself the first
-  time you choose any item. Once you turn it off, it stays off.
+- ⚙️ Settings shows the Settings dialog, with its three settings as they
+  are now; Save keeps them. Refresh on Open and Auto-refresh refresh the
+  prices now by themselves, as Refresh does; neither runs a past price's
+  cell.
+  - Refresh on Open: as the spreadsheet opens, it refreshes the prices
+    now when they are as old as the age you chose, or older: 5 minutes,
+    10 minutes, 1 hour, 6 hours or 12 hours. It is on as shipped, at 12
+    hours. It starts once you have approved the script and chosen any
+    item.
+  - Last Good Price: it keeps each row's last good price in a column of
+    a tab you choose, J as shipped, for `useBestPrice`
+    ([Best Price](#best-price)). It is off as shipped.
+  - Auto-refresh: it refreshes the prices now on a timer, even while the
+    spreadsheet is closed: every 5 minutes, 10 minutes, 1 hour or 12
+    hours. It is off as shipped. It runs no cell while the prices are
+    younger than its interval less a minute, as after a Refresh.
+
+  While Refresh on Open or Auto-refresh runs, the other runs no cell.
+
+  Apps Script's daily quota is small for refreshing many coins often:
+  more than fifty coins every five minutes uses it up. In the hour after
+  Apps Script refuses a request for its daily quota, neither refresh runs
+  a cell.
 - How To Get Started shows what to do once for a spreadsheet. Until it has
   been shown once, each opening of the spreadsheet shows it, or a message
   that names it.
 - User Manual shows how to use each function.
 - Help shows questions and their answers.
+
+##### Best Price
+
+`useBestPrice` gives the price to use. The point of `useBestPrice` is to
+be able to have a column of prices that are either the latest price or,
+failing that (e.g., an error aka `#ERROR!`, or some status message), a
+price from the last point in time that the Sheet had a good price for
+that row. Its arguments are a current price, such as a cell that calls
+`getTokenCurrentPrice`, and its last good price, such as its row's cell
+in the Last Good Price column ([The Menu](#the-menu)):
+
+```text
+=useBestPrice(H2, J2)
+```
+
+| When | It gives |
+| --- | --- |
+| the current price is a number above 0 | the current price |
+| else, the last good price is a number above 0 | the last good price |
+| else | the current price, as it is, such as a busy message |
+
+A current price that shows `#ERROR!` gives the last good price too when
+it is wrapped in `IFERROR`: `=useBestPrice(IFERROR(H2, ""), J2)`.
+
+Last Good Price, in ⚙️ Settings, keeps each row's last good price in its
+column, J as shipped. After each refresh or Clean up errors, it copies
+each row's current price there: the number, not the formula. Only
+numbers above 0 are copied. A row's current price is its cell that calls
+`getTokenCurrentPrice`, or the older `dexToolsGetTokenPrice`; a row with
+two such cells copies neither. A number already in that column is
+replaced; a formula or text is never touched.
 
 ##### Sea Creature Size
 
@@ -1406,38 +1465,36 @@ npm run check         # the whole gate, as CI runs it
 
 The gate runs the lint, these tests and the security audits, and must
 pass before every commit and push. These tests ask no outside service:
-the scripts' web requests go to stand-ins on the computer. The Sheets
-scripts also hold tests that run only in Apps Script, by hand, and ask
-the real services, such as the next one;
+the scripts' web requests go to stand-ins on the computer. The file the
+build gives also holds a test that runs only in Apps Script, by hand,
+and asks the real services, the next one;
 [How the Sheets scripts are tested](docs/engineering.md#how-the-sheets-scripts-gs-are-tested)
-sets the two kinds apart, and says what each Apps Script test checks.
+sets the two kinds apart, and says what the Apps Script test checks.
 
-### The Sheets Tests, in Apps Script
+### The Sheets Test, in Apps Script
 
-The file the build gives holds the tests of `getCryptoPrice`, the
-function of past prices, which ask the real services: past prices of
-GRC, XTM, XMR and BTC, each of which must fall in a range, and the
-messages for a coin the script does not know and for a date in the
-future. Run them with `test`, which runs the file's two tests of
-`getCryptoPrice`, `testCoinGeckoUnderTheLock` and `testGetCryptoPrice`,
-and sums them up; neither is meant to be run alone. In a spreadsheet
-whose project holds that file:
+The file the build gives holds `test`, the one test to run in Apps
+Script. It touches each of the repo's own parts of the file once, against the real services
+and the spreadsheet, and changes neither: a price now and an FDV, from
+the ranked services and from DexTools; a price on X1; a past price, and
+its messages for a coin no source knows and for a time to come;
+`getSeaCreatureSize`; `useBestPrice`; the saved settings; the Settings
+dialog's page; the triggers; and the menu's search for price cells. In a
+spreadsheet whose project holds that file:
 
 1. Open Extensions > Apps Script, and open the script file
    `crypto-price-fetchers`.
-2. In the list of functions at the top, choose `test`, and click Run. It
-   waits 5 seconds between the nine cases of `testGetCryptoPrice`, so it
-   runs for at least 40 seconds.
-3. Read the execution log below the code. It shows each case, with what
-   `getCryptoPrice` gave and PASS, FAIL or NOT CHECKED, then each test's
-   summary, such as `Summary: 9 passed, 0 failed, 0 not checked, of 9`,
-   and last `Overall: ALL PASSED`, `SOME FAILED`, or `NONE FAILED, SOME
-   NOT CHECKED`.
+2. In the list of functions at the top, choose `test`, and click Run.
+3. Read the execution log below the code. It gives each check's verdict,
+   PASS, FAIL or NOT CHECKED, and what its call gave; then a summary,
+   such as `Summary: 14 passed, 0 failed, 0 not checked, of 14`; and last
+   `Overall: ALL PASSED`, `SOME FAILED`, or `NONE FAILED, SOME NOT
+   CHECKED: run test again later`.
 
-A case is not checked when its call gets the busy message or the daily
-quota's, as when Apps Script refuses the call's requests: the services
-gave it no answer, so it neither passes nor fails, and the summaries name
-it. Run `test` again later to check it.
+A check is not checked when its call gets the busy message or the daily
+quota's, as when Apps Script refuses its requests: the services gave it
+no answer. Run `test` again later to check it. The check of the triggers
+fails until a menu item has made them, once the script is approved.
 
 ### Optional: the Clipboard Tool, by Hand
 

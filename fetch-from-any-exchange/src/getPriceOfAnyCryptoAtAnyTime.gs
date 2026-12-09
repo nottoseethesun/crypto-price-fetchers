@@ -25,15 +25,13 @@
  *
  * INSTALLATION
  * ------------
- * The script is in four files, to keep each under the 500 lines of code:
+ * The script is in three files, to keep each under the 500 lines of code:
  * this one, the function and its settings;
  * getPriceOfAnyCryptoAtAnyTime-requests.gs, the call's budget, the
  * requests the sources send within it, and what a cell shows when one is
- * cut short or refused for Apps Script's daily quota;
+ * cut short or refused for Apps Script's daily quota; and
  * getPriceOfAnyCryptoAtAnyTime-sources.gs, the
- * price sources, MEXC, CoinGecko and CoinPaprika; and
- * getPriceOfAnyCryptoAtAnyTime-tests.gs, the tests run from the
- * Apps Script editor. The build step of the
+ * price sources, MEXC, CoinGecko and CoinPaprika. The build step of the
  * crypto-price-fetchers repo, `npm run build apps-script` (npm, Node's
  * package manager, runs the repo's commands), joins them with
  * the repo's other Sheets scripts into the one file to paste into a
@@ -201,19 +199,17 @@
  *   nothing until the day is over. GridCoin is the exception: the script
  *   never asks CoinPaprika about it. When CoinGecko has no prices of the
  *   coin, the script goes on to the next source instead.
- * - `⌛ Busy: Clean up errors`, or `⌛ Busy: retrying by itself` while the
- *   menu's timer is on: other cells kept the script busy, or no source gave
+ * - `⌛ Busy: Clean up errors`: other cells kept the script busy, or no source gave
  *   a price and a request got no answer: refused as one too many on its
  *   last try, or when the call had used its 25 seconds; answered with a
  *   server error or a request timeout (408); or given no response, as on a
  *   timeout. Choose Clean up errors, which runs the cell again.
- * - `⌛ Daily request quota used up: Clean up errors later`, or
- *   `⌛ Daily request quota used up: retrying by itself` while the timer is
- *   on: Apps Script refused a request with its error for the daily quota of
- *   requests ("Service invoked too many times for one day"). For an hour, no
- *   cell sends a request and the timer runs no cell, though a cell still
- *   gives a price the script keeps for it. After the hour, a cell asks
- *   again, and a new refusal starts another hour.
+ * - `⌛ Daily request quota used up: Clean up errors later`: Apps Script
+ *   refused a request with its error for the daily quota of requests
+ *   ("Service invoked too many times for one day"). For an hour, no cell
+ *   sends a request, though a cell still gives a price the script keeps for
+ *   it. After the hour, a cell asks again, and a new refusal starts another
+ *   hour.
  * - `Invalid token: …`: give `token` as text, the coin's symbol, such as
  *   "btc".
  * - `Unknown time zone`, or `Invalid` with a part of the date: check `tz`
@@ -403,8 +399,7 @@
  *     LOCK_WAIT_MS         - Lock acquisition timeout (2000ms)
  *     GENERAL_DELAY_MS     - The wait once the lock is taken, before a lookup
  *                            (200ms). A call that passes 0 as getCryptoPrice's
- *                            fifth argument, as the in-sheet test of prices
- *                            does (testGetCryptoPrice), takes no lock at all, so config.json may set only a
+ *                            fifth argument takes no lock at all, so config.json may set only a
  *                            whole number above 0
  *     MAX_LOCK_RETRIES     - Tries of the lock, the first one included (3)
  *     LOCK_RETRY_BACKOFF   - Exponential backoff array [5000, 10000, 20000]:

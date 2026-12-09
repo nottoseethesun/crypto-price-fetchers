@@ -6,11 +6,10 @@
  *
  * Part of the crypto-price-fetchers repo's Sheets script
  * getPriceOfAnyCryptoAtAnyTime. The repo's build step joins this file with
- * getPriceOfAnyCryptoAtAnyTime.gs, getPriceOfAnyCryptoAtAnyTime-sources.gs
- * and getPriceOfAnyCryptoAtAnyTime-tests.gs into the one file pasted into
- * a spreadsheet's project in Apps Script. getCryptoPrice starts and ends
+ * getPriceOfAnyCryptoAtAnyTime.gs and getPriceOfAnyCryptoAtAnyTime-sources.gs
+ * into the one file pasted into a spreadsheet's project in Apps Script. getCryptoPrice starts and ends
  * each call's budget, and the price sources send their requests through
- * fetchWithRetries. The script is in four files to keep each under the
+ * fetchWithRetries. The script is in three files to keep each under the
  * 500 lines of code; its header, in getPriceOfAnyCryptoAtAnyTime.gs, says
  * what it does.
  *
@@ -194,33 +193,23 @@ function configuredKey(key) {
  * request timeout, given no response, or not sent for want of time; a
  * request refused for the daily quota, or not sent while the script keeps
  * that refusal, gives the quota's message instead
- * (`EXCHANGE_QUOTA_MESSAGES`). The menu's Clean up errors runs again each cell that shows
- * one of them: with the menu, while its timer is off; while its timer is
- * on; and without the menu, as in the script's Node version.
+ * (`EXCHANGE_QUOTA_MESSAGES`). The menu's Clean up errors runs again each
+ * cell that shows one of them: with the menu, and without it, as in the
+ * script's Node version.
  *
- * @type {{MENU: string, RETRYING: string, ALONE: string}}
+ * @type {{MENU: string, ALONE: string}}
  */
 const EXCHANGE_BUSY_MESSAGES = Object.freeze({
   MENU: "⌛ Busy: Clean up errors",
-  RETRYING: "⌛ Busy: retrying by itself",
   ALONE: "⌛ Busy: ask again later",
 });
-
-/**
- * The script property the menu's Retry busy cells by itself keeps as "on"
- * while its timer is on (`RETRY_PROPERTY` in the menu's file).
- *
- * @type {string}
- */
-const EXCHANGE_RETRY_PROPERTY = "retryBusyCells";
 
 // Declared in src/crypto-price-fetchers-menu.gs, which the built file holds
 // before this part; a copy without the menu has none:
 /* global cleanUpErrors */
 
 /**
- * The busy message for a cell: with the menu, it names Clean up errors,
- * or, while the menu's timer is on, says the cell runs again by itself;
+ * The busy message for a cell: with the menu, it names Clean up errors;
  * without the menu, it says to ask again.
  *
  * @return {string} The message
@@ -231,18 +220,13 @@ function exchangeBusyMessage() {
 
 /**
  * The message of a set for a cell: with the menu, the one that names Clean
- * up errors, or, while the menu's timer is on, the one that says the cell
- * runs again by itself; without the menu, the one that says to ask again.
+ * up errors; without the menu, the one that says to ask again.
  *
- * @param {{MENU: string, RETRYING: string, ALONE: string}} messages - The set
+ * @param {{MENU: string, ALONE: string}} messages - The set
  * @return {string} The message
  */
 function exchangeMessageOf(messages) {
-  if (typeof cleanUpErrors !== "function") return messages.ALONE;
-  const timer = PropertiesService.getScriptProperties().getProperty(
-    EXCHANGE_RETRY_PROPERTY,
-  );
-  return timer === "on" ? messages.RETRYING : messages.MENU;
+  return typeof cleanUpErrors === "function" ? messages.MENU : messages.ALONE;
 }
 
 /**
@@ -266,7 +250,7 @@ const EXCHANGE_QUOTA_PAUSE_SECONDS = 3600;
  * The key, in the script cache, of a refusal for the daily quota. The
  * current-price script keeps and reads the same key
  * (`DEXTOOLS_QUOTA_CACHE_KEY`), so a refusal either script meets holds
- * both, and the menu's timer reads it.
+ * both, and Refresh on Open and Auto-refresh read it.
  *
  * @type {string}
  */
@@ -275,16 +259,13 @@ const EXCHANGE_QUOTA_CACHE_KEY = "urlfetchQuotaUsedUp";
 /**
  * What a cell shows when no source gave a price because Apps Script
  * refused a request for its daily quota, or the script keeps such a
- * refusal: with the menu, while its timer is off; while its timer is on;
- * and without the menu. The menu's Clean up errors runs again each cell
- * that shows one of them, and its timer does once the refusal is no longer
- * kept.
+ * refusal: with the menu, and without it. The menu's Clean up errors runs
+ * again each cell that shows one of them.
  *
- * @type {{MENU: string, RETRYING: string, ALONE: string}}
+ * @type {{MENU: string, ALONE: string}}
  */
 const EXCHANGE_QUOTA_MESSAGES = Object.freeze({
   MENU: "⌛ Daily request quota used up: Clean up errors later",
-  RETRYING: "⌛ Daily request quota used up: retrying by itself",
   ALONE: "⌛ Daily request quota used up: ask again later",
 });
 
