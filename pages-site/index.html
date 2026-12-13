@@ -1,0 +1,135 @@
+<!doctype html>
+<!--
+  A listening page: it plays the spoken reading of a caption in one of
+  J. R. R. Tolkien's languages, and shows the caption's words.
+  `npm run listening-page` of tolkien-language-and-speech-tools
+  (https://github.com/nottoseethesun/tolkien-language-and-speech-tools)
+  builds it, by writing a caption's words into that repo's page,
+  assets/listening-page/index.html. To change a copy of this page, change
+  the caption's files or the page there, build it again, and copy the
+  result.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>The banner's caption in Sindarin | Crypto Price Fetchers</title>
+    <meta
+      name="description"
+      content="A spoken reading in Sindarin, an Elvish language of J. R. R. Tolkien&#39;s, of the caption of the banner of Crypto Price Fetchers, with the caption's words."
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --muted: #595959;
+        --rule: #c4c4c4;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --muted: #b8b8b8;
+          --rule: #505050;
+        }
+      }
+
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        line-height: 1.6;
+      }
+
+      main,
+      footer {
+        box-sizing: border-box;
+        max-inline-size: 44rem;
+        margin-inline: auto;
+        padding: 1.5rem 1.25rem;
+      }
+
+      h1 {
+        font-size: 1.75rem;
+        line-height: 1.25;
+        text-wrap: balance;
+      }
+
+      h2 {
+        font-size: 1.2rem;
+        margin-block: 2rem 0.5rem;
+      }
+
+      audio {
+        display: block;
+        inline-size: 100%;
+        margin-block: 1.5rem 0.75rem;
+      }
+
+      .caption-text {
+        font-size: 1.15rem;
+      }
+
+      .note,
+      footer {
+        color: var(--muted);
+        font-size: 0.925rem;
+      }
+
+      footer {
+        border-block-start: 1px solid var(--rule);
+      }
+
+      footer h2 {
+        margin-block-start: 0.5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Listen to the caption in Sindarin, the Grey-elven tongue of Rivendell</h1>
+      <p>
+        The banner of Crypto Price Fetchers shows a green fairy in an ancient forest, with a castle in the manner of Rivendell behind her, and its caption is given in English and in Sindarin, the Grey-elven tongue that the Elves of J. R. R. Tolkien&#39;s stories speak in Rivendell. This is the Sindarin, read aloud. See the banner in
+        <a href="https://github.com/nottoseethesun/crypto-price-fetchers#readme">the README of Crypto Price Fetchers</a>.
+      </p>
+
+      <audio
+        controls
+        preload="metadata"
+        src="readme-banner-caption_sindarin-language.mp3"
+        aria-details="caption-text"
+      ></audio>
+      <p class="note">
+        The voice is a speech synthesizer&#39;s, made from recordings of a woman from North Wales: Tolkien modelled the sounds of Sindarin on those of Welsh. It says the Sindarin below, without the price in brackets.
+        <a href="readme-banner-caption_sindarin-language.mp3" download>Download the reading</a>, an MP3 file.
+      </p>
+
+      <h2>The caption in Sindarin</h2>
+      <p>In Sindarin, the Grey-elven tongue of Rivendell, built from the words Tolkien left:</p>
+      <p class="caption-text" id="caption-text" lang="sjn">Roe en Elleth sui heledh galen, rî lais bo i dhol dîn, ar calen i champ hiriol dîn. I Elleth roval vi wilith, vi daur iaur ar hithui, ar ortha i gam în na barf calad. Tîw HEX ($0.042), lîr eriol ar taith miriain vi rem bo i barf. Trî i ngelaidh siria glawar. Adel i Elleth ost sui Imladris ar miriain vi wilith.</p>
+
+      <h2>The caption in English</h2>
+      <p>A green fairy with translucent emerald wings, a leafy crown, and a flowing green dress hovers in a misty ancient forest, reaching toward a glowing parchment scroll that displays “HEX $0.042” along with a rising chart and interconnected crypto symbols. Soft golden light rays filter through the trees while a Rivendell-inspired castle and floating coins appear in the background.</p>
+    </main>
+
+    <footer>
+      <h2>Sources</h2>
+      <p>
+        The Sindarin is made of words from
+        <a href="https://github.com/pfstrack/eldamo">Eldamo</a>, Paul
+        Strack's lexicon of Tolkien's languages, which is under the
+        <a href="https://creativecommons.org/licenses/by/4.0/"
+          >Creative Commons Attribution 4.0 licence</a
+        >. The voice is
+        <a href="https://huggingface.co/rhasspy/piper-voices/tree/main/cy/cy_GB/bu_tts/medium"><code>cy_GB-bu_tts-medium</code></a
+        >, a voice of Welsh speakers for Piper, an open-source speech synthesizer, made from techiaith&#39;s recordings bu-tts-cy-en (huggingface.co/datasets/techiaith/bu-tts-cy-en), which are under the CC-BY licence.
+      </p>
+      <p>
+        <a
+          href="https://github.com/nottoseethesun/tolkien-language-and-speech-tools"
+          >tolkien-language-and-speech-tools</a
+        >
+        holds the tools that the Sindarin and its reading were made with,
+        the method, and the source of every word.
+      </p>
+    </footer>
+  </body>
+</html>

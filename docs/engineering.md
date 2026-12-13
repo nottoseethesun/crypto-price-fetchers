@@ -49,6 +49,7 @@ The repo follows the coding standards of LP Ranger: its `CLAUDE.md` and
   - [Packages That Ship in the Built File](#packages-that-ship-in-the-built-file)
 - [Dead Code Detection](#dead-code-detection)
 - [CI and Branch Protection](#ci-and-branch-protection)
+- [The Listening Page](#the-listening-page)
 - [Known Bugs](#known-bugs)
 
 ---
@@ -98,6 +99,8 @@ that hold no key and none of the owner's own settings.
 | `fetch-from-any-exchange/crypto-price-filler/input/`, `summ-csv/input/` | `.gitkeep` alone | The owner's files a tool reads: the filler's dated rows, the csv file for Summ that the Summ price filler prices (its examples keep it there), and the Summ CSV writer's rows and template. |
 | `fetch-from-any-exchange/crypto-price-filler/output/csv/`, `summ-csv/output/csv/` | `.gitkeep` alone | The csv files the tool writes: the filler's `output.csv` when no `--output` is given, the file the Summ price filler writes at its `--output` (its examples write it there), and the Summ CSV writer's file at `--out` in its examples. |
 | `dist/apps-script/` | no | `crypto-price-fetchers.gs`, the one file `npm run build apps-script` writes, with `--file` or when there is no clipboard tool: it holds the api keys in the clear, readable by the owner alone. The lint, the security lint and the secret scan, below, pass over the folder. |
+| `assets/readme-banner-caption/`, five JSON files | yes | The files of the caption of the README's banner in Sindarin, which no program here reads and the tests do ([The Listening Page](#the-listening-page)). |
+| `pages-site/`, two files | yes | The repo's site on GitHub Pages: the page that plays the caption's reading, and the reading ([The Listening Page](#the-listening-page)). |
 
 A folder git keeps by its `.gitkeep` alone holds the owner's own data:
 git ignores everything in it but that empty file, which keeps the folder
@@ -541,6 +544,7 @@ that this file, or `CLAUDE.md`, names every one.
 | `option-conflicts.test.js` | `lib/option-conflicts.js`: a typed option that conflicts with one a settings file sets refused, naming both and the file; the settings file's option alone, or the typed one alone, passed; and two typed options left to commander, which refuses them as it parses. |
 | `os-dependencies.test.js` | The install of the operating system's programs (`install/os-dependencies.js`): a clipboard tool already installed, none needed with no desktop session, xclip or wl-clipboard installed with Homebrew, Homebrew recommended and apt asked for without it, a package left to be installed by hand, an install's exit code; `runAtTerminal`; and the command line's exit codes. |
 | `project-keys.test.js` | A project's key list (`api-key-store/project-keys.js`): from its shipped `config-example.json`, or from the owner's `config.json` in its place, or from the file `PROJECT_CONFIG_FILE_PATH` names in place of that one; the refusals of either list, and of a key of the owner's file the shipped defaults do not hold, such as a misspelled `apiKeys`, while one they hold is taken; a key a program uses that the list leaves out refused before any key is opened; the key file's name, which `API_KEYS_FILE_PATH` may give, and git's ignoring it; this repo's own list, in the order the key manager numbers the keys in; and a project's `priceServices`, read for each job, a job's list of the owner's file in place of the shipped one, and refused for a service its job does not have, a service named twice, a job no service does, or in the owner's file when the shipped defaults name none. |
+| `readme-banner-caption.test.js` | The README's banner and the listening page ([The Listening Page](#the-listening-page)), held to the caption's files in `assets/readme-banner-caption/`: the picture a JPEG file the repo keeps in `assets/images/`; its alt text the caption, which is the gloss's English, the words that introduce the Sindarin and the gloss's Sindarin; the same caption beneath the picture, in two paragraphs in italics, and then the link, in the words of the page's heading, to the repo's site on GitHub Pages; the page in `pages-site/` showing that caption, its Sindarin marked as Sindarin, and playing the MP3 file the folder keeps, which holds no other file; and the caption's files themselves, each sentence with its literal reading, each word of the sentences in the record of words and no other, and the names' sounds given for words of the sentences alone. |
 | `repo-checks.test.js` | `lib/repo-checks.js`, on repos made in temp folders, and this repo held to it: its EVM addresses in EIP-55's form, its npm targets and test files named in the docs, its docs' links, pointing at the files, folders and headings it keeps, and the paths in their code spans that start at the doc's own folder, at the files and folders it keeps, and no `config.json` git keeps, with a `config-example.json` beside each `config.json` the `.gitignore` names; and the README's table of api keys in the order the top `config-example.json` gives. |
 | `run-apps-script.test.js` | `openAppsScript`: a Sheets script run in a worker thread, with its web requests done on the caller's thread; and the runner's shipped defaults, a minute for a request and Google's 600 seconds for a cached value, read from `apps-script-runner/config-example.json`, with the comment beside the cache's time, the time limit a file of them holds given to a request when the caller gives none (`readOptions`), and refused when they leave a value out or give a time limit Node's timers cannot keep; and the libraries a script reads as globals, each a module's functions the worker hands it, refused when one is no list of libraries or its module exports no function of a name given. |
 | `script-libraries.test.js` | `withoutBigIntLiterals` (`build/tools/apps-script-build/script-libraries.js`): each BigInt literal written as a call of BigInt that gives the same value, a string, a template and a computed key left as they are; a literal used as a key refused; and none left in the file the build gives, on the stand-in project. |
@@ -846,6 +850,73 @@ needs what that version added; no file pins one exact version of Node.
 `main` is protected: a change reaches it only by a pull request.
 The steps from a branch to `main` are LP Ranger's eight, in its
 `docs/claude/CLAUDE-CI.md`.
+
+A third workflow, `pages.yml`, deploys the repo's site on GitHub Pages on
+every push to `main`, and by hand; it is no check of a pull request
+([The Listening Page](#the-listening-page)).
+
+---
+
+## The Listening Page
+
+The README's banner gives its caption twice, in English and in Sindarin,
+and the link beneath the caption opens a page that plays a spoken reading
+of the Sindarin. That page is the repo's site on GitHub Pages, at
+<https://nottoseethesun.github.io/crypto-price-fetchers/>. The reading has
+a page of its own because GitHub's page for an audio file kept in a repo
+has no player: it hands the file over as a download.
+
+The Sindarin, its reading and the page were made with
+tolkien-language-and-speech-tools, whose docs, at
+<https://github.com/nottoseethesun/tolkien-language-and-speech-tools>,
+give the method of the translation and the steps of a reading. No program
+here reads what it made. Its tools are run from a clone of it, on the
+caption's files, which this repo keeps, and what they write is kept here
+too:
+
+| Folder | What it holds |
+| ------ | ------------- |
+| `assets/readme-banner-caption/` | The caption's files, which the tools take. `caption.gloss.json` holds the caption's sentences in Sindarin, in order, each with a literal reading in English and the part of the English caption it renders; the price that stands in round brackets there is kept as the picture writes it, and the reading leaves it out. `caption.words.json` is the record of every word of those sentences: its dictionary form in Eldamo, Eldamo's mark for how far the word is attested, the change its first consonant or its vowels carry in the text, a source, and a note where the word stands for another of the English. `caption.names.json` gives the sounds of the one name not spelt by Sindarin's rules, HEX. `caption.reading.json` holds the figures of the reading: its speaker, its pace, its pauses, its loudness and the rise of its pitch. `caption.page.json` holds the words of the page that are not the caption's: its heading, its introduction, the note on the voice and the voice's credit, the words that introduce the Sindarin, and the reading's file name. |
+| `pages-site/` | The site, as the tools wrote it: `index.html`, the page, and `readme-banner-caption_sindarin-language.mp3`, the reading. The page's heading is the words of the README's link. A player follows, which plays the reading when its play button is pressed. Beneath it are the caption in Sindarin and in English, and the sources of the Sindarin's words and of the voice. |
+
+npm ships neither folder to a project that installs this repo: `files`
+in `package.json` names neither.
+
+The caption's words are written in three places that must agree: the
+README, the gloss and the page. `test/readme-banner-caption.test.js`
+holds the README and the page to the gloss ([Test Files](#test-files)),
+so a change to one of the three alone fails the gate. A change to the
+caption is made in this order:
+
+1. The sentences of `caption.gloss.json` are changed, and the record in
+   `caption.words.json` with them, by the method the tools' docs give.
+2. The README's picture and the two paragraphs beneath it are given the
+   new words.
+3. The reading and the page are made again, by the two commands below,
+   run from the top folder of a clone of the tools' repo that stands
+   beside this repo.
+
+```bash
+npm run spoken-reading -- --language sindarin --figures ../crypto-price-fetchers/assets/readme-banner-caption/caption.reading.json --gloss ../crypto-price-fetchers/assets/readme-banner-caption/caption.gloss.json --exceptions ../crypto-price-fetchers/assets/readme-banner-caption/caption.names.json --out ../crypto-price-fetchers/pages-site/readme-banner-caption_sindarin-language.mp3
+npm run listening-page -- --language sindarin --page ../crypto-price-fetchers/assets/readme-banner-caption/caption.page.json --gloss ../crypto-price-fetchers/assets/readme-banner-caption/caption.gloss.json --reading ../crypto-price-fetchers/pages-site/readme-banner-caption_sindarin-language.mp3 --out ../crypto-price-fetchers/pages-site
+```
+
+The first command speaks the gloss's sentences and writes the reading. It
+needs the voice and the outside programs that the tools' README names.
+The second writes the page, with the caption's words in it, beside the
+reading. Neither file of `pages-site/` is changed by hand.
+
+`pages.yml` deploys the site on every push to `main`, and when it is run
+by hand:
+
+| Job | Runs |
+| --- | ---- |
+| upload-pages-site | Uploads `pages-site/` for Pages, as the repo keeps it: the workflow builds nothing. |
+| deploy-pages-site | Deploys that upload to GitHub Pages, once the upload job has finished. It is the one job given the rights a deploy asks for, and it is skipped on any branch but `main`. |
+
+Two settings of the repo on GitHub go with the workflow: Pages takes its
+site from a workflow, and the environment the deploy runs in,
+`github-pages`, takes a deploy from `main` alone.
 
 ---
 

@@ -1,0 +1,31 @@
+{
+  "about": "The Sindarin sentences of the caption of this repo's README banner, in order. 'literal' reads each one back into English word by word, with the words Sindarin leaves out in square brackets; 'english' is the part of the English caption it renders. The README's Sindarin is the 'sindarin' values joined by one space, and its English the 'english' values joined the same way. What stands in round brackets is a figure kept as the picture writes it, which the reading leaves out.",
+  "language": "neo-Sindarin",
+  "sentences": [
+    {
+      "sindarin": "Roe en Elleth sui heledh galen, rî lais bo i dhol dîn, ar calen i champ hiriol dîn.",
+      "literal": "The wings of the Elf-maid [are] like green glass, a garland of leaves [is] on her head, and green [is] her flowing garment.",
+      "english": "A green fairy with translucent emerald wings, a leafy crown, and a flowing green dress"
+    },
+    {
+      "sindarin": "I Elleth roval vi wilith, vi daur iaur ar hithui, ar ortha i gam în na barf calad.",
+      "literal": "The winged Elf-maid [is] in the air, in an old and misty forest, and raises her own hand to a book of light.",
+      "english": "hovers in a misty ancient forest, reaching toward a glowing parchment scroll"
+    },
+    {
+      "sindarin": "Tîw HEX ($0.042), lîr eriol ar taith miriain vi rem bo i barf.",
+      "literal": "The letters of HEX ($0.042), a rising line and signs of coins in a net [are] on the book.",
+      "english": "that displays “HEX $0.042” along with a rising chart and interconnected crypto symbols."
+    },
+    {
+      "sindarin": "Trî i ngelaidh siria glawar.",
+      "literal": "Through the trees flows golden light.",
+      "english": "Soft golden light rays filter through the trees"
+    },
+    {
+      "sindarin": "Adel i Elleth ost sui Imladris ar miriain vi wilith.",
+      "literal": "Behind the Elf-maid [are] a fortress like Rivendell and coins in the air.",
+      "english": "while a Rivendell-inspired castle and floating coins appear in the background."
+    }
+  ]
+}
