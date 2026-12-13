@@ -1,0 +1,367 @@
+{
+  "about": "Every word of the Sindarin sentences in caption.gloss.json, outside their round brackets, in the order of its first use. 'entry' is the word's dictionary form in Eldamo 0.8.14, the lexicon of J. R. R. Tolkien's languages, after the code of its stage: s Sindarin, n Noldorin, the name Tolkien gave the same language in the 1930s and 1940s; it is empty for a name Eldamo has not. 'mark' is Eldamo's mark for how far the word is attested, empty for a word in Tolkien's writing: # derived by a rule of grammar or found only in a compound. 'shows' is the change the form in the text carries and what causes it. 'source' is one source in Eldamo's notation: an abbreviation and a page, or, for The Etymologies, the root the word stands under.",
+  "words": [
+    {
+      "form": "Roe",
+      "entry": "s.raw",
+      "meaning": "wings",
+      "mark": "",
+      "shows": "the plural",
+      "source": "PE17/063.0607",
+      "note": "The plural is made by rule: au becomes oe, as in Tolkien's noeg, Dwarves, from naug. It takes no article, as the first noun of 'the wings of the Elf-maid': Eldamo deduces that the plural article before a word in r is idh, a form Tolkien did not write."
+    },
+    {
+      "form": "en",
+      "entry": "s.en¹",
+      "meaning": "of the, before a singular",
+      "mark": "",
+      "shows": "",
+      "source": "Let/448.3510",
+      "note": "As in Tolkien's name Haudh-en-Elleth, the Mound of the Elf-maid."
+    },
+    {
+      "form": "Elleth",
+      "entry": "s.Elleth",
+      "meaning": "an Elf-maid",
+      "mark": "",
+      "shows": "",
+      "source": "PE17/141.0702",
+      "note": "Stands for the fairy, for which no word is recorded. Her green is said of her wings and her garment."
+    },
+    {
+      "form": "sui",
+      "entry": "s.sui",
+      "meaning": "as, like",
+      "mark": "",
+      "shows": "",
+      "source": "VT44/27.0601",
+      "note": "What mutation follows it is not recorded: Tolkien's one use of it before a word that could show one, 'sui mín', as we, shows none."
+    },
+    {
+      "form": "heledh",
+      "entry": "s.heledh",
+      "meaning": "glass",
+      "mark": "",
+      "shows": "",
+      "source": "PE17/037.1607"
+    },
+    {
+      "form": "galen",
+      "entry": "s.calen",
+      "meaning": "green",
+      "mark": "",
+      "shows": "soft mutation after its noun",
+      "source": "Let/282.2606",
+      "note": "With heledh, green glass, it stands for the translucent emerald of the wings."
+    },
+    {
+      "form": "rî",
+      "entry": "s.rî",
+      "meaning": "a garland, a wreath; in Noldorin, a crown",
+      "mark": "",
+      "shows": "",
+      "source": "PM/347.3406",
+      "note": "Stands for the crown."
+    },
+    {
+      "form": "lais",
+      "entry": "s.las(s)",
+      "meaning": "leaves",
+      "mark": "",
+      "shows": "the plural",
+      "source": "Let/282.2309"
+    },
+    {
+      "form": "bo",
+      "entry": "s.po",
+      "meaning": "on",
+      "mark": "#",
+      "shows": "soft mutation, as a preposition within its sentence",
+      "source": "VT44/26.3101",
+      "note": "Attested only in this mutated form, once. Eldamo recommends it for 'on top of'."
+    },
+    {
+      "form": "i",
+      "entry": "s.i¹",
+      "meaning": "the",
+      "mark": "",
+      "shows": "",
+      "source": "AotM/062.5206",
+      "note": "Before a singular noun it causes soft mutation; before a plural noun, where it stands for in, nasal mutation."
+    },
+    {
+      "form": "dhol",
+      "entry": "s.dol(l)",
+      "meaning": "a head",
+      "mark": "",
+      "shows": "soft mutation after i",
+      "source": "PE17/032.1204"
+    },
+    {
+      "form": "dîn",
+      "entry": "s.tîn²",
+      "meaning": "his, her",
+      "mark": "#",
+      "shows": "soft mutation after its noun",
+      "source": "AotM/062.6403",
+      "note": "Attested only in this mutated form, in the King's Letter."
+    },
+    {
+      "form": "ar",
+      "entry": "s.ar",
+      "meaning": "and",
+      "mark": "",
+      "shows": "",
+      "source": "",
+      "note": "The form of the King's Letter, where no mutation follows it. Eldamo recommends the later a."
+    },
+    {
+      "form": "calen",
+      "entry": "s.calen",
+      "meaning": "green",
+      "mark": "",
+      "shows": "no mutation: it is said of the garment, as 'is green'",
+      "source": "Let/282.2606"
+    },
+    {
+      "form": "champ",
+      "entry": "n.hamp",
+      "meaning": "a garment",
+      "mark": "",
+      "shows": "soft mutation after i",
+      "source": "Ety/KHAP.006",
+      "note": "Stands for the dress, for which no word is recorded."
+    },
+    {
+      "form": "hiriol",
+      "entry": "n.siria-",
+      "meaning": "flowing, from the verb to flow",
+      "mark": "",
+      "shows": "the participle in -ol, with soft mutation after its noun",
+      "source": "Ety/SIR.008"
+    },
+    {
+      "form": "roval",
+      "entry": "s.roval",
+      "meaning": "winged",
+      "mark": "",
+      "shows": "no mutation shows: r does not change",
+      "source": "PE17/063.0609"
+    },
+    {
+      "form": "vi",
+      "entry": "s.mi",
+      "meaning": "in",
+      "mark": "",
+      "shows": "soft mutation, as a preposition within its sentence",
+      "source": "PE22/165.2319"
+    },
+    {
+      "form": "wilith",
+      "entry": "n.gwilith",
+      "meaning": "the air, as a region",
+      "mark": "",
+      "shows": "soft mutation after vi: gw gives w, as in Tolkien's 'i-wath', the shadow, from gwath",
+      "source": "Ety/WIL.043",
+      "note": "With vi, in the air, it stands for 'hovers' and for 'floating': Eldamo's verbs for floating and flying are reformulated from early forms."
+    },
+    {
+      "form": "daur",
+      "entry": "s.taur",
+      "meaning": "a forest, a great wood",
+      "mark": "",
+      "shows": "soft mutation after vi",
+      "source": "LotR/0469.1902-1"
+    },
+    {
+      "form": "iaur",
+      "entry": "s.iaur",
+      "meaning": "old, ancient",
+      "mark": "",
+      "shows": "no mutation shows: it begins with a vowel",
+      "source": "RC/523.0801"
+    },
+    {
+      "form": "hithui",
+      "entry": "s.hithui",
+      "meaning": "misty",
+      "mark": "#",
+      "shows": "no mutation: it follows ar, and",
+      "source": "LotR/1110.0603-1"
+    },
+    {
+      "form": "ortha",
+      "entry": "s.ortha-",
+      "meaning": "raises",
+      "mark": "#",
+      "shows": "the present tense",
+      "source": "MR/373.2801-1",
+      "note": "With i gam în, raises her own hand, it stands for 'reaching': Eldamo's verb for reaching is reformulated from an early form."
+    },
+    {
+      "form": "gam",
+      "entry": "s.cam",
+      "meaning": "a hand; cam is the hand cupped to hold",
+      "mark": "",
+      "shows": "soft mutation after i",
+      "source": "SA/cam.001"
+    },
+    {
+      "form": "în",
+      "entry": "s.în²",
+      "meaning": "his own, her own",
+      "mark": "",
+      "shows": "",
+      "source": "AotM/062.6005",
+      "note": "Tolkien has it in the King's Letter for what is its subject's own: 'mhellyn în', his friends. Eldamo notes that its exact sense is debated."
+    },
+    {
+      "form": "na",
+      "entry": "s.na¹",
+      "meaning": "to, towards",
+      "mark": "",
+      "shows": "",
+      "source": "LotR/0209.3110",
+      "note": "It causes soft mutation."
+    },
+    {
+      "form": "barf",
+      "entry": "n.parf",
+      "meaning": "a book",
+      "mark": "",
+      "shows": "soft mutation after na, and after i",
+      "source": "Ety/PAR.012",
+      "note": "Stands for the scroll, for which no word is recorded; Eldamo's word for parchment is a neologism."
+    },
+    {
+      "form": "calad",
+      "entry": "s.calad",
+      "meaning": "light",
+      "mark": "",
+      "shows": "no mutation: the second of two nouns, of light",
+      "source": "PE17/050.1508",
+      "note": "With parf, a book of light, it stands for 'glowing'."
+    },
+    {
+      "form": "Tîw",
+      "entry": "s.têw",
+      "meaning": "letters",
+      "mark": "",
+      "shows": "the plural",
+      "source": "Let/427.0310",
+      "note": "With HEX, the letters of HEX, it stands for what the scroll displays; the price follows in brackets."
+    },
+    {
+      "form": "HEX",
+      "entry": "",
+      "meaning": "the token's name",
+      "mark": "",
+      "shows": "",
+      "source": ""
+    },
+    {
+      "form": "lîr",
+      "entry": "s.lîr",
+      "meaning": "a line",
+      "mark": "#",
+      "shows": "",
+      "source": "RC/011.4011-3",
+      "note": "With eriol, a rising line, it stands for the chart."
+    },
+    {
+      "form": "eriol",
+      "entry": "n.eria-",
+      "meaning": "rising, from the verb to rise",
+      "mark": "",
+      "shows": "the participle in -ol; no mutation shows: it begins with a vowel",
+      "source": "Ety/ORO.040"
+    },
+    {
+      "form": "taith",
+      "entry": "s.taith",
+      "meaning": "signs, symbols",
+      "mark": "",
+      "shows": "the plural, which is as the singular",
+      "source": "PE17/043.2714"
+    },
+    {
+      "form": "miriain",
+      "entry": "s.mirian",
+      "meaning": "coins; a mirian is a coin of Gondor",
+      "mark": "",
+      "shows": "the plural",
+      "source": "PM/045.2511",
+      "note": "The plural is made by rule, as beraid from barad. With taith, signs of coins, it stands for the crypto symbols."
+    },
+    {
+      "form": "rem",
+      "entry": "s.rem",
+      "meaning": "a mesh, a net",
+      "mark": "",
+      "shows": "no mutation shows: r does not change",
+      "source": "LotR/1115.3704",
+      "note": "With vi, in a net, it stands for 'interconnected', as in Tolkien's Remmirath, the Netted Stars."
+    },
+    {
+      "form": "Trî",
+      "entry": "n.trî",
+      "meaning": "through",
+      "mark": "",
+      "shows": "no mutation: it opens its sentence",
+      "source": "Ety/NAR².052"
+    },
+    {
+      "form": "ngelaidh",
+      "entry": "s.galadh",
+      "meaning": "trees",
+      "mark": "",
+      "shows": "the plural, gelaidh, with nasal mutation after the plural i",
+      "source": "LB/354.3004",
+      "note": "As Tolkien wrote it: 'i ngelaidh', the trees (PE17/60)."
+    },
+    {
+      "form": "siria",
+      "entry": "n.siria-",
+      "meaning": "flows",
+      "mark": "",
+      "shows": "the present tense",
+      "source": "Ety/SIR.008",
+      "note": "Stands for 'filter'."
+    },
+    {
+      "form": "glawar",
+      "entry": "s.glawar",
+      "meaning": "golden light",
+      "mark": "",
+      "shows": "",
+      "source": "NM/351.0809",
+      "note": "Stands for the golden light rays; 'soft' is left out."
+    },
+    {
+      "form": "Adel",
+      "entry": "n.adel",
+      "meaning": "behind",
+      "mark": "",
+      "shows": "",
+      "source": "Ety/TELES.044",
+      "note": "With i Elleth, behind the Elf-maid, it stands for 'in the background'. What mutation follows it is not recorded, and the text puts the article after it."
+    },
+    {
+      "form": "ost",
+      "entry": "s.ost",
+      "meaning": "a fortress, a stronghold",
+      "mark": "",
+      "shows": "",
+      "source": "NM/228.1303",
+      "note": "Stands for the castle."
+    },
+    {
+      "form": "Imladris",
+      "entry": "s.Imladris",
+      "meaning": "Rivendell",
+      "mark": "",
+      "shows": "",
+      "source": "LotR/0657.4411"
+    }
+  ]
+}

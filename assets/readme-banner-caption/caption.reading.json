@@ -1,0 +1,14 @@
+{
+  "speaker": "benyw-gogledd-pro",
+  "noise": 0.7,
+  "pace": 1.15,
+  "length_noise": 0.9,
+  "silence_before_seconds": 0.25,
+  "silence_after_sentence_seconds": 0.6,
+  "peak": 0.89,
+  "rise": 0.2,
+  "rise_from": 0.5,
+  "rise_full_at": 0.75,
+  "mp3_kilobits": 96,
+  "mp3_samples_per_second": 44100
+}

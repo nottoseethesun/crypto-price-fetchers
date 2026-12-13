@@ -1,0 +1,12 @@
+{
+  "project": "Crypto Price Fetchers",
+  "project_address": "https://github.com/nottoseethesun/crypto-price-fetchers#readme",
+  "heading": "Listen to the caption in Sindarin, the Grey-elven tongue of Rivendell",
+  "introduction": "The banner of Crypto Price Fetchers shows a green fairy in an ancient forest, with a castle in the manner of Rivendell behind her, and its caption is given in English and in Sindarin, the Grey-elven tongue that the Elves of J. R. R. Tolkien's stories speak in Rivendell. This is the Sindarin, read aloud.",
+  "voice_note": "The voice is a speech synthesizer's, made from recordings of a woman from North Wales: Tolkien modelled the sounds of Sindarin on those of Welsh. It says the Sindarin below, without the price in brackets.",
+  "voice": "cy_GB-bu_tts-medium",
+  "voice_address": "https://huggingface.co/rhasspy/piper-voices/tree/main/cy/cy_GB/bu_tts/medium",
+  "voice_credit": "a voice of Welsh speakers for Piper, an open-source speech synthesizer, made from techiaith's recordings bu-tts-cy-en (huggingface.co/datasets/techiaith/bu-tts-cy-en), which are under the CC-BY licence.",
+  "lead": "In Sindarin, the Grey-elven tongue of Rivendell, built from the words Tolkien left:",
+  "audio": "readme-banner-caption_sindarin-language.mp3"
+}

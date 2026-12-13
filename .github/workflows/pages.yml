@@ -1,0 +1,72 @@
+# .github/workflows/pages.yml
+#
+# Deploys the repo's site on GitHub Pages: the page that the link under
+# the README's banner opens, which plays the spoken reading of the
+# banner's caption in Sindarin. The site is the two files of pages-site/,
+# which the repo keeps as tolkien-language-and-speech-tools, the owner's
+# repo of tools for J. R. R. Tolkien's languages, wrote them. So the
+# workflow builds nothing: it uploads that folder and deploys the upload.
+# The tests hold the README's caption to the folder, so the gate checks
+# what is deployed.
+#
+# Triggers: every push to main, and a manual run from the Actions tab.
+
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# The upload reads the repo and no more. The deploy job alone is given
+# what a deploy to Pages asks for.
+permissions:
+  contents: read
+
+# One deploy at a time: a later run waits for one under way, which is
+# left to finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    name: upload-pages-site
+    runs-on: ubuntu-latest
+    # The job takes under a minute. The cap ends a hang.
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: pages-site
+
+  # The deploy is a job of its own, which starts only once the upload job
+  # has finished. The deploy asks GitHub for the upload by name, and GitHub
+  # can take a moment to list an upload just made: a deploy step straight
+  # after the upload, in the same job, can find none.
+  deploy:
+    name: deploy-pages-site
+    needs: upload
+    # Pages takes a deploy from main alone, so a manual run from another
+    # branch uploads the site and stops here.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

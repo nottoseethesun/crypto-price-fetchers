@@ -40,7 +40,8 @@ is introduced in the doc that is its home, which
 - **GitHub**: the website that hosts the repo. A pull request asks to
   merge a branch into the main branch, `main`. **GitHub Actions** runs the
   repo's workflows, the files in `.github/workflows/`; CI is the one that
-  runs the gate.
+  runs the gate. **GitHub Pages** serves the files a repo's workflow
+  uploads as a website, the repo's site.
 - **Google Sheets**: Google's spreadsheet app. **Apps Script**: Google's
   platform for scripts that run inside its apps. A spreadsheet's Apps
   Script project holds its scripts, and runs every script file of it in
@@ -60,6 +61,14 @@ is introduced in the doc that is its home, which
   files, published as one archive for each system. The lint runs its
   official release, never an npm package that wraps it
   ([run-actionlint.js](engineering.md#run-actionlintjs)).
+- **tolkien-language-and-speech-tools**: the owner's repo of tools for
+  the languages J. R. R. Tolkien invented for his stories. They look a
+  word up in **Eldamo**, Paul Strack's lexicon of those languages, speak
+  a text with a neural voice, a model trained on recordings of a person,
+  and build a web page that plays the reading. It is no dependency of
+  this repo: the caption of the README's banner was put into **Sindarin**,
+  the daily speech of the Elves of those stories, with it
+  ([The Listening Page](engineering.md#the-listening-page)).
 
 ## Packages the Code Uses
 

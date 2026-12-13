@@ -1,6 +1,6 @@
 # Crypto Price Fetchers
 
-![A green fairy with translucent emerald wings, a leafy crown, and a flowing green dress hovers in a misty ancient forest, reaching toward a glowing parchment scroll that displays “HEX $0.042” along with a rising chart and interconnected crypto symbols. Soft golden light rays filter through the trees while a Rivendell-inspired castle and floating coins appear in the background.](./assets/images/fairy-sprite-price-fetcher_github-social-share-img_1280-640.jpeg "Crypto Price Fetchers")
+![A green fairy with translucent emerald wings, a leafy crown, and a flowing green dress hovers in a misty ancient forest, reaching toward a glowing parchment scroll that displays “HEX $0.042” along with a rising chart and interconnected crypto symbols. Soft golden light rays filter through the trees while a Rivendell-inspired castle and floating coins appear in the background. In Sindarin, the Grey-elven tongue of Rivendell, built from the words Tolkien left: Roe en Elleth sui heledh galen, rî lais bo i dhol dîn, ar calen i champ hiriol dîn. I Elleth roval vi wilith, vi daur iaur ar hithui, ar ortha i gam în na barf calad. Tîw HEX ($0.042), lîr eriol ar taith miriain vi rem bo i barf. Trî i ngelaidh siria glawar. Adel i Elleth ost sui Imladris ar miriain vi wilith.](./assets/images/fairy-sprite-price-fetcher_github-social-share-img_1280-640.jpeg "Crypto Price Fetchers")
 
 *A green fairy with translucent emerald wings, a leafy crown, and a flowing
 green dress hovers in a misty ancient forest, reaching toward a glowing
@@ -8,6 +8,15 @@ parchment scroll that displays “HEX $0.042” along with a rising chart and
 interconnected crypto symbols. Soft golden light rays filter through the
 trees while a Rivendell-inspired castle and floating coins appear in the
 background.*
+
+*In Sindarin, the Grey-elven tongue of Rivendell, built from the words
+Tolkien left: Roe en Elleth sui heledh galen, rî lais bo i dhol dîn, ar
+calen i champ hiriol dîn. I Elleth roval vi wilith, vi daur iaur ar hithui,
+ar ortha i gam în na barf calad. Tîw HEX ($0.042), lîr eriol ar taith
+miriain vi rem bo i barf. Trî i ngelaidh siria glawar. Adel i Elleth ost sui
+Imladris ar miriain vi wilith.*
+
+[Listen to the caption in Sindarin, the Grey-elven tongue of Rivendell](https://nottoseethesun.github.io/crypto-price-fetchers/)
 
 [![Lint (JS+Apps Script+MD)](https://img.shields.io/github/actions/workflow/status/nottoseethesun/crypto-price-fetchers/ci.yml?branch=main&label=lint)](https://github.com/nottoseethesun/crypto-price-fetchers/actions/workflows/ci.yml)
 [![Tests (Node 24/26)](https://img.shields.io/github/actions/workflow/status/nottoseethesun/crypto-price-fetchers/ci.yml?branch=main&label=tests)](https://github.com/nottoseethesun/crypto-price-fetchers/actions/workflows/ci.yml)
