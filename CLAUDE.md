@@ -196,9 +196,11 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
   owner's rule; [Security Audits](docs/engineering.md#security-audits)).
 - A default is written with `??` or an explicit check, never with `||`
   (`eslint-rules/no-or-default.js`; [Lint](docs/engineering.md#lint)).
-- `main` is protected, and a change reaches it by LP Ranger's eight steps
-  in its `docs/claude/CLAUDE-CI.md`
-  ([CI and Branch Protection](docs/engineering.md#ci-and-branch-protection)).
+- `main` is protected, and a change reaches it by
+  [the eight steps](docs/engineering.md#the-eight-steps-to-main), LP
+  Ranger's, copied with this repo's gate and checks; when LP Ranger's
+  `docs/claude/CLAUDE-CI.md` changes, the copy is brought up to date by
+  hand.
 - The repo supports two major versions of Node, the newest LTS and the one
   two majors before it, and every tool, test and npm target runs on both.
   CI's two checks are named for their roles, never for their versions;

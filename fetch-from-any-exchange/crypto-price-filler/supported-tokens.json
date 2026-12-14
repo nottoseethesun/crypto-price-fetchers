@@ -1292,6 +1292,15 @@
       "geckoterminal_network": "pulsechain",
       "moralis_chain": "0x171"
     },
+    "memo": {
+      "name": "MEMO Engraves Memories Onchain on X1",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "memoX1sJsBY6od7CfQ58XooRALwnocAZen4L7mW1ick",
+      "geckoterminal_network": "x1-network",
+      "moralis_chain": null
+    },
     "milk": {
       "name": "Mega Milk on PulseChain",
       "coingecko_id": null,
@@ -2298,6 +2307,15 @@
       "geckoterminal_network": "polygon_pos",
       "moralis_chain": "0x89"
     },
+    "usdc.x": {
+      "name": "USDC.X on X1",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "B69chRzqzDCmdB5WYB8NRu5Yv5ZA95ABiZcdzCgGm9Tq",
+      "geckoterminal_network": "x1-network",
+      "moralis_chain": null
+    },
     "usdg": {
       "name": "Global Dollar on Robinhood Chain",
       "coingecko_id": "global-dollar",
@@ -2478,6 +2496,15 @@
       "geckoterminal_network": "eth",
       "moralis_chain": "0x1"
     },
+    "xblk": {
+      "name": "Superblock on X1",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "XBLKLmxhADMVX3DsdwymvHyYbBYfKa5eKhtpiQ2kj7T",
+      "geckoterminal_network": "x1-network",
+      "moralis_chain": null
+    },
     "xen": {
       "name": "XEN Crypto on Ethereum",
       "coingecko_id": "xen-crypto",
@@ -2487,6 +2514,34 @@
       "geckoterminal_network": "eth",
       "moralis_chain": "0x1"
     },
+    "xencat": {
+      "name": "XenCat on X1",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "DQ6sApYPMJ8LwpvyUjthL7amykNBJ3fx5jZi2koN7vH",
+      "geckoterminal_network": "x1-network",
+      "moralis_chain": null
+    },
+    "xnm": {
+      "name": "Xenium on X1",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "XNMbEwZFFBKQhqyW3taa8cAUp1xBUHfyzRFJQvZET4m",
+      "geckoterminal_network": "x1-network",
+      "moralis_chain": null
+    },
+    "xnt": {
+      "name": "X1 (XNT)",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "note": "Its pool price comes from Wrapped XNT, whose address this is",
+      "contract": "So11111111111111111111111111111111111111112",
+      "geckoterminal_network": "x1-network",
+      "moralis_chain": null
+    },
     "xone": {
       "name": "XONE on Ethereum",
       "coingecko_id": null,
@@ -2495,6 +2550,15 @@
       "contract": "0x4DCDa2274899d9BbA3Bb6f5A852C107Dd6E4fE1c",
       "geckoterminal_network": "eth",
       "moralis_chain": "0x1"
+    },
+    "xuni": {
+      "name": "Xuni on X1",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "XUNigZPoe8f657NkRf7KF8tqj9ekouT4SoECsD6G2Bm",
+      "geckoterminal_network": "x1-network",
+      "moralis_chain": null
     },
     "yacht": {
       "name": "TANGent Golden Yacht on PulseChain",
