@@ -2,9 +2,10 @@
 #
 # Continuous integration for crypto-price-fetchers.
 #
-# A `check` job for each Node version the repo supports runs
+# A `check` job for each Node version the repo supports installs npm 12,
+# the major version of npm the repo is built with, and runs
 # `npm run check`, the single gate:
-# lint (ESLint, markdownlint, Prettier, actionlint, knip) → the top
+# lint (ESLint, markdownlint, Prettier, actionlint, zizmor, knip) → the top
 # folder's tests, of every part but crypto-price-filler, with 80% line
 # coverage
 # → crypto-price-filler's tests, with its coverage floor → the security
@@ -23,6 +24,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+
+env:
+  # The major version of npm each job installs over the one its Node
+  # bundles: the one value here that changes when the repo moves to a
+  # newer npm.
+  NPM_VERSION: "12"
 
 jobs:
   check:
@@ -49,14 +56,17 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Set up Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: ${{ matrix.node-version }}
           cache: "npm"
           cache-dependency-path: package-lock.json
+
+      - name: Install npm ${{ env.NPM_VERSION }}
+        run: npm install --global "npm@${NPM_VERSION}"
 
       - name: Install dependencies
         run: npm ci
