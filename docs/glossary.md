@@ -45,6 +45,8 @@ is introduced in the doc that is its home, which
   takes it because the package's settings on npm trust that workflow.
   **Provenance** is npm's signed, public record of the repository, the
   workflow and the commit a version was built from.
+- **gh**: GitHub's command-line program, which opens a pull request,
+  waits for its checks, merges it, and lists a branch's workflow runs.
 - **git**: an outside party's version-control program. A commit records a
   change, a branch is a line of commits, and a push sends commits to
   GitHub. A hook is a point at which git runs a script, such as before a
