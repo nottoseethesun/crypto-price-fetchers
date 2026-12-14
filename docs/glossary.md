@@ -38,6 +38,8 @@ is introduced in the doc that is its home, which
 - **nvm**: an outside party's program that installs versions of Node for
   one user, in a folder of the user's home, and keeps each one it
   downloads.
+- **gh**: GitHub's command-line program, which opens a pull request,
+  waits for its checks, merges it, and lists a branch's workflow runs.
 - **git**: an outside party's version-control program. A commit records a
   change, a branch is a line of commits, and a push sends commits to
   GitHub. A hook is a point at which git runs a script, such as before a

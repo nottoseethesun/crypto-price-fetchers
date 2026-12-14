@@ -52,6 +52,7 @@ The repo follows the coding standards of LP Ranger: its `CLAUDE.md` and
 - [Dead Code Detection](#dead-code-detection)
 - [npm 12](#npm-12)
 - [CI and Branch Protection](#ci-and-branch-protection)
+  - [The Eight Steps to `main`](#the-eight-steps-to-main)
 - [Publishing to npm](#publishing-to-npm)
 - [The Listening Page](#the-listening-page)
 - [Known Bugs](#known-bugs)
@@ -960,9 +961,10 @@ npm changes `NPM_VERSION` in those three workflows and the docs. `engines` names
 `>=24`, raised to a minor version, such as `>=24.15`, only when the code
 needs what that version added; no file pins one exact version of Node.
 
-`main` is protected: a change reaches it only by a pull request.
-The steps from a branch to `main` are LP Ranger's eight, in its
-`docs/claude/CLAUDE-CI.md`.
+`main` is protected: a change reaches it only by a pull request whose
+five checks, those five jobs, have passed. Force pushes and deletion are
+refused. A change takes
+[the eight steps to `main`](#the-eight-steps-to-main) to get there.
 
 A third workflow, `pages.yml`, deploys the repo's site on GitHub Pages on
 every push to `main`, and by hand; it is no check of a pull request
@@ -970,6 +972,58 @@ every push to `main`, and by hand; it is no check of a pull request
 stages a version on npm when the owner publishes a release on GitHub; it
 is no check of a pull request either
 ([Publishing to npm](#publishing-to-npm)).
+
+### The Eight Steps to `main`
+
+A change goes from a branch of its own to `main` in eight steps. They are
+LP Ranger's, copied from its `docs/claude/CLAUDE-CI.md` as of its commit
+`22b1d4c`, with this repo's gate and checks in place of LP Ranger's. Their
+principle: GitHub is shared, so a failure is caught on this computer, and
+none ever shows there. Steps 6 and 8 use gh
+([Programs and Platforms](glossary.md#programs-and-platforms)).
+
+| Step | What | Command or action |
+| ---- | ---- | ----------------- |
+| 1 | Make the change on a branch of its own | Never commit on `main`. |
+| 2 | Run the gate on the branch | `npm run check` ([The Gate](#the-gate-npm-run-check)). |
+| 3 | Check the branch merged into `main`, here, only with the owner's word, asked each time | `git checkout main && git merge <branch>`, then `npm run check`, which shows that the merged result passes before anything reaches GitHub. |
+| 4 | Undo that merge | `git reset --hard origin/main`, which puts `main` back as GitHub holds it. |
+| 5 | Push the branch to GitHub | `git push -u origin <branch>`. CI does not run on the push of a branch; it runs on the pull request of step 6. |
+| 6 | Open the pull request, and merge it on GitHub | `gh pr create`, then `gh pr checks <number> --watch`, which waits for the five checks, then `gh pr merge <number> --merge`: never squashed, and the branch never deleted. |
+| 7 | Bring `main` here | `git checkout main`, then `git pull origin main`. |
+| 8 | Check `main`'s CI | `gh run list -b main -L 3`: the runs of `ci.yml`, `security-audit.yml` and `pages.yml` on the merge commit passed, before new work starts. |
+
+Step 2 catches a problem before it reaches anything shared. Steps 3 and 4
+catch a conflict, or a failure of the merged result, here, then put
+`main` back, so the checks of step 6 do not fail. Step 3 is the one step
+that needs the owner's word, each time: it is the only step that leaves
+the branch, and LP Ranger's rules forbid checking out `main` until the
+owner says so
+([Git & CI](https://github.com/nottoseethesun/lp-ranger/blob/main/docs/claude/CLAUDE-BEST-PRACTICES.md#git--ci)).
+From outside, `git checkout main && git merge` cannot be told from a
+merge, so the question says that step 4 puts `main` back. Without the
+owner's word, the change goes on to step 5, and the checks of step 6
+carry the risk step 3 would have taken. Step 6 merges through a pull
+request, never a push to `main`, so that branch protection holds the
+merge to its five checks: check-latest-nodejs-lts,
+check-oldest-nodejs-supported, Dependency Audit, Security Lint and
+Secret Scan.
+
+The rules of the steps:
+
+- Never push to `main`. A change reaches it by a pull request on GitHub.
+- Never commit on `main`. A change is made on its branch first.
+- Format before a commit: `npm run format` runs Prettier over every file
+  it formats, then `npm run check` runs again. Prettier can lengthen a
+  file past the lint's limit of 500 lines, so formatting first keeps
+  that count true. The `npm run lint` that husky runs before each commit
+  checks the format and never rewrites it, so a file not formatted stops
+  the commit, rather than changing under a check that has passed.
+- Never skip the gate: `npm run check` runs before every push.
+- Never merge a branch whose checks failed: `gh pr checks <number> --watch`
+  shows the five passed before `gh pr merge` runs.
+- Never delete a branch: `gh pr merge` runs without `--delete-branch`. A
+  branch costs nothing and keeps its history.
 
 ---
 
@@ -983,7 +1037,8 @@ npm holds what `npm pack` makes of the repo: the files that `files`, in
 
 A version reaches npm in three steps:
 
-1. On a branch, taken to `main` by LP Ranger's eight steps, the change
+1. On a branch, taken to `main` by
+   [the eight steps](#the-eight-steps-to-main), the change
    raises `version` in `package.json` by semantic versioning, as from
    `2.1.0` to `2.2.0` for something new.
 2. The owner publishes a release on GitHub whose tag is that version,
