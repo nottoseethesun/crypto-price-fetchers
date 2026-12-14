@@ -3,12 +3,9 @@
 crypto-price-fetchers prices crypto tokens in USD: the price now, from the pools of decentralized exchanges or from services that gather the exchanges' prices,
 and the price at a past minute, from centralized exchanges and, for a token
 that trades in pools, from the services that price those pools. It does so
-in Google Sheets, as Apps Script, and on a computer, as programs that run the same scripts on Node. Four other projects of the owner's build on it:
-LP Ranger, his bot that manages his liquidity positions;
-pulsechain-analytics, his tools for questions about PulseChain;
-pulsechain-validator-analytics, for his PulseChain validators' withdrawal
-addresses and payments; and x1-validator-analytics, for his X1
-validator's rewards.
+in Google Sheets, as Apps Script, and on a computer, as programs that run the same scripts on Node. Other projects of the owner's build on it, LP Ranger, his bot that
+manages his liquidity positions, among them
+([Projects That Use This One](#projects-that-use-this-one)).
 
 Three companion references sit alongside this one:
 
@@ -37,6 +34,8 @@ Three companion references sit alongside this one:
 - [Settings Files](#settings-files)
 - [Addresses](#addresses)
 - [Projects That Use This One](#projects-that-use-this-one)
+  - [Which Version They Install](#which-version-they-install)
+  - [What Installing It Runs](#what-installing-it-runs)
 - [Technology Choices](#technology-choices)
 
 ---
@@ -45,8 +44,9 @@ Three companion references sit alongside this one:
 
 The Sheets scripts do the pricing. The other parts run the scripts on a
 computer, price a whole CSV file, keep the api keys, stop a key from being
-printed, choose which version of this repo the projects that use it
-install, and write the CSV files the owner imports into Summ.
+printed, set a project's dependencies from GitHub to a branch or a
+release, check GitHub Actions workflows with actionlint and zizmor, and
+write the CSV files the owner imports into Summ.
 
 `bin/`, with its subfolders, is the place for the app-level programs
 that are run from a terminal, and not for tools: `bin/end-user/` holds
@@ -96,7 +96,7 @@ scan. A file a tool writes when no option names one goes in its own
 | The developer's tools | `util/dev-tools/current-services-check.js` | Run by hand: a check of `getTokenCurrentPrice` and `getTokenCurrentFDV` against the real services the script asks without a key, which prints each service's numbers side by side ([The Developer's Tools](dev-tools.md)). |
 | The migration of a sheet | `util/migration/migrate-to-current-price-functions.gs` | Pasted into a spreadsheet's project and run once from Apps Script's editor: renames each call of `dexToolsGetTokenPrice` and `dexToolsGetTokenFDV` in the sheet's formulas to `getTokenCurrentPrice` and `getTokenCurrentFDV`, keeping the arguments ([its README](../util/migration/README.md)). |
 | The Summ CSV writer | `bin/summ-csv.js`, `summ-csv/` | Writes the CSV files the owner imports into Summ, once every row has passed its rules: `npm run summ-csv`, the bin `summ-csv`, and `writeSummCsv` for a program. |
-| The shared helpers | `lib/` | Code more than one part uses, exported by the package's name for the projects that install this repo (`exports` in package.json): `messageOf`, which gives the message of something thrown (`crypto-price-fetchers/lib/message-of`); the checks of a command line's help, every option its examples use listed in it among them, and of its help into a closed pipe, each help run with the command line's own environment laid over the one it runs in (`…/lib/command-line-help`); for tests, `STAND_IN_SETTINGS_PRELOAD`, a preload for `node --import` that makes a program a test starts read settings files of the test's own, and find them there, each by its full path, through any link, in place of those beside its code, and `standInSettings`, which makes the environment variable that hands them, `STAND_IN_SETTINGS`, so no test reads the owner's `config.json` (`…/lib/stand-in-settings`); `endQuietlyWhenOutputCloses`, which ends a command line quietly when the program reading its output stops (`…/lib/closed-output`); `dayStartSeconds`, a day of the calendar written YYYY-MM-DD as the start of that day in UTC, refusing a day the calendar does not have (`…/lib/calendar-day`); `isHttpUrl` (`…/lib/http-url`); the checks of a repo's tracked files: EVM addresses in EIP-55's form, the npm targets and test files the docs must name, the links in the docs, which must point at files, folders and headings the repo keeps, and the paths in their code spans that start at the doc's own folder, which must point at files and folders it keeps, and the `config-example.json` beside every `config.json` (`…/lib/repo-checks`); `fetchWithinTimeLimit`, which sends a request and reads its whole answer within a time limit, naming the service when the time runs out (`…/lib/time-limited-fetch`): the price clients, the runner, the key store's checks and the downloads of actionlint and of DEX Screener's files send their requests through it; the checks of a settings file against its JSON Schema: the kinds of value, with the words of a refusal (`…/lib/settings-schema`), and `readSettingsFile`, which reads a settings file and checks it against its schema (`…/lib/settings-file`), as [Settings Files](#settings-files) describes; `checkConflicts`, which refuses a typed option that conflicts with one a settings file sets (`…/lib/option-conflicts`); `newFileRefusal`, which says why a folder refuses a new file, by making one there and removing it, for a command line that checks the folders of the files it writes before it asks a service anything (`…/lib/new-file`); `fileToWriteArgument`, which refuses, as commander parses the option that names a file a command line will write, an empty name, a missing folder, a folder, and a folder that takes no new file (`…/lib/file-to-write`); `fileToReadArgument`, which refuses in the same way, for the option that names a file a command line will read, an empty name and a path at which no file is, a folder among them (`…/lib/file-to-read`); and the styles of addresses and transaction hashes, EVM and SVM, each with its checks and the canonical form of each, `isEvmAddress` and `canonicalAddress` among them ([Addresses](#addresses); `…/lib/address-styles`), which the Summ CSV writer, the Summ price filler (`summ-price-filler/token-match.js`), the shared settings reader and its formats `eip55-address` and `svm-address`, the price clients of `dex-prices/`, the check of a repo's tracked files, the Sheets functions of current prices, as `ADDRESS_CHECKS`, and the projects that install this repo use. Two more serve this repo's parts alone, and are not exported: `askLine`, which asks a question at the terminal and gives the line typed (`lib/ask-line.js`); and the desktop's clipboard tool, found, handed text, and the package that holds one named (`lib/clipboard.js`). |
+| The shared helpers | `lib/` | Code more than one part uses, exported by the package's name for the projects that install this repo (`exports` in package.json): `messageOf`, which gives the message of something thrown (`crypto-price-fetchers/lib/message-of`); the checks of a command line's help, every option its examples use listed in it among them, and of its help into a closed pipe, each help run with the command line's own environment laid over the one it runs in (`…/lib/command-line-help`); the steps of a system test of a package in a container of LXD (`…/lib/lxd-system-test`); for tests, `STAND_IN_SETTINGS_PRELOAD`, a preload for `node --import` that makes a program a test starts read settings files of the test's own, and find them there, each by its full path, through any link, in place of those beside its code, and `standInSettings`, which makes the environment variable that hands them, `STAND_IN_SETTINGS`, so no test reads the owner's `config.json` (`…/lib/stand-in-settings`); `endQuietlyWhenOutputCloses`, which ends a command line quietly when the program reading its output stops (`…/lib/closed-output`); `dayStartSeconds`, a day of the calendar written YYYY-MM-DD as the start of that day in UTC, refusing a day the calendar does not have (`…/lib/calendar-day`); `isHttpUrl` (`…/lib/http-url`); the checks of a repo's tracked files: EVM addresses in EIP-55's form, the npm targets and test files the docs must name, the links in the docs, which must point at files, folders and headings the repo keeps, and the paths in their code spans that start at the doc's own folder, which must point at files and folders it keeps, and the `config-example.json` beside every `config.json` (`…/lib/repo-checks`); `fetchWithinTimeLimit`, which sends a request and reads its whole answer within a time limit, naming the service when the time runs out (`…/lib/time-limited-fetch`): the price clients, the runner, the key store's checks and the downloads of actionlint's and zizmor's releases and of DEX Screener's files send their requests through it; the checks of a settings file against its JSON Schema: the kinds of value, with the words of a refusal (`…/lib/settings-schema`), and `readSettingsFile`, which reads a settings file and checks it against its schema (`…/lib/settings-file`), as [Settings Files](#settings-files) describes; `checkConflicts`, which refuses a typed option that conflicts with one a settings file sets (`…/lib/option-conflicts`); `newFileRefusal`, which says why a folder refuses a new file, by making one there and removing it, for a command line that checks the folders of the files it writes before it asks a service anything (`…/lib/new-file`); `fileToWriteArgument`, which refuses, as commander parses the option that names a file a command line will write, an empty name, a missing folder, a folder, and a folder that takes no new file (`…/lib/file-to-write`); `fileToReadArgument`, which refuses in the same way, for the option that names a file a command line will read, an empty name and a path at which no file is, a folder among them (`…/lib/file-to-read`); and the styles of addresses and transaction hashes, EVM and SVM, each with its checks and the canonical form of each, `isEvmAddress` and `canonicalAddress` among them ([Addresses](#addresses); `…/lib/address-styles`), which the Summ CSV writer, the Summ price filler (`summ-price-filler/token-match.js`), the shared settings reader and its formats `eip55-address` and `svm-address`, the price clients of `dex-prices/`, the check of a repo's tracked files, the Sheets functions of current prices, as `ADDRESS_CHECKS`, and the projects that install this repo use. Four more serve this repo's parts alone, and are not exported: `askLine`, which asks a question at the terminal and gives the line typed (`lib/ask-line.js`); the desktop's clipboard tool, found, handed text, and the package that holds one named (`lib/clipboard.js`); the steps the runners of actionlint and zizmor share, which download a release's archive, check it and keep its program (`lib/pinned-release.js`); and the fetch that gives each try of those downloads a connection of its own (`lib/fetch-on-own-connection.js`). |
 
 ---
 
@@ -838,7 +838,7 @@ an SVM chain. Where each part does it:
 
 ## Projects That Use This One
 
-Four of the owner's projects install this repo from npm, as a dependency
+Five of the owner's projects install this repo from npm, as a dependency
 their `npm install` installs:
 
 - LP Ranger, his bot that manages his liquidity positions.
@@ -846,17 +846,27 @@ their `npm install` installs:
 - pulsechain-validator-analytics, for his PulseChain validators'
   withdrawal addresses and payments.
 - x1-validator-analytics, for his X1 validator's rewards.
+- tolkien-language-and-speech-tools, his tools for the languages J. R. R.
+  Tolkien invented, which uses the helpers of `lib/` its command lines,
+  its settings, its downloads and its tests need, and runs actionlint and
+  zizmor through `run-actionlint` and `run-zizmor`.
 
 LP Ranger uses the key store, the DexTools and Moralis clients of
-`dex-prices/` and `fetchWithinTimeLimit` (`lib/time-limited-fetch.js`). The other three use
+`dex-prices/` and `fetchWithinTimeLimit` (`lib/time-limited-fetch.js`).
+pulsechain-analytics, pulsechain-validator-analytics and
+x1-validator-analytics use
 the key store, run `no-secret-logging` in their security
 lint, keep a copy of `bin/unlock-api-keys.sh` in their own `bin/`, which
 their tests hold to this one, run actionlint and zizmor on their workflow
 files through `run-actionlint` and `run-zizmor`, run `no-or-default` in
 their lint, use helpers of `lib/` in their command lines, and run the
-shared checks of `lib/` in their tests. LP Ranger's lint runs
-`run-zizmor` too, and others of the owner's projects install this repo as
-a development package, for `run-zizmor` alone.
+shared checks of `lib/` in their tests. The system test of
+tolkien-language-and-speech-tools takes its steps from
+`lib/lxd-system-test.js`. LP Ranger's lint runs
+`run-zizmor` too. Three more of the owner's projects install this repo as
+a development package, for `run-zizmor` alone:
+hex-staking-pool-sea-creature-tiers, x1-validator-services, and a
+private one.
 
 ### Which Version They Install
 
@@ -875,16 +885,24 @@ npm install crypto-price-fetchers@latest
 ```
 
 which installs the newest version, raises the range to it, and makes the
-lockfile again; a project that installs it as a development package adds
-`--save-dev`.
+lockfile again, keeping it in the group the project's package.json names
+it in, among the dependencies or the development packages.
 
 The bin `github-project-deps` (`bin/github-project-deps.js`,
 `github-project-deps/`), the versions tool, sets each dependency a project
 installs from GitHub to its project's main branch or latest release, and
 makes the lockfile again
-([github-project-deps.js](engineering.md#github-project-depsjs)). The
-owner's projects install nothing from GitHub, since npm 12 installs no
-dependency from git ([npm 12](engineering.md#npm-12)).
+([github-project-deps.js](engineering.md#github-project-depsjs)): in each
+folder whose package.json names such a dependency, it deletes the lockfile
+and `node_modules`, then runs `npm install`. Under npm 12, that
+`npm install` fails for a dependency from GitHub,
+with `EALLOWGIT`, unless the project allows git dependencies, as
+`allow-git=root` in its `.npmrc` does; the tool then puts every
+package.json and lockfile back, but the `npm ci` it then runs to install
+`node_modules` again fails the same way, so each folder it reached is
+left without `node_modules` until the project allows git dependencies. The owner's projects install nothing from
+GitHub, since npm 12 installs no dependency from git
+([npm 12](engineering.md#npm-12)).
 
 ### What Installing It Runs
 
@@ -892,20 +910,28 @@ A project installs this repo from npm as the package `npm pack` made of
 it, which npm unpacks as it is, building nothing
 ([Publishing to npm](engineering.md#publishing-to-npm)). Of a package's
 own scripts, npm runs only `preinstall`, `install` and `postinstall` as
-it installs the package, and npm 12 runs a dependency's only when the
-installing project's `allowScripts` names the package. This repo has none
-of the three, so installing it runs none of its code, and no project that
+it installs the package, and npm 12 only those the install allows
+([npm 12](engineering.md#npm-12)). This repo has none of the three, so installing it runs none of its code, and no project that
 installs it names it in `allowScripts`. It has no `prepare` script
 either, which npm runs each time it packs the repo, as the publish
 workflow does: husky's hooks, which `prelint` installs, belong in a
 working copy alone.
 
-A package of the repo's own may have an install script of its own: of
-them, esbuild's runs, after installing, a check that its program for the
-computer's system is there. npm 11.16 and later warn of a package whose
-script `allowScripts`, in `package.json`, does not name, and npm 12 runs
-none such. `allowScripts` names esbuild, by name alone, so every version
-of it runs its script, and `npm ci` warns of none.
+In a working copy, `npm ci` also installs the repo's development
+packages, and the lockfile marks two of them as having an install script;
+a project that installs this repo installs neither, and no package it does
+install has one.
+esbuild's finds its program for the computer's system among its optional
+packages, installs or downloads it from the npm registry when it is
+missing, and checks its version: `allowScripts` allows it, by name alone,
+so every version of it runs its script. fsevents, which vite, a package of
+vitest's, installs on macOS alone, holds no install script in its package,
+and no `binding.gyp`, the file for which npm runs `node-gyp rebuild`, so
+npm runs nothing for it. The lockfile marks it from the npm registry's
+record of its version, which names `node-gyp rebuild`, so npm 12 on macOS
+would list it as a package whose script waits on its review: `allowScripts`
+refuses it, by name alone, so `npm ci` names no package whose script it
+skipped.
 
 ---
 

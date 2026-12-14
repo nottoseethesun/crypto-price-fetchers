@@ -31,7 +31,12 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { Command, CommanderError, Option } from "commander";
-import { DOWNLOAD_LIMIT_MS, runPinnedProgram } from "../lib/pinned-release.js";
+import {
+  DOWNLOAD_LIMIT_MS,
+  DOWNLOAD_TRIES,
+  runPinnedProgram,
+} from "../lib/pinned-release.js";
+import { fetchOnOwnConnection } from "../lib/fetch-on-own-connection.js";
 import { ZIZMOR } from "./release.js";
 
 /** zizmor's severities, least severe first: the values of `--min-severity`. */
@@ -49,9 +54,11 @@ GitHub release, checks the archive's SHA-256, and the program's in it,
 against those written in crypto-price-fetchers' zizmor/release.js, and
 keeps the program in node_modules/.cache/zizmor/. Later runs check the
 kept program's SHA-256 again and run it, or download it again when it has
-changed. A download with no answer within ${DOWNLOAD_LIMIT_MS / 1000} seconds is stopped and
-counted as failed. zizmor runs with --offline: it asks GitHub nothing, so
-it needs no token, and leaves out the audits that would ask.
+changed. A download with no answer within ${DOWNLOAD_LIMIT_MS / 1000} seconds is stopped
+and tried again over a new connection, ${DOWNLOAD_TRIES} tries in all, and is then
+counted as failed.
+zizmor runs with --offline: it asks GitHub nothing, so it needs no token,
+and leaves out the audits that would ask.
 
 Examples:
   From crypto-price-fetchers' top folder, check its workflows and actions,
@@ -80,7 +87,7 @@ when every archive and program matches.`;
  *
  * @param {string[]} argv - The arguments, as `process.argv`
  * @param {Object} [options] - What it uses, for tests
- * @param {function(string, Object): Promise<Response>} [options.fetch] - Does a download
+ * @param {function(string, Object): Promise<Response>} [options.fetch] - Does a download: by default, over a connection of its own
  * @param {import('../lib/pinned-release.js').PinnedRelease} [options.release] - The release
  * @param {string} [options.cacheTop] - The folder that keeps each version's program
  * @param {string} [options.platform] - Node's name of the system
@@ -94,7 +101,7 @@ when every archive and program matches.`;
 export async function runZizmor(
   argv,
   {
-    fetch = globalThis.fetch,
+    fetch = fetchOnOwnConnection,
     release = ZIZMOR,
     cacheTop = path.join(process.cwd(), "node_modules", ".cache", "zizmor"),
     platform = process.platform,

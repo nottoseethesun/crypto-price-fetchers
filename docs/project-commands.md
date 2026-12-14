@@ -136,13 +136,14 @@ them, after the lint, and must pass before a commit and a push.
 | `audit:zizmor` | `--help` | Runs `run-zizmor --check`: downloads every archive of the release of zizmor that `lint` runs, and fails when one cannot be downloaded, or its SHA-256 or its program's differs from the one `zizmor/release.js` pins; npm audit does not cover zizmor, which is no npm package. `audit:deps` runs it. | `npm run audit:zizmor` |
 | `check` | — | The full gate: `lint`, `test:coverage`, `test:filler`, `audit:deps` (with `audit:dex-screener`, `audit:actionlint` and `audit:zizmor`), `audit:security` and `audit:secrets`, in that order, stopping at the first that fails. | `npm run check` |
 | `format:check` | — | Prettier in check mode; fails rather than rewriting. | `npm run format:check` |
-| `test` | — | The tests of the runner, which runs a Sheets script under Node; the Node versions; the build step; the menu the built file adds to a spreadsheet; the price clients of the services that price pools; the key store; the two lint rules; the versions tool; the Summ CSV writer; the runners of actionlint and zizmor, and the steps they share; the shared helpers; the developer's check in `util/dev-tools/`, against a stand-in web; every command line's help, and its help into a closed pipe; the package's exports; and the repo's tracked files, held to the checks of `lib/repo-checks.js`; on Node's test runner. The tests whose names hold some words run as `node --test --test-timeout=60000 --test-name-pattern="openAppsScript" "test/*.test.js"`. | `npm test` |
+| `test` | — | The tests of the runner, which runs a Sheets script under Node; the Node versions; the build step; the menu the built file adds to a spreadsheet; the price clients of the services that price pools; the key store; the two lint rules; the versions tool; the Summ CSV writer; the runners of actionlint and zizmor, and the steps they share; the shared helpers; the system test of the package, in a container of LXD, where LXD can run one; the developer's check in `util/dev-tools/`, against a stand-in web; every command line's help, and its help into a closed pipe; the package's exports; and the repo's tracked files, held to the checks of `lib/repo-checks.js`; on Node's test runner. The tests whose names hold some words run as `node --test --test-timeout=60000 --test-name-pattern="openAppsScript" "test/*.test.js"`. | `npm test` |
 | `test:coverage` | — | The same tests with coverage, failing below 80% of lines covered. | `npm run test:coverage` |
 | `test:filler` | — | crypto-price-filler's `test:strict`, from the top folder, in its workspace (`--workspace`). | `npm run test:filler` |
 
 `test` and `test:coverage`, and so `check`, pass `--test-timeout=60000`
 to Node's test runner: a test or hook still running after a minute
-fails, by name, and the rest of its file runs
+fails, by name, and the rest of its file runs, but for the system test's
+hooks and tests, which give their own limits
 ([Tests](engineering.md#tests)). crypto-price-filler's tests run on vitest, which fails a
 test after 5 seconds, unless the test gives its own limit.
 

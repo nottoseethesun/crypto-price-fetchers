@@ -193,32 +193,50 @@ describe("installedProgram", () => {
     );
   });
 
-  it("names the url of a download that fails, or that has no answer in time", async () => {
+  it("names the url of a download that fails at once, as on a status of 404, after one try", async () => {
+    const notFound = serving({});
     await assert.rejects(
-      install(serving({})),
+      install(notFound),
       /Could not download https:\/\/github\.com\/someone\/checker\/releases\/download\/v9\.9\.9\/checker_9\.9\.9_linux_amd64\.tar\.gz: status 404/,
     );
+    assert.equal(notFound.requests.length, 1);
+  });
+
+  it("tries a download that has no answer in time again, three tries in all, and keeps the program from a later try that goes through", async () => {
+    const tries = [];
     // AbortSignal.timeout's timer keeps no process alive, as an open
     // socket would, so the stand-in holds an interval until the abort
-    const stalled = (url, init) =>
-      new Promise((resolve, reject) => {
+    const stalling = (stallsLeft) => (url, init) => {
+      tries.push(url);
+      if (tries.length > stallsLeft) return serving(SERVED)(url, init);
+      return new Promise((resolve, reject) => {
         const openSocket = setInterval(() => {}, 1000);
         init.signal.addEventListener("abort", () => {
           clearInterval(openSocket);
           reject(init.signal.reason);
         });
       });
+    };
+    const options = {
+      release: RELEASE,
+      platform: "linux",
+      arch: "x64",
+      limitMs: 50,
+    };
+    const cacheTop = makeTempFolder("pinned-release-stalled");
     await assert.rejects(
-      installedProgram({
-        release: RELEASE,
-        cacheTop: makeTempFolder("pinned-release-stalled"),
-        platform: "linux",
-        arch: "x64",
-        fetch: stalled,
-        limitMs: 50,
-      }),
-      /Could not download .*linux_amd64\.tar\.gz: GitHub gave no answer within 0\.05 seconds/,
+      installedProgram({ ...options, cacheTop, fetch: stalling(3) }),
+      /Could not download .*linux_amd64\.tar\.gz, in 3 tries: GitHub gave no answer within 0\.05 seconds/,
     );
+    assert.equal(tries.length, 3);
+    tries.length = 0;
+    const programPath = await installedProgram({
+      ...options,
+      cacheTop,
+      fetch: stalling(1),
+    });
+    assert.equal(tries.length, 2);
+    assert.equal(fs.readFileSync(programPath, "utf8"), PROGRAM);
   });
 });
 

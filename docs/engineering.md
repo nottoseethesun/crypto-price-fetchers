@@ -64,9 +64,9 @@ The repo supports two major versions of Node: 26 and
 24. Every tool, every test and every npm command runs on both, and CI runs
 the gate on each (below).
 
-A working copy needs npm 12, which runs on Node 24 from 24.15 and on
-Node 26 ([npm 12](#npm-12)); the packages of the repo and of
-crypto-price-filler; and the api keys. `npm run api-keys` runs the key
+A working copy needs npm 12, on a version of Node it runs on
+([npm 12](#npm-12)); the packages of the repo and of crypto-price-filler;
+and the api keys. `npm run api-keys` runs the key
 store's manager, `npm run check` the gate below, and
 `npm run build apps-script` the build step, which gives the Sheets scripts
 as one file, with the saved keys set in it, for one paste into Apps Script.
@@ -255,7 +255,8 @@ npm run github-project-deps -- release
 ```
 
 The owner's projects install this repo from npm, by a range of its
-versions, so none of them runs the tool for it
+versions, so none of them runs the tool for it, and under npm 12 the tool
+works only in a project that allows dependencies from git
 ([Which Version They Install](architecture.md#which-version-they-install)).
 
 ### run-actionlint.js
@@ -287,7 +288,10 @@ zizmor, downloaded once from its official release and refused unless its
 SHA-256, and its program's, are the ones this repo pins: the steps
 `run-actionlint` takes, which the two share (`lib/pinned-release.js`).
 It runs zizmor with `--offline`, so zizmor asks GitHub nothing and needs
-no token. `npm run lint` runs it on the repo's top folder, reporting only
+no token, and leaves out the five audits that would ask it about the
+actions a workflow names: impostor-commit, which checks that the commit an
+action is pinned to is one of that action's repository's, ref-confusion,
+known-vulnerable-actions, stale-action-refs and ref-version-mismatch. `npm run lint` runs it on the repo's top folder, reporting only
 the findings of high severity, as does:
 
 ```bash
@@ -296,7 +300,9 @@ node bin/run-zizmor.js --min-severity high .
 
 #### Usage
 
-Every finding, of every severity, in one workflow file:
+Every finding zizmor reports by default, of every severity, in one
+workflow file; it counts those it keeps for its pedantic persona as
+suppressed:
 
 ```bash
 node bin/run-zizmor.js .github/workflows/ci.yml
@@ -331,8 +337,8 @@ follows, its formatting, the workflows, and files nothing uses.
 | ESLint | `eslint.config.js` | Its rules, with no warning allowed: cyclomatic complexity ≤ 17, ≤ 500 lines of code a file (blank lines and comments not counted), lines ≤ 80 characters but strings, template literals, regular expressions, urls and comments, `===`, no unused name, no `var`, `const` where nothing is reassigned, no `Math.random`, no comment that tells Prettier, the formatter in the row below, to skip code, and every import resolved; and `no-or-default` (`eslint-rules/`), this repo's rule against `a \|\| b` whose value is kept, as a default is, when `b` is no boolean, since `\|\|` takes its fallback for every falsy value, a 0 or an empty string held on purpose among them: a default is written with `??` or an explicit check. It reads the Sheets scripts too, as the paragraph below the table says. |
 | markdownlint | `.markdownlint-cli2.jsonc` | Its settings, over every Markdown file, such as one top heading first and no HTML. |
 | Prettier | `.prettierrc`, `.prettierignore` | Its formatting: in check mode, it fails on any JavaScript, Sheets script, JSON or YAML file the repo keeps whose layout its formatting would change. |
-| actionlint | `actionlint/release.js` | The GitHub Actions workflow files, in `.github/workflows/`, free of mistakes in their syntax, their expressions and the shell scripts their steps run. The lint runs the official release of actionlint through this repo's bin `run-actionlint` (`bin/run-actionlint.js`, `actionlint/`, `lib/pinned-release.js`): the first run downloads the archive for its system, refuses it unless its SHA-256 is the one `actionlint/release.js` pins, refuses the program in it unless its own SHA-256 is the one pinned beside it, and keeps the program in `node_modules/.cache/actionlint/`; each later run checks the kept program's SHA-256 again, and downloads the archive again when the program has changed. |
-| zizmor | `zizmor/release.js` | The GitHub Actions workflows, and any action the repo defines, free of a finding of high severity, such as an action named by a tag, which its owner can move to other code, rather than by a commit, or a job that publishes and reads a cache another workflow can write. The lint runs the official release of zizmor through this repo's bin `run-zizmor` (`bin/run-zizmor.js`, `zizmor/`, `lib/pinned-release.js`) on the repo's top folder, with `--min-severity high`, and with `--offline`, so it asks GitHub nothing; it downloads, checks and keeps the program, in `node_modules/.cache/zizmor/`, as the row above says of actionlint. |
+| actionlint | `actionlint/release.js` | The GitHub Actions workflow files, in `.github/workflows/`, free of mistakes in their syntax, their expressions and the shell scripts their steps run. The lint runs the official release of actionlint through this repo's bin `run-actionlint` (`bin/run-actionlint.js`, `actionlint/`, `lib/pinned-release.js`): the first run downloads the archive for its system, each try over a connection of its own (`lib/fetch-on-own-connection.js`) and stopped when its whole answer has not come within a minute, three tries in all, after which the run fails; refuses it unless its SHA-256 is the one `actionlint/release.js` pins, refuses the program in it unless its own SHA-256 is the one pinned beside it, and keeps the program in `node_modules/.cache/actionlint/`; each later run checks the kept program's SHA-256 again, and downloads the archive again when the program has changed. |
+| zizmor | `zizmor/release.js` | The GitHub Actions workflows, and any action the repo defines, free of a finding of high severity among the audits zizmor runs offline ([run-zizmor.js](#run-zizmorjs) names those it leaves out), such as an action named by a tag, which its owner can move to other code, rather than by a commit, or a job that publishes and reads a cache another workflow can write. The lint runs the official release of zizmor through this repo's bin `run-zizmor` (`bin/run-zizmor.js`, `zizmor/`, `lib/pinned-release.js`) on the repo's top folder, with `--min-severity high`, and with `--offline`, so it asks GitHub nothing; it downloads, checks and keeps the program, in `node_modules/.cache/zizmor/`, as the row above says of actionlint. |
 | knip | `knip.json` | Finds files outside the top folder's `test/` that nothing imports or runs, and fails on any. See [Dead Code Detection](#dead-code-detection). |
 
 The Sheets scripts are plain scripts, not modules: they have no imports,
@@ -364,7 +370,9 @@ and which git ignores but for their `.gitkeep` (`.prettierignore`,
 
 Two test suites run in `npm run check`: the top folder's, on Node's own
 test runner, and crypto-price-filler's, on vitest, which its tests were written for. Neither asks a service
-outside the computer, and neither reads the owner's key file or password.
+outside the computer, but for one of the top folder's tests, the system
+test of the package (below), and neither reads the owner's key file or
+password.
 
 **The top folder's tests** (`test/`, Node's test runner) cover these parts:
 
@@ -392,6 +400,8 @@ outside the computer, and neither reads the owner's key file or password.
   `lib/command-line-help.js`;
 - the install of the operating system's programs (`install/`);
 - the developer's tools (`util/dev-tools/`);
+- the package `npm pack` makes, installed on a fresh Ubuntu
+  (`test/lxd-package.test.js`);
 - and the repo's tracked files, with the checks in `lib/repo-checks.js`.
 
 `npm run test:coverage` fails below 80% of lines covered.
@@ -427,6 +437,29 @@ a row that passes every rule, so each test reads that rule's problems
 their rows' wallets and hashes are made up, so no address of the owner's is
 in the repo.
 
+One test asks services outside the computer: `lxd-package.test.js`,
+the system test of the package. In a new container of LXD
+([the glossary](glossary.md#programs-and-platforms)), a fresh Ubuntu
+24.04, it installs Node, after libatomic1, a library Node 26's build for
+Linux needs and Ubuntu's image lacks, and npm 12; runs the gate in a copy
+of the working copy's files, every file git keeps and every new one it
+does not ignore; installs the archive `npm pack` makes as the computer's
+commands and as another project's dependency, and runs them there; then
+deletes the container. So it takes what a fresh install takes from outside
+the computer: Ubuntu's image and packages; the newest release of the major
+version of the Node that runs the test, which it learns from nodejs.org's
+list of releases, and takes from nvm's downloads when nvm, which the
+glossary introduces too, has downloaded it, and from nodejs.org otherwise;
+the packages from npm's registry; and what the gate downloads. It runs
+only where LXD can run a container, on Linux, for a user LXD lets run one.
+Elsewhere, as on macOS, on Windows, on CI's computers and in the
+container's own copy of the repo, it prints a line that says why it does
+not run, and is skipped. Its steps are in `lib/lxd-system-test.js`, which
+a project that installs this repo can import for its own system test, as
+`crypto-price-fetchers/lib/lxd-system-test`
+([Projects That Use This One](architecture.md#projects-that-use-this-one)
+names those that do).
+
 No test touches the owner's keys or settings. The key store's tests save
 keys in temp folders of their own (`test/helpers/temp-folders.js`), removed
 when a test file ends; `test/fixtures/lp-ranger-api-keys.json` checks that
@@ -454,7 +487,11 @@ section says.
 Node's test runner, so a test or hook still running after a minute fails,
 by name, and the rest of its file runs: on Node 24 and 26, a test whose
 promise never settles would otherwise keep its file running until the
-run is stopped. The limit is per test, a minute.
+run is stopped. The limit is per test, a minute, but for the hooks and
+tests of the system test of the package, which give their own, since a
+fresh install takes minutes: an hour for the hook that sets the container
+up, whose steps have 15 minutes each; 40 minutes for the gate's test; 15
+for each install's; and 2 for the hook that deletes the container.
 It cannot end a test that
 waits for a child process synchronously, as `spawnSync` does, which holds
 its file's thread, nor a test file that leaves a timer running, whose
@@ -558,6 +595,7 @@ that this file, or `CLAUDE.md`, names every one.
 | `dex-prices-moralis.test.js` | The Moralis client: the block a chain had at a time, a token's price at a block, the pairs that trade a token, read page by page up to 10 pages, the pick of the deepest active pair that lists a token first, and a pool's candles, read page by page and given oldest first, with the token Moralis priced; each address a request names in lower case, and each one given in EIP-55's case. |
 | `dex-prices-web-request.test.js` | `dex-prices/web-request.js`: a request sent again after each wait while the service answers 429, each try with its time limit. |
 | `dex-screener.test.js` | DEX Screener's part of the build: its files downloaded at one commit, checked against their SHA-256, and compiled, from stand-in sources. |
+| `fetch-on-own-connection.test.js` | `lib/fetch-on-own-connection.js`, against a server on the computer itself: a new connection for each request, a redirect's included; a redirect followed, up to 20; a request, and its connection, ended when its signal aborts, with the signal's reason thrown; a try stopped at its time limit and the next on two connections; a connection broken partway; answers of status 404 and 204; and a url neither http nor https refused. |
 | `file-to-read.test.js` | `lib/file-to-read.js`: a path at which a file is given back; an empty name, a path at which no file is and a folder each refused, in the words commander prints after the option's name. |
 | `file-to-write.test.js` | `lib/file-to-write.js`: a good path given back, its folder left as it was; an empty name, a missing folder and a folder refused, each with its words; and a file in `/proc`, refused with the system's code, a test skipped on a system without `/proc`. |
 | `format-date.test.js` | `Utilities.formatDate` under Node. |
@@ -566,11 +604,14 @@ that this file, or `CLAUDE.md`, names every one.
 | `github-project-deps-files.test.js` | The versions tool, part two: the package.json files a run reads, and what the package ships for the bin. |
 | `help-page.test.js` | The pages the menu's User Manual, How To Get Started and Help items show, and the Canonical Blockchain Names, which the README's table and the User Manual's last section give as the script's `CURRENT_CHAINS` does. |
 | `http-url.test.js` | `lib/http-url.js`: an http or https url taken, anything else refused. |
+| `install-scripts.test.js` | That `allowScripts` in `package.json` allows or refuses every package the lockfile marks as having an install script, so npm 12 skips none it has not been told about. |
 | `key-manager.test.js` | The key manager, which saves a CoinGecko key with the type CoinGecko takes it as, gives a typed password three tries and one in `API_KEYS_PASSWORD` a single one, and names a key file its schema refuses rather than blame the password, and this repo's `bin/end-user/manage-api-keys.js`, which asks for the order of priority of each job in turn, the historical one with a note that with a paid plan's CoinGecko key, ranking CoinGecko ranks GeckoTerminal too. |
 | `key-prompts.test.js` | The flows that open the saved keys with one password, a saved CoinGecko key checked as its saved type alone, and save a key once its service takes it, with a password typed in three tries at most. |
 | `key-ranking.test.js` | The services' order of priority (`api-key-store/key-ranking.js`): the order typed, read as the services' numbers; the question, which saves the order typed, or the one shown for Enter alone, asks again on an order it refuses, and shows, below the list, the note a project gives for a service listed; a project's order, the one saved when it ranks exactly the services the project's `apiKeys` lists, else the order of that list, given with the keys a program opens; and the manager, which asks for an order when none is saved, as it lists the keys or sets one, though not once the password is refused, and changes it on `rank`; and, for a project whose settings name `priceServices`, an order for each job, the one listed until one is saved, an earlier single list read as the historical order, both given with the keys a program opens and kept for the run, each asked for in turn and saved under its job, with the notes given under the job's name. |
 | `key-services.test.js` | The key store's services (`api-key-store/services.js`): each service's check of a key, CoinGecko's as each of its two types of key, each at its own api and in its own header, and a service found by its name. |
 | `load-apps-script.test.js` | A Sheets script loaded into a `vm` context, configured and called, in the test's thread; a config value refused when the script's object has no such field or holds another kind of value there. |
+| `lxd-package.test.js` | The system test of the package, where LXD can run a container: in a fresh Ubuntu 24.04, with npm 12, the gate passing in a copy of the repo after `npm ci`; the package's archive installed as the computer's commands, each answering `--help`, `run-zizmor` and `run-actionlint` checking a workflow from their pinned releases, and none writing in its own folder; and the archive installed as another project's dependency, every package from npm's registry, none with an install script waiting on its review, two of its exports importing there, and its `run-zizmor` answering `--help`. |
+| `lxd-system-test.test.js` | The steps of a system test that need no LXD (`lib/lxd-system-test.js`), so they run on every computer: why LXD cannot run a container, on macOS and Windows, without `lxc`, where `lxc info` fails, or where it gives no answer within its limit, and the line a system test prints then; the arguments of `lxc` that run a command as root and as the container's user; the command that writes a file there; a step's run, its exit code, its output, its input, its limit and a failure's message; the newest release of a major version of Node, from a stand-in for nodejs.org; npm's major version in a repo's `ci.yml`; and the packages a lockfile holds that do not come from npm's registry. |
 | `message-of.test.js` | `lib/message-of.js`, and that the package ships it. |
 | `migrate-to-current-price-functions.test.js` | `util/migration/migrate-to-current-price-functions.gs`, loaded into one project with the menu's and the price scripts' files, against a spreadsheet held in memory: each call of `dexToolsGetTokenPrice` and `dexToolsGetTokenFDV` renamed, in any letter case, in every tab, its arguments kept; a longer name and text in quotes left as they are; only the changed cells written; what it says; and its preview, which writes nothing. |
 | `new-file.test.js` | `lib/new-file.js`: null for a folder that takes a new file, which it leaves as it was, and the system's code for `/proc`, which refuses one even to root, whose check of modes passes it, which the test shows when run as root; a test skipped on a system without `/proc`. |
@@ -580,7 +621,7 @@ that this file, or `CLAUDE.md`, names every one.
 | `no-secret-logging.test.js` | `eslint-rules/no-secret-logging.js`, the security lint's rule against printing a name that may hold a secret. |
 | `option-conflicts.test.js` | `lib/option-conflicts.js`: a typed option that conflicts with one a settings file sets refused, naming both and the file; the settings file's option alone, or the typed one alone, passed; and two typed options left to commander, which refuses them as it parses. |
 | `os-dependencies.test.js` | The install of the operating system's programs (`install/os-dependencies.js`): a clipboard tool already installed, none needed with no desktop session, xclip or wl-clipboard installed with Homebrew, Homebrew recommended and apt asked for without it, a package left to be installed by hand, an install's exit code; `runAtTerminal`; and the command line's exit codes. |
-| `pinned-release.test.js` | The steps both runners share (`lib/pinned-release.js`), against archives built in the test: the archive for a system downloaded and refused unless its SHA-256 and its program's match the pinned ones, a download that fails or has no answer in time, the tar file read, the program kept and checked on each run, every archive checked, and a run's exit code. |
+| `pinned-release.test.js` | The steps both runners share (`lib/pinned-release.js`), against archives built in the test: the archive for a system downloaded and refused unless its SHA-256 and its program's match the pinned ones, a download that fails at once on a status other than 200, and one tried again, three tries in all, when a try has no answer in time, the tar file read, the program kept and checked on each run, every archive checked, and a run's exit code. |
 | `project-keys.test.js` | A project's key list (`api-key-store/project-keys.js`): from its shipped `config-example.json`, or from the owner's `config.json` in its place, or from the file `PROJECT_CONFIG_FILE_PATH` names in place of that one; the refusals of either list, and of a key of the owner's file the shipped defaults do not hold, such as a misspelled `apiKeys`, while one they hold is taken; a key a program uses that the list leaves out refused before any key is opened; the key file's name, which `API_KEYS_FILE_PATH` may give, and git's ignoring it; this repo's own list, in the order the key manager numbers the keys in; and a project's `priceServices`, read for each job, a job's list of the owner's file in place of the shipped one, and refused for a service its job does not have, a service named twice, a job no service does, or in the owner's file when the shipped defaults name none. |
 | `readme-banner-caption.test.js` | The README's banner and the listening page ([The Listening Page](#the-listening-page)), held to the caption's files in `assets/readme-banner-caption/`: the picture a JPEG file the repo keeps in `assets/images/`; its alt text the caption, which is the gloss's English, the words that introduce the Sindarin and the gloss's Sindarin; the same caption beneath the picture, in two paragraphs in italics, and then the link, in the words of the page's heading, to the repo's site on GitHub Pages; the page in `pages-site/` showing that caption, its Sindarin marked as Sindarin, and playing the MP3 file the folder keeps, which holds no other file; and the caption's files themselves, each sentence with its literal reading, each word of the sentences in the record of words and no other, and the names' sounds given for words of the sentences alone. |
 | `repo-checks.test.js` | `lib/repo-checks.js`, on repos made in temp folders, and this repo held to it: its EVM addresses in EIP-55's form, its npm targets and test files named in the docs, its docs' links, pointing at the files, folders and headings it keeps, and the paths in their code spans that start at the doc's own folder, at the files and folders it keeps, and no `config.json` git keeps, with a `config-example.json` beside each `config.json` the `.gitignore` names; and the README's table of api keys in the order the top `config-example.json` gives. |
@@ -876,12 +917,15 @@ gated.
 
 The repo is built with npm 12, whose defaults limit what an install
 fetches and runs. It fetches no dependency from git or from a url
-(`allow-git` and `allow-remote` are `none`), so every dependency comes
-from the npm registry, by a range of versions. And it runs no
-dependency's install script unless `allowScripts`, in the repo's
-`package.json`, names the package;
+(`allow-git` and `allow-remote` are `none`). It still installs one
+from a folder or a tarball file on the computer (`allow-directory` and
+`allow-file` are `all`), and the repo's `package.json` files name none
+but the workspace, crypto-price-filler, which npm links from its folder,
+so every other dependency comes from the npm registry, by a range of
+versions. And it runs no dependency's install script unless
+`allowScripts`, in the repo's `package.json`, allows it;
 [What Installing It Runs](architecture.md#what-installing-it-runs) says
-which one it names. `npm install-scripts ls` lists each installed package
+which it allows and which it refuses. `npm install-scripts ls` lists each installed package
 whose script `allowScripts` does not name.
 
 npm 12 runs on Node 24 from 24.15, and on Node 26, as npm 12.0.0's
@@ -944,9 +988,10 @@ A version reaches npm in three steps:
    `2.1.0` to `2.2.0` for something new.
 2. The owner publishes a release on GitHub whose tag is that version,
    with no `v`.
-3. `publish.yml` checks out the release's commit, installs npm 12, and
-   ends, staging nothing, when npm has that version already. Otherwise it
-   runs the gate and stages the version, with its provenance. The owner
+3. `publish.yml` checks out the release's commit and installs npm 12. It
+   fails, staging nothing, when the release's tag is not `package.json`'s
+   version, and ends, staging nothing, when npm has published that version
+   already. Otherwise it runs the gate and stages the version, with its provenance. The owner
    then approves it from his computer, logged in to npm with `npm login`:
    `npm stage list crypto-price-fetchers` gives the staged version's id,
    and `npm stage approve <id>` publishes it, asking for his second
@@ -954,8 +999,10 @@ A version reaches npm in three steps:
 
 The workflow holds no npm token. npm's settings for the package trust
 `publish.yml`, run in the GitHub environment named `npm`, to stage a
-version, and no other workflow, environment or step: the owner sets that
-trust once, on npm's site or with
+version and nothing else: with `--allow-stage-publish` alone, the job can
+stage a version but cannot publish one, and npm keeps one trust for a
+package, so no other workflow or environment is trusted. The owner sets
+that trust once, on npm's site or with
 
 ```bash
 npm trust github crypto-price-fetchers --file publish.yml --repo nottoseethesun/crypto-price-fetchers --env npm --allow-stage-publish
@@ -963,9 +1010,15 @@ npm trust github crypto-price-fetchers --file publish.yml --repo nottoseethesun/
 
 npm sets a package's trust only once the package exists, so the first
 version, 2.1.0, is staged from the owner's computer, after `npm login`,
-with `npm stage publish`, and approved the same way. A version staged
+with `npm stage publish`, and approved the same way. He stages it from a
+clone of the release's commit, after `npm ci` and the gate pass, since
+`npm stage publish` packs the working copy as it stands. A version staged
 there has no provenance: npm records one only for a version a workflow
-stages or publishes.
+stages or publishes. He publishes 2.1.0's release on GitHub only once he
+has approved it, and `publish.yml` then finds 2.1.0 on npm and stages
+nothing; a release published before that runs the gate and then fails,
+since `npm view` shows no staged version, and npm stages no version
+number twice.
 
 ---
 

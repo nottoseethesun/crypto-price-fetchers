@@ -36,7 +36,7 @@
  *
  * Fit: `bin/github-project-deps.js` runs
  * `runGithubProjectDeps`, as this package's bin, `github-project-deps`.
- * The projects that install this repo from GitHub run it as
+ * A project that installs a package from GitHub runs it as
  * `npm run github-project-deps -- main` or `-- release`.
  */
 
@@ -76,19 +76,20 @@ Modes:
   release  each follows its project's latest release, its highest version
            tag
 
-Either way, each folder's ${LOCKFILE} is made again, so the newest commit
-of main, or the newest release, is installed. The project needs none of
-this: its lockfile already names a commit of each such dependency, which
-npm ci installs.
+Either way, each folder's ${LOCKFILE} and node_modules are deleted and
+made again, so the newest commit of main, or the newest release, is
+installed. The project needs none of this: its lockfile already names a
+commit of each such dependency, which npm ci installs. Under npm 12, which
+installs no dependency from git unless its setting allow-git allows it, the
+project sets allow-git=root in its .npmrc, or the install fails, the files
+go back, and node_modules stays uninstalled until the project allows git
+dependencies.
 
 Examples:
-  In a project that installs crypto-price-fetchers, move it to the newest
-  commit of its main branch, after a change there:
+  In a project that installs a package from GitHub, move it to the newest
+  commit of its project's main branch:
     $ npm run github-project-deps -- main
-  Move every such dependency to its project's latest release instead,
-  once a release of it has a package.json (no release of
-  crypto-price-fetchers has one yet, so this fails today and puts the
-  files back):
+  Move every such dependency to its project's latest release instead:
     $ npm run github-project-deps -- release
 
 Exit codes: 0 when each lockfile was made again, or no package.json here

@@ -24,7 +24,12 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { Command, CommanderError } from "commander";
-import { DOWNLOAD_LIMIT_MS, runPinnedProgram } from "../lib/pinned-release.js";
+import {
+  DOWNLOAD_LIMIT_MS,
+  DOWNLOAD_TRIES,
+  runPinnedProgram,
+} from "../lib/pinned-release.js";
+import { fetchOnOwnConnection } from "../lib/fetch-on-own-connection.js";
 import { ACTIONLINT } from "./release.js";
 
 /** What the help says after the options: examples and exit codes. */
@@ -34,7 +39,8 @@ its GitHub release, checks the archive's SHA-256, and the program's in it,
 against those written in crypto-price-fetchers' actionlint/release.js, and
 keeps the program in node_modules/.cache/actionlint/. Later runs check the
 kept program's SHA-256 again and run it, or download it again when it has
-changed. A download with no answer within ${DOWNLOAD_LIMIT_MS / 1000} seconds is stopped and
+changed. A download with no answer within ${DOWNLOAD_LIMIT_MS / 1000} seconds is stopped
+and tried again over a new connection, ${DOWNLOAD_TRIES} tries in all, and is then
 counted as failed.
 
 Examples:
@@ -60,7 +66,7 @@ program's differs, or the release has no archive for this system; 0 for
  *
  * @param {string[]} argv - The arguments, as `process.argv`
  * @param {Object} [options] - What it uses, for tests
- * @param {function(string, Object): Promise<Response>} [options.fetch] - Does a download
+ * @param {function(string, Object): Promise<Response>} [options.fetch] - Does a download: by default, over a connection of its own
  * @param {import('../lib/pinned-release.js').PinnedRelease} [options.release] - The release
  * @param {string} [options.cacheTop] - The folder that keeps each version's program
  * @param {string} [options.platform] - Node's name of the system
@@ -74,7 +80,7 @@ program's differs, or the release has no archive for this system; 0 for
 export async function runActionlint(
   argv,
   {
-    fetch = globalThis.fetch,
+    fetch = fetchOnOwnConnection,
     release = ACTIONLINT,
     cacheTop = path.join(process.cwd(), "node_modules", ".cache", "actionlint"),
     platform = process.platform,
