@@ -33,9 +33,29 @@ is introduced in the doc that is its home, which
   **npm audit**: npm's check of the installed packages against the
   known vulnerabilities the **npm registry**, the service npm installs
   packages from, lists. A package's **install script** is a script npm
-  runs as it installs the package; npm 12 runs a dependency's only when
-  the field `allowScripts` of the installing project's `package.json`
-  names it.
+  runs as it installs the package: its `preinstall`, `install` or
+  `postinstall` ([npm 12](engineering.md#npm-12) says which npm 12 runs).
+- **nvm**: an outside party's program that installs versions of Node for
+  one user, in a folder of the user's home, and keeps each one it
+  downloads.
+- **gh**: GitHub's command-line program, which opens a pull request,
+  waits for its checks, merges it, and lists a branch's workflow runs.
+- **git**: an outside party's version-control program. A commit records a
+  change, a branch is a line of commits, and a push sends commits to
+  GitHub. A hook is a point at which git runs a script, such as before a
+  commit. A **tag** is a name given to one commit, such as a version's
+  number.
+- **GitHub**: the website that hosts the repo. A pull request asks to
+  merge a branch into the main branch, `main`. **GitHub Actions** runs the
+  repo's workflows, the files in `.github/workflows/`; CI is the one that
+  runs the gate. A job may run in an **environment**, a name the repo's
+  settings on GitHub define, which a service such as npm can require of a
+  job before it trusts it. **GitHub Pages** serves the files a repo's workflow
+  uploads as a website, the repo's site. A **release** is GitHub's page
+  for a tag, with its notes and files, and publishing one can start a
+  workflow. An **action** is code a workflow's step runs, named by its
+  repository and a ref, a tag or a commit; a repo may define its own, in
+  an `action.yml` file.
 - **Publishing to npm**: putting a version of a package on the npm
   registry, for others to install. **Staged publishing** puts the version
   there unseen, until one of the package's maintainers approves it with a
@@ -45,19 +65,6 @@ is introduced in the doc that is its home, which
   takes it because the package's settings on npm trust that workflow.
   **Provenance** is npm's signed, public record of the repository, the
   workflow and the commit a version was built from.
-- **gh**: GitHub's command-line program, which opens a pull request,
-  waits for its checks, merges it, and lists a branch's workflow runs.
-- **git**: an outside party's version-control program. A commit records a
-  change, a branch is a line of commits, and a push sends commits to
-  GitHub. A hook is a point at which git runs a script, such as before a
-  commit.
-- **GitHub**: the website that hosts the repo. A pull request asks to
-  merge a branch into the main branch, `main`. **GitHub Actions** runs the
-  repo's workflows, the files in `.github/workflows/`; CI is the one that
-  runs the gate. A job may run in an **environment**, a name the repo's
-  settings on GitHub define, which a service such as npm can require of a
-  job before it trusts it. **GitHub Pages** serves the files a repo's workflow
-  uploads as a website, the repo's site.
 - **Google Sheets**: Google's spreadsheet app. **Apps Script**: Google's
   platform for scripts that run inside its apps. A spreadsheet's Apps
   Script project holds its scripts, and runs every script file of it in
@@ -77,9 +84,16 @@ is introduced in the doc that is its home, which
   files, published as one archive for each system. The lint runs its
   official release, never an npm package that wraps it
   ([run-actionlint.js](engineering.md#run-actionlintjs)).
+- **LXD**: the manager of system containers on Linux made by Canonical,
+  the company that publishes Ubuntu, a distribution of Linux. A
+  container runs a whole Linux, launched from an image such as Ubuntu's,
+  apart from the computer that runs it; `lxc` is LXD's command line, and
+  `lxd init` sets LXD up.
 - **zizmor**: zizmorcore's program that checks GitHub Actions' workflows,
   and the actions a repo defines, for security problems, each with a
-  severity: informational, low, medium or high. It is published as one
+  severity: informational, low, medium or high. It reports by persona: by
+  default its regular one, which holds back the findings of its stricter
+  pedantic persona and counts them as suppressed. It is published as one
   archive for each system, and the lint runs its official release, never
   a package that wraps it ([run-zizmor.js](engineering.md#run-zizmorjs)).
 - **tolkien-language-and-speech-tools**: the owner's repo of tools for
@@ -153,9 +167,10 @@ Each is an outside party's npm package.
   two tokens that people swap for each other, and has its own price.
 - **SHA-256**: a function that gives a fingerprint of a file's contents,
   64 hexadecimal digits long, which any change to the file changes.
-- **Second factor**, of two-factor authentication (2FA): a proof a login
-  asks for besides the password, such as a code from an app or a touch of
-  a security key.
+- **Second factor**, of two-factor authentication (2FA): a proof, besides
+  the password, that a service asks for at a login or before an action it
+  guards, such as npm's approval of a staged version: a code from an app,
+  or a touch of a security key.
 - **Semantic versioning**: numbering a package's versions with three
   numbers, such as 2.1.0, of which the first rises for a change that
   breaks what uses the package, the second for something new, and the

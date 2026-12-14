@@ -185,11 +185,12 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
   finding of zizmor's of high severity, which the lint refuses.
 - The repo is built with npm 12, which CI installs over the npm its Node
   bundles. No dependency comes from git or a url, and a dependency's
-  install script runs only when `allowScripts` names it
+  install script runs only when `allowScripts` allows it
   ([npm 12](docs/engineering.md#npm-12)).
-- A version reaches npm only from `publish.yml`, staged, once the owner
-  approves it with his second factor
-  ([Publishing to npm](docs/engineering.md#publishing-to-npm)).
+- Every version after the first reaches npm only from `publish.yml`,
+  staged, once the owner approves it with his second factor; the first,
+  2.1.0, which npm needs before it can trust the workflow, is staged from
+  his computer ([Publishing to npm](docs/engineering.md#publishing-to-npm)).
 - No package's version is pinned, by `overrides` in `package.json` or
   otherwise, unless that is needed to avoid a vulnerability of high
   severity or worse, the level at which the gate's npm audit fails (the
@@ -210,10 +211,13 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
 
 ## Tests
 
-- No test asks an outside service: a script's requests go to a stand-in
-  fetch or a stand-in server ([Tests](docs/engineering.md#tests)).
-- The automated tests use only programs every computer they run on has;
-  the zsh tests of `bin/unlock-api-keys.sh` are a step run by hand (the
+- No test but the system test of the package, `test/lxd-package.test.js`,
+  asks an outside service, and it alone has time limits longer than a
+  minute, its own (the owner's go-ahead; [Tests](docs/engineering.md#tests)):
+  a script's requests go to a stand-in fetch or a stand-in server.
+- The automated tests use only programs every computer they run on has,
+  but for the system test of the package, which skips itself where LXD
+  cannot run a container (the owner's go-ahead); the zsh tests of `bin/unlock-api-keys.sh` are a step run by hand (the
   owner's rule; [unlock-api-keys.sh](docs/engineering.md#unlock-api-keyssh)).
 - [docs/engineering.md](docs/engineering.md#test-files) names every test
   file and helper, which the repo checks hold it to.

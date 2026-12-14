@@ -84,8 +84,8 @@ each decides which price to give, and when it gives none, is in
 The repo also holds code that the other projects of its owner,
 nottoseethesun on GitHub, install from it: the key store, which keeps api
 keys encrypted; the Summ CSV writer, which writes the CSV files that Summ
-imports; and the tool that sets which version of this repo a project
-installs ([Development](#development)). It also holds programs that serve
+imports; and the tool that sets a project's dependencies from GitHub to
+a branch or a release ([Development](#development)). It also holds programs that serve
 the repo's own work and those projects, which
 [`docs/engineering.md`](docs/engineering.md#the-programs-in-bin) covers.
 
@@ -1476,8 +1476,11 @@ npm run check         # the whole gate, as CI runs it
 ```
 
 The gate runs the lint, these tests and the security audits, and must
-pass before every commit and push. These tests ask no outside service:
-the scripts' web requests go to stand-ins on the computer. The file the
+pass before every commit and push. These tests ask no outside service,
+but one: the scripts' web requests go to stand-ins on the computer. The
+one, where LXD can run a container on Linux, installs the package in a
+fresh Ubuntu and runs the gate there
+([Tests](docs/engineering.md#tests)). The file the
 build gives also holds a test that runs only in Apps Script, by hand,
 and asks the real services, the next one;
 [How the Sheets scripts are tested](docs/engineering.md#how-the-sheets-scripts-gs-are-tested)
@@ -1653,28 +1656,13 @@ Other repos install this one to use the clients, as
 
 ### Projects That Install This One
 
-Four of the owner's projects install this repo from npm: LP Ranger,
-pulsechain-analytics, pulsechain-validator-analytics and
-x1-validator-analytics. Each project's lockfile keeps the version npm
-installed when the lockfile was made, which `npm ci` installs, and
+The owner's projects install this repo from npm, and
+[Projects That Use This One](docs/architecture.md#projects-that-use-this-one)
+names each, with what it uses. Each project's lockfile keeps the version
+npm installed when the lockfile was made, which `npm ci` installs, and
 `npm install crypto-price-fetchers@latest` moves it to the newest;
 [Which version they install](docs/architecture.md#which-version-they-install)
-explains how. Others of the owner's projects install it as a development
-package, for `run-zizmor` alone.
-
-LP Ranger uses the key store, the DexTools and Moralis clients and the
-time-limited fetch, and its lint runs `run-zizmor`. The other three also
-take their checks from here. Their lint runs this repo's bins
-`run-actionlint` and `run-zizmor`, which run actionlint and zizmor from
-their authors' releases and refuse an archive unless its SHA-256 is the
-one this repo pins, and
-`no-or-default`, this repo's ESLint rule against a default made with
-`||`; their security lint runs `no-secret-logging`, its rule against
-printing a name that may hold a secret. Their tests hold
-each command line's help to the owner's rule, and their tracked files to
-his rules on addresses and docs, with
-`crypto-price-fetchers/lib/command-line-help` and
-`crypto-price-fetchers/lib/repo-checks`.
+explains how.
 
 ### Architecture and Engineering References
 
