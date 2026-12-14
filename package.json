@@ -1,6 +1,6 @@
 {
   "name": "crypto-price-fetchers",
-  "version": "1.0.0",
+  "version": "2.1.0",
   "description": "Node versions of the crypto price Sheets scripts, the runner that runs a Sheets script under Node, unchanged, the GeckoTerminal and Moralis clients for the prices of tokens that trade in pools, a store of api keys encrypted with a password, the security lint's rule against printing a secret, a tool that sets a project's dependencies from GitHub to their main branch or latest release, and the writer of the csv files the owner imports into Summ",
   "type": "module",
   "workspaces": [
@@ -35,6 +35,7 @@
   "bin": {
     "github-project-deps": "bin/github-project-deps.js",
     "run-actionlint": "bin/run-actionlint.js",
+    "run-zizmor": "bin/run-zizmor.js",
     "summ-csv": "bin/summ-csv.js"
   },
   "files": [
@@ -43,13 +44,15 @@
     "apps-script-runner/",
     "bin/github-project-deps.js",
     "bin/run-actionlint.js",
+    "bin/run-zizmor.js",
     "bin/summ-csv.js",
     "bin/unlock-api-keys.sh",
     "dex-prices/",
     "eslint-rules/",
     "github-project-deps/",
     "lib/",
-    "summ-csv/"
+    "summ-csv/",
+    "zizmor/"
   ],
   "scripts": {
     "api-keys": "node bin/end-user/manage-api-keys.js",
@@ -58,7 +61,7 @@
     "summ-csv": "node bin/summ-csv.js",
     "summ-price-filler": "node bin/end-user/summ-price-filler.js",
     "prelint": "husky",
-    "lint": "eslint . --max-warnings 0 && markdownlint-cli2 && npm run format:check && node bin/run-actionlint.js .github/workflows/*.yml && npm run knip:files",
+    "lint": "eslint . --max-warnings 0 && markdownlint-cli2 && npm run format:check && node bin/run-actionlint.js .github/workflows/*.yml && node bin/run-zizmor.js --min-severity high . && npm run knip:files",
     "lint:fix": "eslint . --fix && markdownlint-cli2 --fix && npm run format",
     "format": "prettier --write \"**/*.{js,gs,json,yml,yaml}\"",
     "format:check": "prettier --check \"**/*.{js,gs,json,yml,yaml}\"",
@@ -66,15 +69,20 @@
     "test": "node --import ./test/helpers/no-keys-preload.js --test --test-timeout=60000 \"test/*.test.js\"",
     "test:coverage": "node --import ./test/helpers/no-keys-preload.js --test --test-timeout=60000 --experimental-test-coverage --test-coverage-lines=80 \"test/*.test.js\"",
     "test:filler": "npm run test:strict --workspace fetch-from-any-exchange/crypto-price-filler",
-    "audit:deps": "npm audit --audit-level=high && npm run audit:dex-screener && npm run audit:actionlint",
+    "audit:deps": "npm audit --audit-level=high && npm run audit:dex-screener && npm run audit:actionlint && npm run audit:zizmor",
     "audit:dex-screener": "node build/tools/audit-dex-screener.js",
     "audit:actionlint": "node bin/run-actionlint.js --check",
+    "audit:zizmor": "node bin/run-zizmor.js --check",
     "audit:security": "eslint -c eslint-security.config.js . --max-warnings 0",
     "audit:secrets": "secretlint \"**/*\"",
     "check": "npm run lint && npm run test:coverage && npm run test:filler && npm run audit:deps && npm run audit:security && npm run audit:secrets"
   },
   "author": "Christopher M. Balz with Grok and Claude",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nottoseethesun/crypto-price-fetchers.git"
+  },
   "dependencies": {
     "@solana/addresses": "^8.6.0",
     "@solana/keys": "^8.6.0",

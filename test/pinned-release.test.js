@@ -139,7 +139,10 @@ describe("installedProgram", () => {
     const fetch = serving(SERVED);
     const cacheTop = makeTempFolder("pinned-release-cache");
     const programPath = await install(fetch, cacheTop);
-    assert.equal(programPath, path.join(cacheTop, "9.9.9", "linux-x64", "checker"));
+    assert.equal(
+      programPath,
+      path.join(cacheTop, "9.9.9", "linux-x64", "checker"),
+    );
     assert.deepEqual(fetch.requests, [
       "https://github.com/someone/checker/releases/download/v9.9.9/checker_9.9.9_linux_amd64.tar.gz",
     ]);

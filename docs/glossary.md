@@ -32,7 +32,19 @@ is introduced in the doc that is its home, which
   program and may download it first, is never used here.
   **npm audit**: npm's check of the installed packages against the
   known vulnerabilities the **npm registry**, the service npm installs
-  packages from, lists.
+  packages from, lists. A package's **install script** is a script npm
+  runs as it installs the package; npm 12 runs a dependency's only when
+  the field `allowScripts` of the installing project's `package.json`
+  names it.
+- **Publishing to npm**: putting a version of a package on the npm
+  registry, for others to install. **Staged publishing** puts the version
+  there unseen, until one of the package's maintainers approves it with a
+  second factor ([Terms](#terms)). **Trusted publishing** lets a GitHub
+  Actions workflow publish or stage a version with a short-lived token
+  GitHub gives the run, in place of a token stored with the repo: npm
+  takes it because the package's settings on npm trust that workflow.
+  **Provenance** is npm's signed, public record of the repository, the
+  workflow and the commit a version was built from.
 - **git**: an outside party's version-control program. A commit records a
   change, a branch is a line of commits, and a push sends commits to
   GitHub. A hook is a point at which git runs a script, such as before a
@@ -40,7 +52,9 @@ is introduced in the doc that is its home, which
 - **GitHub**: the website that hosts the repo. A pull request asks to
   merge a branch into the main branch, `main`. **GitHub Actions** runs the
   repo's workflows, the files in `.github/workflows/`; CI is the one that
-  runs the gate. **GitHub Pages** serves the files a repo's workflow
+  runs the gate. A job may run in an **environment**, a name the repo's
+  settings on GitHub define, which a service such as npm can require of a
+  job before it trusts it. **GitHub Pages** serves the files a repo's workflow
   uploads as a website, the repo's site.
 - **Google Sheets**: Google's spreadsheet app. **Apps Script**: Google's
   platform for scripts that run inside its apps. A spreadsheet's Apps
@@ -61,6 +75,11 @@ is introduced in the doc that is its home, which
   files, published as one archive for each system. The lint runs its
   official release, never an npm package that wraps it
   ([run-actionlint.js](engineering.md#run-actionlintjs)).
+- **zizmor**: zizmorcore's program that checks GitHub Actions' workflows,
+  and the actions a repo defines, for security problems, each with a
+  severity: informational, low, medium or high. It is published as one
+  archive for each system, and the lint runs its official release, never
+  a package that wraps it ([run-zizmor.js](engineering.md#run-zizmorjs)).
 - **tolkien-language-and-speech-tools**: the owner's repo of tools for
   the languages J. R. R. Tolkien invented for his stories. They look a
   word up in **Eldamo**, Paul Strack's lexicon of those languages, speak
@@ -132,6 +151,13 @@ Each is an outside party's npm package.
   two tokens that people swap for each other, and has its own price.
 - **SHA-256**: a function that gives a fingerprint of a file's contents,
   64 hexadecimal digits long, which any change to the file changes.
+- **Second factor**, of two-factor authentication (2FA): a proof a login
+  asks for besides the password, such as a code from an app or a touch of
+  a security key.
+- **Semantic versioning**: numbering a package's versions with three
+  numbers, such as 2.1.0, of which the first rises for a change that
+  breaks what uses the package, the second for something new, and the
+  third for a fix.
 - **PulseChain**: a blockchain built from Ethereum's code, which runs
   Ethereum's virtual machine, an **EVM** chain. **X1**: a blockchain
   built from Solana's code, which runs Solana's virtual machine, an
