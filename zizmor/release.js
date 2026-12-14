@@ -1,0 +1,63 @@
+/**
+ * The release of zizmor that `run-zizmor` runs, with the SHA-256 of each
+ * archive it may download and of the program in each.
+ * @module zizmor/release
+ *
+ * What: zizmor, zizmorcore's checker of GitHub Actions workflows for
+ * security problems, publishes each release on GitHub as one archive per
+ * system, each holding the program, built for that system. npm audit does
+ * not cover it, since it is not installed from npm, so this names one
+ * release, the SHA-256 of each archive the owner's systems and CI's need,
+ * as GitHub gives each asset's digest, and the SHA-256 of the program each
+ * holds. `run-zizmor` checks each download against them before it runs
+ * anything from it, and checks the program it keeps against its own each
+ * time it runs it, so a kept program changed since it was checked is
+ * downloaded again (`lib/pinned-release.js`). `npm run audit:zizmor`
+ * checks every archive and the program in it.
+ *
+ * A new release is taken by writing its version, and the four archives'
+ * SHA-256, each asset's `digest` in
+ * `gh release view v<version> --repo zizmorcore/zizmor --json assets`,
+ * after `gh attestation verify <archive> --repo zizmorcore/zizmor` has
+ * found each archive built by zizmor's own release workflow;
+ * `run-zizmor --check` then names, for each archive whose program's
+ * checksum is not yet written here, the checksum the program has.
+ */
+
+/** @type {import('../lib/pinned-release.js').PinnedRelease} The release `run-zizmor` runs. */
+export const ZIZMOR = Object.freeze({
+  program: "zizmor",
+  repo: "zizmorcore/zizmor",
+  pinsFile: "zizmor/release.js",
+  version: "1.33.1",
+  archives: Object.freeze({
+    "linux-x64": Object.freeze({
+      file: "zizmor-x86_64-unknown-linux-gnu.tar.gz",
+      sha256:
+        "3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43",
+      programSha256:
+        "14970ef52920b926a53cd858ca98dced1c85c5b06415cc8a9298a641a41cb772",
+    }),
+    "linux-arm64": Object.freeze({
+      file: "zizmor-aarch64-unknown-linux-gnu.tar.gz",
+      sha256:
+        "aa487c792a7cbbe86e4f8dccd3b66de33b3b51813c090aaa0842d7ea08a3fc35",
+      programSha256:
+        "9e28bef1be594d183839b699524fbc77ecf7fc743dbcccd7f98d0b7a33b2674f",
+    }),
+    "darwin-x64": Object.freeze({
+      file: "zizmor-x86_64-apple-darwin.tar.gz",
+      sha256:
+        "8b609d38243c6dd6ddd29bf93d02d886eb507383fe4735b1cde73e66e4de4f29",
+      programSha256:
+        "0f44d0338b15a8052ab231492189c5590fa60adc1e0af0e877c3fcaabd3567df",
+    }),
+    "darwin-arm64": Object.freeze({
+      file: "zizmor-aarch64-apple-darwin.tar.gz",
+      sha256:
+        "68516d45723aac36e9c87c47d56e8418009fcb919c6ceb44514d85b9d0c1c011",
+      programSha256:
+        "04a7c30003b740ec295fe81cbd1b2f0c6fa02839f10fa715ad64c70e930ae471",
+    }),
+  }),
+});
