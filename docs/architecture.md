@@ -92,6 +92,7 @@ scan. A file a tool writes when no option names one goes in its own
 | The lint rules | `eslint-rules/` | `no-secret-logging.js`, the security lint's, refuses printing a name that may hold a secret; `no-or-default.js`, the lint's, refuses a default made with `\|\|`. |
 | The versions tool | `bin/github-project-deps.js`, `github-project-deps/` | The bin `github-project-deps`, which sets a project's dependencies from GitHub to their projects' main branch or latest release. |
 | The actionlint runner | `bin/run-actionlint.js`, `actionlint/` | The bin `run-actionlint`, which runs actionlint from its official release, refused unless its SHA-256, and the program's in it, are the ones this repo pins. |
+| The zizmor runner | `bin/run-zizmor.js`, `zizmor/` | The bin `run-zizmor`, which runs zizmor from its official release, refused unless its SHA-256, and the program's in it, are the ones this repo pins; the two runners share those steps, in `lib/pinned-release.js`. |
 | The developer's tools | `util/dev-tools/current-services-check.js` | Run by hand: a check of `getTokenCurrentPrice` and `getTokenCurrentFDV` against the real services the script asks without a key, which prints each service's numbers side by side ([The Developer's Tools](dev-tools.md)). |
 | The migration of a sheet | `util/migration/migrate-to-current-price-functions.gs` | Pasted into a spreadsheet's project and run once from Apps Script's editor: renames each call of `dexToolsGetTokenPrice` and `dexToolsGetTokenFDV` in the sheet's formulas to `getTokenCurrentPrice` and `getTokenCurrentFDV`, keeping the arguments ([its README](../util/migration/README.md)). |
 | The Summ CSV writer | `bin/summ-csv.js`, `summ-csv/` | Writes the CSV files the owner imports into Summ, once every row has passed its rules: `npm run summ-csv`, the bin `summ-csv`, and `writeSummCsv` for a program. |
@@ -837,8 +838,8 @@ an SVM chain. Where each part does it:
 
 ## Projects That Use This One
 
-Four of the owner's projects install this repo from GitHub, as a
-dependency their `npm install` installs:
+Four of the owner's projects install this repo from npm, as a dependency
+their `npm install` installs:
 
 - LP Ranger, his bot that manages his liquidity positions.
 - pulsechain-analytics, his tools for questions about PulseChain.
@@ -850,50 +851,54 @@ LP Ranger uses the key store, the DexTools and Moralis clients of
 `dex-prices/` and `fetchWithinTimeLimit` (`lib/time-limited-fetch.js`). The other three use
 the key store, run `no-secret-logging` in their security
 lint, keep a copy of `bin/unlock-api-keys.sh` in their own `bin/`, which
-their tests hold to this one, run the versions tool, run actionlint on their workflow files
-through `run-actionlint`, run `no-or-default` in their lint, use helpers
-of `lib/` in their command lines, and run the shared checks of `lib/` in
-their tests.
+their tests hold to this one, run actionlint and zizmor on their workflow
+files through `run-actionlint` and `run-zizmor`, run `no-or-default` in
+their lint, use helpers of `lib/` in their command lines, and run the
+shared checks of `lib/` in their tests. LP Ranger's lint runs
+`run-zizmor` too, and others of the owner's projects install this repo as
+a development package, for `run-zizmor` alone.
 
 ### Which Version They Install
 
-A dependency installed from GitHub names its repo and a ref:
-`github:nottoseethesun/crypto-price-fetchers#main` names this repo's main
-branch, and `#semver:*` its latest release, the highest version tag. A
-new release's tag is its version, with no `v`, such as `1.3.0`. When
-npm makes a project's lockfile, it installs the commit the ref names at
-that moment, and the lockfile keeps that commit, which `npm ci` installs
-until the lockfile is made again. So a change here reaches a project once
-its lockfile is made again at a commit that has the change.
+A project names this repo in its `package.json` by a range of versions,
+such as `^2.1.0`: any version from 2.1.0 up to, but not including, 3.0.0,
+the next version that may break what a project uses (semantic
+versioning). When npm makes the project's lockfile, it installs the newest
+version on npm in that range, and the lockfile keeps it, which `npm ci`
+installs until the lockfile is made again. So a change here reaches a
+project once a version that holds it is on npm
+([Publishing to npm](engineering.md#publishing-to-npm)) and the project
+takes it, with
+
+```bash
+npm install crypto-price-fetchers@latest
+```
+
+which installs the newest version, raises the range to it, and makes the
+lockfile again; a project that installs it as a development package adds
+`--save-dev`.
 
 The bin `github-project-deps` (`bin/github-project-deps.js`,
-`github-project-deps/`) makes it again: a project runs it as
-`npm run github-project-deps -- main` or `-- release`. It sets every
-dependency the project installs from GitHub to the mode's ref, in each
-package.json the project's git keeps. Then, in each folder whose
-package.json installs one, it
-makes the lockfile again: it deletes package-lock.json, then node_modules, and runs
-`npm install`. When an install fails, as it does for a release whose top
-folder has no package.json, such as this repo's 1.3.0, every package.json
-and package-lock.json goes back to what it held, and node_modules is
-installed again from them. The projects follow main, and the tool is
-optional: a project's committed lockfile already names a commit of this
-repo, which `npm ci` installs.
+`github-project-deps/`), the versions tool, sets each dependency a project
+installs from GitHub to its project's main branch or latest release, and
+makes the lockfile again
+([github-project-deps.js](engineering.md#github-project-depsjs)). The
+owner's projects install nothing from GitHub, since npm 12 installs no
+dependency from git ([npm 12](engineering.md#npm-12)).
 
 ### What Installing It Runs
 
-npm prepares a package installed from git, in each project that installs
-it, when the package has a script named `prepare`, `install`,
-`postinstall`, `preinstall`, `prepack` or `build`: in a temporary copy, it
-installs what the package's `package.json` lists, its development
-packages included, as any `npm install` does, and runs the package's
-`prepare` script, when it has one; then it packs the copy and deletes it.
-This repo has no `prepare`, `install` or `postinstall` script, so
-installing it from GitHub runs none of its code. It has a `build` script,
-the build step's npm target, so npm does install its development packages
-in that temporary copy, and none of them in the project. That is left as
-it is (the owner's choice): it costs little, and what a build needs is
-there, should a project ever need something built from this repo.
+A project installs this repo from npm as the package `npm pack` made of
+it, which npm unpacks as it is, building nothing
+([Publishing to npm](engineering.md#publishing-to-npm)). Of a package's
+own scripts, npm runs only `preinstall`, `install` and `postinstall` as
+it installs the package, and npm 12 runs a dependency's only when the
+installing project's `allowScripts` names the package. This repo has none
+of the three, so installing it runs none of its code, and no project that
+installs it names it in `allowScripts`. It has no `prepare` script
+either, which npm runs each time it packs the repo, as the publish
+workflow does: husky's hooks, which `prelint` installs, belong in a
+working copy alone.
 
 A package of the repo's own may have an install script of its own: of
 them, esbuild's runs, after installing, a check that its program for the
@@ -908,6 +913,9 @@ of it runs its script, and `npm ci` warns of none.
 
 - **Node 24 or later**, ES modules, Node's own test runner for every part
   but crypto-price-filler; vitest for crypto-price-filler, whose tests are written for it.
+- **npm 12**, which installs the packages and runs the gate: its defaults
+  fetch no dependency from git and run no install script the repo has not
+  allowed ([npm 12](engineering.md#npm-12)).
 - **commander**, for every command line but `bin/unlock-api-keys.sh`, a shell
   script whose help is written in it.
 - **Ajv**, for every settings file: draft 2020-12, strict. It is
@@ -923,14 +931,15 @@ of it runs its script, and `npm ci` warns of none.
   packages DEX Screener's code imports, and ethers and `@solana/addresses`,
   which the address checks import, are dependencies: the built
   file holds their code.
-- **actionlint's official release**, through `run-actionlint`, for the
-  check of the workflow files, rather than an npm package that wraps it:
-  the program comes from its author's GitHub release, and the run refuses
-  an archive, or a program in it, whose SHA-256 differs from the one
-  `actionlint/release.js` pins, so no package between the release and the
-  run decides what runs.
-  Node's zlib opens the archive, and `actionlint/index.js` reads the tar
-  file inside, so the download and unpacking add no package either.
+- **actionlint's and zizmor's official releases**, through
+  `run-actionlint` and `run-zizmor`, for the checks of the workflow
+  files, rather than a package that wraps either: each program comes from
+  its author's GitHub release, and the run refuses an archive, or a
+  program in it, whose SHA-256 differs from the one
+  `actionlint/release.js` or `zizmor/release.js` pins, so no package
+  between the release and the run decides what runs.
+  Node's zlib opens the archive, and `lib/pinned-release.js` reads the
+  tar file inside, so the download and unpacking add no package either.
 - **ethers**, a library for EVM chains, for the check of an EVM address,
   which takes an address in any letter case, for the check of a
   transaction hash, and for writing an address in EIP-55's case

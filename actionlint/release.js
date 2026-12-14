@@ -12,8 +12,8 @@
  * `run-actionlint` checks each download against them before it runs
  * anything from it, and checks the program it keeps against its own each
  * time it runs it, so a kept program changed since it was checked is
- * downloaded again. `npm run audit:actionlint` checks every archive and
- * the program in it.
+ * downloaded again (`lib/pinned-release.js`). `npm run audit:actionlint`
+ * checks every archive and the program in it.
  *
  * A new release is taken by writing its version, in `version` and in the
  * four archives' file names, and the four checksums
@@ -22,25 +22,11 @@
  * written here, the checksum the program has.
  */
 
-/**
- * One archive of a release.
- *
- * @typedef {Object} ActionlintArchive
- * @property {string} file - Its file name in the release
- * @property {string} sha256 - Its SHA-256, in hex
- * @property {string} programSha256 - The SHA-256 of the program it holds, in hex
- */
-
-/**
- * A release of actionlint.
- *
- * @typedef {Object} ActionlintRelease
- * @property {string} version - Its version, without a v
- * @property {Object<string, ActionlintArchive>} archives - Its archives, by Node's platform and arch, as `linux-x64`
- */
-
-/** @type {ActionlintRelease} The release `run-actionlint` runs. */
+/** @type {import('../lib/pinned-release.js').PinnedRelease} The release `run-actionlint` runs. */
 export const ACTIONLINT = Object.freeze({
+  program: "actionlint",
+  repo: "rhysd/actionlint",
+  pinsFile: "actionlint/release.js",
   version: "1.7.12",
   archives: Object.freeze({
     "linux-x64": Object.freeze({
@@ -73,14 +59,3 @@ export const ACTIONLINT = Object.freeze({
     }),
   }),
 });
-
-/**
- * The url of one of a release's archives.
- *
- * @param {ActionlintRelease} release - The release
- * @param {string} file - The archive's file name
- * @returns {string} Its url on GitHub
- */
-export function archiveUrl(release, file) {
-  return `https://github.com/rhysd/actionlint/releases/download/v${release.version}/${file}`;
-}

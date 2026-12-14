@@ -25,6 +25,7 @@ import { readSupportedTokens } from "../fetch-from-any-exchange/crypto-price-fil
 import { runSummCsv } from "../summ-csv/command-line.js";
 import { capturedOutput } from "./helpers/captured-output.js";
 import { childEnvironment } from "./helpers/child-environment.js";
+import { packedFiles } from "./helpers/packed-files.js";
 import { makeTempFolder, removeTempFolders } from "./helpers/temp-folders.js";
 import {
   OTHER_HASH,
@@ -383,14 +384,7 @@ describe("the command line", () => {
 
 describe("the package", () => {
   it("ships the utility, its settings and its bin to a project that installs it", () => {
-    const packed = JSON.parse(
-      execFileSync("npm", ["pack", "--dry-run", "--json"], {
-        cwd: REPO_TOP,
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-      }),
-    )[0];
-    const files = packed.files.map((file) => file.path);
+    const files = packedFiles();
     const manifest = JSON.parse(
       fs.readFileSync(path.join(REPO_TOP, "package.json"), "utf8"),
     );

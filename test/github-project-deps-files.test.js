@@ -22,6 +22,7 @@ import {
   runOn,
   standInNpm,
 } from "./helpers/github-project-deps-stand-ins.js";
+import { packedFiles } from "./helpers/packed-files.js";
 import { removeTempFolders } from "./helpers/temp-folders.js";
 
 after(removeTempFolders);
@@ -73,14 +74,7 @@ describe("the package.json files a run reads", () => {
 describe("the package", () => {
   it("ships the bin and its module to a project that installs it from GitHub", () => {
     const repoTop = path.resolve(import.meta.dirname, "..");
-    const packed = JSON.parse(
-      execFileSync("npm", ["pack", "--dry-run", "--json"], {
-        cwd: repoTop,
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-      }),
-    )[0];
-    const files = packed.files.map((file) => file.path);
+    const files = packedFiles();
     const manifest = JSON.parse(readFile(repoTop, "package.json"));
 
     assert.equal(

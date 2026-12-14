@@ -7,10 +7,9 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import path from "node:path";
 import vm from "node:vm";
-import { execFileSync } from "node:child_process";
 import { messageOf } from "../lib/message-of.js";
+import { packedFiles } from "./helpers/packed-files.js";
 
 describe("messageOf", () => {
   it("gives an error's message", () => {
@@ -36,14 +35,7 @@ describe("messageOf", () => {
   });
 
   it("ships with the package, since the runner and the key store import it", () => {
-    const packed = JSON.parse(
-      execFileSync("npm", ["pack", "--dry-run", "--json"], {
-        cwd: path.resolve(import.meta.dirname, ".."),
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "ignore"],
-      }),
-    )[0];
-    assert.ok(packed.files.some((file) => file.path === "lib/message-of.js"));
+    assert.ok(packedFiles().includes("lib/message-of.js"));
   });
 
   it("is exported, so a project that installs this repo imports this one copy", async () => {

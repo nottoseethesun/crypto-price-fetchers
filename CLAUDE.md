@@ -178,9 +178,18 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
   ([The Gate](docs/engineering.md#the-gate-npm-run-check)).
 - `package.json` has no `prepare`, `install` or `postinstall` script
   ([What Installing It Runs](docs/architecture.md#what-installing-it-runs)).
-- actionlint runs only from its author's release, pinned by SHA-256, never
-  from an npm package that wraps it
-  ([run-actionlint.js](docs/engineering.md#run-actionlintjs)).
+- actionlint and zizmor run only from their authors' releases, pinned by
+  SHA-256, never from a package that wraps them
+  ([run-actionlint.js](docs/engineering.md#run-actionlintjs),
+  [run-zizmor.js](docs/engineering.md#run-zizmorjs)). No workflow keeps a
+  finding of zizmor's of high severity, which the lint refuses.
+- The repo is built with npm 12, which CI installs over the npm its Node
+  bundles. No dependency comes from git or a url, and a dependency's
+  install script runs only when `allowScripts` names it
+  ([npm 12](docs/engineering.md#npm-12)).
+- A version reaches npm only from `publish.yml`, staged, once the owner
+  approves it with his second factor
+  ([Publishing to npm](docs/engineering.md#publishing-to-npm)).
 - No package's version is pinned, by `overrides` in `package.json` or
   otherwise, unless that is needed to avoid a vulnerability of high
   severity or worse, the level at which the gate's npm audit fails (the

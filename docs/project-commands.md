@@ -116,7 +116,7 @@ and `format` and `lint:fix` make the fixes the tools can make.
 | ------- | ----- | ----------- | ------- |
 | `format` | — | The write pass of Prettier over every JavaScript, Sheets script, JSON and YAML file but those `.prettierignore` names. | `npm run format` |
 | `knip:files` | — | The dead-code check: fails on any file nothing reaches. `lint` runs it. | `npm run knip:files` |
-| `lint` | — | The linters: ESLint, with its rules and `no-or-default`, this repo's rule against a default made with `\|\|`; markdownlint; Prettier in check mode; actionlint, on the GitHub Actions workflow files, run from its official release by this repo's bin `run-actionlint`, which checks the release's SHA-256; and knip's check for files nothing uses. husky runs it before each commit. | `npm run lint` |
+| `lint` | — | The linters: ESLint, with its rules and `no-or-default`, this repo's rule against a default made with `\|\|`; markdownlint; Prettier in check mode; actionlint, on the GitHub Actions workflow files, run from its official release by this repo's bin `run-actionlint`, which checks the release's SHA-256; zizmor, on the workflows and the actions the repo defines, failing on a finding of high severity, run from its official release by this repo's bin `run-zizmor`, which checks that release's SHA-256 too; and knip's check for files nothing uses. husky runs it before each commit. | `npm run lint` |
 | `lint:fix` | — | ESLint and markdownlint with their fixes, then `format`. | `npm run lint:fix` |
 
 ---
@@ -129,13 +129,14 @@ them, after the lint, and must pass before a commit and a push.
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
 | `audit:actionlint` | `--help` | Runs `run-actionlint --check`: downloads every archive of the release of actionlint that `lint` runs, and fails when one cannot be downloaded, or its SHA-256 or its program's differs from the one `actionlint/release.js` pins; npm audit does not cover actionlint, which is no npm package. `audit:deps` runs it. | `npm run audit:actionlint` |
-| `audit:deps` | — | `npm audit` at the `high` threshold over every package the one lockfile holds, the repo's and crypto-price-filler's, the development packages among them, then `audit:dex-screener` and `audit:actionlint`. | `npm run audit:deps` |
+| `audit:deps` | — | `npm audit` at the `high` threshold over every package the one lockfile holds, the repo's and crypto-price-filler's, the development packages among them, then `audit:dex-screener`, `audit:actionlint` and `audit:zizmor`. | `npm run audit:deps` |
 | `audit:dex-screener` | `--help` | Downloads each file of DEX Screener's Google Sheets functions at the commit the build step uses, and fails when one cannot be downloaded or its SHA-256 differs from the one the build checks; npm audit does not cover that code. `audit:deps` runs it. | `npm run audit:dex-screener` |
 | `audit:secrets` | — | Every file of the repo but those `.secretlintignore` names, checked for keys and credentials by secretlint. | `npm run audit:secrets` |
 | `audit:security` | — | The security lint, ESLint with `eslint-security.config.js`: the rules of eslint-plugin-security, against code open to attack, of eslint-plugin-no-secrets, against strings that look like keys, and `no-secret-logging`, this repo's rule against printing a name that may hold a secret. | `npm run audit:security` |
-| `check` | — | The full gate: `lint`, `test:coverage`, `test:filler`, `audit:deps` (with `audit:dex-screener` and `audit:actionlint`), `audit:security` and `audit:secrets`, in that order, stopping at the first that fails. | `npm run check` |
+| `audit:zizmor` | `--help` | Runs `run-zizmor --check`: downloads every archive of the release of zizmor that `lint` runs, and fails when one cannot be downloaded, or its SHA-256 or its program's differs from the one `zizmor/release.js` pins; npm audit does not cover zizmor, which is no npm package. `audit:deps` runs it. | `npm run audit:zizmor` |
+| `check` | — | The full gate: `lint`, `test:coverage`, `test:filler`, `audit:deps` (with `audit:dex-screener`, `audit:actionlint` and `audit:zizmor`), `audit:security` and `audit:secrets`, in that order, stopping at the first that fails. | `npm run check` |
 | `format:check` | — | Prettier in check mode; fails rather than rewriting. | `npm run format:check` |
-| `test` | — | The tests of the runner, which runs a Sheets script under Node; the Node versions; the build step; the menu the built file adds to a spreadsheet; the price clients of the services that price pools; the key store; the two lint rules; the versions tool; the Summ CSV writer; the actionlint runner; the shared helpers; the developer's check in `util/dev-tools/`, against a stand-in web; every command line's help, and its help into a closed pipe; the package's exports; and the repo's tracked files, held to the checks of `lib/repo-checks.js`; on Node's test runner. The tests whose names hold some words run as `node --test --test-timeout=60000 --test-name-pattern="openAppsScript" "test/*.test.js"`. | `npm test` |
+| `test` | — | The tests of the runner, which runs a Sheets script under Node; the Node versions; the build step; the menu the built file adds to a spreadsheet; the price clients of the services that price pools; the key store; the two lint rules; the versions tool; the Summ CSV writer; the runners of actionlint and zizmor, and the steps they share; the shared helpers; the developer's check in `util/dev-tools/`, against a stand-in web; every command line's help, and its help into a closed pipe; the package's exports; and the repo's tracked files, held to the checks of `lib/repo-checks.js`; on Node's test runner. The tests whose names hold some words run as `node --test --test-timeout=60000 --test-name-pattern="openAppsScript" "test/*.test.js"`. | `npm test` |
 | `test:coverage` | — | The same tests with coverage, failing below 80% of lines covered. | `npm run test:coverage` |
 | `test:filler` | — | crypto-price-filler's `test:strict`, from the top folder, in its workspace (`--workspace`). | `npm run test:filler` |
 
@@ -184,15 +185,15 @@ These command lines run with `node`, or, for the password script,
 `source`, at a terminal, from the repo's top folder: the Node version of
 each Sheets script, which prints the number the script gives a cell,
 crypto-price-filler's command line and its backfill, the Summ price filler, the script that
-keeps the key store's password for a terminal, the runner of actionlint, which `lint` and `audit:actionlint` run, and the developer's check of the current-price script's ranked services against the real ones, in `util/dev-tools/`, whose use [The Developer's Tools](dev-tools.md) describes. The other programs in `bin/end-user/` and
+keeps the key store's password for a terminal, the runners of actionlint and zizmor, which `lint`, `audit:actionlint` and `audit:zizmor` run, and the developer's check of the current-price script's ranked services against the real ones, in `util/dev-tools/`, whose use [The Developer's Tools](dev-tools.md) describes. The other programs in `bin/end-user/` and
 `bin/` run through the npm targets above, the key manager as `api-keys`
-and the Summ CSV writer as `summ-csv`, or, the versions tool, in the
-projects that install this repo, but LP Ranger (See Also, below). Each Node command
+and the Summ CSV writer as `summ-csv`, or, the versions tool, in a
+project that installs a package from GitHub (See Also, below). Each Node command
 line answers `--help` with its options, examples and exit codes;
 [the README's Run](../README.md#run) shows those an end user runs at
 work, the backfill among them, and
 [The Programs in `bin/`](engineering.md#the-programs-in-bin) the
-password script and the runner of actionlint.
+password script and the runners of actionlint and zizmor.
 
 | Command | Flags | Description | Example |
 | ------- | ----- | ----------- | ------- |
@@ -202,6 +203,7 @@ password script and the runner of actionlint.
 | `node bin/end-user/backfill.js` | `--input <path>`, `--output <path>`, `--backfill-highest`, `--backfill-lowest`, `--verbose`, `--version`, `--help` | crypto-price-filler's backfill: fills each price the filler marked `Error`, in a CSV it wrote, with the price of the nearest priced row before or after it, the higher of the two or the lower, asking no service. `--input` and `--output` are read from the folder it runs in, and with no `--output` it writes over the input. A file that lacks a column backfill needs stops the run and is left as it was ([Usage of backfill.js](../README.md#usage-of-backfilljs)). | `node bin/end-user/backfill.js --input=fetch-from-any-exchange/crypto-price-filler/output/csv/output.csv --backfill-highest` |
 | `node bin/end-user/summ-price-filler.js` | `--input <file>`, `--output <file>`, `--replace`, `--mode <mode>`, `--overwrite`, `--verbose`, `--help` | The command line the npm target `summ-price-filler` runs ([Summ CSV Files](#summ-csv-files)). `--input` and `--output` name paths from the folder it runs in. | `node bin/end-user/summ-price-filler.js --input fetch-from-any-exchange/crypto-price-filler/input/wallet.csv --output fetch-from-any-exchange/crypto-price-filler/output/csv/wallet-priced.csv --mode high` |
 | `node bin/run-actionlint.js` | `[files...]`, `--check`, `--help` | Runs actionlint from its official release: on its first run it downloads the archive for this system, refuses it unless its SHA-256, and its program's, are those `actionlint/release.js` pins, keeps the program in `node_modules/.cache/actionlint/`, and runs it on the files named; later runs check the kept program's SHA-256 again. `--check` downloads every archive of the release and checks each, and its program, running nothing. `lint` runs it on `.github/workflows/*.yml`, and `audit:actionlint` with `--check`. | `node bin/run-actionlint.js .github/workflows/*.yml` |
+| `node bin/run-zizmor.js` | `[inputs...]`, `--min-severity <level>`, `--check`, `--help` | Runs zizmor from its official release, with `--offline`, on the workflow files, action files and folders named: its first run downloads the archive for this system, refuses it unless its SHA-256, and its program's, are those `zizmor/release.js` pins, and keeps the program in `node_modules/.cache/zizmor/`; later runs check the kept program's SHA-256 again. `--min-severity` reports only the findings of that severity or worse: `informational`, `low`, `medium` or `high`. `--check` downloads every archive of the release and checks each, and its program, running nothing. `lint` runs it with `--min-severity high` on the repo's top folder, and `audit:zizmor` with `--check`. | `node bin/run-zizmor.js --min-severity high .` |
 | `node util/dev-tools/current-services-check.js` | `--case <text>`, `--service <names...>`, `--help` | A developer's check, run by hand, of `getTokenCurrentPrice` and `getTokenCurrentFDV` against the real services the script asks without a key, DEX Screener, CoinGecko's public api and CoinPaprika's free server: each service's price and FDV of ten tokens, side by side. `--case` asks only for the tokens whose name holds its text, `--service` only the services it names. [The Developer's Tools](dev-tools.md#current-services-checkjs) says how to run it and read what it prints. | `node util/dev-tools/current-services-check.js --service coingecko` |
 | `source ./bin/unlock-api-keys.sh` | `--help` | Asks for the key store's password, showing nothing typed, checks that it opens every key saved, which any password does while no key is saved, and keeps it in `API_KEYS_PASSWORD` for the terminal, so the programs open their keys without asking. Runs in bash or zsh, and returns 0 when it keeps the password, 1 when it keeps none. `--help`, or `-h`, prints its help, asks nothing and returns 0. | `source ./bin/unlock-api-keys.sh` |
 
@@ -210,10 +212,11 @@ password script and the runner of actionlint.
 ## See Also
 
 This repo's bin, `github-project-deps`, the versions tool, is no command
-of this repo: the projects that install this repo run it, but LP Ranger, as
+of this repo: a project that installs a package from GitHub runs it, as
 `npm run github-project-deps -- main` or `-- release`. Its bin `summ-csv`
-is the command above, for a project that installs this repo, and its bin
-`run-actionlint` is the actionlint of `lint` above.
+is the command above, for a project that installs this repo, and its bins
+`run-actionlint` and `run-zizmor` are the actionlint and zizmor of
+`lint` above.
 
 - [Which version they install](architecture.md#which-version-they-install)
   — what that bin does.

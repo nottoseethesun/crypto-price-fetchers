@@ -293,7 +293,7 @@ bar; it is now Crypto Price Fetchers.
 
 - A terminal, in which the programs and npm run.
 - Node 24 or later, from [nodejs.org](https://nodejs.org/), with npm,
-  which comes with it. The repo is tested on
+  which comes with it. The repo is built and tested with npm 12, on
   Node 24 and 26.
 - git, to clone the repo from GitHub.
 - For the Sheets scripts: a Google account and a spreadsheet in Google
@@ -568,10 +568,11 @@ git ls-remote https://github.com/nottoseethesun/crypto-price-fetchers.git main
 A release is a version tag, such as `1.3.0`: `git rev-list -n 1 1.3.0`
 prints the commit it names.
 
-Two downloads are checked against SHA-256 hashes this repo
+Three downloads are checked against SHA-256 hashes this repo
 pins: the files of DEX Screener's functions, by the build and by
-`npm run audit:dex-screener`, and actionlint, by `run-actionlint`, the repo's bin that runs it
-in the lint.
+`npm run audit:dex-screener`, and actionlint and zizmor, by
+`run-actionlint` and `run-zizmor`, the repo's bins that run them in the
+lint.
 
 ---
 
@@ -591,9 +592,9 @@ files, which git ignores, stay as they are. No commit holds a
 they were pasted: to update them, run the build again and paste the new
 file over the old one, as in
 [Install in Google Sheets](#4-install-in-google-sheets). A project that
-installs this repo takes its newest commit with this repo's bin
-`github-project-deps`, in its mode `main`
-([github-project-deps.js](docs/engineering.md#github-project-depsjs)).
+installs this repo takes its newest version from npm with
+`npm install crypto-price-fetchers@latest`
+([Which version they install](docs/architecture.md#which-version-they-install)).
 
 ---
 
@@ -1456,7 +1457,7 @@ schemas.
 
 ### Lint
 
-The lint runs ESLint, markdownlint, Prettier's check, actionlint and knip
+The lint runs ESLint, markdownlint, Prettier's check, actionlint, zizmor and knip
 ([Lint](docs/engineering.md#lint)). From the repo's top folder, after
 install step 1:
 
@@ -1652,20 +1653,21 @@ Other repos install this one to use the clients, as
 
 ### Projects That Install This One
 
-Four of the owner's projects install this repo from GitHub: LP Ranger,
+Four of the owner's projects install this repo from npm: LP Ranger,
 pulsechain-analytics, pulsechain-validator-analytics and
-x1-validator-analytics. Each project's lockfile keeps the commit its ref
-named when the lockfile was made, and `npm ci` installs that commit; in
-all but LP Ranger,
-[the versions tool](docs/engineering.md#github-project-depsjs)
-moves it, and
+x1-validator-analytics. Each project's lockfile keeps the version npm
+installed when the lockfile was made, which `npm ci` installs, and
+`npm install crypto-price-fetchers@latest` moves it to the newest;
 [Which version they install](docs/architecture.md#which-version-they-install)
-explains how.
+explains how. Others of the owner's projects install it as a development
+package, for `run-zizmor` alone.
 
 LP Ranger uses the key store, the DexTools and Moralis clients and the
-time-limited fetch. The other three also take their checks from here. Their lint runs this repo's
-bin `run-actionlint`, which runs actionlint from its author's release and
-refuses the archive unless its SHA-256 is the one this repo pins, and
+time-limited fetch, and its lint runs `run-zizmor`. The other three also
+take their checks from here. Their lint runs this repo's bins
+`run-actionlint` and `run-zizmor`, which run actionlint and zizmor from
+their authors' releases and refuse an archive unless its SHA-256 is the
+one this repo pins, and
 `no-or-default`, this repo's ESLint rule against a default made with
 `||`; their security lint runs `no-secret-logging`, its rule against
 printing a name that may hold a secret. Their tests hold
