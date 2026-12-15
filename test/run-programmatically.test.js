@@ -1,11 +1,12 @@
 /**
- * Tests of the README's examples of the package's use from a program, in
- * its section Run Programmatically: each use has one block of JavaScript,
- * which imports from the package only the subpaths its `exports` names,
- * and only the names those modules export; and each example that asks no
+ * Tests of the examples of the package's use from a program, in
+ * `docs/run-programmatically.md`, which the README's section Run
+ * Programmatically links: each use has one block of JavaScript, which
+ * imports from the package only the subpaths its `exports` names, and
+ * only the names those modules export; and each example that asks no
  * service on the web and opens no api key runs as pasted, and does what
  * it shows.
- * @module test/readme-examples.test
+ * @module test/run-programmatically.test
  *
  * An example runs in a temp folder of its own (`helpers/temp-folders.js`),
  * whose `node_modules` holds the package as a link to the repo, and
@@ -36,31 +37,33 @@ const PACKAGE = "crypto-price-fetchers";
 /** How long an example may run, in milliseconds. */
 const RUN_LIMIT_MS = 30_000;
 
-/**
- * The README's section Run Programmatically: from its heading to the
- * next heading of its level or above.
- *
- * @returns {string} The section's text
- */
-function programmaticSection() {
-  const readme = fs.readFileSync(path.join(REPO_TOP, "README.md"), "utf8");
-  const start = readme.indexOf("\n### Run Programmatically\n");
-  assert.ok(start >= 0, "the README has no section Run Programmatically");
-  const rest = readme.slice(start + 1);
-  const next = rest.slice(1).search(/\n#{1,3} /);
-  return next < 0 ? rest : rest.slice(0, next + 1);
-}
+/** The doc of the package's use from a program, from the repo's top folder. */
+const DOC = "docs/run-programmatically.md";
 
 /**
- * Each use the section shows, by its sub-section's heading, with the
- * blocks of JavaScript it holds.
+ * The text of a file of the repo.
+ *
+ * @param {string} file - Its path, from the repo's top folder
+ * @returns {string} Its text
+ */
+function repoText(file) {
+  return fs.readFileSync(path.join(REPO_TOP, file), "utf8");
+}
+
+/** The doc's sections that show no use: its contents, and the install. */
+const NOT_USES = Object.freeze(["Table of Contents", "Install"]);
+
+/**
+ * Each use the doc shows, by its section's heading, with the blocks of
+ * JavaScript it holds.
  *
  * @returns {Map<string, string[]>} Each heading, with the code of each block under it
  */
 function examples() {
   const found = new Map();
-  for (const part of programmaticSection().split("\n#### ").slice(1)) {
+  for (const part of repoText(DOC).split("\n## ").slice(1)) {
     const [heading] = part.split("\n");
+    if (NOT_USES.includes(heading)) continue;
     const blocks = [...part.matchAll(/```js\n([\s\S]*?)```/g)].map(
       (match) => match[1],
     );
@@ -70,14 +73,14 @@ function examples() {
 }
 
 /**
- * The code of the one block of a use the section shows.
+ * The code of the one block of a use the doc shows.
  *
  * @param {string} heading - The use's heading
  * @returns {string} The block's code
  */
 function exampleCode(heading) {
   const blocks = examples().get(heading);
-  assert.ok(blocks !== undefined, `the README shows no use "${heading}"`);
+  assert.ok(blocks !== undefined, `the doc shows no use "${heading}"`);
   return blocks[0];
 }
 
@@ -161,17 +164,24 @@ function runIn(folder, args) {
  * @returns {{folder: string, status: number, stdout: string, stderr: string}} The folder, how the run ended and what it printed
  */
 function runExample(heading, files, args = []) {
-  const folder = projectWith("readme-example", {
+  const folder = projectWith("example", {
     ...files,
     "example.mjs": exampleCode(heading),
   });
   return { folder, ...runIn(folder, ["example.mjs", ...args]) };
 }
 
-describe("the README's examples of the package's use from a program", () => {
+describe("the examples of the package's use from a program", () => {
+  it("are in the doc that the README's section Run Programmatically links", () => {
+    const readme = repoText("README.md");
+    const start = readme.indexOf("\n### Run Programmatically\n");
+    assert.ok(start >= 0, "the README has no section Run Programmatically");
+    const section = readme.slice(start, readme.indexOf("\n## ", start + 1));
+    assert.ok(section.includes(`](${DOC})`), section);
+  });
+
   it("open with the install, and give each use one block of JavaScript, which imports from the package", () => {
-    const section = programmaticSection();
-    assert.ok(section.includes(`\nnpm install ${PACKAGE}\n`));
+    assert.ok(repoText(DOC).includes(`\nnpm install ${PACKAGE}\n`));
     const uses = examples();
     assert.ok(uses.size > 0);
     for (const [heading, blocks] of uses) {
@@ -263,7 +273,7 @@ describe("the README's examples of the package's use from a program", () => {
   });
 
   it("lint, as eslint.config.js, with the two rules: a default made with || and a secret printed", async () => {
-    const folder = projectWith("readme-lint", {
+    const folder = projectWith("example-lint", {
       "package.json": JSON.stringify({ type: "module" }),
       "eslint.config.js": exampleCode("Lint Rules"),
     });
@@ -283,7 +293,7 @@ describe("the README's examples of the package's use from a program", () => {
   });
 
   it("check, as a test file of a project's own, its command line's help, its links and its settings files", () => {
-    const folder = projectWith("readme-test-helpers", {
+    const folder = projectWith("example-test-helpers", {
       ".gitignore": "node_modules/\n",
       "package.json": JSON.stringify({ type: "module" }),
       "bin/my-tool.js": [

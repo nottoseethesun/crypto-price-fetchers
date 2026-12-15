@@ -17,6 +17,7 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
 | Which price each tool gives, and in what order it asks its sources | [docs/price-determination-rules.md](docs/price-determination-rules.md) |
 | The files, the programs in `bin/`, the gate, the tests and CI | [docs/engineering.md](docs/engineering.md) |
 | Every command, with its flags and an example | [docs/project-commands.md](docs/project-commands.md) |
+| The package's use from a program of your own, with an example of each use | [docs/run-programmatically.md](docs/run-programmatically.md) |
 | How to run the developer's tools in `util/dev-tools/`, and read what they print | [docs/dev-tools.md](docs/dev-tools.md) |
 | The basic tools and terms | [docs/glossary.md](docs/glossary.md) |
 | The documentation audit | [docs/claude/CLAUDE-DOC-AUDIT.md](docs/claude/CLAUDE-DOC-AUDIT.md) |
