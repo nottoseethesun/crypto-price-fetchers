@@ -446,7 +446,9 @@ Linux needs and Ubuntu's image lacks, and npm 12; runs the gate in a copy
 of the working copy's files, every file git keeps and every new one it
 does not ignore; installs the archive `npm pack` makes as the computer's
 commands and as another project's dependency, and runs them there; then
-deletes the container. So it takes what a fresh install takes from outside
+deletes the container. In a second fresh container, a new project runs
+`npm install crypto-price-fetchers`, which installs the version npm's
+registry gives as `latest`, and the test runs it there. So it takes what a fresh install takes from outside
 the computer: Ubuntu's image and packages; the newest release of the major
 version of the Node that runs the test, which it learns from nodejs.org's
 list of releases, and takes from nvm's downloads when nvm, which the
@@ -490,9 +492,10 @@ by name, and the rest of its file runs: on Node 24 and 26, a test whose
 promise never settles would otherwise keep its file running until the
 run is stopped. The limit is per test, a minute, but for the hooks and
 tests of the system test of the package, which give their own, since a
-fresh install takes minutes: an hour for the hook that sets the container
-up, whose steps have 15 minutes each; 40 minutes for the gate's test; 15
-for each install's; and 2 for the hook that deletes the container.
+fresh install takes minutes: an hour for the hook that sets the first
+container up and 45 minutes for the second's, whose steps have 15 minutes
+each; 40 minutes for the gate's test; 15 for each install's; and 2 for
+each hook that deletes a container.
 It cannot end a test that
 waits for a child process synchronously, as `spawnSync` does, which holds
 its file's thread, nor a test file that leaves a timer running, whose
@@ -611,7 +614,7 @@ that this file, or `CLAUDE.md`, names every one.
 | `key-ranking.test.js` | The services' order of priority (`api-key-store/key-ranking.js`): the order typed, read as the services' numbers; the question, which saves the order typed, or the one shown for Enter alone, asks again on an order it refuses, and shows, below the list, the note a project gives for a service listed; a project's order, the one saved when it ranks exactly the services the project's `apiKeys` lists, else the order of that list, given with the keys a program opens; and the manager, which asks for an order when none is saved, as it lists the keys or sets one, though not once the password is refused, and changes it on `rank`; and, for a project whose settings name `priceServices`, an order for each job, the one listed until one is saved, an earlier single list read as the historical order, both given with the keys a program opens and kept for the run, each asked for in turn and saved under its job, with the notes given under the job's name. |
 | `key-services.test.js` | The key store's services (`api-key-store/services.js`): each service's check of a key, CoinGecko's as each of its two types of key, each at its own api and in its own header, and a service found by its name. |
 | `load-apps-script.test.js` | A Sheets script loaded into a `vm` context, configured and called, in the test's thread; a config value refused when the script's object has no such field or holds another kind of value there. |
-| `lxd-package.test.js` | The system test of the package, where LXD can run a container: in a fresh Ubuntu 24.04, with npm 12, the gate passing in a copy of the repo after `npm ci`; the package's archive installed as the computer's commands, each answering `--help`, `run-zizmor` and `run-actionlint` checking a workflow from their pinned releases, and none writing in its own folder; and the archive installed as another project's dependency, every package from npm's registry, none with an install script waiting on its review, two of its exports importing there, and its `run-zizmor` answering `--help`. |
+| `lxd-package.test.js` | The system test of the package, where LXD can run a container: in a fresh Ubuntu 24.04, with npm 12, the gate passing in a copy of the repo after `npm ci`; the package's archive installed as the computer's commands, each answering `--help`, `run-zizmor` and `run-actionlint` checking a workflow from their pinned releases, and none writing in its own folder; and the archive installed as another project's dependency, every package from npm's registry, none with an install script waiting on its review, two of its exports importing there, and its `run-zizmor` answering `--help`; and, in a second fresh container, `npm install crypto-price-fetchers` in a new project installing the version npm's registry gives as `latest`, every package from the registry and none with an install script waiting on its review, its exports importing, and its runners of zizmor and actionlint checking a workflow. |
 | `lxd-system-test.test.js` | The steps of a system test that need no LXD (`lib/lxd-system-test.js`), so they run on every computer: why LXD cannot run a container, on macOS and Windows, without `lxc`, where `lxc info` fails, or where it gives no answer within its limit, and the line a system test prints then; the arguments of `lxc` that run a command as root and as the container's user; the command that writes a file there; a step's run, its exit code, its output, its input, its limit and a failure's message; the newest release of a major version of Node, from a stand-in for nodejs.org; npm's major version in a repo's `ci.yml`; and the packages a lockfile holds that do not come from npm's registry. |
 | `message-of.test.js` | `lib/message-of.js`, and that the package ships it. |
 | `migrate-to-current-price-functions.test.js` | `util/migration/migrate-to-current-price-functions.gs`, loaded into one project with the menu's and the price scripts' files, against a spreadsheet held in memory: each call of `dexToolsGetTokenPrice` and `dexToolsGetTokenFDV` renamed, in any letter case, in every tab, its arguments kept; a longer name and text in quotes left as they are; only the changed cells written; what it says; and its preview, which writes nothing. |

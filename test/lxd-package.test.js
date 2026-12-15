@@ -5,8 +5,11 @@
  * actionlint check a workflow from their pinned releases, and which write
  * nothing in their own folder; and it installs as a dependency of another
  * project, every package from npm's registry, with no install script
- * waiting on its review, and its exports import there. npm is the major
- * version CI installs.
+ * waiting on its review, and its exports import there. In a second fresh
+ * container, the version npm's registry gives as `latest` installs by
+ * `npm install crypto-price-fetchers` in a new project, as a project that
+ * takes it would install it, and works there. npm is the major version CI
+ * installs.
  * @module test/lxd-package.test
  *
  * The steps are those of lib/lxd-system-test.js. LXD runs on Linux alone,
@@ -226,6 +229,76 @@ describe(
         assert.equal(await user(imported), "seen function\n");
         const help = ["node_modules/.bin/run-zizmor", "--help"];
         assert.match(await user(help), /^Usage: run-zizmor /);
+      },
+    );
+  },
+);
+
+describe(
+  "the package npm's registry gives, installed by npm install crypto-price-fetchers in a new project, on a fresh Ubuntu in a container of LXD",
+  {
+    skip: UNAVAILABLE ?? false,
+  },
+  () => {
+    const container = `crypto-price-fetchers-registry-test-${process.pid}`;
+
+    before(
+      async () => {
+        const limitMs = SET_UP_LIMIT_MS;
+        await launch(container, limitMs);
+        const version = await newestNode(process.versions.node.split(".")[0]);
+        const npmMajor = npmMajorOf(repoTop());
+        await installNode(container, { version, npmMajor, limitMs });
+        const workflow = `${GUEST_WORKFLOWS}/.github/workflows/check.yml`;
+        await asTheUser(container, writingFile(workflow, CLEAN_WORKFLOW), {
+          limitMs,
+        });
+      },
+      { timeout: 3 * SET_UP_LIMIT_MS },
+    );
+
+    after(() => remove(container), { timeout: REMOVE_LIMIT_MS });
+
+    it(
+      "installs the registry's latest version, every package from npm's registry and none with an install script waiting on its review; its exports import, and its runners of zizmor and actionlint check a workflow",
+      { timeout: INSTALL_LIMIT_MS },
+      async () => {
+        const project = `${HOME}/project`;
+        const limitMs = INSTALL_LIMIT_MS;
+        const user = (command, cwd = project) =>
+          asTheUser(container, command, { cwd, limitMs });
+        await user(["mkdir", "-p", project], HOME);
+        await user(["npm", "init", "-y"]);
+        await user(["npm", "install", "crypto-price-fetchers"]);
+        const latest = await user([
+          "npm",
+          "view",
+          "crypto-price-fetchers",
+          "version",
+        ]);
+        const manifest = "node_modules/crypto-price-fetchers/package.json";
+        const installed = JSON.parse(await user(["cat", manifest])).version;
+        assert.equal(installed, latest.trim());
+        const lock = JSON.parse(await user(["cat", "package-lock.json"]));
+        assert.deepEqual(notFromTheRegistry(lock), []);
+        assert.match(
+          await user(["npm", "install-scripts", "ls"]),
+          /No packages with unreviewed install scripts\./,
+        );
+        const imports = [
+          'const { messageOf } = await import("crypto-price-fetchers/lib/message-of");',
+          'const { lxdUnavailable } = await import("crypto-price-fetchers/lib/lxd-system-test");',
+          'console.log(messageOf(new Error("seen")), typeof lxdUnavailable);',
+        ].join(" ");
+        const imported = ["node", "--input-type=module", "--eval", imports];
+        assert.equal(await user(imported), "seen function\n");
+        const bins = `${project}/node_modules/.bin`;
+        await user(
+          [`${bins}/run-zizmor`, "--min-severity", "high", "."],
+          GUEST_WORKFLOWS,
+        );
+        const workflow = ".github/workflows/check.yml";
+        await user([`${bins}/run-actionlint`, workflow], GUEST_WORKFLOWS);
       },
     );
   },
