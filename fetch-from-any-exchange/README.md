@@ -63,8 +63,8 @@ The repo's build step, `npm run build apps-script`, puts the three files, with t
 Fetchers menu, which runs a spreadsheet's price cells again, in one file
 to paste into a spreadsheet, with the CoinGecko and
 CoinPaprika keys saved in the repo set at its end: see
-[Install in Google Sheets](../README.md#4-install-in-google-sheets) in the
-repo's README. Without saved keys, the script asks both services without
+[Install in Google Sheets](../crypto-price-fetchers/README.md#install-in-google-sheets) in the
+README of `crypto-price-fetchers/`. Without saved keys, the script asks both services without
 a key. The menu's Refresh & freeze historical prices item runs a tab's
 `getCryptoPrice` cells again and keeps each price as a number.
 
@@ -125,7 +125,7 @@ says what differs from the sheet.
 ## Run
 
 The Sheets script runs in a cell, once the build's file is pasted into a
-spreadsheet ([Install in Google Sheets](../README.md#4-install-in-google-sheets));
+spreadsheet ([Install in Google Sheets](../crypto-price-fetchers/README.md#install-in-google-sheets));
 crypto-price-filler and the Node version run from the repo's top folder.
 Each sub-section below covers one: first an example of how to run it,
 then what it does, and, under its Usage, more examples.
@@ -154,8 +154,8 @@ Bitcoin's highest price in the period around 14:30, US Central time, on
 =getCryptoPrice("btc", "2026-01-15 14:30:00", "CST", "high")
 ```
 
-The repo's README, under
-[A Past Price](../README.md#a-past-price-getcryptoprice), describes every
+The README of `crypto-price-fetchers/`, under
+[A Past Price](../crypto-price-fetchers/README.md#a-past-price-getcryptoprice), describes every
 argument, and when a cell shows a message in place of a price; the User
 Manual lists each message.
 

@@ -6,7 +6,7 @@ of a spreadsheet, each call of `dexToolsGetTokenPrice` to
 `getTokenCurrentFDV`. The arguments stay as they are: the new functions
 take the same ones, and ask the price services in the order of priority for
 current values
-([A Price Now From the Ranked Services](../../README.md#a-price-now-from-the-ranked-services-gettokencurrentprice-and-gettokencurrentfdv)).
+([A Price Now From the Ranked Services](../../crypto-price-fetchers/README.md#a-price-now-from-the-ranked-services-gettokencurrentprice-and-gettokencurrentfdv)).
 It runs once, from the spreadsheet's project in Apps Script, and is no part
 of the file the build step gives.
 
@@ -21,12 +21,12 @@ of the file the build step gives.
 
 The spreadsheet's project must hold a file the build gave with
 `getTokenCurrentPrice` and `getTokenCurrentFDV` in it
-([Building the File Again](../../README.md#building-the-file-again)).
+([Building the File Again](../../crypto-price-fetchers/README.md#building-the-file-again)).
 
 ## Running It
 
-The README's [Install in Google Sheets](../../README.md#4-install-in-google-sheets),
-step 10, gives the steps: paste the file into a script file of its own in
+[Install in Google Sheets](../../crypto-price-fetchers/README.md#install-in-google-sheets),
+in the README of `crypto-price-fetchers/`, step 10, gives the steps: paste the file into a script file of its own in
 the spreadsheet's project, run `previewCurrentPriceMigration`, which
 writes nothing, then `migrateToCurrentPriceFunctions`; about a minute later, the
 preview again, and the migration once more when it still counts a
