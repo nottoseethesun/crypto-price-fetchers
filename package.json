@@ -1,7 +1,7 @@
 {
   "name": "crypto-price-fetchers",
-  "version": "2.2.1",
-  "description": "Node versions of the crypto price Sheets scripts, the runner that runs a Sheets script under Node, unchanged, the GeckoTerminal and Moralis clients for the prices of tokens that trade in pools, a store of api keys encrypted with a password, the security lint's rule against printing a secret, a tool that sets a project's dependencies from GitHub to their main branch or latest release, and the writer of the csv files the owner imports into Summ",
+  "version": "2.2.2",
+  "description": "Scripts that fetch crypto token prices in USD: the price now, and the price at a past time (historical prices), down to the minute. Supports NodeJS and Google Sheets.",
   "type": "module",
   "workspaces": [
     "fetch-from-any-exchange/crypto-price-filler"
