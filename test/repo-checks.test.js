@@ -10,9 +10,10 @@
  * `docs/project-commands.md`, its test files and helpers named in
  * `docs/engineering.md` or `CLAUDE.md`, its docs' links, and the paths in
  * their code spans that start at the doc's own folder, pointing at what it
- * keeps, a config-example.json beside each of its config.json files, and
- * its README's table of api keys in the order the top config-example.json
- * lists them under `apiKeys`.
+ * keeps, a config-example.json beside each of its config.json files, its
+ * README's table of api keys in the order the top config-example.json
+ * lists them under `apiKeys`, and its README within what npm's registry
+ * keeps of it for the package's page.
  */
 
 import { after, describe, it } from "node:test";
@@ -41,6 +42,13 @@ const REPO_TOP = fileURLToPath(new URL("..", import.meta.url));
 
 /** This file, which writes addresses in other forms to test the check. */
 const THIS_FILE = "test/repo-checks.test.js";
+
+/**
+ * How much of a README npm's registry keeps for a package's page: its
+ * first 65,536 characters. The test holds the README's bytes to it, which
+ * are never fewer than its characters.
+ */
+const NPM_README_LIMIT = 65_536;
 
 /**
  * The addresses this repo's tests write in another form on purpose, by
@@ -333,5 +341,13 @@ describe("this repo", () => {
       fs.readFileSync(path.join(REPO_TOP, "config-example.json"), "utf8"),
     );
     assert.deepEqual(tableOrder, apiKeys);
+  });
+
+  it("keeps its README within what npm's registry keeps of it, so the package's page on npm shows the whole of it", () => {
+    const bytes = fs.statSync(path.join(REPO_TOP, "README.md")).size;
+    assert.ok(
+      bytes <= NPM_README_LIMIT,
+      `README.md is ${bytes} bytes, and npm's page shows only its first ${NPM_README_LIMIT} characters`,
+    );
   });
 });

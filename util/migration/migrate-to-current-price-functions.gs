@@ -12,8 +12,8 @@
  * a minute later, the preview again, and the migration once more when it
  * still counts a formula, since a first run in Sheets has missed a cell. A
  * second run renames only what is left. The file may be deleted
- * afterwards. The repo's README, in its section
- * Install in Google Sheets, gives the steps.
+ * afterwards. The README of the repo's crypto-price-fetchers/ folder, in
+ * its section Install in Google Sheets, gives the steps.
  *
  * How:
  *

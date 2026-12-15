@@ -176,7 +176,7 @@ describe("helpPage", () => {
 });
 
 describe("the Canonical Blockchain Names", () => {
-  it("are the chains of the script's CURRENT_CHAINS, in its order, in the README's table and the User Manual's last section", () => {
+  it("are the chains of the script's CURRENT_CHAINS, in its order, in the table of the README in crypto-price-fetchers/ and the User Manual's last section", () => {
     const read = (file) =>
       fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
     const between = (text, start, end) => {
@@ -195,7 +195,7 @@ describe("the Canonical Blockchain Names", () => {
       /^ {2}(\w+): Object\.freeze/gm,
     );
     const readme = between(
-      read("README.md"),
+      read("crypto-price-fetchers/README.md"),
       "###### Canonical Blockchain Names",
       "##### A Past Price",
     );

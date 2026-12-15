@@ -119,7 +119,7 @@ A price now is as old as its cell's last run, which can be far longer
 ago than the times this page gives for keeping an answer; and a cell
 that shows a message keeps it until its formula changes, a menu item runs
 it again, or, for a price now, Refresh on Open or Auto-refresh does
-([The Menu](../README.md#the-menu)).
+([The Menu](../crypto-price-fetchers/README.md#the-menu)).
 
 ## 2. A Price Now: getTokenCurrentPrice and getTokenCurrentFDV
 
@@ -402,7 +402,7 @@ Bitcoin's average; without that candle of Bitcoin, MEXC gives no price.
 So a high or a low priced through Bitcoin can lie beyond any price the
 coin traded at in USD. A coin with neither pair gets no price from MEXC.
 The script keeps the pair it takes, or that MEXC lists neither, for 6
-hours ([Notes](../README.md#notes)).
+hours ([Notes](../crypto-price-fetchers/README.md#notes)).
 
 #### The First Period: the Minute, or the Hour
 
