@@ -1980,4 +1980,4 @@ you ran, and what it gave. A change must pass `npm run check`
 The owner's other projects:
 
 - GitHub: <https://github.com/nottoseethesun?tab=repositories>
-- GitLab: <https://gitlab.com/dashboard/projects>
+- GitLab: <https://gitlab.com/users/nottotouchtheearth/projects>
