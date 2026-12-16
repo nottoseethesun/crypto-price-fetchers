@@ -32,7 +32,8 @@
  */
 
 import { fileURLToPath } from "url";
-import { readNeededKeys } from "../../../api-key-store/index.js";
+import { SERVICES, readNeededKeys } from "../../../api-key-store/index.js";
+import { ownFolder } from "../../../lib/own-folder.js";
 import { messageOf } from "../../../lib/message-of.js";
 import { readSummCsvSettings } from "../../../summ-csv/index.js";
 import { loadConfig } from "../config.js";
@@ -75,7 +76,7 @@ export function readStartUpSettings() {
   const tokenList = read(() => readSupportedTokens());
   read(() => loadConfig());
   read(() => checkExchangeSettings());
-  read(() => readNeededKeys(PROJECT_TOP));
+  read(() => readNeededKeys(PROJECT_TOP, SERVICES, process.env, ownFolder()));
   if (summSettings !== undefined && tokenList !== undefined) {
     const matching = tokenIndex(tokenList.tokens, summSettings.chains);
     problems.push(...matching.problems);

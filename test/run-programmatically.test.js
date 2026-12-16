@@ -280,6 +280,44 @@ describe("the examples of the package's use from a program", () => {
     );
   });
 
+  it("move a clone's files of the user's, from a program in the project's bin/, to its folder in the home folder, and then find none left", () => {
+    const settings = makeTempFolder("home-settings");
+    const folder = fs.realpathSync(
+      projectWith("example-migration", {
+        "bin/migrate-to-config-under-home-dir.mjs": exampleCode(
+          "A Clone's Files Moved to the Home Folder",
+        ),
+        "config.json": '{"concurrency": 2}',
+        "my-part/config.json": "{}",
+      }),
+    );
+    const migrate = () =>
+      runIn(folder, ["bin/migrate-to-config-under-home-dir.mjs"], {
+        XDG_CONFIG_HOME: settings,
+      });
+    const moved = migrate();
+    assert.equal(moved.status, 0, moved.stderr);
+    assert.equal(
+      moved.stdout,
+      ["config.json", "my-part/config.json"]
+        .map(
+          (file) =>
+            `Moved ${path.join(folder, file)} to ${path.join(settings, "my-tool", file)}\n`,
+        )
+        .join(""),
+    );
+    assert.equal(
+      fs.readFileSync(path.join(settings, "my-tool", "config.json"), "utf8"),
+      '{"concurrency": 2}',
+    );
+    const again = migrate();
+    assert.equal(again.status, 0, again.stderr);
+    assert.equal(
+      again.stdout,
+      "No file of yours is left in the clone's folders.\n",
+    );
+  });
+
   it("give a command line that writes a file's line count, and refuses a file that is not there by its option", () => {
     const files = { "notes.txt": "one\ntwo\nthree" };
     const run = runExample("Command Lines", files, [

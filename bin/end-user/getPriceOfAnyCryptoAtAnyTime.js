@@ -47,8 +47,9 @@
  * - `fetch-from-any-exchange/config-example.json`, which git keeps, holds
  *   the shipped defaults of the fields of the script's `CONFIG` that
  *   `CONFIG_SCHEMAS` names, each with its kind of value.
- *   `config.json`, beside it, which git ignores, may set any of them,
- *   laid over the shipped defaults; without it, the script runs on the
+ *   The user's `config.json`, at the same path in the folder of the
+ *   user's own files (`lib/own-folder.js`), may set any of them, laid
+ *   over the shipped defaults; without it, the script runs on the
  *   shipped defaults. The runner checks both files against the schemas
  *   before the script opens: a field the shipped defaults leave out, a
  *   field the script lacks, a value of the wrong kind, or an api key,
@@ -66,6 +67,10 @@
  * `crypto-price-fetchers-menu.gs` and `crypto-price-fetchers-settings.gs`,
  * are not here. The script waits its 200 milliseconds before each lookup, as in
  * the sheet.
+ *
+ * A run stops, with exit code 1, while the clone holds a file of the
+ * user's, naming it and the program that moves it, unless it asks for a
+ * help (`leftInCloneStop`, `util/migration/files-left-in-clone.js`).
  *
  * Fit: in `bin/end-user/`, the folder of the programs an end user runs;
  * `fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs`
@@ -92,7 +97,10 @@ import {
 } from "../../apps-script-runner/index.js";
 import { unlockProjectKeys } from "../../api-key-store/index.js";
 import { endQuietlyWhenOutputCloses } from "../../lib/closed-output.js";
+import { ownFolder, ownFolderFile } from "../../lib/own-folder.js";
 import { KINDS } from "../../lib/settings-schema.js";
+import { CLONE_FILES } from "../../util/migration/clone-files.js";
+import { leftInCloneStop } from "../../util/migration/files-left-in-clone.js";
 
 /**
  * The Sheets script this runs: its three files, the function's own
@@ -118,12 +126,19 @@ export const SHIPPED_CONFIG_FILE = fileURLToPath(
   new URL("../../fetch-from-any-exchange/config-example.json", import.meta.url),
 );
 
-/** The config file read when none is named, laid over the shipped defaults. */
-export const DEFAULT_CONFIG_FILE = fileURLToPath(
-  new URL("../../fetch-from-any-exchange/config.json", import.meta.url),
-);
+/**
+ * The config file read when none is named, laid over the shipped
+ * defaults: the user's own, in the folder of the user's own files
+ * (`lib/own-folder.js`), worked out when it is asked for.
+ *
+ * @param {Object<string, string|undefined>} [env=process.env] - The variables to read
+ * @returns {string} The file's full path
+ */
+export function defaultConfigFile(env = process.env) {
+  return ownFolderFile("fetch-from-any-exchange/config.json", env);
+}
 
-/** The project's top folder, which holds its key file. */
+/** The project's top folder, which holds the key store's shipped settings. */
 const PROJECT_TOP = fileURLToPath(new URL("../..", import.meta.url));
 
 /**
@@ -286,7 +301,9 @@ export const APPS_SCRIPT_BUILD = Object.freeze({
   services: Object.freeze(["coingecko", "coinpaprika"]),
   keyConfig,
   shippedConfigFile: SHIPPED_CONFIG_FILE,
-  defaultConfigFile: DEFAULT_CONFIG_FILE,
+  get defaultConfigFile() {
+    return defaultConfigFile();
+  },
   configSchemas: CONFIG_SCHEMAS,
 });
 
@@ -313,7 +330,7 @@ function openWith(names, options) {
   return openScriptFunctions(SHEETS_SCRIPT, names, {
     ...rest,
     shippedConfigFile: SHIPPED_CONFIG_FILE,
-    defaultConfigFile: DEFAULT_CONFIG_FILE,
+    defaultConfigFile: defaultConfigFile(),
     configSchemas: CONFIG_SCHEMAS,
     configOverlay: keyConfig(apiKeys),
   });
@@ -327,11 +344,11 @@ function openWith(names, options) {
  * crypto-price-filler does at its first price, so a file the schemas
  * refuse stops it before it starts.
  *
- * @param {string} [file] - The config file: `fetch-from-any-exchange/config.json`, unless another is named
+ * @param {string} [file] - The config file: the user's own (`defaultConfigFile`), unless another is named
  * @returns {Object<string, Object>} The values, by config object
  * @throws {Error} When a file cannot be read, is not JSON, or has a problem the schemas find, a field the shipped defaults leave out among them, every problem listed
  */
-export function readCentralizedExchangeConfig(file = DEFAULT_CONFIG_FILE) {
+export function readCentralizedExchangeConfig(file = defaultConfigFile()) {
   return readLaidConfig(SHIPPED_CONFIG_FILE, file, { schemas: CONFIG_SCHEMAS });
 }
 
@@ -513,6 +530,7 @@ function checkTimeArguments(command) {
 async function openCallKey(deps, { io }) {
   const keys = await unlockProjectKeys({
     projectTop: PROJECT_TOP,
+    ownFolder: ownFolder(),
     services: ["coingecko", "coinpaprika"],
     env: deps.env,
     ask: deps.ask,
@@ -537,7 +555,7 @@ export function runCommandLine(argv, deps = {}) {
       argv,
       scriptPath: SHEETS_SCRIPT,
       shippedConfigFile: SHIPPED_CONFIG_FILE,
-      defaultConfigFile: DEFAULT_CONFIG_FILE,
+      defaultConfigFile: defaultConfigFile(),
       configSchemas: CONFIG_SCHEMAS,
       describe: describeCommandLine,
       apiKeys: (call) => openCallKey(deps, call),
@@ -548,5 +566,16 @@ export function runCommandLine(argv, deps = {}) {
 
 if (isEntryPoint(import.meta.url)) {
   endQuietlyWhenOutputCloses();
-  process.exitCode = await runCommandLine(process.argv);
+  const left = leftInCloneStop(
+    process.argv,
+    PROJECT_TOP,
+    CLONE_FILES,
+    ownFolder(),
+  );
+  if (left === null) {
+    process.exitCode = await runCommandLine(process.argv);
+  } else {
+    process.stderr.write(`Error: ${left}\n`);
+    process.exitCode = 1;
+  }
 }

@@ -25,7 +25,7 @@
 import path from "path";
 import { fileURLToPath } from "url";
 import { Command, InvalidArgumentError, Option } from "commander";
-import { PRICE_TARGETS } from "./config.js";
+import { PRICE_TARGETS, ownSettingsFile } from "./config.js";
 import { canonicalTimeZone, validTimeZones } from "./utils/date.js";
 import { readSupportedTokens } from "./supported-tokens.js";
 import { fileToWriteArgument } from "../../lib/file-to-write.js";
@@ -186,10 +186,11 @@ tool in its input/ folder, fetch-from-any-exchange/crypto-price-filler/input/,
 where git keeps nothing but the folder.
 
 Settings and tokens:
-  config.json, in crypto-price-filler's folder,
-  fetch-from-any-exchange/crypto-price-filler/, laid over the
-  committed config-example.json beside it, holds BACKFILL_HIGHEST and
-  BACKFILL_LOWEST, the backfill a run makes when no --backfill flag is
+  config.json, in the folder of your own files, crypto-price-fetchers/
+  in ~/.config or in the folder XDG_CONFIG_HOME names, at
+  fetch-from-any-exchange/crypto-price-filler/, laid over the committed
+  config-example.json at that path in the repo, holds BACKFILL_HIGHEST
+  and BACKFILL_LOWEST, the backfill a run makes when no --backfill flag is
   typed, GECKOTERMINAL_TOP_POOLS_CONSIDERED, how many of the pools
   GeckoTerminal lists for a pool token are asked, deepest first, for a
   row's candle, and GECKOTERMINAL_NEAREST_CANDLES_MAX_MINUTES, the most
@@ -201,8 +202,8 @@ Settings and tokens:
   text its name holds: a file that lacks one stops the run before a price
   is asked for, with the columns it lacks, and the repo's README.md lists
   them under "Usage of crypto-price-filler.js".
-  supported-tokens.json, in the same folder, lists each symbol --token
-  takes; a token is added there.
+  supported-tokens.json, in crypto-price-filler's folder in the repo,
+  lists each symbol --token takes; a token is added there.
 
 Api keys:
   The tool sends a Moralis api key, a CoinGecko api key, a Demo key or a
@@ -236,7 +237,8 @@ Examples:
 Exit codes:
   0  the output file was written; a row no service priced gets Error in
      its $usd price, unless a --backfill flag or config.json filled it
-  1  it was not: an option was wrong or missing, a word it does not take
+  1  it was not: a file of yours is still in the clone's folders, an
+     option was wrong or missing, a word it does not take
      was given, the input file was not found, has no rows, or lacks its
      column of dates or of amounts, the api keys could not be opened, the
      run was not to go on
@@ -293,7 +295,7 @@ function readSetting(setting, value, read) {
      */
     if (error.code !== "commander.invalidArgument") throw error;
     throw new InvalidArgumentError(
-      `The setting ${setting}, ${JSON.stringify(value)}, from crypto-price-filler/config.json or else its config-example.json, is invalid. ${error.message}`,
+      `The setting ${setting}, ${JSON.stringify(value)}, from ${ownSettingsFile()} or else crypto-price-filler's config-example.json, is invalid. ${error.message}`,
     );
   }
 }

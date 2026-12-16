@@ -83,7 +83,8 @@ fields of the script's `DEXTOOLS_CONFIG` it reads each time it is called:
 `CACHE_SECONDS`, how long a price above 0 is kept, and `LOCK_WAIT_MS`, how
 long a call waits for the script's lock, at most 20000 milliseconds. Their
 shipped defaults are in `config-example.json`, in this folder, which git
-keeps. `config.json`, beside it, which git ignores, may set any of them in
+keeps. Your `config.json`, at `crypto-price-fetchers/` in the folder of
+your own files ([Configure](../README.md#configure)), may set any of them in
 place of its default; without it, the Node version runs on the shipped
 defaults. The rest is in the repo's README, under
 [crypto-price-fetchers.js](../README.md#crypto-price-fetchersjs-1).
@@ -106,8 +107,8 @@ npm run build apps-script
 Before its first question, the build reads the settings each script's
 Node version reads: the shipped defaults in
 `crypto-price-fetchers/config-example.json` and
-`fetch-from-any-exchange/config-example.json`, with the `config.json`
-beside each laid over them. It checks them as that Node version does: it
+`fetch-from-any-exchange/config-example.json`, with your `config.json` at
+the same path in the folder of your own files laid over each. It checks them as that Node version does: it
 stops, listing every problem, when a file sets a field the script does not
 take or a value of the wrong kind, or the shipped defaults leave a field
 out ([Configure](../README.md#configure)).

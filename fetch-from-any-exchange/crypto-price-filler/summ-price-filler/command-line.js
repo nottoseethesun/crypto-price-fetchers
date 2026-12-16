@@ -46,6 +46,7 @@
 import fs from "fs";
 import { Command, CommanderError } from "commander";
 import { getApiKey, unlockProjectKeys } from "../../../api-key-store/index.js";
+import { ownFolder } from "../../../lib/own-folder.js";
 import { fileToReadArgument } from "../../../lib/file-to-read.js";
 import { fileToWriteArgument } from "../../../lib/file-to-write.js";
 import { messageOf } from "../../../lib/message-of.js";
@@ -88,10 +89,12 @@ checks every row first: a file it would refuse stops the run before any
 price is asked.
 
 Settings:
-  summ-price-filler/config.json, in crypto-price-filler's folder,
-  fetch-from-any-exchange/crypto-price-filler/, laid over the committed
-  config-example.json beside it, holds pricedTypes, the types of rows
-  priced, and priceTarget, the --mode when none is typed. Each settings
+  config.json, in the folder of your own files, crypto-price-fetchers/
+  in ~/.config or in the folder XDG_CONFIG_HOME names, at
+  fetch-from-any-exchange/crypto-price-filler/summ-price-filler/, laid
+  over the committed config-example.json at that path in the repo, holds
+  pricedTypes, the types of rows priced, and priceTarget, the --mode
+  when none is typed. Each settings
   file the run reads is checked against its JSON Schema as it starts: a
   problem in any stops the run, with every problem listed.
 
@@ -116,7 +119,8 @@ Examples:
 Exit codes:
   0  the file was written; the report names each row given no price,
      with why
-  1  it was not: an option was wrong or missing, a word it does not take
+  1  it was not: a file of yours is still in the clone's folders, an
+     option was wrong or missing, a word it does not take
      was given, a settings file has a problem, the file at --output
      exists and --replace was not typed, the input is not a file for
      Summ, summ-csv refuses a row, the keys could not be opened, the run
@@ -251,7 +255,11 @@ function startRun(command) {
  * @throws {Error} When the keys cannot be opened
  */
 async function openKeys(run, io) {
-  await unlockProjectKeys({ projectTop: PROJECT_TOP, services: KEY_SERVICES });
+  await unlockProjectKeys({
+    projectTop: PROJECT_TOP,
+    ownFolder: ownFolder(),
+    services: KEY_SERVICES,
+  });
   const coinpaprikaId =
     [...run.lookups.values()]
       .map(({ token }) => run.settings.tokens[token].coinpaprika_id)

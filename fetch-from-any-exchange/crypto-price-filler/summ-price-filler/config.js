@@ -29,6 +29,7 @@
 
 import path from "path";
 import { fileURLToPath } from "url";
+import { ownFolderFile } from "../../../lib/own-folder.js";
 import { readLaidSettings } from "../../../lib/settings-file.js";
 import { SUMM_TYPES } from "../../../summ-csv/rules.js";
 import { PRICE_TARGETS } from "../config.js";
@@ -38,8 +39,17 @@ const COMMITTED_SETTINGS = fileURLToPath(
   new URL("./config-example.json", import.meta.url),
 );
 
-/** The owner's own settings, which git ignores. */
-const OWN_SETTINGS = fileURLToPath(new URL("./config.json", import.meta.url));
+/**
+ * The owner's own settings, in the folder of the user's own files
+ * (`lib/own-folder.js`), worked out when they are read.
+ *
+ * @returns {string} The file's full path
+ */
+function ownSettingsFile() {
+  return ownFolderFile(
+    "fetch-from-any-exchange/crypto-price-filler/summ-price-filler/config.json",
+  );
+}
 
 /**
  * The JSON Schema of both settings files: the settings the tool reads,
@@ -85,19 +95,19 @@ function nameOf(file) {
  *
  * @param {Object} [files] - The files to read, which a test names
  * @param {string} [files.committedFile] - The committed settings, `config-example.json` beside this file
- * @param {string} [files.ownFile] - The owner's own settings, `config.json` beside this file
+ * @param {string} [files.ownFile] - The owner's own settings, `config.json` in the folder of the user's own files
  * @returns {{pricedTypes: string[], priceTarget: string}} The settings
  * @throws {Error} When a file cannot be read or is not JSON, the committed one is missing or leaves a setting out, or the schema finds a problem in either, every problem listed
  */
 export function loadSummPriceFillerConfig({
   committedFile = COMMITTED_SETTINGS,
-  ownFile = OWN_SETTINGS,
+  ownFile = ownSettingsFile(),
 } = {}) {
   return readLaidSettings({
     shippedFile: committedFile,
     ownFile,
     schema: SETTINGS_SCHEMA,
     shippedName: nameOf(committedFile),
-    ownName: nameOf(ownFile),
+    ownName: ownFile,
   });
 }

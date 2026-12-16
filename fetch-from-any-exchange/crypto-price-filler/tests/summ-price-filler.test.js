@@ -178,9 +178,9 @@ describe("loadSummPriceFillerConfig", () => {
     );
     expect(() => loadSummPriceFillerConfig({ ownFile: bad })).toThrow(
       [
-        "summ-price-filler/config.json → mode is not a setting this tool reads",
-        `summ-price-filler/config.json → pricedTypes[2] must be a type Summ's csv import takes; it is "recieve"`,
-        `summ-price-filler/config.json → pricedTypes must be a list of one or more of the types Summ's csv import takes, each once; it is ["income","income","recieve"]`,
+        `${bad} → mode is not a setting this tool reads`,
+        `${bad} → pricedTypes[2] must be a type Summ's csv import takes; it is "recieve"`,
+        `${bad} → pricedTypes must be a list of one or more of the types Summ's csv import takes, each once; it is ["income","income","recieve"]`,
       ].join("\n"),
     );
   });

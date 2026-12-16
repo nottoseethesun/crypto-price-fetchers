@@ -57,6 +57,7 @@ const COMMAND_LINES = Object.freeze([
   { file: "build/tools/audit-dex-screener.js", command: [] },
   { file: "bin/run-actionlint.js", command: [] },
   { file: "bin/run-zizmor.js", command: [] },
+  { file: "bin/migrate-to-config-under-home-dir.js", command: [] },
   { file: "bin/end-user/crypto-price-fetchers.js", command: [] },
   { file: "bin/end-user/crypto-price-fetchers.js", command: ["price"] },
   { file: "bin/end-user/crypto-price-fetchers.js", command: ["fdv"] },
@@ -93,6 +94,8 @@ const COMMAND_MODULES = Object.freeze({
   [`${FILLER}/summ-price-filler/command-line.js`]:
     "bin/end-user/summ-price-filler.js",
   "install/os-dependencies.js": "install/install-os-dependencies.js",
+  "util/migration/files-left-in-clone.js":
+    "bin/migrate-to-config-under-home-dir.js",
 });
 
 /** A help that meets the rule, for the tests of the checks. */

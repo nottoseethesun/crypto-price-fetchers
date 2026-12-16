@@ -39,6 +39,8 @@ The repo follows the coding standards of LP Ranger: its `CLAUDE.md` and
     - [Usage](#usage-3)
   - [run-zizmor.js](#run-zizmorjs)
     - [Usage](#usage-4)
+  - [migrate-to-config-under-home-dir.js](#migrate-to-config-under-home-dirjs)
+    - [Usage](#usage-5)
 - [The Gate: `npm run check`](#the-gate-npm-run-check)
 - [Lint](#lint)
 - [Tests](#tests)
@@ -86,7 +88,13 @@ npm run build apps-script   # the Sheets scripts as one file, for Apps Script
 ## Files on Disk
 
 The programs and their tests read and write these files. Git keeps only the ones
-that hold no key and none of the owner's own settings.
+that hold no key and none of the owner's own settings. The owner's
+settings and keys, the five `config.json` files and `api-keys.json`, with
+the files written beside it, are in the folder of the user's own files,
+`crypto-price-fetchers/` in `~/.config` or in the folder `XDG_CONFIG_HOME`
+names (`lib/own-folder.js`), at the path the table gives; a clone of an
+earlier version kept them at that path in its own folders, where git
+ignores them ([Files Left in a Clone](architecture.md#files-left-in-a-clone)).
 
 | File | In git | What it holds |
 | ---- | ------ | ------------- |
@@ -120,9 +128,10 @@ in the repo, and the format check and the secret scan pass over it.
 The repo's README covers the programs only an end user runs, which are
 in `bin/end-user/`. The others, in `bin/` itself, are run through an npm
 target, by the lint or by the projects that install this repo, or, the script that keeps
-the key store's password for a terminal, sourced rather than run: the
-command line of the Summ CSV writer, that script, the versions tool, and
-the runners of actionlint and zizmor. Each sub-section
+the key store's password for a terminal, sourced rather than run, or, the
+migrate program, once with `node` in a clone of an earlier version: the
+command line of the Summ CSV writer, that script, the versions tool, the
+runners of actionlint and zizmor, and the migrate program. Each sub-section
 below covers one: how to run it, with an example, and, under its Usage,
 the cases that take more. Run them from the repo's top folder, save the
 versions tool, which a project that installs this repo runs from its
@@ -316,6 +325,29 @@ their SHA-256, running nothing, as `npm run audit:zizmor` does:
 node bin/run-zizmor.js --check
 ```
 
+### migrate-to-config-under-home-dir.js
+
+A clone of a version before 2.4.0 kept the user's settings and keys in its
+own folders, where no program reads them now, and each program stops
+while the clone holds one
+([Files Left in a Clone](architecture.md#files-left-in-a-clone)).
+`bin/migrate-to-config-under-home-dir.js`, which the package does not
+ship, moves each to the same path in the folder of the user's own files,
+or, when any of them is there already, moves none and names each. Run it
+once, in the clone's top folder:
+
+```bash
+node bin/migrate-to-config-under-home-dir.js
+```
+
+#### Usage
+
+Its help, which lists the files it moves and the folder it moves them to:
+
+```bash
+node bin/migrate-to-config-under-home-dir.js --help
+```
+
 ---
 
 ## The Gate: `npm run check`
@@ -477,7 +509,12 @@ npm among them, is handed the password. In the same way, it names in
 of the top `config.json`, the owner's own, as crypto-price-filler's
 `vitest.config.js` does for its tests, so the key store reads only the
 shipped `config-example.json` and no test passes or fails on the owner's
-settings. A tool that reads its settings files beside its own files takes
+settings. Both also name, in `XDG_CONFIG_HOME`, a folder of the user's own
+files that is never written, and hide each file of the user's a clone of
+an earlier version kept, through the preload that
+`util/migration/clone-files-hidden.js` names, in `NODE_OPTIONS`, so every
+program a test starts runs as in a clone that holds none
+([Files Left in a Clone](architecture.md#files-left-in-a-clone)). A tool that reads its settings files beside its own files takes
 those of a test's own through the preload of `lib/stand-in-settings.js`,
 which the projects that install this repo use too. `bin/unlock-api-keys.sh`,
 the script that keeps the password for a terminal, is tested in bash; its
@@ -554,8 +591,9 @@ holds the stand-ins:
   call run with the computer's time zone set to
   another. A run's settings files of the test's own, the tool's
   `config.json` (`FILLER_CONFIG`), its token list (`FILLER_TOKENS`) and
-  the any-time script's `config.json`, which its Node version reads in the
-  script's tool folder, `fetch-from-any-exchange/` (`EXCHANGE_CONFIG`),
+  the any-time script's `config.json`, which its Node version reads at the
+  script's tool folder's path, `fetch-from-any-exchange/`, in the folder
+  of the user's own files, here the tests' own (`EXCHANGE_CONFIG`),
   reach the tool through the repo's shared preload of stand-in settings
   (`lib/stand-in-settings.js`), so a test never reads or writes the
   owner's settings.
@@ -584,13 +622,13 @@ that this file, or `CLAUDE.md`, names every one.
 | `closed-output.test.js` | `lib/closed-output.js` and `helpIntoClosedPipe`: a command line that calls the helper ends with its exit code and writes nothing to stderr when its output's reader has closed the pipe, and one that does not shows the stack trace the check looks for. |
 | `command-line-help.test.js` | Every command line's help, `--help` and `-h`, and its help into a closed pipe; the list of command lines held to the repo; and the checks of `lib/command-line-help.js`, a command line's own environment laid over the one its help runs in among them. |
 | `config-file.test.js` | A Node version's config file read, with and without its schemas; its shipped defaults read, and refused when they leave out a config object or a field the schemas name, or are missing; the config file laid over them, field by field; the command line and the open function running a script on the shipped defaults, in place of the values written in it, with `--config`'s values or the config given laid over them, on `test/fixtures/runner-check.gs`; and the opened keys laid over its values. |
-| `config-schemas.test.js` | The runner's check of a Node version's schemas of its script's config objects (`configSchemaProblems`), on a small script, `test/fixtures/config-schema-check.gs`; the check run on each Node version's `CONFIG_SCHEMAS`, its script loaded as the build joins it; each Node version's shipped defaults, the `config-example.json` beside the `config.json` it reads, held to its schemas and to the values written in its script; the apis and headers the key store checks CoinGecko's keys at held to those the any-time script sends each type of key to; the any-time script's order of priority, as committed, held to the order the top `config-example.json` lists its services in; the current-price script's committed order for current values, `priceServices.current`'s; and a config.json refused for a field read as it loads, an api key, or a value of the wrong kind. |
+| `config-schemas.test.js` | The runner's check of a Node version's schemas of its script's config objects (`configSchemaProblems`), on a small script, `test/fixtures/config-schema-check.gs`; the check run on each Node version's `CONFIG_SCHEMAS`, its script loaded as the build joins it; each Node version's shipped defaults, the `config-example.json` at the path in the repo of the `config.json` it reads in the folder of the user's own files, held to its schemas and to the values written in its script; the apis and headers the key store checks CoinGecko's keys at held to those the any-time script sends each type of key to; the any-time script's order of priority, as committed, held to the order the top `config-example.json` lists its services in; the current-price script's committed order for current values, `priceServices.current`'s; and a config.json refused for a field read as it loads, an api key, or a value of the wrong kind. |
 | `crypto-price-fetchers-menu.test.js` | The menu (`src/crypto-price-fetchers-menu.gs`), against a spreadsheet held in memory: among the rest, ⚙️ Settings after the items that run cells and before the pages, and Clean up errors, which runs the cells that show the quota's message or a message of the builds whose timer retried busy cells; the menu runs with its Settings dialog's file and the price scripts' files, the current-price script's two among them. |
 | `crypto-price-fetchers-settings.test.js` | The Settings dialog (`src/crypto-price-fetchers-settings.gs`), against a spreadsheet held in memory: its page, which shows the settings as shipped or saved; its save, which refuses settings with a problem, naming each, and sets the triggers of the person who saves by them; the triggers each menu item makes, which remove the timer of earlier builds, as that timer's first run does; Refresh on Open, which refreshes the prices now once they are as old as the age chosen; Auto-refresh, which refreshes them at its interval; neither while the price scripts keep a refusal for Apps Script's daily quota; the prices' age, kept by a refresh that reaches every cell; Last Good Price, whose tab and column a save checks, and which each run ends by copying good prices into, never over a formula or text; and useBestPrice. |
 | `crypto-price-fetchers-tests.test.js` | `test`, the one test to run in Apps Script (`src/crypto-price-fetchers-tests.gs`), under Node with the built file's other parts but DEX Screener's: each check that passes, and the sum; a coin no source knows passed when its answer comes from the cache; a check not checked, neither passed nor failed, when its call gets the busy message or the daily quota's, as when Apps Script refuses every request; and a check failed when its call gives any other message, or throws. |
 | `crypto-price-fetchers-settings-refreshes.test.js` | The Settings dialog, part two: a refresh cut short, gone on with by the next refresh from the first cell it left to the last, which keeps the prices' age, the refresh after it starting at the first cell; Refresh on Open and Auto-refresh running no cell while another refresh holds the document lock; Auto-refresh passing over prices younger than its interval less a minute; and each person's triggers, one of each, the timer made again at the saved interval. |
 | `crypto-price-fetchers-settings-page.test.js` | The Settings dialog's page, run in jsdom: each setting's box turning its fields on and off; Save, which sends the settings as the page shows them and keeps its buttons off until the script answers, then closes the dialog or shows each problem; and Cancel. |
-| `crypto-price-fetchers.test.js` | `bin/end-user/crypto-price-fetchers.js`, the Node version of the script of current prices, its settings file, `crypto-price-fetchers/config.json`, which git ignores, and its command line: `current-price` among its commands, which gives the ranked services' value, a symbol's from the repo's token list, and takes an EVM address whose EIP-55 checksum fails, through the address checks the runner hands the script, asking for it in lower case; and the help of each price command, `current-fdv` among them. |
+| `crypto-price-fetchers.test.js` | `bin/end-user/crypto-price-fetchers.js`, the Node version of the script of current prices, its settings file, `crypto-price-fetchers/config.json`, in the folder of the user's own files, and its command line: `current-price` among its commands, which gives the ranked services' value, a symbol's from the repo's token list, and takes an EVM address whose EIP-55 checksum fails, through the address checks the runner hands the script, asking for it in lower case; and the help of each price command, `current-fdv` among them. |
 | `current-services-check.test.js` | `util/dev-tools/current-services-check.js`, the developer's check of the ranked services against the real ones, run here against a stand-in web: each service's numbers side by side for each token and value, with their spread; the waits after a call that sent a request; the marks of prices more than 5% apart and of a stablecoin's more than 2% from $1, with exit code 2; the requests of a service that gave no number; the services and tokens its options name; and the options it refuses, asking nothing. |
 | `dex-prices-geckoterminal.test.js` | The GeckoTerminal client, part one: its settings, the budget of requests every caller without a key shares, a token's facts and pools, the token's side of each matched in any letter case and asked for in lower case, and the pools to read a past price from, deepest first. |
 | `dex-prices-geckoterminal-candles.test.js` | The GeckoTerminal client, part two: a pool's candles, page by page, and the candle and price of a time; and a pool's candles nearest a time, the one before it and the one after it, sought in windows of 1000 minutes at most, within a limit, a candle of a minute not over left out, and a page answered 401 read as out of reach. |
@@ -602,6 +640,7 @@ that this file, or `CLAUDE.md`, names every one.
 | `fetch-on-own-connection.test.js` | `lib/fetch-on-own-connection.js`, against a server on the computer itself: a new connection for each request, a redirect's included; a redirect followed, up to 20; a request, and its connection, ended when its signal aborts, with the signal's reason thrown; a try stopped at its time limit and the next on two connections; a connection broken partway; answers of status 404 and 204; and a url neither http nor https refused. |
 | `file-to-read.test.js` | `lib/file-to-read.js`: a path at which a file is given back; an empty name, a path at which no file is and a folder each refused, in the words commander prints after the option's name. |
 | `file-to-write.test.js` | `lib/file-to-write.js`: a good path given back, its folder left as it was; an empty name, a missing folder and a folder refused, each with its words; and a file in `/proc`, refused with the system's code, a test skipped on a system without `/proc`. |
+| `files-left-in-clone.test.js` | The user's files a clone kept (`util/migration/files-left-in-clone.js`), in clones made in temp folders: those found, the problem that names them, given for every run but a help's (`leftInCloneStop`), their move to the folder of the user's own files with each file's text and mode, a second run that moves none, and a move refused whole when a file is there already; the migrate program's command line (`runMigration`), its words and its exit codes; the preload that hides the files from the tests, with a stand-in still found; the folder of the user's own files (`lib/own-folder.js`); git's ignoring of each file the list names at its place in a clone; and the stop of each of the seven programs that read the user's files, with exit code 1 and the file and the migrate program named, which a help run passes. |
 | `format-date.test.js` | `Utilities.formatDate` under Node. |
 | `get-price-of-any-crypto-at-any-time.test.js` | The any-time script's Node version, and its command line. |
 | `github-project-deps.test.js` | The versions tool, part one: the refs it sets and its runs. |
@@ -620,7 +659,7 @@ that this file, or `CLAUDE.md`, names every one.
 | `message-of.test.js` | `lib/message-of.js`, and that the package ships it. |
 | `migrate-to-current-price-functions.test.js` | `util/migration/migrate-to-current-price-functions.gs`, loaded into one project with the menu's and the price scripts' files, against a spreadsheet held in memory: each call of `dexToolsGetTokenPrice` and `dexToolsGetTokenFDV` renamed, in any letter case, in every tab, its arguments kept; a longer name and text in quotes left as they are; only the changed cells written; what it says; and its preview, which writes nothing. |
 | `new-file.test.js` | `lib/new-file.js`: null for a folder that takes a new file, which it leaves as it was, and the system's code for `/proc`, which refuses one even to root, whose check of modes passes it, which the test shows when run as root; a test skipped on a system without `/proc`. |
-| `no-keys-preload.test.js` | `test/helpers/no-keys-preload.js`: a process it is loaded in, and a program that process starts, hold no `API_KEYS_PASSWORD`, and a key file and a project settings file of the tests' own; and the `test` and `test:coverage` targets load it. |
+| `no-keys-preload.test.js` | `test/helpers/no-keys-preload.js`: a process it is loaded in, and a program that process starts, hold no `API_KEYS_PASSWORD`, and a key file and a project settings file of the tests' own; they find no file of the user's a clone kept, and name a folder of the user's own files that is never written; and the `test` and `test:coverage` targets load it. |
 | `no-or-default.test.js` | `eslint-rules/no-or-default.js`, the lint's rule against a default made with `\|\|`. |
 | `package-exports.test.js` | Every module the package exports, loaded by the package's name, as a project that installs this repo loads it, and shipped. |
 | `no-secret-logging.test.js` | `eslint-rules/no-secret-logging.js`, the security lint's rule against printing a name that may hold a secret. |

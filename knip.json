@@ -10,6 +10,7 @@
         "eslint-security.config.js",
         "apps-script-runner/script-worker.js",
         "lib/stand-in-settings-preload.js",
+        "util/migration/clone-files-hidden-preload.js",
         "test/**/*.test.js"
       ],
       "project": ["**/*.js"]

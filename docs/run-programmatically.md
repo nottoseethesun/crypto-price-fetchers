@@ -21,6 +21,7 @@ are in [`docs/glossary.md`](glossary.md).
 - [A Google Apps Script in Node](#a-google-apps-script-in-node)
 - [Settings Files](#settings-files)
 - [A User's Settings in the Home Folder](#a-users-settings-in-the-home-folder)
+- [A Clone's Files Moved to the Home Folder](#a-clones-files-moved-to-the-home-folder)
 - [Command Lines](#command-lines)
 - [Lint Rules](#lint-rules)
 - [Test Helpers](#test-helpers)
@@ -212,6 +213,41 @@ const settings = readLaidSettings({
   },
 });
 console.log(settings);
+```
+
+---
+
+## A Clone's Files Moved to the Home Folder
+
+A project whose programs once read the user's files in a clone's folders,
+beside their code, and now read them from its folder in the user's home
+([A User's Settings in the Home Folder](#a-users-settings-in-the-home-folder))
+moves them with a program of its own,
+`bin/migrate-to-config-under-home-dir.js`, the command its programs'
+stop names. Given the project's list of the files, by their paths from
+its top folder, it moves each to the same path in the folder of the
+user's own files, printing each move, or, when any is there already,
+moves none, names each and exits with 1. Until it runs, each of the
+project's programs that reads one of the files stops before it starts,
+unless the run asks for a help: `leftInCloneStop(process.argv, projectTop,
+files, ownFolder)`, from the same module, gives the problem to print with
+exit code 1, or null. The project's tests hide the files from the
+programs they start, so a test passes in a clone that holds one:
+`cloneFilesHidden(projectTop, files)`, from
+`crypto-price-fetchers/util/migration/clone-files-hidden`, gives the
+variable that names them, and `CLONE_FILES_HIDDEN_PRELOAD`, the preload
+to load with `--import` in `NODE_OPTIONS`.
+
+```js
+import { fileURLToPath } from "node:url";
+import { settingsFolder } from "crypto-price-fetchers/lib/home-folders";
+import { runMigration } from "crypto-price-fetchers/util/migration/files-left-in-clone";
+
+process.exitCode = await runMigration(process.argv, {
+  projectTop: fileURLToPath(new URL("..", import.meta.url)),
+  files: ["config.json", "api-keys.json", "my-part/config.json"],
+  ownFolder: settingsFolder("my-tool"),
+});
 ```
 
 ---

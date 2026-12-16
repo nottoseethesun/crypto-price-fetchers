@@ -27,7 +27,6 @@ import {
 import {
   EXCHANGE_CONFIG,
   FILLER_CONFIG,
-  FILLER_DIR,
   FILLER_TOKENS,
   KEY_RUN_TIMEOUT_MS,
   SUMM_TEMPLATE,
@@ -44,9 +43,12 @@ const WEB_PRELOAD = new URL(
   import.meta.url,
 ).href;
 
-/** The Summ price filler's own settings file, the owner's, which git ignores. */
+/**
+ * The Summ price filler's own settings file, the user's, in the folder of
+ * the user's own files under the tests' `XDG_CONFIG_HOME`.
+ */
 const SUMM_FILLER_CONFIG = path.join(
-  FILLER_DIR,
+  path.dirname(FILLER_CONFIG),
   "summ-price-filler",
   "config.json",
 );
@@ -570,8 +572,8 @@ describe("the Summ price filler's command line", () => {
       expect(ended.status).toBe(1);
       expect(ended.stderr.split("\n")).toEqual(
         expect.arrayContaining([
-          "summ-price-filler/config.json → colour is not a setting this tool reads",
-          `summ-price-filler/config.json → pricedTypes[0] must be a type Summ's csv import takes; it is "recieve"`,
+          `${SUMM_FILLER_CONFIG} → colour is not a setting this tool reads`,
+          `${SUMM_FILLER_CONFIG} → pricedTypes[0] must be a type Summ's csv import takes; it is "recieve"`,
           "crypto-price-filler/supported-tokens.json → tokens.phex.coingecko_id is missing",
         ]),
       );

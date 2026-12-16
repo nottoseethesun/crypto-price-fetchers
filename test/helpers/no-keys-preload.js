@@ -18,10 +18,31 @@
  * so the key store reads only the shipped `config-example.json`, and no
  * test passes or fails on the owner's settings. A test that needs a
  * password, a key file or a settings file passes its own, as before.
+ *
+ * `XDG_CONFIG_HOME` names a folder that is never written, so no program
+ * finds a file in the folder of the user's own files, the owner's own
+ * (`lib/own-folder.js`). And `NODE_OPTIONS` loads, in each test file's
+ * process and in every program a test starts with this process's
+ * environment, the preload that hides the files of a user's that a clone
+ * may hold (`util/migration/clone-files-hidden.js`), so no program stops
+ * on one the owner's clone holds; a test that sets `NODE_OPTIONS` itself
+ * names that preload too.
  */
 
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { CLONE_FILES } from "../../util/migration/clone-files.js";
+import {
+  CLONE_FILES_HIDDEN_PRELOAD,
+  cloneFilesHidden,
+} from "../../util/migration/clone-files-hidden.js";
+
+/** The repo's top folder, two above this one. */
+const REPO_TOP = fileURLToPath(new URL("../..", import.meta.url));
+
+/** The hiding preload's import, as `NODE_OPTIONS` names it. */
+const HIDE = `--import=${CLONE_FILES_HIDDEN_PRELOAD}`;
 
 /*-
  *  TEST-ONLY change to the process's environment, made as this file
@@ -38,3 +59,12 @@ process.env.PROJECT_CONFIG_FILE_PATH = path.join(
   os.tmpdir(),
   "crypto-price-fetchers-test-no-config.json",
 );
+process.env.XDG_CONFIG_HOME = path.join(
+  os.tmpdir(),
+  "crypto-price-fetchers-test-no-config-home",
+);
+Object.assign(process.env, cloneFilesHidden(REPO_TOP, CLONE_FILES));
+const options = process.env.NODE_OPTIONS ?? "";
+if (!options.includes(HIDE)) {
+  process.env.NODE_OPTIONS = `${options} ${HIDE}`.trim();
+}

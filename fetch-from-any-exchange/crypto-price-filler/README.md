@@ -89,7 +89,9 @@ See [Install](../../README.md#install) in the repo's README.
 
 `config-example.json` holds the tool's settings as committed, its
 shipped defaults: every setting it reads, each with its default. Your own
-settings go in `config.json` beside it, which git ignores: each setting there
+settings go in `config.json` at
+`fetch-from-any-exchange/crypto-price-filler/` in the folder of your own
+files ([Configure](../../README.md#configure)): each setting there
 takes the place of the same one in `config-example.json`, so it needs only
 those that differ. The file header in `./index.js` describes every setting.
 Both files, and `supported-tokens.json`, are checked against their JSON
@@ -99,15 +101,16 @@ not read, such as a misspelled one, or a value of the wrong kind stops the
 run, with every problem listed. The exchange sources run on the Sheets
 script's settings, its `CONFIG`, as its Node version reads them: the
 shipped defaults in the folder above's `config-example.json`, with the
-values of the `config.json` beside it, which git ignores, laid over them.
+values of your `config.json` at `fetch-from-any-exchange/` in the folder
+of your own files laid over them.
 Both files are checked against the script's Node version's schemas
 (`CONFIG_SCHEMAS` in the repo's `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`)
 before the first row, and a problem stops the run the same way.
 
 The Summ price filler has settings of its own, laid over in the same way:
 `summ-price-filler/config-example.json` holds them as committed, and your
-own `summ-price-filler/config.json`, which git ignores, needs only those
-that differ. `pricedTypes` lists the types of rows it prices, each a type
+own `config.json`, at `fetch-from-any-exchange/crypto-price-filler/summ-price-filler/`
+in the folder of your own files, needs only those that differ. `pricedTypes` lists the types of rows it prices, each a type
 Summ's csv import takes, and `priceTarget`, `high`, `low` or `close`, is
 the price it takes when `--mode` is not typed. Both files are checked
 against a JSON Schema (`SETTINGS_SCHEMA` in `summ-price-filler/config.js`),
@@ -115,7 +118,7 @@ as the run starts, with every other settings file it reads, and a problem
 in any stops the run, with every problem listed.
 
 The api keys are no settings: the CoinGecko, CoinPaprika and Moralis keys
-are kept in `api-keys.json` at the repo's top, encrypted with a password you
+are kept in `api-keys.json` in the folder of your own files, encrypted with a password you
 choose, by the repo's key store, whose key manager `npm run api-keys` runs.
 To save them, from the repo's top folder:
 
@@ -168,8 +171,9 @@ The same prices, written to a file you name, `filled.csv` in its
 node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv --output=fetch-from-any-exchange/crypto-price-filler/output/csv/filled.csv
 ```
 
-The tool reads its own files, `supported-tokens.json`,
-`config-example.json` and `config.json`, from this folder. With no
+The tool reads its own files, `supported-tokens.json` and
+`config-example.json`, from this folder, and your `config.json` from the
+folder of your own files. With no
 `--output`, it writes the file its settings' `OUTPUT_FILE` names, a path
 read from this folder, `output/csv/output.csv` as shipped, so it runs from
 any folder; the paths `--input` and `--output` name are taken from the

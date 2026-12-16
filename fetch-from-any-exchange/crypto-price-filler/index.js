@@ -385,6 +385,7 @@ import { ADDED_COLUMNS, fillerColumns } from "./utils/columns.js";
 import { logv } from "./utils/log.js";
 import { fileURLToPath } from "url";
 import { getApiKey, unlockProjectKeys } from "../../api-key-store/index.js";
+import { ownFolder } from "../../lib/own-folder.js";
 import { goOnWithoutCoinPaprika } from "./utils/coinpaprika-key.js";
 
 import { DateTime } from "luxon";
@@ -550,6 +551,7 @@ let grandTotalUsd = 0;
 try {
   await unlockProjectKeys({
     projectTop: fileURLToPath(new URL("../..", import.meta.url)),
+    ownFolder: ownFolder(),
     services: ["coingecko", "coinpaprika", "moralis"],
   });
 } catch (error) {

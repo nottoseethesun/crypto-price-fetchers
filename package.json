@@ -32,7 +32,9 @@
     "./lib/settings-schema": "./lib/settings-schema.js",
     "./lib/stand-in-settings": "./lib/stand-in-settings.js",
     "./lib/time-limited-fetch": "./lib/time-limited-fetch.js",
-    "./summ-csv": "./summ-csv/index.js"
+    "./summ-csv": "./summ-csv/index.js",
+    "./util/migration/clone-files-hidden": "./util/migration/clone-files-hidden.js",
+    "./util/migration/files-left-in-clone": "./util/migration/files-left-in-clone.js"
   },
   "bin": {
     "github-project-deps": "bin/github-project-deps.js",
@@ -54,6 +56,9 @@
     "github-project-deps/",
     "lib/",
     "summ-csv/",
+    "util/migration/clone-files-hidden-preload.js",
+    "util/migration/clone-files-hidden.js",
+    "util/migration/files-left-in-clone.js",
     "zizmor/"
   ],
   "scripts": {
