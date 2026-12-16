@@ -7,7 +7,13 @@
  * top folder's settings (`"apiKeys": ["coingecko"]`): its
  * `config-example.json`, with any `config.json` laid over it. It keeps the
  * keys in `api-keys.json` beside them, which git ignores, each encrypted
- * with one password its owner types. Three parts serve it:
+ * with one password its owner types. A project whose programs also run
+ * from the folder npm installs its package in, which npm empties at each
+ * update, keeps the owner's `config.json` and `api-keys.json` in a folder
+ * of their own (`ownFolder`), such as its folder in the home folder
+ * (`lib/home-folders.js`), and names the command npm links to its key
+ * manager, which the messages then name (`keyCommands`). Three parts
+ * serve it:
  *
  * - The manager, `runKeyManager` (`key-manager.js`), which the project's
  *   `bin/end-user/manage-api-keys.js` runs as `npm run api-keys`: it
@@ -37,8 +43,8 @@
  * from the password by PBKDF2-SHA512 at 600,000 rounds; and
  * `ask-password.js` the prompt that shows nothing of what is typed.
  *
- * How another project uses it: install this repo from GitHub, following
- * its main branch, and import `crypto-price-fetchers/api-key-store`.
+ * How another project uses it: install this repo's package from npm, and
+ * import `crypto-price-fetchers/api-key-store`.
  * `README.md` beside this file shows the calls.
  */
 
@@ -70,10 +76,12 @@ export {
 export { runKeyManager } from "./key-manager.js";
 export {
   enterApiKey,
+  keyCommands,
   keyRefused,
   MANAGE_COMMAND,
   UNLOCK_VARIABLE,
   savingPassword,
+  TOP_FOLDER_COMMANDS,
   UNLOCK_COMMAND,
   unlockApiKeys,
 } from "./key-prompts.js";

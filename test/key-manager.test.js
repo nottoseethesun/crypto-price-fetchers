@@ -5,6 +5,10 @@
  * `key-services.test.js`.
  * @module test/key-manager.test
  *
+ * A project's owner's files may be kept in a folder of their own, and a
+ * project npm installed names the command it links to its key manager;
+ * the tests of both make each folder in a temp folder.
+ *
  * The services answer through a stand-in fetch (`helpers/stand-in-web.js`)
  * or are stand-ins themselves, so nothing outside the computer is asked.
  * Each test's project folder and key file are in a temp folder of their
@@ -373,6 +377,118 @@ describe("runKeyManager", () => {
     assert.match(result.stdout, /check-password/);
     assert.match(result.stdout, /rank +shows the services' order of priority/);
     assert.match(result.stdout, /Exit codes:/);
+  });
+});
+
+describe("runKeyManager, with the owner's files in the project's own folder", () => {
+  it("reads the owner's config.json and keeps the key file there, apart from the shipped defaults, and its help names that config.json", async () => {
+    const top = makeProject(["alpha", "beta"]);
+    const own = makeTempFolder("own-folder");
+    fs.writeFileSync(
+      path.join(own, "config.json"),
+      JSON.stringify({ apiKeys: ["alpha"] }),
+    );
+    const project = {
+      projectTop: top,
+      ownFolder: own,
+      known: standInServices(),
+    };
+    const file = path.join(own, "api-keys.json");
+    const listed = await runManager([], project, {
+      env: {},
+      ask: typing(["a-key", "pw", "pw"]),
+    });
+    assert.equal(listed.exitCode, 0);
+    assert.equal(
+      listed.stdout,
+      `Api keys of the services the project's apiKeys lists, in their order of priority, kept in ${file}:\n  1. Alpha  not saved\n`,
+    );
+    assert.equal(await loadEncryptedKey(file, "alpha", "pw"), "a-key");
+    assert.equal(fs.existsSync(path.join(top, "api-keys.json")), false);
+    const help = await runManager(["--help"], project, {
+      env: {},
+      ask: typing([]),
+    });
+    assert.ok(
+      help.stdout.includes(
+        `in\nconfig-example.json or ${path.join(own, "config.json")}, name priceServices`,
+      ),
+      help.stdout,
+    );
+  });
+});
+
+describe("runKeyManager, in a package npm installed", () => {
+  let top;
+  let own;
+
+  beforeEach(() => {
+    top = path.join(
+      makeTempFolder("installed"),
+      "node_modules",
+      "some-package",
+    );
+    fs.mkdirSync(top, { recursive: true });
+    fs.writeFileSync(
+      path.join(top, "config-example.json"),
+      JSON.stringify({ apiKeys: ["alpha", "beta"] }),
+    );
+    own = makeTempFolder("own-folder");
+  });
+
+  /**
+   * Runs the manager of the installed package, which names its command.
+   *
+   * @param {string[]} args - The arguments after the file's name
+   * @param {Object<string, string>} env - The environment
+   * @returns {Promise<{exitCode: number, stdout: string, stderr: string}>} What it did
+   */
+  function manage(args, env) {
+    return runManager(
+      args,
+      {
+        projectTop: top,
+        ownFolder: own,
+        command: "some-api-keys",
+        known: standInServices(),
+      },
+      { env, ask: typing([]) },
+    );
+  }
+
+  it("names the package's command in its usage line and examples, and the unlock script by its full path", async () => {
+    const help = await manage(["--help"], {});
+    assert.equal(help.exitCode, 0);
+    assert.match(help.stdout, /^Usage: some-api-keys \[options\] \[command\]/);
+    const unlock = `source ${path.join(top, "bin", "unlock-api-keys.sh")}`;
+    for (const example of [
+      "$ some-api-keys\n",
+      "$ some-api-keys set dextools\n",
+      "$ some-api-keys rank\n",
+      `$ ${unlock}\n`,
+      "$ some-api-keys check-password\n",
+    ]) {
+      assert.ok(help.stdout.includes(example), example);
+    }
+    assert.ok(!help.stdout.includes("npm run"), "an example names npm run");
+    const set = await manage(["set", "--help"], {});
+    assert.ok(set.stdout.includes("$ some-api-keys set coingecko\n"));
+  });
+
+  it("says, on check-password, to keep the password with the unlock script by its full path, and to save keys with the package's command", async () => {
+    assert.deepEqual(await manage(["check-password"], {}), {
+      exitCode: 1,
+      stdout: "",
+      stderr: `API_KEYS_PASSWORD is not set. source ${path.join(top, "bin", "unlock-api-keys.sh")} asks for the password and sets it.\n`,
+    });
+    assert.deepEqual(
+      await manage(["check-password"], { API_KEYS_PASSWORD: "pw" }),
+      {
+        exitCode: 0,
+        stdout: `No api key is saved in ${path.join(own, "api-keys.json")} yet; some-api-keys saves them with this password.\n`,
+        stderr: "",
+      },
+    );
   });
 });
 

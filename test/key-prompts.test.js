@@ -1,6 +1,9 @@
 /**
  * Tests for `api-key-store/key-prompts.js`, the flows that open the saved
- * api keys with one password, and save a key once its service takes it.
+ * api keys with one password, and save a key once its service takes it,
+ * and the commands their messages name: npm's, typed in the project's top
+ * folder, or, for a package npm installed, the command it links to its key
+ * manager and its unlock script by its full path.
  * @module test/key-prompts.test
  *
  * Each test's key file is in a temp folder of its own, removed afterwards,
@@ -20,6 +23,7 @@ import path from "node:path";
 import {
   enterApiKey,
   getApiKey,
+  keyCommands,
   getApiKeyType,
   hasEncryptedKey,
   keyRefused,
@@ -28,6 +32,7 @@ import {
   savingPassword,
   SERVICES,
   setApiKey,
+  TOP_FOLDER_COMMANDS,
   unlockApiKeys,
 } from "../api-key-store/index.js";
 import { standInFetch } from "./helpers/stand-in-web.js";
@@ -229,6 +234,111 @@ describe("unlockApiKeys", () => {
           `CoinGecko refused the api key saved in ${file}, as a Demo key. Save a new one, in the project's top folder: npm run api-keys -- set coingecko`,
     );
     assert.equal(getApiKey("coingecko"), null);
+  });
+});
+
+describe("keyCommands", () => {
+  it("gives a project run from a clone of its repo npm's commands, typed in its top folder, whether or not it names a command", () => {
+    assert.equal(keyCommands("/code/some-project"), TOP_FOLDER_COMMANDS);
+    assert.equal(
+      keyCommands("/code/some-project", "some-api-keys"),
+      TOP_FOLDER_COMMANDS,
+    );
+    assert.equal(
+      keyCommands("/usr/lib/node_modules/some-package"),
+      TOP_FOLDER_COMMANDS,
+    );
+    assert.equal(TOP_FOLDER_COMMANDS.name, "manage-api-keys");
+    assert.equal(TOP_FOLDER_COMMANDS.manage(""), "npm run api-keys");
+    assert.equal(
+      TOP_FOLDER_COMMANDS.manage("set coingecko"),
+      "npm run api-keys -- set coingecko",
+    );
+    assert.equal(TOP_FOLDER_COMMANDS.unlock, "source ./bin/unlock-api-keys.sh");
+    assert.equal(TOP_FOLDER_COMMANDS.where, "in the project's top folder");
+  });
+
+  it("gives a project npm installed, which names its command, that command, typed in any folder, and its unlock script by its full path", () => {
+    const commands = keyCommands(
+      "/usr/lib/node_modules/some-package/",
+      "some-api-keys",
+    );
+    assert.equal(commands.name, "some-api-keys");
+    assert.equal(commands.manage(""), "some-api-keys");
+    assert.equal(
+      commands.manage("set coingecko"),
+      "some-api-keys set coingecko",
+    );
+    assert.equal(
+      commands.unlock,
+      "source /usr/lib/node_modules/some-package/bin/unlock-api-keys.sh",
+    );
+    assert.equal(commands.where, null);
+    assert.equal(
+      keyCommands("/usr/lib/node_modules/@scope/some-package", "some-api-keys")
+        .name,
+      "some-api-keys",
+    );
+  });
+
+  it("quotes the unlock script's path for the shell when it holds a character the shell reads apart, such as a space or a quote", () => {
+    assert.equal(
+      keyCommands("/home/a b/node_modules/some-package", "some-api-keys")
+        .unlock,
+      "source '/home/a b/node_modules/some-package/bin/unlock-api-keys.sh'",
+    );
+    assert.equal(
+      keyCommands("/home/o'brien/node_modules/some-package", "some-api-keys")
+        .unlock,
+      "source '/home/o'\\''brien/node_modules/some-package/bin/unlock-api-keys.sh'",
+    );
+  });
+});
+
+describe("unlockApiKeys, in a package npm installed", () => {
+  /** The commands of a package npm installed, which names its key manager's command. */
+  const installed = keyCommands(
+    "/usr/lib/node_modules/some-package",
+    "some-api-keys",
+  );
+  let file;
+  let checked;
+
+  beforeEach(() => {
+    file = path.join(makeTempFolder("api-keys"), "api-keys.json");
+    checked = [];
+    setApiKey("alpha", null);
+  });
+
+  it("says to keep the right password with the unlock script by its full path, typed in any folder", async () => {
+    await saveEncryptedKey(file, "alpha", "a-key", "pw");
+    const spec = {
+      ...standInSpec(file, { env: { API_KEYS_PASSWORD: "other" } }),
+      commands: installed,
+    };
+    await assert.rejects(
+      unlockApiKeys(spec, [standInService("alpha", checked)]),
+      {
+        keyRefused: true,
+        message:
+          /\. Keep the right one with: source \/usr\/lib\/node_modules\/some-package\/bin\/unlock-api-keys\.sh$/,
+      },
+    );
+  });
+
+  it("says to save a new key with the package's own command, when a service refuses one", async () => {
+    await saveEncryptedKey(file, "alpha", "a-key", "pw");
+    const spec = {
+      ...standInSpec(file, { answers: ["pw"] }),
+      commands: installed,
+    };
+    await assert.rejects(
+      unlockApiKeys(spec, [standInService("alpha", checked, "invalid")]),
+      {
+        keyRefused: true,
+        message: `Service alpha refused the api key saved in ${file}. Save a new one: some-api-keys set alpha`,
+      },
+    );
   });
 });
 

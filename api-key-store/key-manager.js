@@ -50,10 +50,14 @@
  *   mistake in the arguments ends with exit code 1.
  *
  * Fit: a project's `bin/end-user/manage-api-keys.js`, this repo's among
- * them, runs `runKeyManager` with its top folder.
+ * them, runs `runKeyManager` with its top folder, and, for a project that
+ * keeps its owner's files in a folder of their own, such as the one in the
+ * home folder (`lib/home-folders.js`), with that folder. Its help and
+ * messages name the commands a person types (`keyCommands`).
  */
 
 import { Command, CommanderError, InvalidArgumentError } from "commander";
+import path from "node:path";
 import { askLine } from "../lib/ask-line.js";
 import { messageOf } from "../lib/message-of.js";
 import { openSecretPrompt } from "./ask-password.js";
@@ -65,10 +69,9 @@ import {
 } from "./key-file.js";
 import {
   enterApiKey,
-  MANAGE_COMMAND,
+  keyCommands,
   UNLOCK_VARIABLE,
   savingPassword,
-  UNLOCK_COMMAND,
 } from "./key-prompts.js";
 import { askPriority } from "./key-ranking.js";
 import {
@@ -81,11 +84,18 @@ import {
 import { PRICE_SERVICES } from "./price-services.js";
 import { SERVICES, serviceNamed } from "./services.js";
 
-/** What the help says after the commands. */
-const HELP_AFTER = `
+/**
+ * What the help says after the commands.
+ *
+ * @param {import('./key-prompts.js').KeyCommands} commands - The commands it names
+ * @param {string} ownFile - The words that name the owner's settings file (`ownFileWords`)
+ * @returns {string} The text
+ */
+function helpAfter(commands, ownFile) {
+  return `
 Keys and the password are typed at a prompt that shows nothing of what is
 typed, and no line shows a key's characters. Every key is saved with one
-password: the one in ${UNLOCK_VARIABLE} when it is set (${UNLOCK_COMMAND}
+password: the one in ${UNLOCK_VARIABLE} when it is set (${commands.unlock}
 sets it for a terminal), else one typed. A typed password gets three
 tries; one refused at the third, or in ${UNLOCK_VARIABLE}, ends the run,
 which asks nothing more.
@@ -98,7 +108,7 @@ key, and saved with the type CoinGecko takes it as, which the list shows.
 The services have an order of priority: where more than one can do one
 job, as CoinGecko and CoinPaprika can each give a past price, the
 programs ask them in that order. A project whose settings, in
-config-example.json or the config.json beside it, name priceServices has
+config-example.json or ${ownFile}, name priceServices has
 an order for each job, current values and historical values, of the
 services each lists there, and the list numbers the keys in the order
 apiKeys lists them in; else it has one order, of its apiKeys, and the list
@@ -109,27 +119,34 @@ typed as the services' numbers, highest priority first.
 Examples:
   List each service's key, saved or not, and ask for each one not saved,
   and for an order of priority when none is saved:
-    $ npm run api-keys
+    $ ${commands.manage("")}
   Replace the saved DexTools key, as after DexTools issues a new one:
-    $ npm run api-keys -- set dextools
+    $ ${commands.manage("set dextools")}
   Change the services' order of priority:
-    $ npm run api-keys -- rank
+    $ ${commands.manage("rank")}
   Check that the password kept for this terminal opens every saved key:
-    $ source ./bin/unlock-api-keys.sh
-    $ npm run api-keys -- check-password
+    $ ${commands.unlock}
+    $ ${commands.manage("check-password")}
 
 Exit codes:
   0  every key asked for is saved or skipped, and an order of priority is saved for each list of two services or more; check-password: the password opens the keys
   1  a key was not saved, the input ended before an order of priority was typed, the password does not open the keys, or the arguments were wrong`;
+}
 
-/** What the help of `set` says after its arguments. */
-const SET_HELP_AFTER = `
+/**
+ * What the help of `set` says after its arguments.
+ *
+ * @param {import('./key-prompts.js').KeyCommands} commands - The commands it names
+ * @returns {string} The text
+ */
+function setHelpAfter(commands) {
+  return `
 Examples:
   Replace the saved CoinGecko key, after CoinGecko answers 401 to it:
-    $ npm run api-keys -- set coingecko
+    $ ${commands.manage("set coingecko")}
   Save a Moralis key for the first time, in a project whose apiKeys names
   Moralis:
-    $ npm run api-keys -- set moralis
+    $ ${commands.manage("set moralis")}
 
 Exit codes:
   0  the key is saved, or Enter alone was typed, which saves nothing and
@@ -137,9 +154,16 @@ Exit codes:
      for each list of two services or more
   1  the key was not saved, as when its service refuses it, the input ended
      before an order of priority was typed, or the project names no such service`;
+}
 
-/** What the help of `rank` says after its usage. */
-const RANK_HELP_AFTER = `
+/**
+ * What the help of `rank` says after its usage.
+ *
+ * @param {import('./key-prompts.js').KeyCommands} commands - The commands it names
+ * @returns {string} The text
+ */
+function rankHelpAfter(commands) {
+  return `
 The services are shown numbered in their order of priority, the one saved
 or, before one is, the order the project's settings list them in. Type their numbers,
 highest priority first, such as 2 1 3 4 5, to save that order; Enter alone
@@ -148,27 +172,49 @@ order for each job, asked in turn: current values, then historical values.
 
 Examples:
   Put the second service first, keeping the others in turn:
-    $ npm run api-keys -- rank
+    $ ${commands.manage("rank")}
     (then type: 2 1 3 4 5)
 
 Exit codes:
   0  an order of priority is saved for each list of two services or more,
      or no list holds two, which need none
   1  the input ended before an order was typed, or the arguments were wrong`;
+}
 
-/** What the help of `check-password` says after its usage. */
-const CHECK_PASSWORD_HELP_AFTER = `
+/**
+ * What the help of `check-password` says after its usage.
+ *
+ * @param {import('./key-prompts.js').KeyCommands} commands - The commands it names
+ * @returns {string} The text
+ */
+function checkPasswordHelpAfter(commands) {
+  return `
 Examples:
   Check the password kept for this terminal, before a long run that needs
   the keys:
-    $ source ./bin/unlock-api-keys.sh
-    $ npm run api-keys -- check-password
+    $ ${commands.unlock}
+    $ ${commands.manage("check-password")}
 
 Exit codes:
   0  the password opens every saved key, or no key is saved yet, so any
      password does
   1  it does not, no password is set, or the key file cannot be read or
      breaks its schema`;
+}
+
+/**
+ * The words that name the owner's settings file: "the config.json beside
+ * it", when it is in the project's top folder, beside the shipped one;
+ * else its full path, in the project's own folder.
+ *
+ * @param {Object} run - The run (`runKeyManager`)
+ * @returns {string} The words
+ */
+function ownFileWords(run) {
+  return path.resolve(run.ownFolder) === path.resolve(run.projectTop)
+    ? `the ${PROJECT_CONFIG_FILE} beside it`
+    : path.join(run.ownFolder, PROJECT_CONFIG_FILE);
+}
 
 /**
  * Runs `use` with the test's prompt, or with one prompt on the terminal
@@ -246,6 +292,7 @@ function rankedLists(run) {
   return projectPriorities(run.projectTop, {
     env: run.spec.env,
     known: run.known,
+    ownFolder: run.ownFolder,
   }).map((list) => ({
     job: list.job,
     saved: list.saved,
@@ -266,7 +313,7 @@ function rankedLists(run) {
 function listedServices(run, lists) {
   const single = lists.find((list) => list.job === null);
   return single === undefined
-    ? readNeededKeys(run.projectTop, run.known, run.spec.env)
+    ? readNeededKeys(run.projectTop, run.known, run.spec.env, run.ownFolder)
     : single.services;
 }
 
@@ -363,10 +410,10 @@ async function listAndAsk(run) {
   const ranked = lists.every((list) => list.saved || list.services.length < 2);
   if (missing.length === 0 && ranked) {
     const rankHint = ranks
-      ? `; to change their order of priority: ${MANAGE_COMMAND} -- rank`
+      ? `; to change their order of priority: ${run.commands.manage("rank")}`
       : "";
     run.io.stdout.write(
-      `Every key is saved. To replace one: ${MANAGE_COMMAND} -- set <service>${rankHint}\n`,
+      `Every key is saved. To replace one: ${run.commands.manage("set <service>")}${rankHint}\n`,
     );
     return 0;
   }
@@ -425,9 +472,12 @@ async function rankServices(run) {
  * @throws {InvalidArgumentError} When apiKeys lists no such service
  */
 function serviceArgument(run, name) {
-  const service = readNeededKeys(run.projectTop, run.known, run.spec.env).find(
-    (listed) => listed.service === name,
-  );
+  const service = readNeededKeys(
+    run.projectTop,
+    run.known,
+    run.spec.env,
+    run.ownFolder,
+  ).find((listed) => listed.service === name);
   if (service === undefined)
     throw new InvalidArgumentError(
       `The project's apiKeys lists no service ${JSON.stringify(name)}.`,
@@ -445,7 +495,7 @@ async function checkPassword(run) {
   const password = run.spec.env[UNLOCK_VARIABLE];
   if (typeof password !== "string" || password === "") {
     run.io.stderr.write(
-      `${UNLOCK_VARIABLE} is not set. ${UNLOCK_COMMAND} asks for the password and sets it.\n`,
+      `${UNLOCK_VARIABLE} is not set. ${run.commands.unlock} asks for the password and sets it.\n`,
     );
     return 1;
   }
@@ -466,7 +516,7 @@ async function checkPassword(run) {
   }
   run.io.stdout.write(
     count === 0
-      ? `No api key is saved in ${run.spec.file} yet; ${MANAGE_COMMAND} saves them with this password.\n`
+      ? `No api key is saved in ${run.spec.file} yet; ${run.commands.manage("")} saves them with this password.\n`
       : `The password opens the ${count === 1 ? "api key" : `${count} api keys`} saved in ${run.spec.file}.\n`,
   );
   return 0;
@@ -477,7 +527,9 @@ async function checkPassword(run) {
  *
  * @param {string[]} argv - The arguments, shaped as `process.argv`
  * @param {Object} project - The project
- * @param {string} project.projectTop - Its top folder, which holds its settings files and the key file
+ * @param {string} project.projectTop - Its top folder, which holds its shipped settings, `config-example.json`, and, unless `ownFolder` names another folder, the owner's `config.json` and the key file
+ * @param {string} [project.ownFolder=project.projectTop] - The folder of the owner's `config.json` and the key file, `api-keys.json`, when they are kept apart from the top folder, as in the home folder (`lib/home-folders.js`)
+ * @param {string} [project.command] - The command npm links to the key manager, as the `bin` of the project's package names it, which the help and messages name when the project runs from the folder npm installed it in (`keyCommands`)
  * @param {Object<string, import('./services.js').Service>} [project.known=SERVICES] - The services known
  * @param {Object<string, *>} [project.rankingNotes={}] - Lines the question of an order of priority shows below the list of services, each for a service listed (`key-ranking.js`), such as what ranking that service also ranks: for a project's single list, a line by the service's name; for a project that ranks its price services for each job, such an object under each job's name, as `{ historical: { coingecko: "…" } }`
  * @param {Object} [deps] - What a test replaces
@@ -496,14 +548,19 @@ export async function runKeyManager(argv, project, deps = {}) {
   };
   const env = deps.env ?? process.env;
   const say = (line) => io.stderr.write(`${line}\n`);
+  const ownFolder = project.ownFolder ?? project.projectTop;
+  const commands = keyCommands(project.projectTop, project.command);
   const spec = {
-    file: keyFileFor(project.projectTop, env),
+    file: keyFileFor(ownFolder, env),
     env,
     say,
     checkOptions: deps.checkOptions,
+    commands,
   };
   const run = {
     projectTop: project.projectTop,
+    ownFolder,
+    commands,
     known: project.known ?? SERVICES,
     spec,
     io,
@@ -520,9 +577,9 @@ export async function runKeyManager(argv, project, deps = {}) {
   };
   let exitCode = 0;
   const program = new Command()
-    .name("manage-api-keys")
+    .name(commands.name)
     .description(
-      `Lists the api keys of the services the project's apiKeys names, in ${PROJECT_SHIPPED_FILE} or the ${PROJECT_CONFIG_FILE} beside it, each saved or not, ` +
+      `Lists the api keys of the services the project's apiKeys names, in ${PROJECT_SHIPPED_FILE} or ${ownFileWords(run)}, each saved or not, ` +
         "numbered in their order of priority for a project that ranks one list, else in the order apiKeys lists them in; " +
         "asks for each one not saved, keeping it encrypted, and asks for each order of priority not saved.",
     )
@@ -531,7 +588,7 @@ export async function runKeyManager(argv, project, deps = {}) {
       writeOut: (text) => io.stdout.write(text),
       writeErr: (text) => io.stderr.write(text),
     })
-    .addHelpText("after", HELP_AFTER)
+    .addHelpText("after", helpAfter(commands, ownFileWords(run)))
     .allowExcessArguments(false)
     .action(async () => {
       exitCode = await listAndAsk(run);
@@ -544,7 +601,7 @@ export async function runKeyManager(argv, project, deps = {}) {
       "the service, as the project's apiKeys names it",
       (name) => serviceArgument(run, name),
     )
-    .addHelpText("after", SET_HELP_AFTER)
+    .addHelpText("after", setHelpAfter(commands))
     .allowExcessArguments(false)
     .action(async (service) => {
       exitCode = await setOne(run, service);
@@ -552,7 +609,7 @@ export async function runKeyManager(argv, project, deps = {}) {
   program
     .command("rank")
     .description("shows the services' order of priority and asks for a new one")
-    .addHelpText("after", RANK_HELP_AFTER)
+    .addHelpText("after", rankHelpAfter(commands))
     .allowExcessArguments(false)
     .action(async () => {
       exitCode = await rankServices(run);
@@ -562,7 +619,7 @@ export async function runKeyManager(argv, project, deps = {}) {
     .description(
       `says whether the password in ${UNLOCK_VARIABLE} opens every key saved`,
     )
-    .addHelpText("after", CHECK_PASSWORD_HELP_AFTER)
+    .addHelpText("after", checkPasswordHelpAfter(commands))
     .allowExcessArguments(false)
     .action(async () => {
       exitCode = await checkPassword(run);

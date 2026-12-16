@@ -147,6 +147,11 @@ Each is an outside party's npm package.
   request. No character of one is ever shown.
 - **JSON Schema**: a standard description, in JSON, of the keys a JSON
   file may hold and the kind of value each takes.
+- **XDG Base Directory Specification**: freedesktop.org's standard of the
+  folders in a user's home that keep programs' files, which most
+  command-line tools on Linux and macOS follow: settings in the folder the
+  variable `XDG_CONFIG_HOME` names, or in `~/.config` when it names
+  none.
 - **Http status**: the number that opens a service's answer to a web
   request and says how the request went: 200 when it went well, 429 when
   the service refuses it as one too many, and 500 or above when the

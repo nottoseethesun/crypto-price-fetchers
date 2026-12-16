@@ -12,15 +12,21 @@
  *   which git keeps and which must hold `apiKeys`, with the owner's
  *   `config.json`, which git ignores, laid over them when it is there, or
  *   the file the environment variable `PROJECT_CONFIG_FILE_PATH` names in
- *   its place, as a test names one of its own (`projectConfigFileFor`). The
+ *   its place, as a test names one of its own (`projectConfigFileFor`).
+ *   The owner's file is in the project's top folder, beside the shipped
+ *   defaults, unless the project names a folder of its own for the
+ *   owner's files (`ownFolder`), such as its folder in the home folder
+ *   (`lib/home-folders.js`), which an update of an installed package
+ *   keeps. The
  *   owner's file may hold `apiKeys` and the other keys the shipped
  *   defaults hold, which are the project's own, and no other key, so a
  *   misspelled `apiKeys` is refused rather than passed over. It finds each
  *   service among those known (`services.js`). The manager asks for these
  *   keys.
- * - `keyFileFor` names the project's key file: `api-keys.json` in its top
- *   folder, which its `.gitignore` names, or the file the environment
- *   variable `API_KEYS_FILE_PATH` names, as a test names a file of its own.
+ * - `keyFileFor` names the project's key file: `api-keys.json` in the
+ *   folder of the owner's files, its top folder, which its `.gitignore`
+ *   names, or its own folder, or the file the environment variable
+ *   `API_KEYS_FILE_PATH` names, as a test names a file of its own.
  * - `readPriceServices` reads the price services a project ranks for each
  *   job, its `priceServices`, such as
  *   `{ "current": ["dextools", "dexscreener"], "historical": ["coingecko"] }`,
@@ -45,7 +51,9 @@
  *
  * Fit: a project's programs call `unlockProjectKeys`; its
  * `bin/end-user/manage-api-keys.js` runs the manager (`key-manager.js`),
- * which reads the same settings.
+ * which reads the same settings. Both take the project's own folder, and
+ * the command npm links to its key manager, which their messages name
+ * (`keyCommands`, `key-prompts.js`).
  */
 
 import path from "node:path";
@@ -56,46 +64,46 @@ import {
 } from "../lib/settings-file.js";
 import { savedPriority } from "./key-file.js";
 import { setApiKeyPriority } from "./key-holder.js";
-import { unlockApiKeys } from "./key-prompts.js";
+import { keyCommands, unlockApiKeys } from "./key-prompts.js";
 import { PRICE_JOBS, priceServicesFor } from "./price-services.js";
 import { SERVICES, serviceNamed } from "./services.js";
 
 /** The file, in a project's top folder, of its shipped settings, which lists the services it uses. */
 export const PROJECT_SHIPPED_FILE = "config-example.json";
 
-/** The file, in a project's top folder, of the owner's settings, laid over the shipped ones, which git ignores. */
+/** The file, in the folder of a project's owner's files, of the owner's settings, laid over the shipped ones, which git ignores. */
 export const PROJECT_CONFIG_FILE = "config.json";
 
-/** The key file, in a project's top folder. */
+/** The key file, in the folder of a project's owner's files. */
 export const KEY_FILE = "api-keys.json";
 
 /**
  * Names a project's key file.
  *
- * @param {string} projectTop - The project's top folder
+ * @param {string} folder - The folder of the project's owner's files: its top folder, or its own folder (`ownFolder`)
  * @param {Object<string, string>} [env=process.env] - The environment
- * @returns {string} `API_KEYS_FILE_PATH` when it names a file, else `api-keys.json` in the top folder
+ * @returns {string} `API_KEYS_FILE_PATH` when it names a file, else `api-keys.json` in the folder
  */
-export function keyFileFor(projectTop, env = process.env) {
+export function keyFileFor(folder, env = process.env) {
   const named = env.API_KEYS_FILE_PATH;
   return typeof named === "string" && named !== ""
     ? named
-    : path.join(projectTop, KEY_FILE);
+    : path.join(folder, KEY_FILE);
 }
 
 /**
  * Names a project's settings file of the owner's, laid over its shipped
  * defaults.
  *
- * @param {string} projectTop - The project's top folder
+ * @param {string} folder - The folder of the project's owner's files: its top folder, or its own folder (`ownFolder`)
  * @param {Object<string, string>} [env=process.env] - The environment
- * @returns {string} `PROJECT_CONFIG_FILE_PATH` when it names a file, else `config.json` in the top folder
+ * @returns {string} `PROJECT_CONFIG_FILE_PATH` when it names a file, else `config.json` in the folder
  */
-export function projectConfigFileFor(projectTop, env = process.env) {
+export function projectConfigFileFor(folder, env = process.env) {
   const named = env.PROJECT_CONFIG_FILE_PATH;
   return typeof named === "string" && named !== ""
     ? named
-    : path.join(projectTop, PROJECT_CONFIG_FILE);
+    : path.join(folder, PROJECT_CONFIG_FILE);
 }
 
 /**
@@ -201,9 +209,10 @@ function ownKeysSchema(services, shipped) {
  * once the shipped defaults hold to `shippedKeysSchema` and the owner's
  * file to `ownKeysSchema` (`lib/settings-file.js`).
  *
- * @param {string} projectTop - The project's top folder
+ * @param {string} projectTop - The project's top folder, which holds its shipped defaults
  * @param {Object<string, import('./services.js').Service>} [services=SERVICES] - The services known
  * @param {Object<string, string>} [env=process.env] - The environment, for `PROJECT_CONFIG_FILE_PATH` (`projectConfigFileFor`)
+ * @param {string} [ownFolder=projectTop] - The folder of the owner's `config.json`: the top folder, unless the project keeps its owner's files in a folder of their own
  * @returns {Array<import('./services.js').Service>} The services, in the order listed
  * @throws {Error} When the shipped defaults are missing or hold no `apiKeys`, a file cannot be read or is not JSON, an `apiKeys` is not a list of known services, each once, a `priceServices` breaks its schema, or the owner's file holds a key the shipped defaults do not, every problem listed
  */
@@ -211,9 +220,10 @@ export function readNeededKeys(
   projectTop,
   services = SERVICES,
   env = process.env,
+  ownFolder = projectTop,
 ) {
-  return readProjectSettings(projectTop, services, env).apiKeys.map((name) =>
-    serviceNamed(name, services),
+  return readProjectSettings(projectTop, services, env, ownFolder).apiKeys.map(
+    (name) => serviceNamed(name, services),
   );
 }
 
@@ -222,16 +232,17 @@ export function readNeededKeys(
  * defaults, held to `shippedKeysSchema`, with the owner's file, held to
  * `ownKeysSchema`, laid over them, `priceServices` job by job.
  *
- * @param {string} projectTop - The project's top folder
+ * @param {string} projectTop - The project's top folder, which holds its shipped defaults
  * @param {Object<string, import('./services.js').Service>} services - The services known
  * @param {Object<string, string>} env - The environment (`projectConfigFileFor`)
+ * @param {string} ownFolder - The folder of the owner's `config.json`
  * @returns {Object<string, *>} The settings
  * @throws {Error} As `readNeededKeys` does
  */
-function readProjectSettings(projectTop, services, env) {
+function readProjectSettings(projectTop, services, env, ownFolder) {
   const files = {
     shippedFile: path.join(projectTop, PROJECT_SHIPPED_FILE),
-    ownFile: projectConfigFileFor(projectTop, env),
+    ownFile: projectConfigFileFor(ownFolder, env),
   };
   const shipped = readShippedSettings({
     ...files,
@@ -253,6 +264,7 @@ function readProjectSettings(projectTop, services, env) {
  * @param {Object} [options] - What a test replaces
  * @param {Object<string, string>} [options.env=process.env] - The environment, for `PROJECT_CONFIG_FILE_PATH`
  * @param {Object<string, import('./services.js').Service>} [options.known=SERVICES] - The services known
+ * @param {string} [options.ownFolder=projectTop] - The folder of the owner's `config.json`, as `readNeededKeys` takes it
  * @returns {?Object<string, Array<string>>} A list of services' names for each job the project ranks; null when its settings name no `priceServices`
  * @throws {Error} As `readNeededKeys` does
  */
@@ -261,6 +273,7 @@ export function readPriceServices(projectTop, options = {}) {
     projectTop,
     options.known ?? SERVICES,
     options.env ?? process.env,
+    options.ownFolder ?? projectTop,
   );
   return settings.priceServices ?? null;
 }
@@ -302,17 +315,20 @@ function priorityOf(listed, saved, forJob) {
  * @param {Object} [options] - What a test replaces
  * @param {Object<string, string>} [options.env=process.env] - The environment, for `API_KEYS_FILE_PATH` and `PROJECT_CONFIG_FILE_PATH`
  * @param {Object<string, import('./services.js').Service>} [options.known=SERVICES] - The services known
+ * @param {string} [options.ownFolder=projectTop] - The folder of the owner's `config.json` and the key file: the top folder, unless the project keeps its owner's files in a folder of their own
  * @returns {Array<{job: ?string, services: Array<string>, saved: boolean}>} Each list's job, null for the single list, its services' names, highest priority first, and whether that order is the one the owner saved
  * @throws {Error} When a settings file or the key file cannot be read, or breaks its schema
  */
 export function projectPriorities(projectTop, options = {}) {
   const env = options.env ?? process.env;
+  const ownFolder = options.ownFolder ?? projectTop;
   const settings = readProjectSettings(
     projectTop,
     options.known ?? SERVICES,
     env,
+    ownFolder,
   );
-  const file = keyFileFor(projectTop, env);
+  const file = keyFileFor(ownFolder, env);
   const jobs = settings.priceServices;
   if (jobs === undefined) {
     return [
@@ -364,7 +380,9 @@ function orderFor(lists, job) {
  * project's `apiKeys` is found to list each.
  *
  * @param {Object} options - The project, the services, and what a test replaces
- * @param {string} options.projectTop - The project's top folder
+ * @param {string} options.projectTop - The project's top folder, which holds its shipped defaults
+ * @param {string} [options.ownFolder=options.projectTop] - The folder of the owner's `config.json` and the key file: the top folder, unless the project keeps its owner's files in a folder of their own, such as its folder in the home folder (`lib/home-folders.js`)
+ * @param {string} [options.command] - The command npm links to the project's key manager, which the messages name when the project runs from the folder npm installed it in (`keyCommands`)
  * @param {string[]} options.services - The services the program uses, as `apiKeys` names them
  * @param {Object<string, string>} [options.env=process.env] - The environment, for `API_KEYS_PASSWORD`, `API_KEYS_FILE_PATH` and `PROJECT_CONFIG_FILE_PATH`
  * @param {function(string): Promise<string>} [options.ask] - Answers the password prompt, in place of the terminal
@@ -377,16 +395,17 @@ function orderFor(lists, job) {
 export async function unlockProjectKeys(options) {
   const known = options.known ?? SERVICES;
   const env = options.env ?? process.env;
-  const listed = readNeededKeys(options.projectTop, known, env).map(
+  const ownFolder = options.ownFolder ?? options.projectTop;
+  const listed = readNeededKeys(options.projectTop, known, env, ownFolder).map(
     (service) => service.service,
   );
   const unlisted = options.services.filter((name) => !listed.includes(name));
   if (unlisted.length > 0) {
     throw new Error(
-      `The project's apiKeys, in ${path.join(options.projectTop, PROJECT_SHIPPED_FILE)} or ${projectConfigFileFor(options.projectTop, env)}, does not list ${unlisted.join(", ")}, which a program uses`,
+      `The project's apiKeys, in ${path.join(options.projectTop, PROJECT_SHIPPED_FILE)} or ${projectConfigFileFor(ownFolder, env)}, does not list ${unlisted.join(", ")}, which a program uses`,
     );
   }
-  const file = keyFileFor(options.projectTop, env);
+  const file = keyFileFor(ownFolder, env);
   const keys = await unlockApiKeys(
     {
       file,
@@ -394,10 +413,15 @@ export async function unlockProjectKeys(options) {
       ask: options.ask,
       say: options.say ?? ((line) => console.error(line)),
       checkOptions: options.checkOptions,
+      commands: keyCommands(options.projectTop, options.command),
     },
     options.services.map((name) => serviceNamed(name, known)),
   );
-  const lists = projectPriorities(options.projectTop, { env, known });
+  const lists = projectPriorities(options.projectTop, {
+    env,
+    known,
+    ownFolder,
+  });
   const priority = orderFor(lists, "historical").services;
   const currentPriority = orderFor(lists, "current").services;
   setApiKeyPriority(priority, "historical");

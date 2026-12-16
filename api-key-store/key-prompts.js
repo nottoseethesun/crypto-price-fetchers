@@ -45,11 +45,19 @@
  *   to do; one for want of a password to save keys with carries
  *   `passwordRefused: true` too.
  *
+ * - The messages name the commands a person types: the key manager's, and
+ *   the one that keeps the password for a terminal (`keyCommands`). A
+ *   project run from a clone of its repo gets npm's, typed in its top
+ *   folder (`TOP_FOLDER_COMMANDS`); one run from the folder npm installed
+ *   its package in, the command npm links to its key manager, typed in any
+ *   folder, and its unlock script by its full path.
+ *
  * Fit: `project-keys.js` opens a project's keys through `unlockApiKeys`,
  * and the manager (`key-manager.js`) saves them through `enterApiKey`.
  */
 
 import { timingSafeEqual } from "node:crypto";
+import path from "node:path";
 import { openSecretPrompt } from "./ask-password.js";
 import {
   checkPasswordOpensKeys,
@@ -72,6 +80,85 @@ export const UNLOCK_COMMAND = "source ./bin/unlock-api-keys.sh";
 export const MANAGE_COMMAND = "npm run api-keys";
 
 /**
+ * The commands a project's messages and help name: the one that runs its
+ * key manager, and the one that keeps the password for a terminal.
+ *
+ * @typedef {Object} KeyCommands
+ * @property {string} name - The key manager's name, which its help's usage line shows
+ * @property {function(string): string} manage - The command that runs the key manager with the arguments given, such as "set coingecko", or with none for ""
+ * @property {string} unlock - The command that keeps the password for a terminal
+ * @property {?string} where - Where both are typed: "in the project's top folder", or null for any folder
+ */
+
+/**
+ * The commands of a project run from a clone of its repo: npm's, typed in
+ * the project's top folder.
+ *
+ * @type {KeyCommands}
+ */
+export const TOP_FOLDER_COMMANDS = Object.freeze({
+  name: "manage-api-keys",
+  manage: (args) =>
+    args === "" ? MANAGE_COMMAND : `${MANAGE_COMMAND} -- ${args}`,
+  unlock: UNLOCK_COMMAND,
+  where: "in the project's top folder",
+});
+
+/**
+ * The commands a project's messages and help name. A project run from the
+ * folder npm installed its package in, and that names the command npm
+ * links to its key manager, gets that command, typed in any folder, and
+ * its unlock script, `bin/unlock-api-keys.sh`, by its full path, which a
+ * terminal in any folder can source; any other project gets
+ * `TOP_FOLDER_COMMANDS`.
+ *
+ * @param {string} projectTop - The project's top folder
+ * @param {string} [command] - The command npm links to the project's key manager, as the `bin` of its package names it; none for a project whose package gives none
+ * @returns {KeyCommands} The commands
+ */
+export function keyCommands(projectTop, command) {
+  if (command === undefined || !installedByNpm(projectTop)) {
+    return TOP_FOLDER_COMMANDS;
+  }
+  return Object.freeze({
+    name: command,
+    manage: (args) => (args === "" ? command : `${command} ${args}`),
+    unlock: `source ${shellWord(path.join(path.resolve(projectTop), "bin", "unlock-api-keys.sh"))}`,
+    where: null,
+  });
+}
+
+/**
+ * Whether a folder is a package npm installed: one in a `node_modules`
+ * folder, by itself or in the folder of a scope there, such as
+ * `node_modules/@scope/package`.
+ *
+ * @param {string} folder - The folder
+ * @returns {boolean} Whether npm installed it
+ */
+function installedByNpm(folder) {
+  const parent = path.dirname(path.resolve(folder));
+  const above = path.basename(parent).startsWith("@")
+    ? path.dirname(parent)
+    : parent;
+  return path.basename(above) === "node_modules";
+}
+
+/**
+ * A word as a shell reads it: the text itself when it holds only letters,
+ * digits and characters no shell reads apart, else the text in single
+ * quotes.
+ *
+ * @param {string} text - The text
+ * @returns {string} The word
+ */
+function shellWord(text) {
+  return /^[\w@%+=:,./-]+$/.test(text)
+    ? text
+    : `'${text.replaceAll("'", "'\\''")}'`;
+}
+
+/**
  * Where the keys are kept and how to reach the person and the services:
  * what a run, or a test, gives the prompts.
  *
@@ -81,6 +168,7 @@ export const MANAGE_COMMAND = "npm run api-keys";
  * @property {Object<string, string>} [env=process.env] - The environment, for `API_KEYS_PASSWORD`
  * @property {function(string): Promise<string>} [ask] - Prompts and answers what is typed; a prompt on the terminal unless a test gives its own
  * @property {import('./services.js').CheckOptions} [checkOptions] - What the services' checks are handed, such as a test's fetch
+ * @property {KeyCommands} [commands=TOP_FOLDER_COMMANDS] - The commands the messages name (`keyCommands`)
  */
 
 /**
@@ -105,6 +193,16 @@ export function keyRefused(message) {
  */
 function passwordRefused(message) {
   return Object.assign(keyRefused(message), { passwordRefused: true });
+}
+
+/**
+ * Text with its first letter a capital, to open a sentence.
+ *
+ * @param {string} text - The text
+ * @returns {string} The text, its first letter a capital
+ */
+function capitalized(text) {
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 }
 
 /**
@@ -213,9 +311,14 @@ async function openSavedKeys(spec, saved, password) {
       );
     } catch (error) {
       const source = password.typed ? "typed" : `in ${UNLOCK_VARIABLE}`;
+      const commands = spec.commands ?? TOP_FOLDER_COMMANDS;
+      const keepIt =
+        commands.where === null
+          ? "Keep the right one with"
+          : `${capitalized(commands.where)}, keep the right one with`;
       const whatToDo = password.typed
         ? "Run again with the password the keys were saved with."
-        : `In the project's top folder, keep the right one with: ${UNLOCK_COMMAND}`;
+        : `${keepIt}: ${commands.unlock}`;
       throw keyRefused(
         `Could not open the ${service.name} api key saved in ${spec.file} with the password ${source}: ${error.message}. ${whatToDo}`,
       );
@@ -248,9 +351,14 @@ async function checkSavedKeys(spec, saved, keys, types) {
         `${service.name} did not answer the check of its api key (${reason}), so the run uses the key unchecked.`,
       );
     } else if (verdict !== "valid") {
+      const commands = spec.commands ?? TOP_FOLDER_COMMANDS;
+      const saveOne =
+        commands.where === null
+          ? "Save a new one"
+          : `Save a new one, ${commands.where}`;
       throw keyRefused(
         `${service.name} refused the api key saved in ${spec.file}${asType(service, types[service.service])}. ` +
-          `Save a new one, in the project's top folder: ${MANAGE_COMMAND} -- set ${service.service}`,
+          `${saveOne}: ${commands.manage(`set ${service.service}`)}`,
       );
     }
   }

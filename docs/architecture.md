@@ -630,6 +630,20 @@ asks it.
 
 The password is kept nowhere on disk, and the plain keys only in memory.
 
+A project whose programs also run from the folder npm installs its
+package in, which npm empties and fills again at each update, keeps the
+owner's `config.json` and `api-keys.json` in a folder of their own, its
+folder in the user's home ([Settings Files](#settings-files)), which it
+gives the key store as `ownFolder`; its top folder keeps
+`config-example.json`. It also names the command its package links to its
+key manager. Run from the folder npm installed, the manager's help and
+the messages of both the manager and `unlockProjectKeys` name that command,
+typed in any folder, and the project's `bin/unlock-api-keys.sh` by its
+full path; run from a clone, `npm run api-keys` and
+`source ./bin/unlock-api-keys.sh`, typed in the project's top folder
+(`keyCommands`, `key-prompts.js`). A project that names neither keeps
+its files in its top folder, as above.
+
 ---
 
 ## The Summ CSV Writer
@@ -746,7 +760,12 @@ setting the tool's schema names, but one the tool names optional, as the
 key store names `priceServices`, and every field of each group of
 settings the tool names; a comment, a key whose name starts with `_`,
 is no setting and is not required. The owner's `config.json`, which git
-ignores, may be missing, and may give only some settings. The owner's
+ignores, may be missing, and may give only some settings. A tool that runs
+from the folder npm installs its package in, which npm empties at each
+update, reads the user's `config.json` from the tool's folder in the
+user's home, which every update keeps: the folder of the project's name
+in the one `XDG_CONFIG_HOME` names, or in `~/.config`, as the XDG Base
+Directory Specification sets out (`settingsFolder`, `lib/home-folders.js`). The owner's
 are laid over the shipped: a setting given replaces the shipped one
 whole, save in a group, where each field given replaces the same field
 and the group's other fields stay. `readShippedSettings` and
@@ -757,7 +776,7 @@ The settings files of this repo, and the schemas they are held to:
 
 | File | Schema | Read by |
 | --- | --- | --- |
-| A project's top `config-example.json` and `config.json`, their `apiKeys` and `priceServices` | `shippedKeysSchema` and `ownKeysSchema` in `api-key-store/project-keys.js`: `apiKeys`, a list of services the key store knows, each once, which the example must hold; `priceServices`, which the example may hold, a list for each job, current and historical values, of the price services that can do it (`price-services.js`), each once, which `config.json` may replace job by job only when the example holds it; the example's other keys are the project's, which its own schemas hold, and `config.json` may hold `apiKeys` and those keys and no other, so a misspelled key is refused. `PROJECT_CONFIG_FILE_PATH` names a file to read in place of `config.json`, as the tests name one no test writes | The key store, for any project |
+| A project's top `config-example.json` and `config.json`, their `apiKeys` and `priceServices` | `shippedKeysSchema` and `ownKeysSchema` in `api-key-store/project-keys.js`: `apiKeys`, a list of services the key store knows, each once, which the example must hold; `priceServices`, which the example may hold, a list for each job, current and historical values, of the price services that can do it (`price-services.js`), each once, which `config.json` may replace job by job only when the example holds it; the example's other keys are the project's, which its own schemas hold, and `config.json` may hold `apiKeys` and those keys and no other, so a misspelled key is refused. `config.json` is in the project's top folder, or in the folder it names for its owner's files (`ownFolder`); `PROJECT_CONFIG_FILE_PATH` names a file to read in place of `config.json`, as the tests name one no test writes | The key store, for any project |
 | `apps-script-runner/config-example.json`, the runner's shipped defaults | `SETTINGS_SCHEMA` in `apps-script-runner/runner-defaults.js`: `requestTimeoutMs`, the time limit on a script's request unless the caller gives another; `cacheSecondsWhenNoneGiven`, how long Apps Script's cache keeps a value a script puts in it without a time of its own; and the comment beside that value, `_cacheSecondsWhenNoneGiven_comment` | The runner, as a script opens and as its services are built (`readRunnerDefaults`) |
 | `api-keys.json`, the key file | `KEY_FILE_SCHEMA` in `api-key-store/key-file.js`: each key's entry an object; for each service whose keys come in types, CoinGecko's, the type of its key, `"demo"` or `"paid"`, with the key and only with it; the order of priority, `priority`, a list of services' names, each once, or such a list for each job; and no other entry. It is checked as the file is read and before it is written | The key store, for any project |
 | A Node version's `config-example.json`, its shipped defaults, and its `config.json`, in its tool's folder: `crypto-price-fetchers/`, `fetch-from-any-exchange/` | `CONFIG_SCHEMAS` in the Node version (`bin/end-user/crypto-price-fetchers.js`, `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`), which it passes to the runner and the build as `configSchemas`: for each config object it names, every field the script reads each time it is called, of its kind of value. An api key, a key's type or the order of priority, which the key store sets, and a field the script reads as it loads, which a value laid after the load does not reach, are refused. The runner's `configSchemaProblems` (`apps-script-runner/config-schema-check.js`) holds each schema to its script: it loads the script with each config object watched, and names a field a schema names that the script reads as it loads, that the key store sets or that the object lacks, a field read only when called that no schema names, and a value of the script's own that its schema refuses; `test/config-schemas.test.js` runs it on each Node version | The runner, before the script opens (`apps-script-runner/config-file.js`), and the build step, before its first question |
