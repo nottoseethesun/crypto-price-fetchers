@@ -1,6 +1,6 @@
 {
   "name": "crypto-price-fetchers",
-  "version": "2.2.2",
+  "version": "2.3.0",
   "description": "Scripts that fetch crypto token prices in USD: the price now, and the price at a past time (historical prices), down to the minute. Supports NodeJS and Google Sheets.",
   "type": "module",
   "workspaces": [
