@@ -1,15 +1,18 @@
 /**
  * The system test of the package, on a fresh Ubuntu in a container of
  * LXD: the gate passes in a copy of the repo; the package npm packs
- * installs as the commands of the computer, whose runners of zizmor and
- * actionlint check a workflow from their pinned releases, and which write
- * nothing in their own folder; and it installs as a dependency of another
- * project, every package from npm's registry, with no install script
- * waiting on its review, and its exports import there. In a second fresh
- * container, the version npm's registry gives as `latest` installs by
- * `npm install crypto-price-fetchers` in a new project, as a project that
- * takes it would install it, and works there. npm is the major version CI
- * installs.
+ * installs as the commands of the computer, each of which answers
+ * `--help`, whose runners of zizmor and actionlint check a workflow from
+ * their pinned releases, whose programs of `bin/end-user/` run in a folder
+ * of the user's own, the key manager's messages naming the unlock script
+ * the package installed, and which write nothing in their own folder; and
+ * it installs as a dependency of another project, every package from
+ * npm's registry, with no install script waiting on its review, and its
+ * exports import there. In a second fresh container, the version npm's
+ * registry gives as `latest` installs by `npm install
+ * crypto-price-fetchers` in a new project, as a project that takes it
+ * would install it, and works there, each of its commands answering
+ * `--help`. npm is the major version CI installs.
  * @module test/lxd-package.test
  *
  * The steps are those of lib/lxd-system-test.js. LXD runs on Linux alone,
@@ -41,6 +44,7 @@ import {
   notFromTheRegistry,
   npmMajorOf,
   remove,
+  run,
   writingFile,
 } from "../lib/lxd-system-test.js";
 
@@ -77,6 +81,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: echo checked
+`;
+
+/** A file crypto-price-filler wrote, of three rows, the second given no price, which backfill fills. */
+const CSV_WITH_A_GAP = `"date (UTC)","amount","$usd price","$usd amount","grand total ($usd)"
+"2024-01-01 12:00:00","10","100","1000","1000"
+"2024-01-02 12:00:00","20","Error","","1000"
+"2024-01-03 12:00:00","15","200","3000","4000"
 `;
 
 /**
@@ -170,30 +181,75 @@ describe(
     );
 
     it(
-      "installs from the archive npm packs as the commands of the computer, whose runners of zizmor and actionlint check a workflow, and which write nothing in their own folder",
+      "installs from the archive npm packs as the commands of the computer, each answering --help, whose runners of zizmor and actionlint check a workflow, whose programs of bin/end-user/ run in a folder of the user's own, the key manager's messages naming the unlock script the package installed, and which write nothing in their own folder",
       { timeout: INSTALL_LIMIT_MS },
       async () => {
         const limitMs = INSTALL_LIMIT_MS;
         const user = (command, cwd) =>
           asTheUser(container, command, { cwd, limitMs });
+        const failing = (command, cwd) =>
+          run("lxc", asUser(container, command, cwd), { limitMs });
         await user(["npm", "install", "--global", guestArchive()]);
         const installed = `${HOME}/.npm-global/lib/node_modules/crypto-price-fetchers`;
         const listing = ["find", installed, "-printf", "%P %s %T@\\n"];
         const before = await user(listing);
-        for (const bin of [
-          "summ-csv",
-          "github-project-deps",
-          "run-actionlint",
-          "run-zizmor",
-        ]) {
-          assert.match(await user([bin, "--help"]), /^Usage: /, bin);
+        const { bin } = JSON.parse(
+          fs.readFileSync(path.join(repoTop(), "package.json"), "utf8"),
+        );
+        for (const command of Object.keys(bin)) {
+          assert.match(await user([command, "--help"]), /^Usage: /, command);
         }
+        assert.match(
+          await user(["crypto-price-fetchers-api-keys", "--help"]),
+          /^Usage: crypto-price-fetchers-api-keys /,
+        );
         await user(
           ["run-zizmor", "--min-severity", "high", "."],
           GUEST_WORKFLOWS,
         );
         const workflow = ".github/workflows/check.yml";
         await user(["run-actionlint", workflow], GUEST_WORKFLOWS);
+        const work = `${HOME}/work`;
+        await user(["mkdir", "-p", work]);
+        assert.equal(
+          await user(
+            ["crypto-price-fetchers", "sea-creature-size", "0.0005"],
+            work,
+          ),
+          "🐬 Dabbing Dolphin\n",
+        );
+        await user(writingFile(`${work}/filled.csv`, CSV_WITH_A_GAP));
+        await user(
+          [
+            "crypto-price-backfill",
+            "--input=filled.csv",
+            "--output=backfilled.csv",
+            "--backfill-highest",
+          ],
+          work,
+        );
+        assert.doesNotMatch(
+          await user(["cat", "backfilled.csv"], work),
+          /Error/,
+        );
+        const zone = ["btc", "2026-01-15 14:30:00", "--tz", "XYZ"];
+        const refused = await failing(
+          ["getPriceOfAnyCryptoAtAnyTime", ...zone],
+          work,
+        );
+        assert.equal(refused.status, 1, refused.output);
+        assert.match(refused.output, /Unknown time zone "XYZ"/);
+        const unset = await failing(
+          ["crypto-price-fetchers-api-keys", "check-password"],
+          work,
+        );
+        assert.equal(unset.status, 1, unset.output);
+        assert.ok(
+          unset.output.includes(
+            `source ${installed}/bin/unlock-api-keys.sh asks for the password`,
+          ),
+          unset.output,
+        );
         assert.equal(await user(listing), before);
       },
     );
@@ -260,7 +316,7 @@ describe(
     after(() => remove(container), { timeout: REMOVE_LIMIT_MS });
 
     it(
-      "installs the registry's latest version, every package from npm's registry and none with an install script waiting on its review; its exports import, and its runners of zizmor and actionlint check a workflow",
+      "installs the registry's latest version, every package from npm's registry and none with an install script waiting on its review; its exports import, each of its commands answers --help, and its runners of zizmor and actionlint check a workflow",
       { timeout: INSTALL_LIMIT_MS },
       async () => {
         const project = `${HOME}/project`;
@@ -277,8 +333,8 @@ describe(
           "version",
         ]);
         const manifest = "node_modules/crypto-price-fetchers/package.json";
-        const installed = JSON.parse(await user(["cat", manifest])).version;
-        assert.equal(installed, latest.trim());
+        const { version, bin } = JSON.parse(await user(["cat", manifest]));
+        assert.equal(version, latest.trim());
         const lock = JSON.parse(await user(["cat", "package-lock.json"]));
         assert.deepEqual(notFromTheRegistry(lock), []);
         assert.match(
@@ -293,6 +349,10 @@ describe(
         const imported = ["node", "--input-type=module", "--eval", imports];
         assert.equal(await user(imported), "seen function\n");
         const bins = `${project}/node_modules/.bin`;
+        for (const command of Object.keys(bin)) {
+          const help = await user([`${bins}/${command}`, "--help"]);
+          assert.match(help, /^Usage: /, command);
+        }
         await user(
           [`${bins}/run-zizmor`, "--min-severity", "high", "."],
           GUEST_WORKFLOWS,

@@ -1,5 +1,7 @@
+#!/usr/bin/env node
 /**
- * crypto-price-filler's backfill: `node bin/end-user/backfill.js`.
+ * crypto-price-filler's backfill: `node bin/end-user/backfill.js`, or the
+ * command `crypto-price-backfill` the package on npm gives.
  * @module bin/end-user/backfill
  *
  * What: fills the prices crypto-price-filler marked `Error` in a CSV file

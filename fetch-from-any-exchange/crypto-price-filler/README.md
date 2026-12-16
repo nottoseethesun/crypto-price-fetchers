@@ -9,7 +9,7 @@ This tool, which runs on Node, fills in a token's prices in a CSV file
 the repo's [glossary](../../docs/glossary.md)). It reads a CSV
 whose rows each hold a timestamp, finds the token's USD price at each
 time, down to the minute, and writes the file again with each row's
-price, as shipped, as `output.csv` in this folder's `output/csv/`.
+price, at the path its `--output` names.
 
 It prices two kinds of token, each where it trades:
 
@@ -146,7 +146,7 @@ See [The api keys](../../README.md#3-the-api-keys) in the repo's README.
 ## Run
 
 ```bash
-node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv
+node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv --output=fetch-from-any-exchange/crypto-price-filler/output/csv/output.csv
 ```
 
 Run from the repo's top folder, this prices each row of `mining.csv`, in
@@ -173,11 +173,9 @@ node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exch
 
 The tool reads its own files, `supported-tokens.json` and
 `config-example.json`, from this folder, and your `config.json` from the
-folder of your own files. With no
-`--output`, it writes the file its settings' `OUTPUT_FILE` names, a path
-read from this folder, `output/csv/output.csv` as shipped, so it runs from
-any folder; the paths `--input` and `--output` name are taken from the
-folder it runs in. With no `--mode` or `--tz`, it takes the settings'
+folder of your own files, so it runs from any folder; the paths
+`--input` and `--output` name, both required, are taken from the folder
+it runs in. With no `--mode` or `--tz`, it takes the settings'
 `PRICE_TARGET` and `TIME_ZONE`. `npm start -- <options>`, in this folder,
 runs the same command line.
 
@@ -191,7 +189,7 @@ a zone that list spells by an older one, such as `Asia/Kolkata` for
 Central time, with each step logged:
 
 ```bash
-node bin/end-user/crypto-price-filler.js --token=xtm --input=fetch-from-any-exchange/crypto-price-filler/input/input.csv --mode=high --tz=America/Chicago --verbose
+node bin/end-user/crypto-price-filler.js --token=xtm --input=fetch-from-any-exchange/crypto-price-filler/input/input.csv --output=fetch-from-any-exchange/crypto-price-filler/output/csv/prices.csv --mode=high --tz=America/Chicago --verbose
 ```
 
 With no CoinPaprika key saved, it first asks whether to go on without
@@ -202,7 +200,7 @@ fills it with the higher of the prices of the nearest priced rows before
 and after it, and `--backfill-lowest` with the lower:
 
 ```bash
-node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv --backfill-highest
+node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv --output=fetch-from-any-exchange/crypto-price-filler/output/csv/output.csv --backfill-highest
 ```
 
 ### Usage of summ-price-filler.js

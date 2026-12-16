@@ -163,7 +163,7 @@ Manual lists each message.
 ### crypto-price-filler.js
 
 ```bash
-node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv
+node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv --output=fetch-from-any-exchange/crypto-price-filler/output/csv/output.csv
 ```
 
 This writes Gridcoin's close at each row's time, read in UTC, to
@@ -187,7 +187,7 @@ priced, the higher of the prices of the nearest priced rows before and
 after it:
 
 ```bash
-node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv --backfill-highest
+node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv --output=fetch-from-any-exchange/crypto-price-filler/output/csv/output.csv --backfill-highest
 ```
 
 [Its README](crypto-price-filler/README.md) covers its settings and the

@@ -45,8 +45,12 @@
 
 import fs from "fs";
 import { Command, CommanderError } from "commander";
-import { getApiKey, unlockProjectKeys } from "../../../api-key-store/index.js";
-import { ownFolder } from "../../../lib/own-folder.js";
+import {
+  getApiKey,
+  keyCommands,
+  unlockProjectKeys,
+} from "../../../api-key-store/index.js";
+import { KEY_MANAGER_COMMAND, ownFolder } from "../../../lib/own-folder.js";
 import { fileToReadArgument } from "../../../lib/file-to-read.js";
 import { fileToWriteArgument } from "../../../lib/file-to-write.js";
 import { messageOf } from "../../../lib/message-of.js";
@@ -65,8 +69,16 @@ import { readSummFile } from "./summ-file.js";
 /** The services whose keys the run opens, as crypto-price-filler opens them. */
 const KEY_SERVICES = Object.freeze(["coingecko", "coinpaprika", "moralis"]);
 
-/** The end of the help: what a run does, its settings, keys, examples and exit codes. */
-const HELP_AFTER = `
+/**
+ * The end of the help: what a run does, its settings, keys, examples and
+ * exit codes, naming the commands that save the keys and keep their
+ * password: a clone's, or an installed package's (`keyCommands`).
+ *
+ * @returns {string} The text
+ */
+function helpAfter() {
+  const keys = keyCommands(PROJECT_TOP, KEY_MANAGER_COMMAND);
+  return `
 The input is a csv file for Summ's import: Summ's header, as the owner's
 template writes it, then a row for each token moved. Each row whose Type
 the settings' pricedTypes name, and whose Reference Price Per Unit is
@@ -100,8 +112,8 @@ Settings:
 
 Api keys:
   As crypto-price-filler, the run sends a Moralis key, a CoinGecko key and
-  a CoinPaprika key, each one saved (npm run api-keys), opened with the
-  password in API_KEYS_PASSWORD, which source ./bin/unlock-api-keys.sh
+  a CoinPaprika key, each one saved (${keys.manage("")}), opened with the
+  password in API_KEYS_PASSWORD, which ${keys.unlock}
   keeps for a terminal, or else one it asks for on stderr. With a paid
   plan's CoinGecko key, a token's pools and candles are asked through
   CoinGecko's Pro api, with the key; with a Demo key or none, through
@@ -109,6 +121,9 @@ Api keys:
 
 The examples keep the input in crypto-price-filler's input/ folder and
 write in its output/csv/ folder, where git keeps nothing but the folder.
+Installed from npm, the command is summ-price-filler, typed in any folder
+in place of npm run summ-price-filler --, and each path is read from that
+folder.
 
 Examples:
   Price a file's rows, writing a new file:
@@ -127,6 +142,7 @@ Exit codes:
      was not to go on without CoinPaprika's prices, the file could not be
      written, or the program reading the output stopped reading first
 `;
+}
 
 /**
  * Builds the command line, which writes its help and its errors to the
@@ -163,7 +179,7 @@ export function summPriceFillerCommand(io) {
     )
     .option("--verbose", "print each step, and each source's answer")
     .allowExcessArguments(false)
-    .addHelpText("after", HELP_AFTER)
+    .addHelpText("after", helpAfter())
     .exitOverride()
     .configureOutput({
       writeOut: (text) => io.stdout.write(text),
@@ -258,6 +274,7 @@ async function openKeys(run, io) {
   await unlockProjectKeys({
     projectTop: PROJECT_TOP,
     ownFolder: ownFolder(),
+    command: KEY_MANAGER_COMMAND,
     services: KEY_SERVICES,
   });
   const coinpaprikaId =

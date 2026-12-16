@@ -3,9 +3,9 @@
  * naming the tokens it supports; it runs as a program of its own.
  * @module tests/token-validation.test
  *
- * A run that takes its token is given an `--output` in a temp folder of
- * the tests' own, removed afterwards, so it never checks a new file in
- * the tool's `output/` folder, where the shipped `OUTPUT_FILE` lies.
+ * A run that takes its token is given the `--output` the tool requires,
+ * in a temp folder of the tests' own, removed afterwards, so it never
+ * checks a new file in the tool's `output/` folder.
  */
 
 import { afterAll, beforeAll, describe, it, expect } from "vitest";

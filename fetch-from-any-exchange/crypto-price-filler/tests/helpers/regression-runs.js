@@ -17,7 +17,7 @@
  * runs start
  * the command line, `bin/end-user/crypto-price-filler.js`, in a child process with
  * the stand-in MEXC of `stand-in-fetch-preload.js`, from a folder of the
- * test's own or one deeper than the tool's own, start backfill's
+ * test's own, start backfill's
  * command line in one with a settings file of the test's own, start a
  * program in one that asks the runner to open scripts it refuses, or
  * change the computer's time zone for one call. A run of the command line
@@ -413,35 +413,6 @@ export function runIndexIn(
       timeout: 30000,
     },
   );
-}
-
-/**
- * Runs the command line as `runIndexIn` runs it, on a CSV of one row,
- * from a folder that lies deeper than the tool's own, in a temp folder
- * removed afterwards, with a settings file of the test's own. A path a
- * setting names from the tool's folder, if read from the folder the tool
- * runs in instead, climbs no higher than the temp folder, so it names a
- * folder that does not exist.
- *
- * @param {string} settings - The text the tool reads as its settings file, `FILLER_CONFIG`
- * @returns {import('node:child_process').SpawnSyncReturns<string>} How it ended
- */
-export function runIndexFromDeeperFolder(settings) {
-  const base = fs.mkdtempSync(path.join(os.tmpdir(), "filler-elsewhere-"));
-  try {
-    const levels = FILLER_DIR.split(path.sep).filter(Boolean).length;
-    const elsewhere = path.join(base, ...Array(levels).fill("deeper"));
-    fs.mkdirSync(elsewhere, { recursive: true });
-    fs.writeFileSync(
-      path.join(elsewhere, "in.csv"),
-      "date (UTC),amount\n2025-06-15 12:30:00,10\n",
-    );
-    return runIndexIn(elsewhere, ["--token", "xtm", "--input", "in.csv"], {
-      [FILLER_CONFIG]: settings,
-    });
-  } finally {
-    fs.rmSync(base, { recursive: true, force: true });
-  }
 }
 
 /** A CSV of three rows, the second with no price, for backfill to fill. */
