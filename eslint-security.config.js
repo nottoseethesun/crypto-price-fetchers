@@ -18,8 +18,8 @@
  *
  * It passes over `dist/`, as the main lint does: the build step writes
  * the file to paste there when there is no clipboard, and that file holds
- * the api keys and compiled code: this repo's address checks, with ethers
- * and `@solana/addresses`, and, when asked for, DEX Screener's, with zod
+ * the api keys and compiled code: this repo's address checks, with the
+ * modules of ethers 5 and `@solana/addresses`, and, when asked for, DEX Screener's, with zod
  * and lodash.
  */
 

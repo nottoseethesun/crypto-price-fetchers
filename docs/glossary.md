@@ -114,9 +114,10 @@ Each is an outside party's npm package.
   program parses.
 - **Ajv**, of the ajv-validator project: checks JSON against a JSON
   Schema ([Terms](#terms)).
-- **ethers**, of the ethers project: a library for EVM chains. Here it
-  checks an EVM address and an EVM transaction hash, and writes an
-  address in EIP-55's case ([Terms](#terms)). **@solana/addresses** and
+- **ethers**, of the ethers project: a library for EVM chains. Here the
+  modules of its version 5, **@ethersproject/address** and
+  **@ethersproject/bytes**, check an EVM address and an EVM transaction
+  hash, and write an address in EIP-55's case ([Terms](#terms)). **@solana/addresses** and
   **@solana/keys**, of the Solana Kit project: libraries for SVM chains.
   Here they check an SVM address and an SVM transaction signature.
 - **esbuild**: compiles TypeScript and JavaScript into one file. **zod**:

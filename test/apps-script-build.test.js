@@ -248,11 +248,12 @@ describe("npm run build apps-script, on a desktop with a clipboard tool", () => 
     );
   });
 
-  it("lists the packages the address checks' part ships, ethers and @solana/addresses, as dependencies, which the gate's npm audit checks", () => {
+  it("lists the packages the address checks' part ships, the modules of ethers 5 and Solana Kit's, as dependencies, which the gate's npm audit checks", () => {
     const { dependencies } = JSON.parse(
       fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"),
     );
-    for (const name of ["ethers", "@solana/addresses"]) {
+    const ethers5 = ["@ethersproject/address", "@ethersproject/bytes"];
+    for (const name of [...ethers5, "@solana/addresses", "@solana/keys"]) {
       assert.equal(typeof dependencies[name], "string", name);
     }
   });

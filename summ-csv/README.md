@@ -82,8 +82,8 @@ owner's rules for his files. A row breaks a rule when:
    chain, such as Solana or X1, takes base58 text that decodes to 64 bytes
    for a hash, a transaction signature, and to 32 bytes for an address.
    Each check is a library's
-   (`lib/address-styles.js`): ethers', for EVM, and those of
-   `@solana/addresses` and `@solana/keys`, for SVM.
+   (`lib/address-styles.js`): those of the modules of ethers 5, for EVM,
+   and those of `@solana/addresses` and `@solana/keys`, for SVM.
 10. On a blockchain, its token has no Contract Address, or the chain's own
     coin, PLS on PulseChain, which has no contract, has one.
 11. Its reference price is not a number or plain decimal above zero, it

@@ -109,6 +109,18 @@ describe("eip55 and isEip55Address", () => {
     assert.equal(eip55(`0x2B${HEX.slice(4)}`), HEX);
   });
 
+  it("refuses, with an error, what is not 0x and 40 hex digits: another length, other digits, no text, and an ICAP address", () => {
+    for (const text of [
+      HEX.slice(0, 41),
+      `${HEX}00`,
+      "0x12",
+      "",
+      `0xZZ${HEX.slice(4)}`,
+      "XE65GB6LDNXYOFTX0NSV3FUWKOWIXAMJK36",
+    ])
+      assert.throws(() => eip55(text), Error, text);
+  });
+
   it("take only an address already in EIP-55's case", () => {
     assert.equal(isEip55Address(HEX), true);
     assert.equal(isEip55Address(HEX.toLowerCase()), false);

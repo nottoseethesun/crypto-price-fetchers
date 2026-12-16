@@ -86,11 +86,12 @@
     "url": "git+https://github.com/nottoseethesun/crypto-price-fetchers.git"
   },
   "dependencies": {
+    "@ethersproject/address": "^5.8.0",
+    "@ethersproject/bytes": "^5.8.0",
     "@solana/addresses": "^8.6.0",
     "@solana/keys": "^8.6.0",
     "ajv": "^8.20.0",
     "commander": "^12.1.0",
-    "ethers": "^6.17.0",
     "lodash": "^4.18.1",
     "zod": "^4.6.7"
   },
@@ -117,10 +118,5 @@
   "allowScripts": {
     "esbuild": true,
     "fsevents": false
-  },
-  "overrides": {
-    "ethers": {
-      "ws": "^8.23.0"
-    }
   }
 }
