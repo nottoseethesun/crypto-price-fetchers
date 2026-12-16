@@ -39,7 +39,6 @@ import {
 import {
   EXCHANGE_CONFIG,
   FILLER_CONFIG,
-  FILLER_DIR,
   KEY_RUN_TIMEOUT_MS,
   SUMM_TEMPLATE,
 } from "./helpers/regression-runs.js";
@@ -248,7 +247,11 @@ describe("the Summ price filler's command line", () => {
             ...process.env,
             NODE_ENV: "test",
             ...standInSettings({
-              [path.join(FILLER_DIR, "summ-price-filler", "config.json")]: "{}",
+              [path.join(
+                path.dirname(FILLER_CONFIG),
+                "summ-price-filler",
+                "config.json",
+              )]: "{}",
               [FILLER_CONFIG]: "{}",
               [EXCHANGE_CONFIG]: "{}",
             }),

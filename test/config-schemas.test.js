@@ -36,6 +36,7 @@ import {
 } from "../apps-script-runner/config-file.js";
 import { configSchemaProblems } from "../apps-script-runner/config-schema-check.js";
 import { loadAppsScript } from "../apps-script-runner/load-apps-script.js";
+import { ownFolder } from "../lib/own-folder.js";
 import { KINDS } from "../lib/settings-schema.js";
 import { makeTempFolder, removeTempFolders } from "./helpers/temp-folders.js";
 
@@ -202,10 +203,10 @@ for (const spec of APPS_SCRIPTS) {
     );
   });
 
-  it(`${spec.name}'s shipped defaults, the config-example.json beside the config.json its Node version reads, set each field its schemas name to the value written in the script`, () => {
+  it(`${spec.name}'s shipped defaults, the config-example.json at the path its Node version's config.json has in the folder of the user's own files, set each field its schemas name to the value written in the script`, () => {
     assert.equal(
-      spec.shippedConfigFile,
-      path.join(path.dirname(spec.defaultConfigFile), "config-example.json"),
+      path.relative(REPO_TOP, path.dirname(spec.shippedConfigFile)),
+      path.relative(ownFolder(), path.dirname(spec.defaultConfigFile)),
     );
     const values = readShippedConfig(
       spec.shippedConfigFile,

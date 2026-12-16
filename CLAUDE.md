@@ -79,7 +79,8 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
 - **Never show any character of an api key once it is entered**: not in a
   reply, a log line, an error message, a test's output, or a listing.
 - No api key is committed: the keys live in `api-keys.json`, encrypted,
-  which git ignores ([The Key Store](docs/architecture.md#the-key-store)).
+  in the folder of the user's own files, outside the repo's folders
+  ([The Key Store](docs/architecture.md#the-key-store)).
 - A test names a key file of its own, never the owner's, and never passes
   on the terminal's `API_KEYS_PASSWORD`, the variable that holds the key
   store's password ([unlock-api-keys.sh](docs/engineering.md#unlock-api-keyssh),
@@ -110,8 +111,18 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
   problem is listed at once
   ([Settings Files](docs/architecture.md#settings-files)).
 - A key is added to a schema only with the owner's go-ahead.
-- Each kind of `config.json` ships with a `config-example.json` beside
-  it, which git keeps. No `config.json` is committed (the owner's rule).
+- A user's settings and keys, each `config.json` and `api-keys.json`, are
+  in the folder of the user's own files, `crypto-price-fetchers/` in
+  `~/.config`, or in the folder `XDG_CONFIG_HOME` names by its full path,
+  for a clone and an installed package alike, never in the repo's or the
+  package's folders (the owner's rule of 2026-12-16); `lib/own-folder.js`
+  names the folder, and each file there has the path its example has in
+  the repo ([Settings Files](docs/architecture.md#settings-files)).
+- Code that serves only a one-time migration, such as the move of a
+  clone's files of the user's, is in `util/migration/`, never in `lib/`,
+  whose code lasts ([Files Left in a Clone](docs/architecture.md#files-left-in-a-clone)).
+- Each kind of `config.json` ships with a `config-example.json`, which git
+  keeps. No `config.json` is committed (the owner's rule).
 - No setting's default is written in a tool's code, a command line's
   option among them (the owner's rule): a tool reads its shipped defaults
   from its `config-example.json`, which must hold every setting it reads,

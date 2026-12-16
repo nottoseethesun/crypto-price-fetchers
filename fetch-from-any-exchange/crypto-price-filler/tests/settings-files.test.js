@@ -70,9 +70,9 @@ describe("config.js's settings", () => {
     });
     expect(() => loadConfig({ ownFile })).toThrow(
       [
-        "crypto-price-filler/config.json → BACKFILL_HIGEST is not a setting this tool reads",
-        "crypto-price-filler/config.json → GECKOTERMINAL_TOP_POOLS_CONSIDERED must be a whole number above 0; it is 0",
-        'crypto-price-filler/config.json → BACKFILL_LOWEST must be true or false; it is "no"',
+        `${ownFile} → BACKFILL_HIGEST is not a setting this tool reads`,
+        `${ownFile} → GECKOTERMINAL_TOP_POOLS_CONSIDERED must be a whole number above 0; it is 0`,
+        `${ownFile} → BACKFILL_LOWEST must be true or false; it is "no"`,
       ].join("\n"),
     );
   });
@@ -91,7 +91,7 @@ describe("config.js's settings", () => {
         GECKOTERMINAL_NEAREST_CANDLES_MAX_MINUTES: value,
       });
       expect(() => loadConfig({ ownFile })).toThrow(
-        `crypto-price-filler/config.json → GECKOTERMINAL_NEAREST_CANDLES_MAX_MINUTES must be a whole number above 0; it is ${shown}`,
+        `${ownFile} → GECKOTERMINAL_NEAREST_CANDLES_MAX_MINUTES must be a whole number above 0; it is ${shown}`,
       );
     }
   });
@@ -120,14 +120,14 @@ describe("config.js's settings", () => {
     });
     expect(() => loadConfig({ ownFile })).toThrow(
       [
-        "crypto-price-filler/config.json → INPUT_COLUMNS.AMOUNTS is missing",
-        "crypto-price-filler/config.json → INPUT_COLUMNS.PRICES is not a setting this tool reads",
-        'crypto-price-filler/config.json → INPUT_COLUMNS.DATES.NAME_HOLDS must be text that is not empty; it is ""',
+        `${ownFile} → INPUT_COLUMNS.AMOUNTS is missing`,
+        `${ownFile} → INPUT_COLUMNS.PRICES is not a setting this tool reads`,
+        `${ownFile} → INPUT_COLUMNS.DATES.NAME_HOLDS must be text that is not empty; it is ""`,
       ].join("\n"),
     );
     const notAnObject = writeFile("config.json", { INPUT_COLUMNS: "date" });
     expect(() => loadConfig({ ownFile: notAnObject })).toThrow(
-      'crypto-price-filler/config.json → INPUT_COLUMNS must be an object with DATES and AMOUNTS, the columns the file given to the tool needs; it is "date"',
+      `${notAnObject} → INPUT_COLUMNS must be an object with DATES and AMOUNTS, the columns the file given to the tool needs; it is "date"`,
     );
   });
 
@@ -137,10 +137,10 @@ describe("config.js's settings", () => {
       TIME_ZONE: "CDT",
     });
     expect(() => loadConfig({ ownFile })).toThrow(
-      'crypto-price-filler/config.json → PRICE_TARGET must be one of high, low, close; it is "open"',
+      `${ownFile} → PRICE_TARGET must be one of high, low, close; it is "open"`,
     );
     expect(() => loadConfig({ ownFile })).toThrow(
-      'crypto-price-filler/config.json → TIME_ZONE must be a time zone named in full, such as America/Chicago, or UTC; it is "CDT"',
+      `${ownFile} → TIME_ZONE must be a time zone named in full, such as America/Chicago, or UTC; it is "CDT"`,
     );
   });
 

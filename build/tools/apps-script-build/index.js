@@ -371,6 +371,7 @@ async function buildText(run) {
     : null;
   const keys = await unlockProjectKeys({
     projectTop: run.projectTop,
+    ownFolder: run.ownFolder,
     services: [...new Set(run.scripts.flatMap((spec) => spec.services))],
     env: run.env,
     ask: run.askSecret,
@@ -546,7 +547,8 @@ async function buildAppsScript(run, toFile) {
  *
  * @param {string[]} argv - The arguments, shaped as `process.argv`
  * @param {Object} project - The project
- * @param {string} project.projectTop - Its top folder, which holds `config.json` and the key file
+ * @param {string} project.projectTop - Its top folder, which holds the key store's shipped settings, and, unless `ownFolder` names another folder, `config.json` and the key file
+ * @param {string} [project.ownFolder=project.projectTop] - The folder of the owner's `config.json` and the key file, as the key store takes it (`unlockProjectKeys`)
  * @param {BuildSpec[]} [project.scripts=APPS_SCRIPTS] - The Sheets scripts it joins after the menu
  * @param {Object} [deps] - What a test replaces
  * @param {Object<string, string>} [deps.env=process.env] - The environment: `API_KEYS_PASSWORD`, `API_KEYS_FILE_PATH`, `PATH` and the desktop session's display
@@ -573,6 +575,7 @@ export async function runBuild(argv, project, deps = {}) {
   const env = deps.env ?? process.env;
   const run = {
     projectTop: project.projectTop,
+    ownFolder: project.ownFolder ?? project.projectTop,
     scripts: project.scripts ?? APPS_SCRIPTS,
     env,
     computer: {

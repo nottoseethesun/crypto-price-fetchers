@@ -98,7 +98,7 @@ documentation, see the file header in
 and
 [`crypto-price-filler/README.md`](./crypto-price-filler/README.md).
 It sends the CoinGecko, CoinPaprika and Moralis keys saved, encrypted, in
-the repo's key file: see [The api keys](../README.md#3-the-api-keys) in
+your key file: see [The api keys](../README.md#3-the-api-keys) in
 the repo's README.
 
 ---
@@ -108,12 +108,13 @@ the repo's README.
 The repo's `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js` runs
 `src/getPriceOfAnyCryptoAtAnyTime.gs`, in this folder, itself,
 unchanged, under Node, so it answers as `=getCryptoPrice()` does, from a Node program or the
-command line, run from the repo's top folder ([Run](#run)). It sends the CoinGecko and CoinPaprika keys saved, encrypted, in the
-repo's key file ([The api keys](../README.md#3-the-api-keys)), opened with
+command line, run from the repo's top folder ([Run](#run)). It sends the CoinGecko and CoinPaprika keys saved, encrypted, in your
+key file ([The api keys](../README.md#3-the-api-keys)), opened with
 its password, from `API_KEYS_PASSWORD` or asked for. Its settings are
 fields of the script's `CONFIG`. Their shipped defaults are in
-`config-example.json`, in this folder, which git keeps. `config.json`,
-beside it, which git ignores, may set any of them in place of its default;
+`config-example.json`, in this folder, which git keeps. Your `config.json`,
+at `fetch-from-any-exchange/` in the folder of your own files
+([Configure](../README.md#configure)), may set any of them in place of its default;
 without it, the Node version runs on the shipped defaults. The rest is in the
 [repo's README](../README.md#node-versions-of-the-sheets-scripts), and the
 file header in

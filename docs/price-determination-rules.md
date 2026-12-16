@@ -250,7 +250,8 @@ project, and so share one lock: a price-now call waits behind a
 `getCryptoPrice` call, which holds the lock for as long as it asks its
 sources, up to most of the 25 seconds it allows itself
 ([The Time a Cell Has](#the-time-a-cell-has)), and the reverse.
-`crypto-price-fetchers/config.json`, which the build step reads, may set
+`crypto-price-fetchers/config.json`, in the folder of your own files
+([Configure](../README.md#configure)), which the build step reads, may set
 a shorter wait for the lock, and another number of seconds to keep a
 number, in place of the 5 minutes above.
 
@@ -621,7 +622,7 @@ it, puts it in place of the formula.
 
 ### The Any-Time Script's Settings
 
-`fetch-from-any-exchange/config.json`, a settings file that git ignores, may change the figures this section gives. The build step writes its
+`fetch-from-any-exchange/config.json`, a settings file in the folder of your own files ([Configure](../README.md#configure)), may change the figures this section gives. The build step writes its
 values into the file pasted into a spreadsheet, and the Node version and
 crypto-price-filler read it. It may set the quote currency of MEXC's
 pairs, `QUOTE_CURRENCY`, to USDC in place of USDT, the stablecoin both
@@ -636,8 +637,8 @@ crypto-price-filler, `bin/end-user/crypto-price-filler.js`, prices every
 row of a CSV file for one token, each at the row's own time, and writes
 the rows again with each one's price and its amount at that price. Its
 code is in `fetch-from-any-exchange/crypto-price-filler/`, and its own
-settings in that folder's `config.json`, laid over the
-`config-example.json` beside it.
+settings in the `config.json` at that path in the folder of your own
+files, laid over the `config-example.json` in its folder.
 
 ### The Token and the Rows
 
@@ -853,8 +854,8 @@ own `Timestamp (UTC)`, and writes the file again with the reference prices
 filled in USD, in the columns `Reference Price Per Unit` and
 `Reference Price Currency`. Its code is in
 `fetch-from-any-exchange/crypto-price-filler/summ-price-filler/`, and its
-own settings in that folder's `config.json`, laid over the
-`config-example.json` beside it: `pricedTypes`, the types of rows priced,
+own settings in the `config.json` at that path in the folder of your own
+files, laid over the `config-example.json` in its folder: `pricedTypes`, the types of rows priced,
 and `priceTarget`, the price taken when `--mode` is not typed. It takes
 each price from crypto-price-filler's sources, in
 [their order](#the-order-of-the-fillers-sources), for the tokens

@@ -20,13 +20,13 @@
 
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { saveEncryptedKey } from "../api-key-store/index.js";
 import {
-  DEFAULT_CONFIG_FILE,
+  defaultConfigFile,
   openCryptoPriceFetchers,
   runCommandLine,
 } from "../bin/end-user/crypto-price-fetchers.js";
@@ -206,17 +206,15 @@ describe("openCryptoPriceFetchers", () => {
     }, {});
   });
 
-  it("reads crypto-price-fetchers/config.json when no other file is named, a file git ignores", () => {
-    const repoTop = fileURLToPath(new URL("..", import.meta.url));
+  it("reads crypto-price-fetchers/config.json in the folder of the user's own files when no other file is named", () => {
     assert.equal(
-      DEFAULT_CONFIG_FILE,
-      path.join(repoTop, "crypto-price-fetchers", "config.json"),
-    );
-    assert.equal(
-      spawnSync("git", ["check-ignore", "-q", DEFAULT_CONFIG_FILE], {
-        cwd: repoTop,
-      }).status,
-      0,
+      defaultConfigFile({ XDG_CONFIG_HOME: "/config-home" }),
+      path.join(
+        "/config-home",
+        "crypto-price-fetchers",
+        "crypto-price-fetchers",
+        "config.json",
+      ),
     );
   });
 });

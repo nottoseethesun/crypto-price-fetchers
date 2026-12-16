@@ -257,10 +257,11 @@ export function setupBackfillCommander() {
       "after",
       `
 Settings:
-  config.json, in crypto-price-filler's folder,
+  config.json, in the folder of your own files, crypto-price-fetchers/
+  in ~/.config or in the folder XDG_CONFIG_HOME names, at
   fetch-from-any-exchange/crypto-price-filler/, laid over the committed
-  config-example.json beside it, holds BACKFILL_HIGHEST and
-  BACKFILL_LOWEST, the backfill a run makes when no --backfill flag is
+  config-example.json at that path in the repo, holds BACKFILL_HIGHEST
+  and BACKFILL_LOWEST, the backfill a run makes when no --backfill flag is
   typed. A --backfill flag typed against the other's setting, the two
   flags typed together, or the two settings both true stop the run, which
   leaves the file as it was. It also holds INPUT_COLUMNS, which names the
@@ -284,7 +285,8 @@ Examples:
 
 Exit codes:
   0  the output file was written
-  1  it was not, and is as it was: an option was wrong or missing, a word
+  1  it was not, and is as it was: a file of yours is still in the
+     clone's folders, an option was wrong or missing, a word
      it does not take was given, the input could not be read, lacks a
      column it needs or could not be filled, or the output file could not
      be written

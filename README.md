@@ -205,7 +205,8 @@ the package's `summ-price-filler/`, which this start file loads.
 #### manage-api-keys.js
 
 The key manager: it lists the api keys the top `config-example.json`
-names under `apiKeys`, or the `config.json` you keep beside it, saved
+names under `apiKeys`, or your own `config.json`
+([Configure](#configure)), saved
 or not, never showing a key's characters, and saves each key typed,
 encrypted with your password, once its service takes it.
 
@@ -359,11 +360,11 @@ codes.
 
 ### 3. The Api Keys
 
-The keys the tools send are kept in `api-keys.json` at the repo's top,
-which git ignores, encrypted with one password you choose, by this repo's
-key store, `api-key-store/`. The top
+The keys the tools send are kept in `api-keys.json`, in the folder of
+your own files ([Configure](#configure)), encrypted with one password you
+choose, by this repo's key store, `api-key-store/`. The top
 `config-example.json` lists the services they are for, under `apiKeys`;
-a list in your own `config.json` beside it takes its place:
+a list in your own `config.json`, in that folder too, takes its place:
 
 | Service     | What it prices                                                                                                                                                   | Without a key                                      |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
@@ -474,7 +475,10 @@ npm ci
 ```
 
 The api keys, in `api-keys.json`, and your settings in the config.json
-files, which git ignores, stay as they are. No commit holds a
+files are in the folder of your own files, outside the repo's folders,
+so an update leaves them as they are; a clone of an earlier version that
+kept them in its own folders moves them with the migrate program
+([Configure](#configure)). No commit holds a
 `config.json`. A spreadsheet keeps the scripts as
 they were pasted: to update them, run the build again and paste the new
 file over the old one, as in
@@ -499,11 +503,13 @@ installs this repo takes its newest version from npm with
    can delete.
 2. In each terminal where `API_KEYS_PASSWORD` holds the password, run
    `unset API_KEYS_PASSWORD`, or close the terminal.
-3. From the folder that holds it, delete the repo's folder, which holds
-   `api-keys.json`:
+3. From the folder that holds it, delete the repo's folder, and delete
+   the folder of your own files ([Configure](#configure)), which holds
+   `api-keys.json` and your settings:
 
    ```bash
    rm -rf crypto-price-fetchers
+   rm -rf ~/.config/crypto-price-fetchers
    ```
 
 4. A clipboard manager that keeps a history of what was copied keeps the
@@ -707,7 +713,7 @@ asked for, with a message that names each column it lacks and the columns
 the file has. Every other column is kept as it is. The tool's settings
 name the two columns, as `INPUT_COLUMNS` in its `config-example.json`; to
 have it take columns of other names, set `INPUT_COLUMNS`, whole, in its
-`config.json`.
+`config.json` in the folder of your own files ([Configure](#configure)).
 
 `--token` must be one of the tokens its
 [Canonical Token Names](#canonical-token-names) lists. A
@@ -847,7 +853,7 @@ its characters, and asks for each one not saved.
 
 `npm run api-keys` runs `bin/end-user/manage-api-keys.js`, the key
 manager. The keys it lists are those the top `config-example.json`, or
-the `config.json` beside it, names under `apiKeys`.
+your own `config.json` ([Configure](#configure)), names under `apiKeys`.
 
 DexTools' saved key replaced, as after DexTools issues a new one:
 
@@ -894,25 +900,51 @@ file is JSON, checked against its JSON Schema before the tool takes
 any setting: a key the tool does not read, or a value of the wrong kind,
 stops the run, with every problem listed, one line each; the top
 settings files alone may hold other keys, which the key store passes
-over. No commit holds a `config.json`: each is yours, and git ignores it.
+over. Your settings files, the five `config.json` files below, and the
+key store's `api-keys.json` are in the folder of your own files:
+`crypto-price-fetchers/` in `~/.config`, or in the folder
+`XDG_CONFIG_HOME` names by its full path, for a clone and an installed
+package alike, never in the repo's folders. Each has, from that folder,
+the path its example has from the repo's top folder. The other two files
+below are the repo's.
 
 | File | Read by | Holds |
 | ---- | ------- | ----- |
-| `config.json`, at the repo's top, which git ignores | the key store and the build | `apiKeys`, the services whose keys the project keeps, and `priceServices`, each job's price services, for current and historical values, in the order the programs follow until you rank them, each in place of the one in the top `config-example.json` |
-| `crypto-price-fetchers/config.json`, which git ignores | `bin/end-user/crypto-price-fetchers.js` and the build | `DEXTOOLS_CONFIG`, with `CACHE_SECONDS`, how long a price above 0 is kept, from 1 to 21600 seconds, and `LOCK_WAIT_MS`, how long a call waits for the script's lock, from 0 to 20000 milliseconds |
-| `fetch-from-any-exchange/config.json`, which git ignores | `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js` and the build | fields of the any-time script's `CONFIG`, such as `QUOTE_CURRENCY`, `USDT` or `USDC`, the stablecoin of the MEXC pairs it asks |
-| `fetch-from-any-exchange/crypto-price-filler/config.json`, which git ignores | crypto-price-filler | the settings that differ from its committed `config-example.json`, the defaults of `--output`, `--mode` and `--tz` among them: `OUTPUT_FILE`, a path read from the filler's folder, `PRICE_TARGET` and `TIME_ZONE` |
-| `fetch-from-any-exchange/crypto-price-filler/summ-price-filler/config.json`, which git ignores | the Summ price filler | the settings that differ from its committed `config-example.json`: `pricedTypes`, the types of rows it prices, and `priceTarget`, the `--mode` when none is typed |
+| `config.json` | the key store and the build | `apiKeys`, the services whose keys the project keeps, and `priceServices`, each job's price services, for current and historical values, in the order the programs follow until you rank them, each in place of the one in the top `config-example.json` |
+| `crypto-price-fetchers/config.json` | `bin/end-user/crypto-price-fetchers.js` and the build | `DEXTOOLS_CONFIG`, with `CACHE_SECONDS`, how long a price above 0 is kept, from 1 to 21600 seconds, and `LOCK_WAIT_MS`, how long a call waits for the script's lock, from 0 to 20000 milliseconds |
+| `fetch-from-any-exchange/config.json` | `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js` and the build | fields of the any-time script's `CONFIG`, such as `QUOTE_CURRENCY`, `USDT` or `USDC`, the stablecoin of the MEXC pairs it asks |
+| `fetch-from-any-exchange/crypto-price-filler/config.json` | crypto-price-filler | the settings that differ from its committed `config-example.json`, the defaults of `--output`, `--mode` and `--tz` among them: `OUTPUT_FILE`, a path read from the filler's folder, `PRICE_TARGET` and `TIME_ZONE` |
+| `fetch-from-any-exchange/crypto-price-filler/summ-price-filler/config.json` | the Summ price filler | the settings that differ from its committed `config-example.json`: `pricedTypes`, the types of rows it prices, and `priceTarget`, the `--mode` when none is typed |
 | `fetch-from-any-exchange/crypto-price-filler/supported-tokens.json` | crypto-price-filler, the Summ price filler, `bin/end-user/crypto-price-fetchers.js` and the build | the tokens crypto-price-filler's `--token` takes, the Summ price filler prices, and `getTokenCurrentPrice` and `getTokenCurrentFDV` take by symbol, each with its ids at CoinGecko and CoinPaprika and its symbol at MEXC and, for a token that trades in pools, its contract and its chain's ids at GeckoTerminal and Moralis |
 | `summ-csv/settings.json` | the Summ CSV writer and the Summ price filler | each chain's facts: its own coin, the style of its hashes and addresses, and, for the Summ price filler, its id at GeckoTerminal and the tokens that price a reference price's currencies |
 
-Beside each `config.json` is a `config-example.json`, which git keeps,
-holding the same settings with their default values. Each program reads
-its example as its shipped defaults, and each setting in its
+Each `config.json` has a `config-example.json` in the repo, which git
+keeps, holding the same settings with their default values. Each program
+reads its example as its shipped defaults, and each setting in its
 `config.json` takes the place of the same one there, so that file needs
 only the settings you change. Without one, the program runs on its
-example's defaults. To change a setting, copy the example to
-`config.json` in the same folder and edit the copy. The runner, which runs the Sheets scripts
+example's defaults. To change a setting, copy the example to the same
+path in the folder of your own files and edit the copy, as for
+`bin/end-user/crypto-price-fetchers.js`:
+
+```bash
+mkdir -p ~/.config/crypto-price-fetchers/crypto-price-fetchers
+cp crypto-price-fetchers/config-example.json ~/.config/crypto-price-fetchers/crypto-price-fetchers/config.json
+```
+
+A clone of an earlier version kept these files in its own folders, where
+no program reads them now. While the clone holds one, each program
+stops, with exit code 1, naming the file, except for a run that asks for
+its help. Run, in the clone's top folder:
+
+```bash
+node bin/migrate-to-config-under-home-dir.js
+```
+
+It moves each to the same path in the folder of your own files, or none
+when any is there already, naming each, so you keep the one you want.
+
+The runner, which runs the Sheets scripts
 under Node, keeps its own shipped defaults in
 `apps-script-runner/config-example.json`: the time a script's request
 may take, and how long its cache keeps a value a script puts in it with
@@ -1013,7 +1045,8 @@ the tool installed ([step 2](#2-optional-operating-system-programs)):
 No tool here holds a wallet's private key or seed phrase: the tools read
 prices and write files.
 
-The api keys are kept in `api-keys.json`, which git ignores, each
+The api keys are kept in `api-keys.json`, in the folder of your own files
+([Configure](#configure)), each
 encrypted by AES-256-GCM with a key made from your password by
 PBKDF2-SHA512 at 600,000 rounds. The password
 is kept nowhere on disk, and each tool holds the keys only in memory, for
@@ -1062,7 +1095,8 @@ What differs from the sheet:
 - The sheet's menu is not there.
 
 Each Node version reads its shipped defaults, the `config-example.json`
-in its tool's folder, with the `config.json` beside it laid over them when
+in its tool's folder, with your `config.json` at the same path in the
+folder of your own files ([Configure](#configure)) laid over them when
 it is there: `crypto-price-fetchers/` for
 `bin/end-user/crypto-price-fetchers.js` and `fetch-from-any-exchange/` for
 `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`. It sets those values in

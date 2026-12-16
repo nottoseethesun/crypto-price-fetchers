@@ -46,8 +46,9 @@
  * - `crypto-price-fetchers/config-example.json`, which git keeps, holds
  *   the shipped defaults of the fields of `DEXTOOLS_CONFIG` the script
  *   reads each time it is called, which `CONFIG_SCHEMAS` names, each with
- *   its kind of value. `config.json`, beside it, which git ignores, may
- *   set any of them, laid over the shipped defaults. The runner checks
+ *   its kind of value. The user's `config.json`, at the same path in the
+ *   folder of the user's own files (`lib/own-folder.js`), may set any of
+ *   them, laid over the shipped defaults. The runner checks
  *   both files against the schemas before the script opens: the shipped
  *   defaults must set every field, and a missing config.json leaves them
  *   as they are. A field the script reads as it loads, to
@@ -66,6 +67,10 @@
  * dialog, which the build step adds from `src/crypto-price-fetchers-menu.gs`
  * and `src/crypto-price-fetchers-settings.gs`, are not here.
  *
+ * A run stops, with exit code 1, while the clone holds a file of the
+ * user's, naming it and the program that moves it, unless it asks for a
+ * help (`leftInCloneStop`, `util/migration/files-left-in-clone.js`).
+ *
  * Fit: in `bin/end-user/`, the folder of the programs an end user runs;
  * `crypto-price-fetchers/src/crypto-price-fetchers.gs` stays the one copy
  * of the logic, so a fix to it is a fix to both.
@@ -81,7 +86,10 @@ import {
   runScriptCommandLine,
 } from "../../apps-script-runner/index.js";
 import { endQuietlyWhenOutputCloses } from "../../lib/closed-output.js";
+import { ownFolder, ownFolderFile } from "../../lib/own-folder.js";
 import { readSupportedTokens } from "../../fetch-from-any-exchange/crypto-price-filler/supported-tokens.js";
+import { CLONE_FILES } from "../../util/migration/clone-files.js";
+import { leftInCloneStop } from "../../util/migration/files-left-in-clone.js";
 
 /** The Sheets script this runs: its two files, the one whose header holds the help first. */
 export const SHEETS_SCRIPT = [
@@ -100,12 +108,19 @@ export const SHIPPED_CONFIG_FILE = fileURLToPath(
   new URL("../../crypto-price-fetchers/config-example.json", import.meta.url),
 );
 
-/** The config file read when none is named, laid over the shipped defaults. */
-export const DEFAULT_CONFIG_FILE = fileURLToPath(
-  new URL("../../crypto-price-fetchers/config.json", import.meta.url),
-);
+/**
+ * The config file read when none is named, laid over the shipped
+ * defaults: the user's own, in the folder of the user's own files
+ * (`lib/own-folder.js`), worked out when it is asked for.
+ *
+ * @param {Object<string, string|undefined>} [env=process.env] - The variables to read
+ * @returns {string} The file's full path
+ */
+export function defaultConfigFile(env = process.env) {
+  return ownFolderFile("crypto-price-fetchers/config.json", env);
+}
 
-/** The project's top folder, which holds its key file. */
+/** The project's top folder, which holds the key store's shipped settings. */
 const PROJECT_TOP = fileURLToPath(new URL("../..", import.meta.url));
 
 /** The script's Sheets functions. */
@@ -229,7 +244,9 @@ export const APPS_SCRIPT_BUILD = Object.freeze({
   ]),
   keyConfig,
   shippedConfigFile: SHIPPED_CONFIG_FILE,
-  defaultConfigFile: DEFAULT_CONFIG_FILE,
+  get defaultConfigFile() {
+    return defaultConfigFile();
+  },
   configSchemas: CONFIG_SCHEMAS,
   libraries: SCRIPT_LIBRARIES,
 });
@@ -250,7 +267,7 @@ export function openCryptoPriceFetchers(options = {}) {
   return openScriptFunctions(SHEETS_SCRIPT, FUNCTION_NAMES, {
     ...rest,
     shippedConfigFile: SHIPPED_CONFIG_FILE,
-    defaultConfigFile: DEFAULT_CONFIG_FILE,
+    defaultConfigFile: defaultConfigFile(),
     configSchemas: CONFIG_SCHEMAS,
     configOverlay: keyConfig(apiKeys),
     libraries: SCRIPT_LIBRARIES,
@@ -518,6 +535,7 @@ async function openCallKey(deps, { name, args, io }) {
     name === "getTokenCurrentPrice" || name === "getTokenCurrentFDV";
   const keys = await unlockProjectKeys({
     projectTop: PROJECT_TOP,
+    ownFolder: ownFolder(),
     services: current
       ? [
           ...CURRENT_KEYED_SERVICES.filter(
@@ -550,7 +568,7 @@ export function runCommandLine(argv, deps = {}) {
       argv,
       scriptPath: SHEETS_SCRIPT,
       shippedConfigFile: SHIPPED_CONFIG_FILE,
-      defaultConfigFile: DEFAULT_CONFIG_FILE,
+      defaultConfigFile: defaultConfigFile(),
       configSchemas: CONFIG_SCHEMAS,
       describe: describeCommandLine,
       apiKeys: (call) => openCallKey(deps, call),
@@ -563,5 +581,16 @@ export function runCommandLine(argv, deps = {}) {
 
 if (isEntryPoint(import.meta.url)) {
   endQuietlyWhenOutputCloses();
-  process.exitCode = await runCommandLine(process.argv);
+  const left = leftInCloneStop(
+    process.argv,
+    PROJECT_TOP,
+    CLONE_FILES,
+    ownFolder(),
+  );
+  if (left === null) {
+    process.exitCode = await runCommandLine(process.argv);
+  } else {
+    process.stderr.write(`Error: ${left}\n`);
+    process.exitCode = 1;
+  }
 }

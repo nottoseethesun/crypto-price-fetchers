@@ -28,6 +28,7 @@
 
 import path from "path";
 import { fileURLToPath } from "url";
+import { ownFolderFile } from "../../lib/own-folder.js";
 import { readLaidSettings } from "../../lib/settings-file.js";
 import { KINDS } from "../../lib/settings-schema.js";
 import { canonicalTimeZone } from "./utils/date.js";
@@ -45,8 +46,17 @@ const COMMITTED_SETTINGS = fileURLToPath(
   new URL("./config-example.json", import.meta.url),
 );
 
-/** The owner's own settings, which git ignores. */
-const OWN_SETTINGS = fileURLToPath(new URL("./config.json", import.meta.url));
+/**
+ * The owner's own settings, in the folder of the user's own files
+ * (`lib/own-folder.js`), worked out when they are read.
+ *
+ * @returns {string} The file's full path
+ */
+export function ownSettingsFile() {
+  return ownFolderFile(
+    "fetch-from-any-exchange/crypto-price-filler/config.json",
+  );
+}
 
 /**
  * A column the file given to the tool needs, as `INPUT_COLUMNS` names it:
@@ -118,13 +128,13 @@ function nameOf(file) {
  *
  * @param {Object} [files] - The files to read, which a test names
  * @param {string} [files.committedFile] - The committed settings, `config-example.json` beside this file
- * @param {string} [files.ownFile] - The owner's own settings, `config.json` beside this file
+ * @param {string} [files.ownFile] - The owner's own settings, `config.json` in the folder of the user's own files
  * @returns {Object} The settings
  * @throws {Error} When a file cannot be read or is not JSON, the committed one is missing or leaves a setting out, or the schema finds a problem in either, every problem listed
  */
 export function loadConfig({
   committedFile = COMMITTED_SETTINGS,
-  ownFile = OWN_SETTINGS,
+  ownFile = ownSettingsFile(),
 } = {}) {
   return readLaidSettings({
     shippedFile: committedFile,
@@ -132,6 +142,6 @@ export function loadConfig({
     schema: SETTINGS_SCHEMA,
     formats: SETTINGS_FORMATS,
     shippedName: nameOf(committedFile),
-    ownName: nameOf(ownFile),
+    ownName: ownFile,
   });
 }

@@ -101,7 +101,7 @@ describe("crypto-price-filler's command line", () => {
     const run = runIndex(["--token", "grc", "--input", "in.csv"], badSettings);
     expect(run.status).toBe(1);
     expect(run.stderr).toBe(
-      "Error: crypto-price-filler/config.json → BACKFILL_HIGEST is not a setting this tool reads\n",
+      `Error: ${FILLER_CONFIG} → BACKFILL_HIGEST is not a setting this tool reads\n`,
     );
     const broken = runIndex(["--token", "grc", "--input", "in.csv"], {
       [FILLER_TOKENS]: "{ not json",
@@ -287,7 +287,7 @@ describe("the file the tool writes when no --output is given", () => {
     });
     expect(run.status).toBe(1);
     expect(run.stderr).toBe(
-      `Error: The setting OUTPUT_FILE, "no-such-folder/filled.csv", from crypto-price-filler/config.json or else its config-example.json, is invalid. Its folder, ${path.join(FILLER_DIR, "no-such-folder")}, does not exist.\n`,
+      `Error: The setting OUTPUT_FILE, "no-such-folder/filled.csv", from ${FILLER_CONFIG} or else crypto-price-filler's config-example.json, is invalid. Its folder, ${path.join(FILLER_DIR, "no-such-folder")}, does not exist.\n`,
     );
   });
 });

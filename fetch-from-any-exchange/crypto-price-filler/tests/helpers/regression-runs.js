@@ -344,14 +344,34 @@ export async function supportedTokensWithMexcXtm(importOriginal) {
   };
 }
 
-/** The tool's own settings file, the owner's, which git ignores. */
-export const FILLER_CONFIG = path.join(FILLER_DIR, "config.json");
+/**
+ * The tool's own settings file, the user's, in the folder of the user's
+ * own files under the tests' `XDG_CONFIG_HOME`, which `vitest.config.js`
+ * names and nothing writes (`lib/own-folder.js`).
+ */
+export const FILLER_CONFIG = path.join(
+  FILLER_DIR,
+  "tests",
+  "no-owner-settings",
+  "config-home",
+  "crypto-price-fetchers",
+  "fetch-from-any-exchange",
+  "crypto-price-filler",
+  "config.json",
+);
 
 /** The tool's list of the tokens it prices. */
 export const FILLER_TOKENS = path.join(FILLER_DIR, "supported-tokens.json");
 
-/** The settings file of the any-time script's Node version, in the script's tool folder, which the tool reads whatever folder it runs in. */
-export const EXCHANGE_CONFIG = path.join(FILLER_DIR, "..", "config.json");
+/**
+ * The settings file of the any-time script's Node version, the user's, in
+ * the folder of the user's own files under the tests' `XDG_CONFIG_HOME`,
+ * which the tool reads whatever folder it runs in.
+ */
+export const EXCHANGE_CONFIG = path.join(
+  path.dirname(path.dirname(FILLER_CONFIG)),
+  "config.json",
+);
 
 /**
  * Runs the command line, `bin/end-user/crypto-price-filler.js`, in a folder, with
