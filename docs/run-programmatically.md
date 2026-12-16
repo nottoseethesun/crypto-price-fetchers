@@ -20,6 +20,7 @@ are in [`docs/glossary.md`](glossary.md).
 - [Summ CSV Files](#summ-csv-files)
 - [A Google Apps Script in Node](#a-google-apps-script-in-node)
 - [Settings Files](#settings-files)
+- [A User's Settings in the Home Folder](#a-users-settings-in-the-home-folder)
 - [Command Lines](#command-lines)
 - [Lint Rules](#lint-rules)
 - [Test Helpers](#test-helpers)
@@ -173,6 +174,37 @@ import { KINDS } from "crypto-price-fetchers/lib/settings-schema";
 const settings = readLaidSettings({
   shippedFile: "config-example.json",
   ownFile: "config.json",
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    properties: { rpc_url: KINDS.url, concurrency: KINDS.wholeAbove0 },
+  },
+});
+console.log(settings);
+```
+
+---
+
+## A User's Settings in the Home Folder
+
+A tool that runs from the folder npm installs its package in, which npm
+empties and fills again at each update, keeps the user's `config.json` in
+the tool's folder in the user's home, which every update keeps:
+`~/.config/my-tool/`, or `my-tool/` in the folder `XDG_CONFIG_HOME`
+names (`settingsFolder`). The shipped defaults stay beside the code. The
+key store keeps a project's own files in the same folder
+([`api-key-store/README.md`](../api-key-store/README.md#using-it-in-another-project)).
+
+```js
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { settingsFolder } from "crypto-price-fetchers/lib/home-folders";
+import { readLaidSettings } from "crypto-price-fetchers/lib/settings-file";
+import { KINDS } from "crypto-price-fetchers/lib/settings-schema";
+
+const settings = readLaidSettings({
+  shippedFile: fileURLToPath(new URL("config-example.json", import.meta.url)),
+  ownFile: path.join(settingsFolder("my-tool"), "config.json"),
   schema: {
     type: "object",
     additionalProperties: false,

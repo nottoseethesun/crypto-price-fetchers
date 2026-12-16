@@ -141,10 +141,11 @@ function projectWith(purpose, files) {
  *
  * @param {string} folder - The folder
  * @param {string[]} args - Node's arguments: the file, and its own
+ * @param {Object<string, string>} [variables={}] - Variables laid over that environment
  * @returns {{status: number, stdout: string, stderr: string}} How it ended and what it printed
  */
-function runIn(folder, args) {
-  const env = childEnvironment();
+function runIn(folder, args, variables = {}) {
+  const env = { ...childEnvironment(), ...variables };
   delete env.NODE_TEST_CONTEXT;
   return spawnSync(process.execPath, args, {
     cwd: folder,
@@ -161,14 +162,15 @@ function runIn(folder, args) {
  * @param {string} heading - The use's heading
  * @param {Object<string, string>} files - The files the example reads, by their paths in the folder, with their text
  * @param {string[]} [args=[]] - The example's arguments
+ * @param {Object<string, string>} [variables={}] - Variables laid over the environment a test gives a program
  * @returns {{folder: string, status: number, stdout: string, stderr: string}} The folder, how the run ended and what it printed
  */
-function runExample(heading, files, args = []) {
+function runExample(heading, files, args = [], variables = {}) {
   const folder = projectWith("example", {
     ...files,
     "example.mjs": exampleCode(heading),
   });
-  return { folder, ...runIn(folder, ["example.mjs", ...args]) };
+  return { folder, ...runIn(folder, ["example.mjs", ...args], variables) };
 }
 
 describe("the examples of the package's use from a program", () => {
@@ -245,6 +247,32 @@ describe("the examples of the package's use from a program", () => {
       }),
       "config.json": JSON.stringify({ concurrency: 8 }),
     });
+    assert.equal(run.stderr, "");
+    assert.equal(
+      run.stdout,
+      "{ rpc_url: 'https://rpc.pulsechain.com', concurrency: 8 }\n",
+    );
+  });
+
+  it("read a tool's shipped defaults beside its code with the user's settings, in the tool's folder in the home folder, laid over them", () => {
+    const settings = makeTempFolder("home-settings");
+    fs.mkdirSync(path.join(settings, "my-tool"));
+    fs.writeFileSync(
+      path.join(settings, "my-tool", "config.json"),
+      JSON.stringify({ concurrency: 8 }),
+    );
+    const run = runExample(
+      "A User's Settings in the Home Folder",
+      {
+        "config-example.json": JSON.stringify({
+          rpc_url: "https://rpc.pulsechain.com",
+          concurrency: 4,
+        }),
+        "config.json": JSON.stringify({ concurrency: 2 }),
+      },
+      [],
+      { XDG_CONFIG_HOME: settings },
+    );
     assert.equal(run.stderr, "");
     assert.equal(
       run.stdout,

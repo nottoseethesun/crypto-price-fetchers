@@ -6,8 +6,9 @@
  * names in place of that one; the refusals of either file, a key of the
  * owner's that the shipped defaults do not hold among them; the price
  * services its settings list for each job, under `priceServices`, and
- * their refusals; the key file's name, and git's ignoring it; and this
- * project's own list.
+ * their refusals; the key file's name, and git's ignoring it; the
+ * owner's `config.json` and key file in a folder the project names for
+ * them, apart from its top folder; and this project's own list.
  * @module test/project-keys.test
  *
  * Each project folder is a temp folder of its own
@@ -27,13 +28,16 @@ import { fileURLToPath } from "node:url";
 import {
   keyFileFor,
   projectConfigFileFor,
+  projectPriorities,
   readNeededKeys,
   readPriceServices,
+  saveEncryptedKey,
+  savePriority,
   SERVICES,
   unlockProjectKeys,
 } from "../api-key-store/index.js";
-import { makeProject } from "./helpers/key-manager-runs.js";
-import { removeTempFolders } from "./helpers/temp-folders.js";
+import { makeProject, standInServices } from "./helpers/key-manager-runs.js";
+import { makeTempFolder, removeTempFolders } from "./helpers/temp-folders.js";
 
 /** The repo's top folder. */
 const REPO_TOP = fileURLToPath(new URL("..", import.meta.url));
@@ -218,6 +222,79 @@ describe("a project's key list and key file", () => {
         env: { API_KEYS_FILE_PATH: path.join(top, "api-keys.json") },
       }),
       /The project's apiKeys, in \S*config-example\.json or \S*config\.json, does not list dextools, which a program uses/,
+    );
+  });
+
+  it("read the owner's config.json, and keep the key file, in the folder the project names for its owner's files, apart from the shipped defaults in its top folder", () => {
+    const top = makeProject(["alpha", "beta", "gamma"], {
+      current: ["coingecko", "dextools"],
+    });
+    const own = makeTempFolder("own-folder");
+    fs.writeFileSync(
+      path.join(top, "config.json"),
+      JSON.stringify({ apiKeys: ["gamma"] }),
+    );
+    fs.writeFileSync(
+      path.join(own, "config.json"),
+      JSON.stringify({
+        apiKeys: ["beta", "alpha"],
+        priceServices: { current: ["dextools", "coingecko"] },
+      }),
+    );
+    const known = standInServices();
+    assert.deepEqual(
+      readNeededKeys(top, known, {}, own).map((service) => service.service),
+      ["beta", "alpha"],
+    );
+    assert.equal(keyFileFor(own, {}), path.join(own, "api-keys.json"));
+    assert.equal(projectConfigFileFor(own, {}), path.join(own, "config.json"));
+    assert.deepEqual(
+      readPriceServices(top, { env: {}, known, ownFolder: own }),
+      {
+        current: ["dextools", "coingecko"],
+      },
+    );
+    const single = makeProject(["alpha", "beta"]);
+    const singleOwn = makeTempFolder("own-folder");
+    savePriority(path.join(singleOwn, "api-keys.json"), ["alpha", "beta"]);
+    assert.deepEqual(
+      projectPriorities(single, { env: {}, known, ownFolder: singleOwn }),
+      [{ job: null, services: ["alpha", "beta"], saved: true }],
+    );
+    assert.deepEqual(projectPriorities(single, { env: {}, known }), [
+      { job: null, services: ["alpha", "beta"], saved: false },
+    ]);
+  });
+
+  it("open a program's keys from the key file in the project's own folder, and name the owner's config.json there when apiKeys does not list a service", async () => {
+    const top = makeProject(["alpha"]);
+    const own = makeTempFolder("own-folder");
+    await saveEncryptedKey(
+      path.join(own, "api-keys.json"),
+      "alpha",
+      "a-key",
+      "pw",
+    );
+    const keys = await unlockProjectKeys({
+      projectTop: top,
+      ownFolder: own,
+      services: ["alpha"],
+      known: standInServices(),
+      env: { API_KEYS_PASSWORD: "pw" },
+      say: () => {},
+    });
+    assert.equal(keys.alpha, "a-key");
+    await assert.rejects(
+      unlockProjectKeys({
+        projectTop: top,
+        ownFolder: own,
+        services: ["beta"],
+        known: standInServices(),
+        env: {},
+      }),
+      {
+        message: `The project's apiKeys, in ${path.join(top, "config-example.json")} or ${path.join(own, "config.json")}, does not list beta, which a program uses`,
+      },
     );
   });
 

@@ -154,23 +154,18 @@ would refuse.
 
 ## Using it in another project
 
-Another project installs this repo from GitHub, then calls the store from
-its own key manager and programs:
+Another project installs this repo's package from npm, then calls the
+store from its own key manager and programs:
 
-1. Install this repo from GitHub as a dependency, following its main
-   branch, so `npm install` installs its newest commit and the
-   project's lockfile keeps the commit installed:
+1. Install the package from npm as a dependency:
 
    ```bash
-   npm install github:nottoseethesun/crypto-price-fetchers#main
+   npm install crypto-price-fetchers
    ```
 
-   This repo's versions tool moves it later: add the npm script
-   `"github-project-deps": "github-project-deps"`, which runs the bin
-   of that name this repo installs, then run
-   `npm run github-project-deps -- main`
-   ([github-project-deps.js](../docs/engineering.md#github-project-depsjs)
-   says when `-- release` works).
+   The project's `package.json` then names it by a range of versions, and
+   its lockfile keeps the version installed
+   ([Which Version They Install](../docs/architecture.md#which-version-they-install)).
 
 2. List the services in the project's top `config-example.json`, as
    above, and add `/config.json`, `api-keys.json` and `api-keys.json.tmp`
@@ -220,6 +215,36 @@ its own key manager and programs:
    order. For the rest of the run, `getApiKey(service)` gives the key,
    `getApiKeyType(service)` its type, and `getApiKeyPriority(job)` a job's
    order, `"historical"` when no job is named (`key-holder.js`).
+
+5. A project whose package npm installs as commands, with
+   `npm install --global`, runs them from the folder npm installs the
+   package in, which npm empties at each update. It keeps the owner's
+   `config.json` and `api-keys.json` in its folder in the user's home,
+   which every update keeps (`lib/home-folders.js`), and gives that
+   folder to the store as `ownFolder`, in place of its top folder, which
+   keeps `config-example.json`. It names the command its package's `bin`
+   links to the key manager as `command`, such as
+   `"bin": { "my-project-api-keys": "bin/end-user/manage-api-keys.js" }`:
+
+   ```js
+   import { settingsFolder } from "crypto-price-fetchers/lib/home-folders";
+
+   process.exitCode = await runKeyManager(process.argv, {
+     projectTop: fileURLToPath(new URL("../..", import.meta.url)),
+     ownFolder: settingsFolder("my-project"),
+     command: "my-project-api-keys",
+   });
+   ```
+
+   Its programs give `unlockProjectKeys` the same `ownFolder` and
+   `command`. Run from the folder npm installed, the manager's help and
+   the messages of both name that command, typed in any folder, as
+   `my-project-api-keys set coingecko`, and the project's
+   `bin/unlock-api-keys.sh` by its full path, which the package then
+   ships; run from a clone, they name `npm run api-keys` and
+   `source ./bin/unlock-api-keys.sh`, typed in the project's top folder
+   (`keyCommands`). Without `ownFolder`, the owner's files are in the
+   top folder, beside `config-example.json`.
 
 A key a service refuses, or a password that does not open the keys, stops
 the run with an error whose `keyRefused` is true and whose message says

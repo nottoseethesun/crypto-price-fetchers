@@ -25,6 +25,7 @@
     "./lib/new-file": "./lib/new-file.js",
     "./lib/file-to-read": "./lib/file-to-read.js",
     "./lib/file-to-write": "./lib/file-to-write.js",
+    "./lib/home-folders": "./lib/home-folders.js",
     "./lib/option-conflicts": "./lib/option-conflicts.js",
     "./lib/repo-checks": "./lib/repo-checks.js",
     "./lib/settings-file": "./lib/settings-file.js",
