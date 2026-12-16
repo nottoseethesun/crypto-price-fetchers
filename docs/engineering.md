@@ -895,11 +895,11 @@ code.
 checks an answer with them.
 
 The current-price script's address checks, `lib/address-styles.js`, import
-ethers and `@solana/addresses`. esbuild compiles them, with what they
-import, into a part of the pasted file of its own
-(`build/tools/apps-script-build/script-libraries.js`). So `package.json`
-lists them as dependencies too, and `test/apps-script-build.test.js` holds
-them there.
+the modules of ethers 5, `@solana/addresses` and `@solana/keys`. esbuild
+compiles them, with what they import, into a part of the pasted file of
+its own (`build/tools/apps-script-build/script-libraries.js`). So
+`package.json` lists them as dependencies too, and
+`test/apps-script-build.test.js` holds them there.
 
 ---
 

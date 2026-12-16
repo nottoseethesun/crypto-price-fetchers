@@ -273,9 +273,9 @@ global's name, a module's path and the functions of the module the global
 holds (`libraries`), and the worker imports the module and hands the
 script those functions under that name before its files run. The
 current-price script reads `ADDRESS_CHECKS` so, the address checks of
-`lib/address-styles.js`, which use ethers and `@solana/addresses`; the
-build step compiles the same module into a part of the built file
-([The Build Step](#the-build-step)).
+`lib/address-styles.js`, which use the modules of ethers 5 and
+`@solana/addresses`; the build step compiles the same module into a part
+of the built file ([The Build Step](#the-build-step)).
 
 The runner also lays a config over the script's config objects, such as an
 api key the script reads from `CONFIG`. A Node version's settings are its
@@ -973,9 +973,9 @@ skipped.
 - **esbuild**, a development package, for the build step's compiles of
   DEX Screener's TypeScript, when asked for, and of the address checks of
   `lib/address-styles.js`, in every build. zod and lodash, the two
-  packages DEX Screener's code imports, and ethers and `@solana/addresses`,
-  which the address checks import, are dependencies: the built
-  file holds their code.
+  packages DEX Screener's code imports, and the modules of ethers 5 and
+  `@solana/addresses`, which the address checks import, are
+  dependencies: the built file holds their code.
 - **actionlint's and zizmor's official releases**, through
   `run-actionlint` and `run-zizmor`, for the checks of the workflow
   files, rather than a package that wraps either: each program comes from
@@ -985,18 +985,22 @@ skipped.
   between the release and the run decides what runs.
   Node's zlib opens the archive, and `lib/pinned-release.js` reads the
   tar file inside, so the download and unpacking add no package either.
-- **ethers**, a library for EVM chains, for the check of an EVM address,
-  which takes an address in any letter case, for the check of a
-  transaction hash, and for writing an address in EIP-55's case
-  (`lib/address-styles.js`). **@solana/addresses** and
-  **@solana/keys**, for the check that base58 text decodes to an SVM
-  address, 32 bytes, or to a transaction signature, 64 bytes. The three
-  are dependencies, since the projects that install this repo use the
-  Summ CSV writer, the settings formats and the check of a repo's tracked
-  files, which call them. ethers names `ws` 8.21.0, which has an advisory of high
-  severity (GHSA-37g9-w4hg-h9qr), the level at which the gate's npm audit
-  fails, so `overrides` in `package.json` sets the `ws` that ethers uses
-  to `^8.23.0`.
+- **The modules of ethers 5**, `@ethersproject/address` and
+  `@ethersproject/bytes`, for the check of an EVM address, which takes an
+  address in any letter case, for the check of a transaction hash, and
+  for writing an address in EIP-55's case (`lib/address-styles.js`).
+  **@solana/addresses** and **@solana/keys**, for the check that base58
+  text decodes to an SVM address, 32 bytes, or to a transaction
+  signature, 64 bytes. The four are dependencies, since the projects that
+  install this repo use the Summ CSV writer, the settings formats and the
+  check of a repo's tracked files, which call them. ethers 6 holds the
+  same functions in one package, which names `ws` 8.21.0, a version with
+  an advisory of high severity (GHSA-37g9-w4hg-h9qr), the level at which
+  npm audit fails the gate; npm takes no installed package's overrides,
+  so none could fix it for a project that installs this repo, nor for a
+  global install. The modules of ethers 5 name no `ws`, and their hashing
+  needs no `TextEncoder`, which Apps Script lacks: the built file runs
+  there.
 - **Node's `crypto`**, its built-in module of ciphers and hashes, for the
   key store: no package between the password
   and the cipher.

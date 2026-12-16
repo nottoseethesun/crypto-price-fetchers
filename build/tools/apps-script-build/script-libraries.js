@@ -5,8 +5,8 @@
  *
  * What: a Sheets script may read a library as a global, such as the
  * current-price script's `ADDRESS_CHECKS`, which holds the address checks
- * of `lib/address-styles.js`, which use ethers and `@solana/addresses`. Its
- * Node version names each library in its build spec (`libraries`): the
+ * of `lib/address-styles.js`, which use the modules of ethers 5 and
+ * `@solana/addresses`. Its Node version names each library in its build spec (`libraries`): the
  * global's name, the module's path, and the functions of the module the
  * global holds. The runner hands the script the module's functions
  * themselves (`apps-script-runner/script-worker.js`); `libraryPart` gives
@@ -16,8 +16,8 @@
  * script, asked to bundle them (`bundle`), as a function run at once whose
  * result it names the global (`format: "iife"`, `globalName`), for ES2020,
  * minified, with license comments kept inline. Then each BigInt literal of
- * the compiled code, such as `2n`, which ethers and `@solana/addresses`
- * hold, is written as a call that gives the same value, `BigInt("2")`, so
+ * the compiled code, such as `2n`, which `@solana/addresses` and
+ * `@solana/keys` hold, is written as a call that gives the same value, `BigInt("2")`, so
  * the built file holds no BigInt literal (`withoutBigIntLiterals`): acorn,
  * a JavaScript parser, finds each one, so no text in a string is touched,
  * and a literal used as a key, which no call could stand for, stops the

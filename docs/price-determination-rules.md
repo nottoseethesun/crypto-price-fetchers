@@ -144,9 +144,9 @@ then CoinPaprika, until the owner ranks them. A cell:
    repo's token list, `supported-tokens.json`, which the build step writes
    into the script too. Anything else gets `Unknown token "…": …`, and no
    service is asked. The repo's `lib/address-styles.js` checks the
-   addresses, with ethers and `@solana/addresses`, compiled into the built
-   file; a copy pasted without the build has no such checks, and says so
-   in the cell. A symbol's entry
+   addresses, with the modules of ethers 5 and `@solana/addresses`,
+   compiled into the built file; a copy pasted without the build has no
+   such checks, and says so in the cell. A symbol's entry
    gives the token's CoinGecko and CoinPaprika ids, and, when it has one,
    its address and its chain, so the cell's chain is then not read. An
    address takes the ids of the entry whose contract it is on the cell's

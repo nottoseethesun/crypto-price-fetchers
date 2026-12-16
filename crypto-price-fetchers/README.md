@@ -64,8 +64,8 @@ menu, in one file to paste into a spreadsheet, with the keys saved in the
 repo that the script sends, DexTools', x1.ninja's, CoinGecko's, Moralis's
 and CoinPaprika's, the order of priority for current values and the token
 list set at its end, and with the address checks of the repo's
-`lib/address-styles.js`, which use ethers and `@solana/addresses`,
-compiled in: see
+`lib/address-styles.js`, which use the modules of ethers 5 and
+`@solana/addresses`, compiled in: see
 [Install in Google Sheets](#install-in-google-sheets), below.
 
 ### 2. Node version of the Apps Script (`bin/end-user/crypto-price-fetchers.js`)

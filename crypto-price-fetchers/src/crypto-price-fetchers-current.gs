@@ -20,8 +20,8 @@
  *   the Node version, lay over `CURRENT_CONFIG` with the order of priority
  *   and the keys; anything else gets a message, and no service is asked
  *   (`currentTarget`). The addresses are checked by `ADDRESS_CHECKS`, the
- *   repo's `lib/address-styles.js`, which uses ethers and
- *   `@solana/addresses`: the build step compiles it into a part of the
+ *   repo's `lib/address-styles.js`, which uses the modules of ethers 5
+ *   and `@solana/addresses`: the build step compiles it into a part of the
  *   built file, and the runner hands it to the Node version; a copy pasted
  *   without the build has none, and says so in the cell.
  * - The services are asked in the order of priority for current values
@@ -54,7 +54,8 @@
  */
 
 // Given by the build step's part of the address checks, lib/address-styles.js
-// compiled with ethers and @solana/addresses, or, under Node, by the runner:
+// compiled with the modules of ethers 5 and @solana/addresses, or, under
+// Node, by the runner:
 /* global ADDRESS_CHECKS */
 
 // Declared in crypto-price-fetchers.gs, in the same project:
