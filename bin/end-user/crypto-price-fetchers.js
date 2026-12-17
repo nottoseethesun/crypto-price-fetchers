@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 /**
  * The Node version of the current-price script,
  * crypto-price-fetchers/src/crypto-price-fetchers.gs and
@@ -77,7 +78,7 @@
  */
 
 import { fileURLToPath } from "node:url";
-import { unlockProjectKeys } from "../../api-key-store/index.js";
+import { keyCommands, unlockProjectKeys } from "../../api-key-store/index.js";
 import {
   CACHE_SECONDS_KIND,
   InvalidArgumentError,
@@ -86,7 +87,11 @@ import {
   runScriptCommandLine,
 } from "../../apps-script-runner/index.js";
 import { endQuietlyWhenOutputCloses } from "../../lib/closed-output.js";
-import { ownFolder, ownFolderFile } from "../../lib/own-folder.js";
+import {
+  KEY_MANAGER_COMMAND,
+  ownFolder,
+  ownFolderFile,
+} from "../../lib/own-folder.js";
 import { readSupportedTokens } from "../../fetch-from-any-exchange/crypto-price-filler/supported-tokens.js";
 import { CLONE_FILES } from "../../util/migration/clone-files.js";
 import { leftInCloneStop } from "../../util/migration/files-left-in-clone.js";
@@ -274,16 +279,31 @@ export function openCryptoPriceFetchers(options = {}) {
   });
 }
 
-/** What the help says of the keys. */
-const KEY_HELP = `
+/**
+ * What the help says of the keys, naming the commands that save them and
+ * keep their password: a clone's, or an installed package's
+ * (`keyCommands`).
+ *
+ * @returns {string} The text
+ */
+function keyHelp() {
+  const keys = keyCommands(PROJECT_TOP, KEY_MANAGER_COMMAND);
+  return `
 Api keys:
   DexTools' key, for any chain but x1, and x1.ninja's, for x1, are kept
-  encrypted in the project's api-keys.json (npm run api-keys saves them);
+  encrypted in the project's api-keys.json (${keys.manage("")} saves them);
   current-price and current-fdv send CoinGecko's, Moralis's and
-  CoinPaprika's too, in the order of priority for current values that npm
-  run api-keys -- rank saves. The command opens the keys it sends with the
-  password in API_KEYS_PASSWORD, which source ./bin/unlock-api-keys.sh keeps
-  for a terminal, or else asks for the password on stderr.`;
+  CoinPaprika's too, in the order of priority for current values that
+  ${keys.manage("rank")} saves. The command opens the keys it sends with
+  the password in API_KEYS_PASSWORD, which ${keys.unlock} keeps for a
+  terminal, or else asks for the password on stderr.`;
+}
+
+/** What each help says, before its examples, of the command npm installs. */
+const INSTALLED_HELP = `
+Installed from npm, the command is crypto-price-fetchers, typed in any
+folder in place of node bin/end-user/crypto-price-fetchers.js, which the
+examples run from the repo's top folder.`;
 
 /** What the help says of the number printed, for the top command and each command. */
 const RESULT_HELP = `
@@ -413,8 +433,9 @@ function describeCommandLine(program, runCall) {
       "A token's price or fully diluted value (FDV) in USD, from DexTools, or from x1.ninja for X1, or from the services in the order of priority for current values, or a holding's sea creature size, " +
         "worked out by crypto-price-fetchers.gs and crypto-price-fetchers-current.gs run under Node.",
     )
-    .addHelpText("after", KEY_HELP)
+    .addHelpText("after", keyHelp())
     .addHelpText("after", RESULT_HELP)
+    .addHelpText("after", INSTALLED_HELP)
     .addHelpText("after", EXAMPLES_HELP);
   const commands = [
     [
@@ -442,6 +463,7 @@ function describeCommandLine(program, runCall) {
       .argument("<token>", "the token's address", notEmpty)
       .option("-p, --pool <address>", poolHelp, notEmpty)
       .addHelpText("after", RESULT_HELP)
+      .addHelpText("after", INSTALLED_HELP)
       .addHelpText("after", COMMAND_EXAMPLES_HELP[commandName])
       .hook("preAction", (command) => checkPoolForX1(command))
       .action((chain, token, options, command) =>
@@ -478,6 +500,7 @@ function describeCommandLine(program, runCall) {
         notEmpty,
       )
       .addHelpText("after", RESULT_HELP)
+      .addHelpText("after", INSTALLED_HELP)
       .addHelpText("after", COMMAND_EXAMPLES_HELP[commandName])
       .action((chain, token, options, command) =>
         runCall(functionName, [chain, token, poolCells(options.pool)], command),
@@ -493,6 +516,7 @@ function describeCommandLine(program, runCall) {
       "the holding as a fraction of the token's fully diluted total, such as 0.0005 for 0.05%",
       fractionArgument,
     )
+    .addHelpText("after", INSTALLED_HELP)
     .addHelpText("after", SEA_CREATURE_HELP)
     .action((fraction, options, command) =>
       runCall("getSeaCreatureSize", [fraction], command),
@@ -536,6 +560,7 @@ async function openCallKey(deps, { name, args, io }) {
   const keys = await unlockProjectKeys({
     projectTop: PROJECT_TOP,
     ownFolder: ownFolder(),
+    command: KEY_MANAGER_COMMAND,
     services: current
       ? [
           ...CURRENT_KEYED_SERVICES.filter(

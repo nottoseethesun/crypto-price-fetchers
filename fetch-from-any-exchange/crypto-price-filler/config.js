@@ -97,7 +97,6 @@ export const SETTINGS_SCHEMA = Object.freeze({
       required: ["DATES", "AMOUNTS"],
       properties: { DATES: INPUT_COLUMN, AMOUNTS: INPUT_COLUMN },
     }),
-    OUTPUT_FILE: KINDS.text,
     PRICE_TARGET: Object.freeze({
       enum: [...PRICE_TARGETS],
       description: `one of ${PRICE_TARGETS.join(", ")}`,

@@ -15,7 +15,10 @@
  * commander, must be in it, so a command line added later is held to the
  * rule as well. A fourth checks that the checks find what a help lacks,
  * and a fifth that `helpOf` and `helpIntoClosedPipe` run a command line
- * with the environment it is given.
+ * with the environment it is given. A sixth checks that each command the
+ * package on npm gives an end user, each program of `bin/end-user/` and
+ * the Summ CSV writer, names that command in the help it answers from a
+ * clone, whose examples run it the clone's way.
  */
 
 import { after, describe, it } from "node:test";
@@ -314,4 +317,25 @@ describe("helpOf and helpIntoClosedPipe, with a command line's own env", () => {
       "given no password\n",
     );
   });
+});
+
+describe("the help of each command the package on npm gives an end user", () => {
+  const { bin } = JSON.parse(
+    fs.readFileSync(path.join(REPO_TOP, "package.json"), "utf8"),
+  );
+  const named = Object.entries(bin).filter(
+    ([name, file]) => file.startsWith("bin/end-user/") || name === "summ-csv",
+  );
+  for (const [name, file] of named) {
+    it(`${file}, run from a clone, names ${name}, the command an install from npm gives`, () => {
+      const help = helpOf(REPO_TOP, { file, command: [] }, "--help");
+      assert.equal(help.status, 0, help.stderr);
+      assert.ok(
+        help.stdout
+          .replace(/\s+/g, " ")
+          .includes(`Installed from npm, the command is ${name},`),
+        help.stdout,
+      );
+    });
+  }
 });

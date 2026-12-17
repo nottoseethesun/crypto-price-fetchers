@@ -12,7 +12,6 @@
       "NAME_HOLDS": "amount"
     }
   },
-  "OUTPUT_FILE": "output/csv/output.csv",
   "PRICE_TARGET": "close",
   "TIME_ZONE": "UTC"
 }

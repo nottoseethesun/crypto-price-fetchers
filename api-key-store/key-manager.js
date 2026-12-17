@@ -53,7 +53,9 @@
  * them, runs `runKeyManager` with its top folder, and, for a project that
  * keeps its owner's files in a folder of their own, such as the one in the
  * home folder (`lib/home-folders.js`), with that folder. Its help and
- * messages name the commands a person types (`keyCommands`).
+ * messages name the commands a person types (`keyCommands`); run from a
+ * clone of a project whose package names the command npm links to the
+ * manager, its help also names that command (`installedHelp`).
  */
 
 import { Command, CommanderError, InvalidArgumentError } from "commander";
@@ -85,13 +87,33 @@ import { PRICE_SERVICES } from "./price-services.js";
 import { SERVICES, serviceNamed } from "./services.js";
 
 /**
+ * What each help says, before its examples, of the command the package on
+ * npm gives, for a project run from a clone, whose examples name the
+ * clone's command: nothing for a project whose package names no command,
+ * or that runs from the folder npm installed it in, whose examples name
+ * that command.
+ *
+ * @param {import('./key-prompts.js').KeyCommands} commands - The commands the help names
+ * @param {string} [command] - The command npm links to the key manager, as the `bin` of the project's package names it
+ * @returns {string} The text, ending in a blank line, or ""
+ */
+function installedHelp(commands, command) {
+  if (command === undefined || commands.where === null) return "";
+  return `Installed from npm, the command is ${command},
+typed in any folder in place of ${commands.manage("")} --.
+
+`;
+}
+
+/**
  * What the help says after the commands.
  *
  * @param {import('./key-prompts.js').KeyCommands} commands - The commands it names
  * @param {string} ownFile - The words that name the owner's settings file (`ownFileWords`)
+ * @param {string} installed - What it says of the command npm installs (`installedHelp`)
  * @returns {string} The text
  */
-function helpAfter(commands, ownFile) {
+function helpAfter(commands, ownFile, installed) {
   return `
 Keys and the password are typed at a prompt that shows nothing of what is
 typed, and no line shows a key's characters. Every key is saved with one
@@ -116,7 +138,7 @@ numbers the keys in it. Until an order is saved, the programs follow the
 order the settings list its services in, and the manager asks for one,
 typed as the services' numbers, highest priority first.
 
-Examples:
+${installed}Examples:
   List each service's key, saved or not, and ask for each one not saved,
   and for an order of priority when none is saved:
     $ ${commands.manage("")}
@@ -137,11 +159,12 @@ Exit codes:
  * What the help of `set` says after its arguments.
  *
  * @param {import('./key-prompts.js').KeyCommands} commands - The commands it names
+ * @param {string} installed - What it says of the command npm installs (`installedHelp`)
  * @returns {string} The text
  */
-function setHelpAfter(commands) {
+function setHelpAfter(commands, installed) {
   return `
-Examples:
+${installed}Examples:
   Replace the saved CoinGecko key, after CoinGecko answers 401 to it:
     $ ${commands.manage("set coingecko")}
   Save a Moralis key for the first time, in a project whose apiKeys names
@@ -160,9 +183,10 @@ Exit codes:
  * What the help of `rank` says after its usage.
  *
  * @param {import('./key-prompts.js').KeyCommands} commands - The commands it names
+ * @param {string} installed - What it says of the command npm installs (`installedHelp`)
  * @returns {string} The text
  */
-function rankHelpAfter(commands) {
+function rankHelpAfter(commands, installed) {
   return `
 The services are shown numbered in their order of priority, the one saved
 or, before one is, the order the project's settings list them in. Type their numbers,
@@ -170,7 +194,7 @@ highest priority first, such as 2 1 3 4 5, to save that order; Enter alone
 saves the order shown. A project whose settings name priceServices has an
 order for each job, asked in turn: current values, then historical values.
 
-Examples:
+${installed}Examples:
   Put the second service first, keeping the others in turn:
     $ ${commands.manage("rank")}
     (then type: 2 1 3 4 5)
@@ -185,11 +209,12 @@ Exit codes:
  * What the help of `check-password` says after its usage.
  *
  * @param {import('./key-prompts.js').KeyCommands} commands - The commands it names
+ * @param {string} installed - What it says of the command npm installs (`installedHelp`)
  * @returns {string} The text
  */
-function checkPasswordHelpAfter(commands) {
+function checkPasswordHelpAfter(commands, installed) {
   return `
-Examples:
+${installed}Examples:
   Check the password kept for this terminal, before a long run that needs
   the keys:
     $ ${commands.unlock}
@@ -550,6 +575,7 @@ export async function runKeyManager(argv, project, deps = {}) {
   const say = (line) => io.stderr.write(`${line}\n`);
   const ownFolder = project.ownFolder ?? project.projectTop;
   const commands = keyCommands(project.projectTop, project.command);
+  const installed = installedHelp(commands, project.command);
   const spec = {
     file: keyFileFor(ownFolder, env),
     env,
@@ -588,7 +614,7 @@ export async function runKeyManager(argv, project, deps = {}) {
       writeOut: (text) => io.stdout.write(text),
       writeErr: (text) => io.stderr.write(text),
     })
-    .addHelpText("after", helpAfter(commands, ownFileWords(run)))
+    .addHelpText("after", helpAfter(commands, ownFileWords(run), installed))
     .allowExcessArguments(false)
     .action(async () => {
       exitCode = await listAndAsk(run);
@@ -601,7 +627,7 @@ export async function runKeyManager(argv, project, deps = {}) {
       "the service, as the project's apiKeys names it",
       (name) => serviceArgument(run, name),
     )
-    .addHelpText("after", setHelpAfter(commands))
+    .addHelpText("after", setHelpAfter(commands, installed))
     .allowExcessArguments(false)
     .action(async (service) => {
       exitCode = await setOne(run, service);
@@ -609,7 +635,7 @@ export async function runKeyManager(argv, project, deps = {}) {
   program
     .command("rank")
     .description("shows the services' order of priority and asks for a new one")
-    .addHelpText("after", rankHelpAfter(commands))
+    .addHelpText("after", rankHelpAfter(commands, installed))
     .allowExcessArguments(false)
     .action(async () => {
       exitCode = await rankServices(run);
@@ -619,7 +645,7 @@ export async function runKeyManager(argv, project, deps = {}) {
     .description(
       `says whether the password in ${UNLOCK_VARIABLE} opens every key saved`,
     )
-    .addHelpText("after", checkPasswordHelpAfter(commands))
+    .addHelpText("after", checkPasswordHelpAfter(commands, installed))
     .allowExcessArguments(false)
     .action(async () => {
       exitCode = await checkPassword(run);

@@ -224,9 +224,7 @@
  * Command-Line Options:
  *   --token       {string}  Required. Token symbol (e.g. xtm, grc, btc). Case-insensitive.
  *   --input       {string}  Required. Path to input CSV. Supports ~ for home directory.
- *   --output      {string}  Output CSV path. Default: the settings' OUTPUT_FILE, a path read
- *                           from this folder, shipped as output/csv/output.csv, where git
- *                           keeps nothing but the folder
+ *   --output      {string}  Required. Output CSV path, in a folder that exists
  *   --mode        {string}  Price type: 'high', 'low', or 'close'. Default: the settings'
  *                           PRICE_TARGET, shipped as 'close'
  *                           high and low are those of the period around the time;
@@ -385,7 +383,7 @@ import { ADDED_COLUMNS, fillerColumns } from "./utils/columns.js";
 import { logv } from "./utils/log.js";
 import { fileURLToPath } from "url";
 import { getApiKey, unlockProjectKeys } from "../../api-key-store/index.js";
-import { ownFolder } from "../../lib/own-folder.js";
+import { KEY_MANAGER_COMMAND, ownFolder } from "../../lib/own-folder.js";
 import { goOnWithoutCoinPaprika } from "./utils/coinpaprika-key.js";
 
 import { DateTime } from "luxon";
@@ -401,9 +399,8 @@ import { parseCommandLine, takeOptionSettings } from "./commander.js";
  * and a mistake in an option end the run as commander ends it, before the
  * settings are read. A problem of the token list or of a settings file,
  * each checked against its JSON Schema, ends the run with exit code 1,
- * every problem printed as one error, as does an OUTPUT_FILE whose folder
- * takes no new file, a backfill flag typed against the other's setting,
- * or the two settings both true.
+ * every problem printed as one error, as does a backfill flag typed
+ * against the other's setting, or the two settings both true.
  *
  * @returns {{args: Object, config: Object}} The options and the settings
  */
@@ -552,6 +549,7 @@ try {
   await unlockProjectKeys({
     projectTop: fileURLToPath(new URL("../..", import.meta.url)),
     ownFolder: ownFolder(),
+    command: KEY_MANAGER_COMMAND,
     services: ["coingecko", "coinpaprika", "moralis"],
   });
 } catch (error) {

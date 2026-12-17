@@ -272,6 +272,9 @@ Settings:
 
 The examples run from the repo's top folder, on a file the filler wrote in
 its folder's output/csv/, fetch-from-any-exchange/crypto-price-filler/output/csv/.
+Installed from npm, the command is crypto-price-backfill, typed in any
+folder in place of node bin/end-user/backfill.js, and each path is read
+from that folder.
 
 Examples:
   Backfill in place (conservative tax estimates):

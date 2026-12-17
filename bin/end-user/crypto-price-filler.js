@@ -1,5 +1,7 @@
+#!/usr/bin/env node
 /**
- * crypto-price-filler's command line: `node bin/end-user/crypto-price-filler.js`.
+ * crypto-price-filler's command line: `node bin/end-user/crypto-price-filler.js`,
+ * or the command `crypto-price-filler` the package on npm gives.
  * @module bin/end-user/crypto-price-filler
  *
  * What: prices each row of a CSV file, as crypto-price-filler, the package

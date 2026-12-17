@@ -297,7 +297,8 @@ bar; it is now Crypto Price Fetchers.
 - Node 24 or later, from [nodejs.org](https://nodejs.org/), with npm,
   which comes with it. The repo is built and tested with npm 12, on
   Node 24 and 26.
-- git, to clone the repo from GitHub.
+- git, to clone the repo from GitHub; the command-line programs install
+  from npm without it ([Node and the Packages](#1-node-and-the-packages)).
 - For the Sheets scripts: a Google account and a spreadsheet in Google
   Sheets. A clipboard tool, which the build puts the built file on, saves
   a step: without one, the build writes the file to disk
@@ -320,8 +321,28 @@ step gives.
 
 ### 1. Node and the Packages
 
-Clone the repo, then, from its top folder, install its packages. One
-`npm ci` installs them all: those of the top folder and those of
+The command-line programs install in either of two ways. The package on
+npm gives each as a command, typed in any folder. A clone of the repo
+runs each with `node`, and is the way to put the Sheets scripts into a
+spreadsheet (step 4) and to change the code. Both read your settings and
+keys from the same folder, the folder of your own files
+([Configure](#configure)).
+
+From npm:
+
+```bash
+npm install --global crypto-price-fetchers
+```
+
+`--global` puts the package's commands on your path, the six programs'
+among them ([Run](#run) names each). When npm's folder for what it
+installs with `--global` is one your user cannot write, as with some
+installs of Node on Linux, npm stops with `EACCES`;
+[npm's docs](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally)
+say how to give it a folder of your own.
+
+From a clone: clone the repo, then, from its top folder, install its
+packages. One `npm ci` installs them all: those of the top folder and those of
 crypto-price-filler, which has a package of its own, a workspace of the
 top package, at the versions the top folder's `package-lock.json` keeps:
 
@@ -379,6 +400,12 @@ save the keys, from the repo's top folder:
 
 ```bash
 npm run api-keys
+```
+
+Installed from npm, the same, in any folder:
+
+```bash
+crypto-price-fetchers-api-keys
 ```
 
 It lists each key, saved or not, never showing its characters, and asks for
@@ -474,9 +501,15 @@ git pull
 npm ci
 ```
 
+Installed from npm, take the newest version:
+
+```bash
+npm install --global crypto-price-fetchers@latest
+```
+
 The api keys, in `api-keys.json`, and your settings in the config.json
-files are in the folder of your own files, outside the repo's folders,
-so an update leaves them as they are; a clone of an earlier version that
+files are in the folder of your own files, outside the repo's and the
+package's folders, so an update leaves them as they are; a clone of an earlier version that
 kept them in its own folders moves them with the migrate program
 ([Configure](#configure)). No commit holds a
 `config.json`. A spreadsheet keeps the scripts as
@@ -512,6 +545,10 @@ installs this repo takes its newest version from npm with
    rm -rf ~/.config/crypto-price-fetchers
    ```
 
+   Installed from npm, `npm uninstall --global crypto-price-fetchers`
+   removes the package and its commands, in place of the first of those
+   commands.
+
 4. A clipboard manager that keeps a history of what was copied keeps the
    built file, with its keys: delete it from that history. To retire the
    keys themselves, revoke them at each service.
@@ -525,7 +562,21 @@ installs this repo takes its newest version from npm with
 ## Run
 
 Run each program from the repo's top folder, with `node` or its npm
-target. Each answers `--help` with its options, examples and exit codes;
+target, as the examples below do. Installed from npm
+([Node and the Packages](#1-node-and-the-packages)), each is a command
+of its own, typed in any folder, which reads the paths it is given from
+that folder:
+
+| In a clone, from its top folder | Installed from npm |
+| --- | --- |
+| `node bin/end-user/crypto-price-fetchers.js` | `crypto-price-fetchers` |
+| `node bin/end-user/getPriceOfAnyCryptoAtAnyTime.js` | `getPriceOfAnyCryptoAtAnyTime` |
+| `node bin/end-user/crypto-price-filler.js` | `crypto-price-filler` |
+| `node bin/end-user/backfill.js` | `crypto-price-backfill` |
+| `npm run summ-price-filler --` | `summ-price-filler` |
+| `npm run api-keys --` | `crypto-price-fetchers-api-keys` |
+
+Each answers `--help` with its options, examples and exit codes;
 [`docs/project-commands.md`](docs/project-commands.md) lists every command.
 
 ```bash
@@ -546,6 +597,14 @@ service that has it:
 
 ```bash
 node bin/end-user/crypto-price-fetchers.js current-price pulse 0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39
+```
+
+Installed from npm, the command `crypto-price-fetchers`, typed in any
+folder, does the same, and takes the same commands and flags as every
+example below:
+
+```bash
+crypto-price-fetchers current-price pulse 0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39
 ```
 
 This prints HEX's fully diluted value (FDV) on Ethereum in USD now: its
@@ -636,7 +695,13 @@ node bin/end-user/getPriceOfAnyCryptoAtAnyTime.js btc "2026-01-15 14:30:00"
 
 This prints Bitcoin's average price in the period around 14:30 UTC on 15
 January 2026: `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`
-prints what `getCryptoPrice` would show in a cell.
+prints what `getCryptoPrice` would show in a cell. Installed from npm,
+the command `getPriceOfAnyCryptoAtAnyTime`, typed in any folder, does
+the same, and takes the same flags as every example below:
+
+```bash
+getPriceOfAnyCryptoAtAnyTime btc "2026-01-15 14:30:00"
+```
 
 #### Usage of getPriceOfAnyCryptoAtAnyTime.js
 
@@ -667,11 +732,18 @@ with exit code 1.
 ### crypto-price-filler.js
 
 ```bash
-node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv
+node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv --output=fetch-from-any-exchange/crypto-price-filler/output/csv/output.csv
 ```
 
 This writes Gridcoin's close at each row's time, read in UTC, to
 `fetch-from-any-exchange/crypto-price-filler/output/csv/output.csv`.
+Installed from npm, the command `crypto-price-filler`, typed in any
+folder, takes the same flags as every example below, and reads each
+path from that folder; the same for a `mining.csv` there:
+
+```bash
+crypto-price-filler --token=grc --input=mining.csv --output=output.csv
+```
 
 #### Usage of crypto-price-filler.js
 
@@ -694,8 +766,8 @@ shipped. It writes the file again with three columns added:
 
 Your files go in its folder's `input/`,
 `fetch-from-any-exchange/crypto-price-filler/input/`, and it writes its
-results in its folder's `output/`, by default `output.csv` in
-`output/csv/`. The files hold your own data and the repo is public, so
+results at `--output`, which it requires, in its folder's `output/csv/`
+in the examples. The files hold your own data and the repo is public, so
 git keeps nothing in those folders but the folders. The examples below
 keep your files there.
 
@@ -723,9 +795,9 @@ or `--backfill-lowest` fills it in the same run, or, afterwards,
 service ([backfill.js](#backfilljs-1)). With api keys
 saved, a run opens them with the key store's password, from
 `API_KEYS_PASSWORD` or asked for. It reads its own files from its
-package's folder, and writes its default output there, so it runs from
-any folder, and takes the paths `--input` and `--output` name from the
-folder it runs in.
+package's folder, so it runs from any folder, and takes the paths
+`--input` and `--output` name, both required, from the folder it runs
+in.
 [Its README](fetch-from-any-exchange/crypto-price-filler/README.md)
 covers its settings and the tokens it knows.
 
@@ -745,7 +817,7 @@ priced, the higher of the prices of the nearest priced rows before and
 after it:
 
 ```bash
-node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv --backfill-highest
+node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv --output=fetch-from-any-exchange/crypto-price-filler/output/csv/output.csv --backfill-highest
 ```
 
 `npm start -- <options>`, in `fetch-from-any-exchange/crypto-price-filler/`,
@@ -766,7 +838,13 @@ node bin/end-user/backfill.js --input=fetch-from-any-exchange/crypto-price-fille
 
 This fills each price marked `Error` in the filler's `output.csv`, in
 place, with the higher of the nearest priced rows' prices before and
-after it.
+after it. Installed from npm, the command `crypto-price-backfill`, typed
+in any folder, takes the same flags as every example below, and reads
+each path from that folder; the same for an `output.csv` there:
+
+```bash
+crypto-price-backfill --input=output.csv --backfill-highest
+```
 
 #### Usage of backfill.js
 
@@ -805,7 +883,14 @@ npm run summ-price-filler -- --input fetch-from-any-exchange/crypto-price-filler
 ```
 
 This prices the rows of `wallet.csv`, a csv file for Summ, writes them to
-`wallet-priced.csv`, and prints a report.
+`wallet-priced.csv`, and prints a report. Installed from npm, the command
+`summ-price-filler`, typed in any folder, takes the same flags as every
+example below, and reads each path from that folder; the same for a
+`wallet.csv` there:
+
+```bash
+summ-price-filler --input wallet.csv --output wallet-priced.csv
+```
 
 #### Usage of summ-price-filler.js
 
@@ -847,7 +932,10 @@ npm run api-keys
 ```
 
 This lists each api key the settings name, saved or not, never showing
-its characters, and asks for each one not saved.
+its characters, and asks for each one not saved. Installed from npm,
+`crypto-price-fetchers-api-keys` does the same, in any folder, and takes
+the same commands as every example below, such as
+`crypto-price-fetchers-api-keys rank`.
 
 #### Usage of manage-api-keys.js
 
@@ -913,7 +1001,7 @@ below are the repo's.
 | `config.json` | the key store and the build | `apiKeys`, the services whose keys the project keeps, and `priceServices`, each job's price services, for current and historical values, in the order the programs follow until you rank them, each in place of the one in the top `config-example.json` |
 | `crypto-price-fetchers/config.json` | `bin/end-user/crypto-price-fetchers.js` and the build | `DEXTOOLS_CONFIG`, with `CACHE_SECONDS`, how long a price above 0 is kept, from 1 to 21600 seconds, and `LOCK_WAIT_MS`, how long a call waits for the script's lock, from 0 to 20000 milliseconds |
 | `fetch-from-any-exchange/config.json` | `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js` and the build | fields of the any-time script's `CONFIG`, such as `QUOTE_CURRENCY`, `USDT` or `USDC`, the stablecoin of the MEXC pairs it asks |
-| `fetch-from-any-exchange/crypto-price-filler/config.json` | crypto-price-filler | the settings that differ from its committed `config-example.json`, the defaults of `--output`, `--mode` and `--tz` among them: `OUTPUT_FILE`, a path read from the filler's folder, `PRICE_TARGET` and `TIME_ZONE` |
+| `fetch-from-any-exchange/crypto-price-filler/config.json` | crypto-price-filler | the settings that differ from its committed `config-example.json`, the defaults of `--mode` and `--tz` among them: `PRICE_TARGET` and `TIME_ZONE` |
 | `fetch-from-any-exchange/crypto-price-filler/summ-price-filler/config.json` | the Summ price filler | the settings that differ from its committed `config-example.json`: `pricedTypes`, the types of rows it prices, and `priceTarget`, the `--mode` when none is typed |
 | `fetch-from-any-exchange/crypto-price-filler/supported-tokens.json` | crypto-price-filler, the Summ price filler, `bin/end-user/crypto-price-fetchers.js` and the build | the tokens crypto-price-filler's `--token` takes, the Summ price filler prices, and `getTokenCurrentPrice` and `getTokenCurrentFDV` take by symbol, each with its ids at CoinGecko and CoinPaprika and its symbol at MEXC and, for a token that trades in pools, its contract and its chain's ids at GeckoTerminal and Moralis |
 | `summ-csv/settings.json` | the Summ CSV writer and the Summ price filler | each chain's facts: its own coin, the style of its hashes and addresses, and, for the Summ price filler, its id at GeckoTerminal and the tokens that price a reference price's currencies |
@@ -1060,7 +1148,8 @@ alone. Never commit or share that file, and delete it once it is pasted.
 
 **A lost password cannot be recovered**, and the keys saved with it cannot
 be opened: delete `api-keys.json` and save each key again with
-`npm run api-keys`, under a new password.
+`npm run api-keys`, or `crypto-price-fetchers-api-keys` installed from
+npm, under a new password.
 
 ---
 

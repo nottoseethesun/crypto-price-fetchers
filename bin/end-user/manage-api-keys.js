@@ -1,5 +1,8 @@
+#!/usr/bin/env node
 /**
- * The api key manager of crypto-price-fetchers: `npm run api-keys`.
+ * The api key manager of crypto-price-fetchers: `npm run api-keys`, or the
+ * command `crypto-price-fetchers-api-keys` the package on npm gives
+ * (`KEY_MANAGER_COMMAND`).
  * @module bin/end-user/manage-api-keys
  *
  * What: lists the api keys of the services this project's
@@ -25,7 +28,7 @@
 import { fileURLToPath } from "node:url";
 import { runKeyManager } from "../../api-key-store/index.js";
 import { endQuietlyWhenOutputCloses } from "../../lib/closed-output.js";
-import { ownFolder } from "../../lib/own-folder.js";
+import { KEY_MANAGER_COMMAND, ownFolder } from "../../lib/own-folder.js";
 import { CLONE_FILES } from "../../util/migration/clone-files.js";
 import { leftInCloneStop } from "../../util/migration/files-left-in-clone.js";
 
@@ -59,6 +62,7 @@ if (left === null) {
   process.exitCode = await runKeyManager(process.argv, {
     projectTop: PROJECT_TOP,
     ownFolder: ownFolder(),
+    command: KEY_MANAGER_COMMAND,
     rankingNotes: RANKING_NOTES,
   });
 } else {

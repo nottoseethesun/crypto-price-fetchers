@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 /**
  * The Node version of
  * fetch-from-any-exchange/src/getPriceOfAnyCryptoAtAnyTime.gs:
@@ -95,9 +96,13 @@ import {
   readLaidConfig,
   runScriptCommandLine,
 } from "../../apps-script-runner/index.js";
-import { unlockProjectKeys } from "../../api-key-store/index.js";
+import { keyCommands, unlockProjectKeys } from "../../api-key-store/index.js";
 import { endQuietlyWhenOutputCloses } from "../../lib/closed-output.js";
-import { ownFolder, ownFolderFile } from "../../lib/own-folder.js";
+import {
+  KEY_MANAGER_COMMAND,
+  ownFolder,
+  ownFolderFile,
+} from "../../lib/own-folder.js";
 import { KINDS } from "../../lib/settings-schema.js";
 import { CLONE_FILES } from "../../util/migration/clone-files.js";
 import { leftInCloneStop } from "../../util/migration/files-left-in-clone.js";
@@ -379,21 +384,38 @@ export function openCentralizedExchangeSources(options = {}) {
   return openWith([...SOURCE_FUNCTIONS], options);
 }
 
-/** What the help says of the api keys. */
-const KEY_HELP = `
+/**
+ * What the help says of the api keys, naming the commands that save them
+ * and keep their password: a clone's, or an installed package's
+ * (`keyCommands`).
+ *
+ * @param {import('../../api-key-store/key-prompts.js').KeyCommands} keys - The commands
+ * @returns {string} The text
+ */
+function keyHelp(keys) {
+  const saveKeys =
+    keys.where === null
+      ? keys.manage("")
+      : `${keys.manage("")}, in the repo's top folder`;
+  return `
 Api keys:
   The command sends a CoinGecko api key, a Demo key or a paid plan's, to
   the api that takes its type, and a CoinPaprika api key, when either is
-  saved (npm run api-keys, in the repo's top folder). It
+  saved (${saveKeys}). It
   opens them with the password in API_KEYS_PASSWORD, which
-  source ./bin/unlock-api-keys.sh keeps for a terminal, or else asks for the
+  ${keys.unlock} keeps for a terminal, or else asks for the
   password on stderr. Without a key, it asks that service without one;
   CoinPaprika then gives a close alone, so for an average, the default, a
   high or a low that no other source prices, it prints that CoinPaprika
   needs a key.`;
+}
 
 /** The examples of the help: one of each common use. */
 const EXAMPLES_HELP = `
+Installed from npm, the command is getPriceOfAnyCryptoAtAnyTime, typed
+in any folder in place of node bin/end-user/getPriceOfAnyCryptoAtAnyTime.js,
+which the examples run from the repo's top folder.
+
 Examples:
   Bitcoin's average price in the period around 14:30 UTC on 15 January 2026:
     $ node bin/end-user/getPriceOfAnyCryptoAtAnyTime.js btc "2026-01-15 14:30:00"
@@ -422,11 +444,12 @@ function notEmpty(value) {
  * @returns {void}
  */
 function describeCommandLine(program, runCall) {
+  const keys = keyCommands(PROJECT_TOP, KEY_MANAGER_COMMAND);
   program
     .name("getPriceOfAnyCryptoAtAnyTime")
     .description(
       "A coin's USD price at a past time, from centralized exchanges (MEXC, then CoinGecko and CoinPaprika " +
-        "in the order of priority for historical values, npm run api-keys -- rank), " +
+        `in the order of priority for historical values, ${keys.manage("rank")}), ` +
         "worked out by getPriceOfAnyCryptoAtAnyTime.gs run under Node.",
     )
     .argument(
@@ -449,7 +472,7 @@ function describeCommandLine(program, runCall) {
         "the average of the high and the low of the period the price comes from, or its high, low or close; left out, the script gives what a cell with no mode gives, the average",
       ).choices(["average", "high", "low", "close"]),
     )
-    .addHelpText("after", KEY_HELP)
+    .addHelpText("after", keyHelp(keys))
     .addHelpText("after", EXAMPLES_HELP)
     .hook("preAction", (_program, command) => checkTimeArguments(command))
     .action((token, date, options, command) =>
@@ -531,6 +554,7 @@ async function openCallKey(deps, { io }) {
   const keys = await unlockProjectKeys({
     projectTop: PROJECT_TOP,
     ownFolder: ownFolder(),
+    command: KEY_MANAGER_COMMAND,
     services: ["coingecko", "coinpaprika"],
     env: deps.env,
     ask: deps.ask,

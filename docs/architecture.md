@@ -52,7 +52,9 @@ write the CSV files the owner imports into Summ.
 that are run from a terminal, and not for tools: `bin/end-user/` holds
 those the app's end user runs, who is usually not its developer, typically
 a person at the keyboard typing in a terminal, and `bin/` itself the
-others. Each of the two
+others. The package on npm gives each program of `bin/end-user/` as a
+command, which `bin` in package.json names, with every file it needs
+([Node and the Packages](../README.md#1-node-and-the-packages)). Each of the two
 price tools has a folder of its own at the repo's top, which holds its
 Sheets scripts, in its `src/`, its README and its settings:
 `crypto-price-fetchers/`, a token's price now, and
@@ -73,12 +75,11 @@ is no clipboard, goes to `dist/apps-script/`, which git ignores.
 The owner's own files for a tool that reads them, crypto-price-filler or
 the Summ CSV writer, are kept in its folder's `input/`, and it writes its
 results in its folder's `output/`, in a folder for each kind of file, such as
-`output/csv/`. Those files hold the owner's data, and the repo is public,
+`output/csv/`, at the paths its options name, which the tool requires.
+Those files hold the owner's data, and the repo is public,
 so git keeps each of those folders by its `.gitkeep`, an empty file, and
 ignores everything else in it, and so do the format check and the secret
-scan. A file a tool writes when no option names one goes in its own
-`output/` folder, wherever the tool runs: crypto-price-filler's default is
-`output/csv/output.csv` in its folder.
+scan.
 
 | Part | Where | What it is |
 | ---- | ----- | ---------- |
@@ -646,7 +647,9 @@ the messages of both the manager and `unlockProjectKeys` name that command,
 typed in any folder, and the project's `bin/unlock-api-keys.sh` by its
 full path; run from a clone, `npm run api-keys` and
 `source ./bin/unlock-api-keys.sh`, typed in the project's top folder
-(`keyCommands`, `key-prompts.js`). A project that names neither keeps
+(`keyCommands`, `key-prompts.js`), and the manager's help names the
+command too, before its examples, as the one an install from npm gives
+(`installedHelp`, `key-manager.js`). A project that names neither keeps
 its files in its top folder, as above.
 
 ---

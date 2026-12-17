@@ -46,7 +46,6 @@ import {
   FILLER_CONFIG,
   FILLER_TOKENS,
   runCommandLine,
-  runIndexFromDeeperFolder,
   runIndexIn,
 } from "./helpers/regression-runs.js";
 
@@ -98,14 +97,13 @@ describe("crypto-price-filler's command line", () => {
     const help = runIndex(["--help"], badSettings);
     expect(help.status).toBe(0);
     expect(help.stdout).toMatch(/^Usage: crypto-price-filler/);
-    const run = runIndex(["--token", "grc", "--input", "in.csv"], badSettings);
+    const args = ["--token", "grc", "--input", "in.csv", "--output", "out.csv"];
+    const run = runIndex(args, badSettings);
     expect(run.status).toBe(1);
     expect(run.stderr).toBe(
       `Error: ${FILLER_CONFIG} → BACKFILL_HIGEST is not a setting this tool reads\n`,
     );
-    const broken = runIndex(["--token", "grc", "--input", "in.csv"], {
-      [FILLER_TOKENS]: "{ not json",
-    });
+    const broken = runIndex(args, { [FILLER_TOKENS]: "{ not json" });
     expect(broken.status).toBe(1);
     expect(broken.stderr).toMatch(
       /^Error: \S*supported-tokens\.json is not valid JSON: /,
@@ -166,23 +164,23 @@ describe("crypto-price-filler's command line", () => {
   });
 
   it("leaves both backfill modes to config.json when neither flag is given, in index.js as in backfill.js", () => {
-    const parsed = setupCommander()
-      .parse(["node", "index.js", "--token", "grc", "--input", "x.csv"])
-      .opts();
+    const args = [
+      "node",
+      "index.js",
+      "--token",
+      "grc",
+      "--input",
+      "x.csv",
+      "--output",
+      path.join(folder, "out.csv"),
+    ];
+    const parsed = setupCommander().parse(args).opts();
     expect(backfillChoice(parsed, { BACKFILL_HIGHEST: true })).toEqual({
       highest: true,
       lowest: false,
     });
     const flagged = setupCommander()
-      .parse([
-        "node",
-        "index.js",
-        "--token",
-        "grc",
-        "--input",
-        "x.csv",
-        "--backfill-lowest",
-      ])
+      .parse([...args, "--backfill-lowest"])
       .opts();
     expect(backfillChoice(flagged, { BACKFILL_HIGHEST: false })).toEqual({
       highest: false,
@@ -247,61 +245,46 @@ describe("the filler's test commands and its input", () => {
   });
 });
 
-describe("the file the tool writes when no --output is given", () => {
-  it("is the shipped OUTPUT_FILE, read from the tool's folder, which git ignores", () => {
-    const repoTop = path.resolve(__dirname, "../../..");
-    const { OUTPUT_FILE } = JSON.parse(
-      fs.readFileSync(path.join(FILLER_DIR, "config-example.json"), "utf8"),
-    );
-    const output = path.resolve(FILLER_DIR, OUTPUT_FILE);
-    expect(path.relative(FILLER_DIR, output)).toBe(
-      path.join("output", "csv", "output.csv"),
-    );
-    const checked = spawnSync(
-      "git",
-      ["check-ignore", "-q", path.resolve(repoTop, output)],
-      { cwd: repoTop },
-    );
-    expect(checked.status).toBe(0);
-  });
-
-  it("is where a relative OUTPUT_FILE names it from the tool's folder, though the tool runs in another folder", () => {
-    const target = fs.mkdtempSync(path.join(os.tmpdir(), "filler-output-"));
-    try {
-      const output = path.join(target, "filled.csv");
-      const run = runIndexFromDeeperFolder(
-        JSON.stringify({ OUTPUT_FILE: path.relative(FILLER_DIR, output) }),
-      );
-      expect(run.status, run.stderr).toBe(0);
-      expect(fs.existsSync(output)).toBe(true);
-    } finally {
-      fs.rmSync(target, { recursive: true, force: true });
-    }
-  });
-
-  it("is refused, with exit code 1, when OUTPUT_FILE's folder does not exist, naming the setting, its value and its files", () => {
+describe("the --output of crypto-price-filler", () => {
+  it("is required: a run without it stops with exit code 1, naming the option, before it reads its settings", () => {
     const run = runIndex(["--token", "xtm", "--input", "in.csv"], {
-      [FILLER_CONFIG]: JSON.stringify({
-        OUTPUT_FILE: "no-such-folder/filled.csv",
-      }),
+      [FILLER_CONFIG]: '{"BACKFILL_HIGEST": true}',
     });
     expect(run.status).toBe(1);
     expect(run.stderr).toBe(
-      `Error: The setting OUTPUT_FILE, "no-such-folder/filled.csv", from ${FILLER_CONFIG} or else crypto-price-filler's config-example.json, is invalid. Its folder, ${path.join(FILLER_DIR, "no-such-folder")}, does not exist.\n`,
+      "error: required option '--output <path>' not specified\n",
     );
+  });
+
+  it("is no setting: a config.json that holds OUTPUT_FILE stops the run, with exit code 1, naming the key, and writes nothing", () => {
+    const output = path.join(folder, "never-written.csv");
+    const run = runIndex(
+      ["--token", "xtm", "--input", "in.csv", "--output", output],
+      {
+        [FILLER_CONFIG]: JSON.stringify({
+          OUTPUT_FILE: "output/csv/output.csv",
+        }),
+      },
+    );
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain("OUTPUT_FILE");
+    expect(fs.existsSync(output)).toBe(false);
   });
 });
 
 describe("the settings laid under the options not typed", () => {
-  it("give --output, --mode and --tz their defaults, the zone as the list spells it, and leave a typed option as typed", () => {
+  it("give --mode and --tz their defaults, the zone as the list spells it, and leave a typed option as typed", () => {
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), "filler-options-"));
     try {
-      const settings = {
-        OUTPUT_FILE: path.join(folder, "filled.csv"),
-        PRICE_TARGET: "high",
-        TIME_ZONE: "america/chicago",
-      };
-      const args = ["node", "crypto-price-filler", "--token=grc", "--input=x"];
+      const settings = { PRICE_TARGET: "high", TIME_ZONE: "america/chicago" };
+      const output = `--output=${path.join(folder, "filled.csv")}`;
+      const args = [
+        "node",
+        "crypto-price-filler",
+        "--token=grc",
+        "--input=x",
+        output,
+      ];
       const untyped = setupCommander().parse(args);
       takeOptionSettings(untyped, settings);
       expect(untyped.opts()).toMatchObject({
@@ -421,7 +404,12 @@ describe("crypto-price-filler's stray words", () => {
       command.exitOverride().configureOutput({ writeErr: () => {} });
     expect(() =>
       quiet(setupCommander()).parse(
-        ["--token=xtm", "--input=in.csv", "backfill-highest"],
+        [
+          "--token=xtm",
+          "--input=in.csv",
+          `--output=${path.join(folder, "out.csv")}`,
+          "backfill-highest",
+        ],
         { from: "user" },
       ),
     ).toThrow(/too many arguments/);

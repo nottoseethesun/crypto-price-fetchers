@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 /**
  * The Summ price filler's command line: `npm run summ-price-filler`, or
  * `node bin/end-user/summ-price-filler.js`, from the repo's top folder.

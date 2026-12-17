@@ -15,20 +15,22 @@
  * two backfill flags conflict, so commander refuses them typed together,
  * and `takeBackfillSettings`, in `utils/backfill.js`, then lays their two
  * settings under them and refuses a flag typed against the other's
- * setting. `takeOptionSettings` lays the settings' OUTPUT_FILE,
- * PRICE_TARGET and TIME_ZONE under `--output`, `--mode` and `--tz`; with
- * the shipped defaults, the tool writes `output.csv` in its own folder's
- * `output/csv/`, wherever it runs, where git keeps nothing but the
- * folder. `parseCommandLine` parses the process's arguments.
+ * setting. `takeOptionSettings` lays the settings' PRICE_TARGET and
+ * TIME_ZONE under `--mode` and `--tz`. `--output` is required, as
+ * `--token` and `--input` are, and every path is read from the folder the
+ * tool runs in. The help names the commands that save the api keys and
+ * keep their password, a clone's or an installed package's
+ * (`keyCommands`). `parseCommandLine` parses the process's arguments.
  */
 
-import path from "path";
 import { fileURLToPath } from "url";
 import { Command, InvalidArgumentError, Option } from "commander";
 import { PRICE_TARGETS, ownSettingsFile } from "./config.js";
 import { canonicalTimeZone, validTimeZones } from "./utils/date.js";
 import { readSupportedTokens } from "./supported-tokens.js";
+import { keyCommands } from "../../api-key-store/index.js";
 import { fileToWriteArgument } from "../../lib/file-to-write.js";
+import { KEY_MANAGER_COMMAND } from "../../lib/own-folder.js";
 
 /**
  * Accepts a time zone named in full, such as America/Chicago, or UTC, in
@@ -48,21 +50,12 @@ export function parseTimeZone(value) {
   );
 }
 
-/** The tool's folder, from which the settings' OUTPUT_FILE is read. */
-const FILLER_FOLDER = fileURLToPath(new URL(".", import.meta.url));
-
 /**
  * The options whose defaults are settings, each with the setting and how
- * the setting's value becomes the option's: OUTPUT_FILE, a path read from
- * the tool's folder, checked as a typed `--output` is; PRICE_TARGET; and
- * TIME_ZONE, as the list of valid zones spells it.
+ * the setting's value becomes the option's: PRICE_TARGET; and TIME_ZONE,
+ * as the list of valid zones spells it.
  */
 const OPTION_SETTINGS = Object.freeze([
-  [
-    "output",
-    "OUTPUT_FILE",
-    (value) => fileToWriteArgument(path.resolve(FILLER_FOLDER, value)),
-  ],
   ["mode", "PRICE_TARGET", priceTarget],
   ["tz", "TIME_ZONE", parseTimeZone],
 ]);
@@ -114,6 +107,14 @@ export function priceTarget(value) {
  * @returns {import('commander').Command} The command
  */
 export function setupCommander() {
+  const keys = keyCommands(
+    fileURLToPath(new URL("../..", import.meta.url)),
+    KEY_MANAGER_COMMAND,
+  );
+  const saveKeys =
+    keys.where === null
+      ? keys.manage("")
+      : `${keys.manage("")}, in the repo's top folder`;
   const command = new Command()
     .name("crypto-price-filler")
     .description(
@@ -136,13 +137,13 @@ export function setupCommander() {
         'the first whose name holds "date", in any letter case, and "UTC", or else the first whose name holds "date", ' +
         'and a column of amounts, the first whose name holds "amount"',
     )
-
-    // Optional options, whose defaults are settings (takeOptionSettings)
-    .option(
+    .requiredOption(
       "--output <path>",
-      "Path to output CSV file, in a folder that exists; the settings' OUTPUT_FILE, a path read from crypto-price-filler's folder, when not given",
+      "Path to output CSV file (required), in a folder that exists",
       fileToWriteArgument,
     )
+
+    // Optional options, whose defaults are settings (takeOptionSettings)
     .option(
       "--mode <mode>",
       "Price target to fetch: high, low, or close; the settings' PRICE_TARGET when not given",
@@ -183,7 +184,10 @@ export function setupCommander() {
       `
 The examples run from the repo's top folder, with the files you give the
 tool in its input/ folder, fetch-from-any-exchange/crypto-price-filler/input/,
-where git keeps nothing but the folder.
+and the files it writes in its output/csv/ folder, where git keeps nothing
+but the folders. Installed from npm, the command is crypto-price-filler,
+typed in any folder in place of node bin/end-user/crypto-price-filler.js,
+and each path is read from that folder.
 
 Settings and tokens:
   config.json, in the folder of your own files, crypto-price-fetchers/
@@ -208,8 +212,8 @@ Settings and tokens:
 Api keys:
   The tool sends a Moralis api key, a CoinGecko api key, a Demo key or a
   paid plan's, and a CoinPaprika api key when each is saved
-  (npm run api-keys, in the repo's top folder). It opens them with the password in API_KEYS_PASSWORD, which
-  source ./bin/unlock-api-keys.sh keeps for a terminal, or else asks for
+  (${saveKeys}). It opens them with the password in API_KEYS_PASSWORD, which
+  ${keys.unlock} keeps for a terminal, or else asks for
   the password on stderr. Without a Moralis key it does not ask
   Moralis; without the others it asks CoinGecko and
   CoinPaprika without one. Without a CoinPaprika key, CoinPaprika gives no
@@ -219,17 +223,17 @@ Api keys:
   exit code 1, before any price is asked for.
 
 Examples:
-  Basic usage, writing output/csv/output.csv in crypto-price-filler's folder:
-    $ node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv
+  Basic usage:
+    $ node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv --output=fetch-from-any-exchange/crypto-price-filler/output/csv/output.csv
 
   Full options:
     $ node bin/end-user/crypto-price-filler.js --token=xtm --input=fetch-from-any-exchange/crypto-price-filler/input/input.csv --output=fetch-from-any-exchange/crypto-price-filler/output/csv/prices.csv --mode=high --tz=America/Chicago --verbose
 
   Backfill the Error prices (conservative tax estimates - use higher bracketing price):
-    $ node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv --backfill-highest
+    $ node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv --output=fetch-from-any-exchange/crypto-price-filler/output/csv/output.csv --backfill-highest
 
   Backfill the Error prices (budgeting - use lower bracketing price):
-    $ node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv --backfill-lowest
+    $ node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv --output=fetch-from-any-exchange/crypto-price-filler/output/csv/output.csv --backfill-lowest
 
   Show help:
     $ node bin/end-user/crypto-price-filler.js --help
@@ -278,7 +282,7 @@ export function parseCommandLine(argv = process.argv) {
  * set, which the check's own words, written to follow an option's name,
  * leave out.
  *
- * @param {string} setting - The setting's name, such as 'OUTPUT_FILE'
+ * @param {string} setting - The setting's name, such as 'PRICE_TARGET'
  * @param {*} value - Its value, from the settings
  * @param {function(*): *} read - The option's check of a value
  * @returns {*} The value, as the option takes it
@@ -289,9 +293,9 @@ function readSetting(setting, value, read) {
     return read(value);
   } catch (error) {
     /*-
-     *  The check may come from the repo's shared helpers, whose commander
-     *  is another copy than this tool's, so the error is known by its
-     *  code, as commander itself knows it, never by its class.
+     *  The error is known by its code, as commander itself knows it,
+     *  never by its class, so a check from the repo's shared helpers,
+     *  whose commander may be another copy than this tool's, is known too.
      */
     if (error.code !== "commander.invalidArgument") throw error;
     throw new InvalidArgumentError(
@@ -302,13 +306,13 @@ function readSetting(setting, value, read) {
 
 /**
  * Lays the settings under the options not typed: the settings'
- * OUTPUT_FILE under `--output`, PRICE_TARGET under `--mode` and TIME_ZONE
- * under `--tz`, each checked as the same value typed is checked.
+ * PRICE_TARGET under `--mode` and TIME_ZONE under `--tz`, each checked as
+ * the same value typed is checked.
  *
  * @param {import('commander').Command} command - The parsed command
  * @param {Object} config - The settings (`loadConfig`)
  * @returns {void}
- * @throws {InvalidArgumentError} When OUTPUT_FILE's folder does not exist or takes no new file, naming the setting and its files (`readSetting`)
+ * @throws {InvalidArgumentError} When a setting's value is refused as the same value typed is, naming the setting and its files (`readSetting`)
  */
 export function takeOptionSettings(command, config) {
   for (const [option, setting, read] of OPTION_SETTINGS) {

@@ -163,11 +163,19 @@ Manual lists each message.
 ### crypto-price-filler.js
 
 ```bash
-node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv
+node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv --output=fetch-from-any-exchange/crypto-price-filler/output/csv/output.csv
 ```
 
 This writes Gridcoin's close at each row's time, read in UTC, to
-`crypto-price-filler/output/csv/output.csv`, in this folder.
+`crypto-price-filler/output/csv/output.csv`, in this folder. Installed
+from npm, the command `crypto-price-filler`, typed in any folder, takes
+the same flags as every example below, and reads each path from that
+folder
+([Run](../README.md#run)); the same for a `mining.csv` there:
+
+```bash
+crypto-price-filler --token=grc --input=mining.csv --output=output.csv
+```
 
 #### Usage of crypto-price-filler.js
 
@@ -187,7 +195,7 @@ priced, the higher of the prices of the nearest priced rows before and
 after it:
 
 ```bash
-node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv --backfill-highest
+node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv --output=fetch-from-any-exchange/crypto-price-filler/output/csv/output.csv --backfill-highest
 ```
 
 [Its README](crypto-price-filler/README.md) covers its settings and the
@@ -200,7 +208,13 @@ node bin/end-user/getPriceOfAnyCryptoAtAnyTime.js xtm "2026-01-15 14:30:00" --tz
 ```
 
 This prints XTM's low in the period around 14:30, US Central time, on 15
-January 2026.
+January 2026. Installed from npm, the command
+`getPriceOfAnyCryptoAtAnyTime`, typed in any folder, does the same and
+takes the same flags as every example below ([Run](../README.md#run)):
+
+```bash
+getPriceOfAnyCryptoAtAnyTime xtm "2026-01-15 14:30:00" --tz CST --mode low
+```
 
 #### Usage of getPriceOfAnyCryptoAtAnyTime.js
 
