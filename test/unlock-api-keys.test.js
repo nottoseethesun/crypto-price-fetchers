@@ -6,7 +6,9 @@
  * Each test but the last sources the real script in bash, with the
  * password typed on its stdin, then has bash say whether
  * `API_KEYS_PASSWORD` holds it, and end with, or print, the status the
- * script returned; the last runs the script as a program. The
+ * script returned; one also sources a copy of it, in a folder laid out as
+ * npm lays out a package it installs, by its full path from another
+ * folder; the last runs the script as a program. The
  * script checks the password with the real `bin/end-user/manage-api-keys.js`, against a
  * key file in a temp folder of the test's own, which `API_KEYS_FILE_PATH`
  * names, removed afterwards. The same tests run in zsh only when the
@@ -20,6 +22,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { saveEncryptedKey } from "../api-key-store/index.js";
@@ -180,6 +183,53 @@ for (const shell of ["bash", "zsh"]) {
             /^Usage: source \.\/bin\/unlock-api-keys\.sh \[options\]\n[^]*\nreturned 0 \n$/,
           );
           assert.equal(run.stderr, "");
+        }
+      });
+
+      it("answers --help and -h with the same help, giving the forms installed from npm, sourced by its full path from another folder, as a package installed from npm is", () => {
+        const installed = path.join(
+          makeTempFolder("unlock-installed"),
+          "lib",
+          "node_modules",
+          "some-package",
+          "bin",
+          "unlock-api-keys.sh",
+        );
+        fs.mkdirSync(path.dirname(installed), { recursive: true });
+        fs.copyFileSync(SCRIPT, installed);
+        const env = { ...process.env, API_KEYS_FILE_PATH: keyFile };
+        delete env.API_KEYS_PASSWORD;
+        for (const flag of ["--help", "-h"]) {
+          const [fromClone, fromInstalled] = [SCRIPT, installed].map((script) =>
+            spawnSync(
+              shell,
+              [
+                "-c",
+                'source "$1" "$2"; echo "returned $? ${API_KEYS_PASSWORD+kept}"',
+                shell,
+                script,
+                flag,
+              ],
+              {
+                cwd: folder,
+                env,
+                input: "right-password\n",
+                encoding: "utf8",
+                timeout: 30000,
+              },
+            ),
+          );
+          assert.equal(fromInstalled.stderr, "");
+          assert.equal(fromInstalled.stdout, fromClone.stdout);
+          assert.match(fromInstalled.stdout, /\nreturned 0 \n$/);
+          const lines = fromInstalled.stdout.split("\n");
+          for (const form of [
+            '  or:  source "$(npm root --global)/<package>/bin/unlock-api-keys.sh" [options]',
+            '    $ source "$(npm root --global)/<package>/bin/unlock-api-keys.sh"',
+            "    $ source ./node_modules/<package>/bin/unlock-api-keys.sh",
+          ]) {
+            assert.ok(lines.includes(form), `the help gives: ${form}`);
+          }
         }
       });
 
