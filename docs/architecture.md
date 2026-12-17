@@ -973,9 +973,11 @@ own scripts, npm runs only `preinstall`, `install` and `postinstall` as
 it installs the package, and npm 12 only those the install allows
 ([npm 12](engineering.md#npm-12)). This repo has none of the three, so installing it runs none of its code, and no project that
 installs it names it in `allowScripts`. It has no `prepare` script
-either, which npm runs each time it packs the repo, as the publish
-workflow does: husky's hooks, which `prelint` installs, belong in a
-working copy alone.
+either: npm runs `prepare` each time it packs the repo, as the publish
+workflow does, and each time `npm ci` installs the repo's packages, so
+husky's hooks are installed by `prelint` instead, which npm runs only
+before `npm run lint`: packing the repo, or installing its packages,
+runs none of its scripts.
 
 In a working copy, `npm ci` also installs the repo's development
 packages, and the lockfile marks two of them as having an install script;
