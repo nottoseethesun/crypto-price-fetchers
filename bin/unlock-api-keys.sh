@@ -5,9 +5,19 @@
 # api-keys.json, and keeps it for this terminal in the environment variable
 # API_KEYS_PASSWORD. The project's programs then open their keys with it,
 # without asking. Run it with source, by its path from the folder you are
-# in; from the project's top folder:
+# in; in a clone of the project, from its top folder:
 #
 #   source ./bin/unlock-api-keys.sh
+#
+# Installed from npm, it is in the package's folder, where <package> is the
+# package's name: with npm install --global, sourced from any folder,
+#
+#   source "$(npm root --global)/<package>/bin/unlock-api-keys.sh"
+#
+# and with npm install in a project of your own, from that project's top
+# folder,
+#
+#   source ./node_modules/<package>/bin/unlock-api-keys.sh
 #
 # Closing the terminal forgets the password, as does: unset API_KEYS_PASSWORD
 #
@@ -28,6 +38,7 @@ case "${1:-}" in
   -h | --help)
     cat <<'EOF' 2>/dev/null
 Usage: source ./bin/unlock-api-keys.sh [options]
+  or:  source "$(npm root --global)/<package>/bin/unlock-api-keys.sh" [options]
 
 Asks for the password of this project's api keys, showing nothing of what
 is typed, checks that it opens the keys saved in the project's
@@ -35,6 +46,11 @@ api-keys.json, and keeps it for this terminal in API_KEYS_PASSWORD, so the
 project's programs open their keys without asking. It runs in bash or zsh,
 and with source, since a script run as a program cannot set anything in
 the terminal that started it. Closing the terminal forgets the password.
+
+A clone of the project has the script in its bin/ folder: the first usage
+line, typed in the project's top folder. Installed from npm with --global,
+the script is in the package's folder: the second line, typed in any
+folder, where <package> is the package's name.
 
 Options:
   -h, --help  print this help, ask nothing, and keep no password
@@ -44,10 +60,16 @@ own sees those of the shell that sources it, so it cannot tell a mistake
 from them.
 
 Examples:
-  Keep the password for this terminal, from the project's top folder:
+  Keep the password for this terminal, in a clone, from the project's top
+  folder:
     $ source ./bin/unlock-api-keys.sh
   The same from any other folder, by the script's path:
     $ source /path/to/the/project/bin/unlock-api-keys.sh
+  Installed from npm with --global, the same from any folder:
+    $ source "$(npm root --global)/<package>/bin/unlock-api-keys.sh"
+  Installed from npm in a project of your own, the same from that
+  project's top folder:
+    $ source ./node_modules/<package>/bin/unlock-api-keys.sh
   Forget the password before the terminal closes:
     $ unset API_KEYS_PASSWORD
 

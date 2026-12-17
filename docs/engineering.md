@@ -206,6 +206,14 @@ is in the package's folder, in the folder of installed packages that
 source "$(npm root --global)/crypto-price-fetchers/bin/unlock-api-keys.sh"
 ```
 
+Where a project of your own installs the package with `npm install`, the
+script is in the package's folder under that project's `node_modules/`,
+and works from that project's top folder:
+
+```bash
+source ./node_modules/crypto-price-fetchers/bin/unlock-api-keys.sh
+```
+
 The password kept, then checked by the key manager, which asks for
 nothing:
 
@@ -238,6 +246,12 @@ unset API_KEYS_PASSWORD
 The script finds the project's top folder as the
 one above its own, and runs the key manager there, at
 `bin/end-user/manage-api-keys.js`.
+
+Its help, `--help` or `-h`, gives each of these forms, with `<package>`
+in place of the package's name: each project that copies the script
+keeps it byte for byte the same
+([Projects That Use This One](architecture.md#projects-that-use-this-one)),
+so its help names no package.
 
 #### In zsh, by Hand
 
@@ -698,7 +712,7 @@ that this file, or `CLAUDE.md`, names every one.
 | `summ-csv-files.test.js` | The Summ CSV writer, part two: the template it reads; the settings it ships, PulseChain in the EVM style, with DAI priced by the DAI bridged from Ethereum, Solana, under both of Summ's names, and X1, in the SVM style, each chain's reference tokens found in the token list, on the chain, and the refusals of their schema; the file it writes, its command line, and what the package ships for it. |
 | `time-zone.test.js` | `lib/time-zone.js`: a zone's name matched in any letter case, a region's current name taken as the listed zone it resolves to, and an abbreviation, an offset and a name the platform does not know refused; the option parser's words; and the platform's zone, read in a program started with the zone named in `TZ`, null when the platform names none the list takes. |
 | `time-limited-fetch.test.js` | `lib/time-limited-fetch.js`: an answer read in full, a server that never answers and one that stops in its body, each given up on at the limit with an error naming the service, a caller's own signal that aborts the request, an answer with no body, and a limit that is no whole number of milliseconds, or is below 1, refused. |
-| `unlock-api-keys.test.js` | `bin/unlock-api-keys.sh`, in bash, and in zsh when `UNLOCK_SCRIPT_IN_ZSH` is 1, as [In zsh, by Hand](#in-zsh-by-hand) runs them: sourced, the password it keeps or refuses, the status it returns, which says which, and its help, which asks nothing; run as a program, that it says to source it and stops with exit code 1. |
+| `unlock-api-keys.test.js` | `bin/unlock-api-keys.sh`, in bash, and in zsh when `UNLOCK_SCRIPT_IN_ZSH` is 1, as [In zsh, by Hand](#in-zsh-by-hand) runs them: sourced, the password it keeps or refuses, the status it returns, which says which, and its help, which asks nothing, and which a copy in a folder laid out as npm lays out a package it installs, sourced by its full path from another folder, gives the same, with the forms installed from npm; run as a program, that it says to source it and stops with exit code 1. |
 | `zizmor.test.js` | The zizmor runner's command line (`zizmor/`), against archives built in the test: the kept program run with `--offline`, the severity asked for and the inputs, with its exit code; a severity zizmor lacks, refused before anything is downloaded; `--check`, which runs nothing; and the release `zizmor/release.js` pins. |
 
 Its helpers (`test/helpers/`), besides those the paragraphs above name:
