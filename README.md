@@ -402,6 +402,12 @@ save the keys, from the repo's top folder:
 npm run api-keys
 ```
 
+Installed from npm, the same, in any folder:
+
+```bash
+crypto-price-fetchers-api-keys
+```
+
 It lists each key, saved or not, never showing its characters, and asks for
 each one not saved; after the first key typed in a run, it asks for the
 password, showing nothing of what is typed. The password is typed twice
@@ -593,6 +599,14 @@ service that has it:
 node bin/end-user/crypto-price-fetchers.js current-price pulse 0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39
 ```
 
+Installed from npm, the command `crypto-price-fetchers`, typed in any
+folder, does the same, and takes the same commands and flags as every
+example below:
+
+```bash
+crypto-price-fetchers current-price pulse 0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39
+```
+
 This prints HEX's fully diluted value (FDV) on Ethereum in USD now: its
 price times its total supply.
 
@@ -681,7 +695,13 @@ node bin/end-user/getPriceOfAnyCryptoAtAnyTime.js btc "2026-01-15 14:30:00"
 
 This prints Bitcoin's average price in the period around 14:30 UTC on 15
 January 2026: `bin/end-user/getPriceOfAnyCryptoAtAnyTime.js`
-prints what `getCryptoPrice` would show in a cell.
+prints what `getCryptoPrice` would show in a cell. Installed from npm,
+the command `getPriceOfAnyCryptoAtAnyTime`, typed in any folder, does
+the same, and takes the same flags as every example below:
+
+```bash
+getPriceOfAnyCryptoAtAnyTime btc "2026-01-15 14:30:00"
+```
 
 #### Usage of getPriceOfAnyCryptoAtAnyTime.js
 
@@ -717,6 +737,13 @@ node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exch
 
 This writes Gridcoin's close at each row's time, read in UTC, to
 `fetch-from-any-exchange/crypto-price-filler/output/csv/output.csv`.
+Installed from npm, the command `crypto-price-filler`, typed in any
+folder, takes the same flags as every example below, and reads each
+path from that folder; the same for a `mining.csv` there:
+
+```bash
+crypto-price-filler --token=grc --input=mining.csv --output=output.csv
+```
 
 #### Usage of crypto-price-filler.js
 
@@ -811,7 +838,13 @@ node bin/end-user/backfill.js --input=fetch-from-any-exchange/crypto-price-fille
 
 This fills each price marked `Error` in the filler's `output.csv`, in
 place, with the higher of the nearest priced rows' prices before and
-after it.
+after it. Installed from npm, the command `crypto-price-backfill`, typed
+in any folder, takes the same flags as every example below, and reads
+each path from that folder; the same for an `output.csv` there:
+
+```bash
+crypto-price-backfill --input=output.csv --backfill-highest
+```
 
 #### Usage of backfill.js
 
@@ -850,7 +883,14 @@ npm run summ-price-filler -- --input fetch-from-any-exchange/crypto-price-filler
 ```
 
 This prices the rows of `wallet.csv`, a csv file for Summ, writes them to
-`wallet-priced.csv`, and prints a report.
+`wallet-priced.csv`, and prints a report. Installed from npm, the command
+`summ-price-filler`, typed in any folder, takes the same flags as every
+example below, and reads each path from that folder; the same for a
+`wallet.csv` there:
+
+```bash
+summ-price-filler --input wallet.csv --output wallet-priced.csv
+```
 
 #### Usage of summ-price-filler.js
 
@@ -892,7 +932,10 @@ npm run api-keys
 ```
 
 This lists each api key the settings name, saved or not, never showing
-its characters, and asks for each one not saved.
+its characters, and asks for each one not saved. Installed from npm,
+`crypto-price-fetchers-api-keys` does the same, in any folder, and takes
+the same commands as every example below, such as
+`crypto-price-fetchers-api-keys rank`.
 
 #### Usage of manage-api-keys.js
 
@@ -1105,7 +1148,8 @@ alone. Never commit or share that file, and delete it once it is pasted.
 
 **A lost password cannot be recovered**, and the keys saved with it cannot
 be opened: delete `api-keys.json` and save each key again with
-`npm run api-keys`, under a new password.
+`npm run api-keys`, or `crypto-price-fetchers-api-keys` installed from
+npm, under a new password.
 
 ---
 

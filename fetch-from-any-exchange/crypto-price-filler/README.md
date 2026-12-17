@@ -33,7 +33,8 @@ It prices two kinds of token, each where it trades:
   key is saved, and of GeckoTerminal,
   and, as every token is, of MEXC, CoinGecko and CoinPaprika, in an order
   the ranking of the keys sets (`npm run api-keys -- rank`, in the repo's
-  top folder), with GeckoTerminal ranked as CoinGecko when the CoinGecko
+  top folder, or `crypto-price-fetchers-api-keys rank` installed from
+  npm), with GeckoTerminal ranked as CoinGecko when the CoinGecko
   key is a paid plan's
   ([The Order of the Filler's Sources](../../docs/price-determination-rules.md#the-order-of-the-fillers-sources)).
   Each of the last three is asked under the id the token's entry in
@@ -126,6 +127,12 @@ To save them, from the repo's top folder:
 npm run api-keys
 ```
 
+Installed from npm, the same, in any folder:
+
+```bash
+crypto-price-fetchers-api-keys
+```
+
 Each run then opens them before it prices anything, with the password,
 from the environment variable `API_KEYS_PASSWORD` when it holds one, or
 else asked for, and asks each service once whether it takes its key. Without a saved
@@ -156,7 +163,14 @@ in this folder. The tool's program is the repo's
 `bin/end-user/crypto-price-filler.js`, which runs `index.js`. The files
 you give the tool go in this folder's `input/`, and the files it writes
 in its `output/csv/`: they hold your own data, and the repo is public, so
-git keeps nothing in either folder but the folder.
+git keeps nothing in either folder but the folder. Installed from npm,
+the command `crypto-price-filler`, typed in any folder, takes the same
+flags as every example below, and reads each path from that folder
+([Run](../../README.md#run)); the same for a `mining.csv` there:
+
+```bash
+crypto-price-filler --token=grc --input=mining.csv --output=output.csv
+```
 
 ### Usage of crypto-price-filler.js
 
@@ -225,6 +239,13 @@ writer's `summ-csv/settings.json`; and, when it has a price to ask, the
 saved api keys. It writes one file, at `--output`, and writes over a file
 already there only with `--replace`. The tool is the repo's
 `bin/end-user/summ-price-filler.js`, which `npm run summ-price-filler` runs.
+Installed from npm, the command `summ-price-filler`, typed in any folder,
+takes the same flags, and reads each path from that folder; the same
+for a `wallet.csv` there:
+
+```bash
+summ-price-filler --input wallet.csv --output wallet-priced.csv
+```
 
 `node bin/end-user/summ-price-filler.js --help` lists all its options, with
 examples and its exit codes. [Prices for a File for Summ](../../docs/price-determination-rules.md#5-prices-for-a-file-for-summ-the-summ-price-filler)

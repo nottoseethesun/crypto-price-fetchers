@@ -48,7 +48,9 @@ while any stands. A file already at --out is written over only with
 
 The examples keep the rows and your copy of Summ's template in
 summ-csv/input/, and write the csv in summ-csv/output/csv/, folders where
-git keeps nothing but the folder.
+git keeps nothing but the folder. Installed from npm, the command is
+summ-csv, typed in any folder in place of npm run summ-csv --, and each
+path is read from that folder.
 
 Examples:
   Write a wallet's rows as a csv file for Summ's custom import:

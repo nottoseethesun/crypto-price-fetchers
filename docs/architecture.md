@@ -647,7 +647,9 @@ the messages of both the manager and `unlockProjectKeys` name that command,
 typed in any folder, and the project's `bin/unlock-api-keys.sh` by its
 full path; run from a clone, `npm run api-keys` and
 `source ./bin/unlock-api-keys.sh`, typed in the project's top folder
-(`keyCommands`, `key-prompts.js`). A project that names neither keeps
+(`keyCommands`, `key-prompts.js`), and the manager's help names the
+command too, before its examples, as the one an install from npm gives
+(`installedHelp`, `key-manager.js`). A project that names neither keeps
 its files in its top folder, as above.
 
 ---

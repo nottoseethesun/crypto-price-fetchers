@@ -250,6 +250,26 @@ describe(
           ),
           unset.output,
         );
+        const unlock = `source "$(npm root --global)/crypto-price-fetchers/bin/unlock-api-keys.sh"`;
+        assert.match(
+          await user(["bash", "-c", `${unlock} --help`], work),
+          /^Usage: source /,
+        );
+        const keeping = [
+          "bash",
+          "-c",
+          `${unlock} && crypto-price-fetchers-api-keys check-password`,
+        ];
+        const kept = await mustRun(
+          "Keeping a password with the unlock script the package installed",
+          "lxc",
+          asUser(container, keeping, work),
+          { limitMs, input: "a stand-in password\n" },
+        );
+        assert.match(
+          kept,
+          /No api key is saved in \S+ yet; crypto-price-fetchers-api-keys saves them with this password\.\n$/,
+        );
         assert.equal(await user(listing), before);
       },
     );

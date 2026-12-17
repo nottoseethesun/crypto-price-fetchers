@@ -89,6 +89,11 @@ npm run api-keys
 
 This runs the project's key manager, which lists the keys and asks for
 each one not saved, as [How it keeps a key](#how-it-keeps-a-key) says.
+Installed from npm, crypto-price-fetchers' key manager is the command
+`crypto-price-fetchers-api-keys`, typed in any folder, which takes the
+same commands, as in `crypto-price-fetchers-api-keys rank`; another
+project's is the command its package names
+([Using it in another project](#using-it-in-another-project)).
 
 #### Usage of manage-api-keys.js
 
@@ -243,8 +248,10 @@ store from its own key manager and programs:
    `bin/unlock-api-keys.sh` by its full path, which the package then
    ships; run from a clone, they name `npm run api-keys` and
    `source ./bin/unlock-api-keys.sh`, typed in the project's top folder
-   (`keyCommands`). Without `ownFolder`, the owner's files are in the
-   top folder, beside `config-example.json`.
+   (`keyCommands`), and the manager's help names `command` too, before
+   its examples, as the command an install from npm gives. Without
+   `ownFolder`, the owner's files are in the top folder, beside
+   `config-example.json`.
 
 A key a service refuses, or a password that does not open the keys, stops
 the run with an error whose `keyRefused` is true and whose message says

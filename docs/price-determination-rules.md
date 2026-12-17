@@ -28,7 +28,8 @@ Screener's own, which decides their prices, and this page does not cover
 them.
 
 An api key, which some services take, is saved with the key manager,
-`npm run api-keys`, which keeps it encrypted with a password you choose.
+`npm run api-keys`, or `crypto-price-fetchers-api-keys` installed from
+npm, which keeps it encrypted with a password you choose.
 The build step writes the saved keys into the file pasted into a
 spreadsheet. A Node program opens the saved keys of the services it may
 ask before it asks anything, and has each service check its key; when
@@ -355,7 +356,8 @@ price one of them gives:
    key.
 2. CoinGecko and CoinPaprika, which each take an api key, one
    after the other in the order of priority for historical values the
-   owner ranked them in (`npm run api-keys -- rank`), which the build step writes into the
+   owner ranked them in (`npm run api-keys -- rank`, or
+   `crypto-price-fetchers-api-keys rank` installed from npm), which the build step writes into the
    script as `CONFIG.API_KEY_PRIORITY`. Until the owner ranks them, and in
    the script as committed, CoinGecko comes first.
 
@@ -678,7 +680,8 @@ before and after its time.
 
 Moralis, CoinGecko and CoinPaprika, which each take an api key, are asked
 in the order of priority for historical values the owner ranked them in
-(`npm run api-keys -- rank`). The two that take none go with their
+(`npm run api-keys -- rank`, or `crypto-price-fetchers-api-keys rank`
+installed from npm). The two that take none go with their
 family: GeckoTerminal right after Moralis, both of which read pools, and
 MEXC right before the first of CoinGecko and CoinPaprika, as in
 `getCryptoPrice`. With a CoinGecko key of a paid plan saved, GeckoTerminal

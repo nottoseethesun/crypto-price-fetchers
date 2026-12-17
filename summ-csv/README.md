@@ -6,7 +6,7 @@ gas on two rows reaches the books as written. This utility, part of
 crypto-price-fetchers, the owner's repo of code his projects share, writes
 those files. It checks every row against the rules below and writes nothing while
 any row breaks one, naming each problem and its row. Every csv for Summ is
-made with it, by `npm run summ-csv` or from a Node program, rather than by a script written for the occasion, so every file passes the same checks.
+made with it, by `npm run summ-csv`, by the command `summ-csv` installed from npm, or from a Node program, rather than by a script written for the occasion, so every file passes the same checks.
 The tools and terms this README names without introducing them are in
 the repo's [glossary](../docs/glossary.md).
 
@@ -109,6 +109,15 @@ program, with the rows as objects. Either way it writes the file only when
 every row passes, and leaves a file already at the path as it is unless
 told to replace it.
 
+Installed from npm with `npm install --global crypto-price-fetchers`,
+the command `summ-csv`, typed in any folder, takes the same flags as
+every example here, and reads each path from that folder; the same for
+a `rows.json` and a copy of the template there:
+
+```sh
+summ-csv --rows rows.json --template advanced-template-reference.csv --out missing-transactions.csv
+```
+
 ### Usage of summ-csv
 
 The rows and your copy of the template go in this folder's `input/`, and
@@ -147,7 +156,7 @@ written; no digit passes through a JavaScript number.
 
 #### From a project that installs this repo
 
-A project that installs this repo from GitHub imports
+A project that installs this repo from npm imports
 `crypto-price-fetchers/summ-csv`, as above, and has the bin `summ-csv`,
 which a script in its `package.json` runs, such as
 `"summ-csv": "summ-csv"`.

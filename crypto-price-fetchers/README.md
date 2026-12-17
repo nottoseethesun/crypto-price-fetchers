@@ -8,7 +8,8 @@ This folder holds the tool that gives a crypto token's price in USD now,
 and its fully diluted value (FDV): its price times its total supply. Two
 of its functions ask DexTools, for chains such as PulseChain, Ethereum
 and Solana, and x1.ninja for X1. Two more ask the price services in the
-order of priority for current values, which `npm run api-keys -- rank`
+order of priority for current values, which `npm run api-keys -- rank`,
+or `crypto-price-fetchers-api-keys rank` installed from npm,
 saves: DexTools, DEX Screener, CoinGecko, Moralis and CoinPaprika, as
 shipped, and x1.ninja first for X1, when the cell names a pool. They take a token's address, or the
 symbol of a token in the repo's token list,
@@ -663,7 +664,14 @@ node bin/end-user/crypto-price-fetchers.js current-price pulse 0x2b591e99afE9f32
 ```
 
 This prints HEX's price on PulseChain, from the first price service that
-has it.
+has it. Installed from npm, the command `crypto-price-fetchers`, typed
+in any folder, does the same and takes the same commands and flags as
+every example below
+([Run](../README.md#run)):
+
+```bash
+crypto-price-fetchers current-price pulse 0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39
+```
 
 #### Usage of crypto-price-fetchers.js
 

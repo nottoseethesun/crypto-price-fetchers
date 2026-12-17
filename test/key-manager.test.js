@@ -377,6 +377,7 @@ describe("runKeyManager", () => {
     assert.match(result.stdout, /check-password/);
     assert.match(result.stdout, /rank +shows the services' order of priority/);
     assert.match(result.stdout, /Exit codes:/);
+    assert.ok(!result.stdout.includes("Installed from npm"), result.stdout);
   });
 });
 
@@ -471,6 +472,7 @@ describe("runKeyManager, in a package npm installed", () => {
       assert.ok(help.stdout.includes(example), example);
     }
     assert.ok(!help.stdout.includes("npm run"), "an example names npm run");
+    assert.ok(!help.stdout.includes("Installed from npm"), help.stdout);
     const set = await manage(["set", "--help"], {});
     assert.ok(set.stdout.includes("$ some-api-keys set coingecko\n"));
   });
