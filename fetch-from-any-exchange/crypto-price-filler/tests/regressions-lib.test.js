@@ -10,8 +10,8 @@
  *
  * The helpers run in the test's thread, but for the copy to the clipboard,
  * which runs in a child process, since its crash would fail the whole run;
- * the files the search for command lines reads are written in a temp
- * folder of the test's own.
+ * the files the search for command lines reads, and those the check of a
+ * file to write is given, are written in a temp folder of the test's own.
  */
 
 import { afterAll, beforeAll, describe, it, expect } from "vitest";
@@ -21,9 +21,11 @@ import path from "path";
 import { spawnSync } from "child_process";
 import { pathToFileURL } from "url";
 import { PassThrough } from "stream";
+import { InvalidArgumentError } from "commander";
 import { askLine } from "../../../lib/ask-line.js";
 import { askPassword, openSecretPrompt } from "../../../api-key-store/index.js";
 import { filesUsingCommander } from "../../../lib/command-line-help.js";
+import { fileToWriteArgument } from "../../../lib/file-to-write.js";
 import { localReferencesMissing } from "../../../lib/repo-checks.js";
 import { fetchWithinTimeLimit } from "../../../lib/time-limited-fetch.js";
 import {
@@ -77,6 +79,32 @@ describe("the settings files' checks (lib/settings-schema.js)", () => {
     ).toEqual([
       "summ-csv/settings.json → referencePriceCurrencies must be a list of one or more currencies, each once; it is []",
     ]);
+  });
+});
+
+describe("the check of a file to write (lib/file-to-write.js)", () => {
+  // Root writes over any file, whatever its modes, so for root a
+  // read-only file can be written over.
+  it.skipIf(process.getuid?.() === 0)(
+    "fileToWriteArgument refuses a file already there that cannot be written over, such as a read-only one",
+    () => {
+      const file = path.join(folder, "read-only.csv");
+      fs.writeFileSync(file, "the last run's rows\n");
+      fs.chmodSync(file, 0o444);
+      expect(() => fileToWriteArgument(file)).toThrow(
+        new InvalidArgumentError(
+          "It is a file that cannot be written over (EACCES).",
+        ),
+      );
+    },
+  );
+
+  it("fileToWriteArgument refuses a link that leads nowhere, through which a write would make a file where the link points", () => {
+    const link = path.join(folder, "link.csv");
+    fs.symlinkSync(path.join(folder, "no-such-folder", "out.csv"), link);
+    expect(() => fileToWriteArgument(link)).toThrow(
+      new InvalidArgumentError("It is a link that leads nowhere (ENOENT)."),
+    );
   });
 });
 

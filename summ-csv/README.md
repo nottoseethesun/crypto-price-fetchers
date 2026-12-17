@@ -123,8 +123,9 @@ summ-csv --rows rows.json --template advanced-template-reference.csv --out missi
 The rows and your copy of the template go in this folder's `input/`, and
 the csv is written in its `output/csv/`: the files hold your own data, and
 the repo is public, so git keeps nothing in either folder but the folder. `--out` names a file in a folder that exists
-and takes a new file; a folder, or a file in a missing folder, is refused
-before the rows are read. `--help` gives the keys of a row.
+and takes a new file; a folder, a file in a missing folder, a link that
+leads nowhere, or a file already there that cannot be written over is
+refused before the rows are read. `--help` gives the keys of a row.
 
 The same file written again, over the one the last run wrote, after
 fixing a row:

@@ -242,7 +242,7 @@ A new clone installs both packages, by the one `npm ci` of
 
 ## Known Bugs
 
-A bug found in committed code gets a test in
+None is known. A bug found in committed code gets a test in
 crypto-price-filler's `tests/known-bugs.test.js`, declared with `it.fails`,
 so it passes while the bug is present, and a row here, in a table of the
 bug and its test's name. The test goes in a commit of its own, before the
@@ -254,8 +254,3 @@ declares the test with `it`, moves it to the regression tests of its area
 removes the row. The known-bug file and the table go with the last test
 and row, since vitest fails a test file that holds no test. A bug found in
 work not yet committed is fixed in that work, with an ordinary test.
-
-| Bug | Test in `tests/known-bugs.test.js` |
-| --- | --- |
-| `fileToWriteArgument` (`lib/file-to-write.js`) lets through a file already at the path that cannot be written over, such as a read-only one, so summ-csv's `--out` and the `--output` of crypto-price-filler, its backfill and its Summ price filler take it, and the run fails only when it writes the file, at its end. | fileToWriteArgument refuses a file already there that cannot be written over, such as a read-only one |
-| `fileToWriteArgument` lets through a link that leads nowhere, so a run writes a file where the link points, or, when that folder does not exist, fails only when it writes, at its end. | fileToWriteArgument refuses a link that leads nowhere, through which a write would make a file where the link points |
