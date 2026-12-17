@@ -1,40 +1,20 @@
 /**
- * Tests of the helpers the command line uses, the time zones and the
- * parsing of a date, and of the command line itself, run as a program of
- * its own.
+ * Tests of the helpers the command line uses, the reading of a date in a
+ * time zone, and of the command line itself, run as a program of its
+ * own. The time zones' names are read by `lib/time-zone.js`, which the
+ * repo's `test/time-zone.test.js` tests.
  * @module tests/index.test
  */
 
 import { describe, it, expect } from "vitest";
 import { DateTime } from "luxon";
-import {
-  canonicalTimeZone,
-  parseInputToUtcMs,
-  validTimeZones,
-} from "../utils/date.js";
+import { parseInputToUtcMs } from "../utils/date.js";
 import fs from "fs";
 import { parse as csvParse } from "csv-parse/sync";
 
 const verbose = process.env.VERBOSE === "1";
 
 describe("Crypto Price Filler Helpers", () => {
-  describe("canonicalTimeZone", () => {
-    it("takes a zone named in full, or UTC, in any letter case, and spells it as the list does", () => {
-      expect(canonicalTimeZone("America/Chicago")).toBe("America/Chicago");
-      expect(canonicalTimeZone("america/chicago")).toBe("America/Chicago");
-      expect(canonicalTimeZone("utc")).toBe("UTC");
-      expect(validTimeZones()).toContain("Europe/London");
-    });
-
-    it("refuses abbreviations, unknown names and non-strings", () => {
-      expect(canonicalTimeZone("CDT")).toBeNull();
-      expect(canonicalTimeZone("EST")).toBeNull();
-      expect(canonicalTimeZone("INVALID")).toBeNull();
-      expect(canonicalTimeZone("")).toBeNull();
-      expect(canonicalTimeZone(null)).toBeNull();
-    });
-  });
-
   describe("parseInputToUtcMs", () => {
     it("parses valid date in UTC", () => {
       if (verbose) console.log("[TEST] Starting UTC parse test");

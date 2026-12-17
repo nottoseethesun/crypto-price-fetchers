@@ -26,7 +26,7 @@
 import { fileURLToPath } from "url";
 import { Command, InvalidArgumentError, Option } from "commander";
 import { PRICE_TARGETS, ownSettingsFile } from "./config.js";
-import { canonicalTimeZone, validTimeZones } from "./utils/date.js";
+import { canonicalTimeZone, validTimeZones } from "../../lib/time-zone.js";
 import { readSupportedTokens } from "./supported-tokens.js";
 import { keyCommands } from "../../api-key-store/index.js";
 import { fileToWriteArgument } from "../../lib/file-to-write.js";

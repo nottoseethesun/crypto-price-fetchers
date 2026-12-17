@@ -128,6 +128,10 @@ Each is an outside party's npm package.
   files. **husky**: runs scripts at git's hooks.
 - **vitest**: a test runner, which crypto-price-filler's tests run on.
   The other tests run on Node's own test runner, `node --test`.
+- **temporal-polyfill**, of the FullCalendar project: Temporal,
+  JavaScript's standard api for dates and times in a time zone, which
+  Node 26 builds in and Node 24 lacks; it gives the one Node builds in
+  where Node has it. Here it gives the start of a day in a time zone.
 - **jsdom**: a web page held in memory, as a browser holds one, with the
   page's own scripts run. The tests run the Sheets script's Settings
   dialog in it.

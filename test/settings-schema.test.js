@@ -253,6 +253,28 @@ describe("the kind of a token's contract", () => {
   });
 });
 
+describe("the kind of a time zone", () => {
+  it("takes a time zone named in full, in any letter case, or UTC, and refuses an abbreviation or a name the platform does not know, in one line", () => {
+    const validate = compileSettingsSchema({
+      type: "object",
+      properties: { timeZone: KINDS.timeZone },
+    });
+
+    for (const timeZone of ["America/Chicago", "america/chicago", "UTC"])
+      assert.deepEqual(
+        settingsProblems("config.json", validate, { timeZone }),
+        [],
+      );
+    for (const timeZone of ["CST", "Nowhere/Fake"])
+      assert.deepEqual(
+        settingsProblems("config.json", validate, { timeZone }),
+        [
+          `config.json → timeZone must be a time zone named in full, such as America/Chicago, or UTC; it is "${timeZone}"`,
+        ],
+      );
+  });
+});
+
 describe("kindParser", () => {
   it("reads and checks a typed value with its kind, refusing it in the kind's words", () => {
     const count = kindParser(KINDS.wholeAbove0, asWholeNumber);
