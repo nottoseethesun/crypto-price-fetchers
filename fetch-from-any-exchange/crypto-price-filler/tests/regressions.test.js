@@ -34,7 +34,8 @@ import { callScriptFunction } from "../../../apps-script-runner/load-apps-script
 import { getCryptoPrice } from "../sources/price.js";
 import { readSupportedTokens } from "../supported-tokens.js";
 import { closeExchangeSources, exchangeSources } from "../sources/exchange.js";
-import { canonicalTimeZone, parseInputToUtcMs } from "../utils/date.js";
+import { canonicalTimeZone } from "../../../lib/time-zone.js";
+import { parseInputToUtcMs } from "../utils/date.js";
 import { answerWith, asked as askedByTool } from "./helpers/stand-in-fetch.js";
 import { loadSheetsScript } from "./helpers/sheets-script.js";
 import { clearCache } from "../utils/cache.js";

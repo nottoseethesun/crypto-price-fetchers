@@ -18,8 +18,8 @@
  * `columnKeysOf`. Each value is written as text at this edge
  * (`summ-csv/values.js`): an amount as plain decimal text, a time in
  * seconds as Summ's `YYYY-MM-DD HH:MM:SS`, and, on a chain whose hashes
- * and addresses are in the EVM style, hex, each hash and address in lower
- * case. The rule that a
+ * and addresses are in the EVM style, hex, each hash in lower case and
+ * each address in EIP-55's mixed case. The rule that a
  * transaction's gas sits on one row reads those cells, in which a hash's
  * case has been settled. The settings, `summ-csv/settings.json`, hold each
  * chain's facts, by the name Summ gives the chain, and the fiat

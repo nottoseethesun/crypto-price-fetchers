@@ -172,7 +172,8 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
   (`lib/closed-output.js`) before it starts. A value a command line takes
   is checked as commander parses it, with `InvalidArgumentError`, so a
   mistake names its option before anything runs; `lib/calendar-day.js`
-  checks a day and `lib/http-url.js` an http or https url, for every repo. A
+  checks a day, `lib/time-zone.js` a time zone and `lib/http-url.js` an
+  http or https url, for every repo. A
   command line that takes its defaults from a settings file makes its
   options' parsers from that file's schema, and refuses a typed option
   that conflicts with the file with `checkConflicts`
