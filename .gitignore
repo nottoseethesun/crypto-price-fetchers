@@ -19,19 +19,11 @@ api-keys.json.tmp
 /fetch-from-any-exchange/crypto-price-filler/config.json
 /fetch-from-any-exchange/crypto-price-filler/summ-price-filler/config.json
 
-# The owner's own files: those a tool reads from its input/ folder, and
-# those it writes in its output/ folder, by kind (output/csv/). Git keeps
-# each folder by its .gitkeep, an empty file, and nothing else in it: the
-# first rule of an output/ folder ignores all it holds, at any depth; the
-# second takes its folders back, so git looks inside them; and !.gitkeep
-# keeps each .gitkeep.
-/fetch-from-any-exchange/crypto-price-filler/input/*
-/fetch-from-any-exchange/crypto-price-filler/output/**
-!/fetch-from-any-exchange/crypto-price-filler/output/**/
-/summ-csv/input/*
-/summ-csv/output/**
-!/summ-csv/output/**/
-!.gitkeep
+# The owner's own files, those a tool reads from its input/ folder and
+# those it writes in its output/ folder, by kind (output/csv/), are kept
+# out by a .gitignore in each of those folders, not here: npm, which packs
+# summ-csv/ whole for the package, reads a folder's own .gitignore, and
+# not this one, for the files in a folder package.json's files names.
 
 # The Sheets file as `npm run build apps-script` writes it when there is
 # no clipboard: it holds the api keys in the clear

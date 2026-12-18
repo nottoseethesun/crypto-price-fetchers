@@ -77,9 +77,13 @@ the Summ CSV writer, are kept in its folder's `input/`, and it writes its
 results in its folder's `output/`, in a folder for each kind of file, such as
 `output/csv/`, at the paths its options name, which the tool requires.
 Those files hold the owner's data, and the repo is public,
-so git keeps each of those folders by its `.gitkeep`, an empty file, and
-ignores everything else in it, and so do the format check and the secret
-scan.
+so each of those folders holds a `.gitignore` of its own, which git keeps
+there and nothing else: its rules keep every other file in the folder,
+at any depth, out of git, and out of the package npm packs, since npm
+reads a folder's own `.gitignore`, though not the repo's top one, for
+the files of a folder `package.json`'s `files` names, as it names
+`summ-csv/`. The format check and the secret scan pass over the folders
+too.
 
 | Part | Where | What it is |
 | ---- | ----- | ---------- |

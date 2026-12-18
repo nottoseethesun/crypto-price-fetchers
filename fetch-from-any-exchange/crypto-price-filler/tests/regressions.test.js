@@ -21,7 +21,9 @@
  * runs with the shared client for real against the stand-in fetch, with
  * no waits and a record of requests of its own; its own regression tests
  * are in `regressions-geckoterminal.test.js`. git is asked whether it
- * ignores a path the tools write (`gitIgnores`).
+ * ignores a path the tools write (`gitIgnores`), and which ignore file
+ * decides it (`gitIgnoredBy`), so a folder of the owner's files is held to
+ * a `.gitignore` of its own, which npm also reads as it packs.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -90,6 +92,7 @@ import {
   COMMAND_LINE,
   DATED_PRICE,
   FILLER_DIR,
+  gitIgnoredBy,
   gitIgnores,
   inTimeZone,
   PAST_UTC_MS,
@@ -513,11 +516,45 @@ describe("the gate's checks of the file the build step writes", () => {
   });
 });
 
-describe("the owner's files in the tools' output/ folders", () => {
+describe("the owner's files in the tools' input/ and output/ folders", () => {
   it("git ignores a file written directly in output/, as it does one in output/csv/", () => {
     expect(gitIgnores("output/csv/prices.csv")).toBe(true);
     expect(gitIgnores("output/prices.csv")).toBe(true);
     expect(gitIgnores("../../summ-csv/output/summ.csv")).toBe(true);
-    expect(gitIgnores("output/json/.gitkeep")).toBe(false);
+    expect(gitIgnores("output/csv/.gitignore")).toBe(false);
+  });
+
+  it("keeps the owner's files out by a .gitignore in each of their folders, at any depth, not by the repo's top .gitignore, and keeps each such .gitignore", () => {
+    for (const [file, ignoredBy] of [
+      [
+        "input/rows.csv",
+        "fetch-from-any-exchange/crypto-price-filler/input/.gitignore",
+      ],
+      [
+        "output/prices.csv",
+        "fetch-from-any-exchange/crypto-price-filler/output/.gitignore",
+      ],
+      [
+        "output/json/prices.json",
+        "fetch-from-any-exchange/crypto-price-filler/output/.gitignore",
+      ],
+      [
+        "output/csv/prices.csv",
+        "fetch-from-any-exchange/crypto-price-filler/output/csv/.gitignore",
+      ],
+      ["../../summ-csv/input/rows.json", "summ-csv/input/.gitignore"],
+      ["../../summ-csv/output/summ.csv", "summ-csv/output/.gitignore"],
+      ["../../summ-csv/output/csv/summ.csv", "summ-csv/output/csv/.gitignore"],
+    ])
+      expect([file, gitIgnoredBy(file)]).toEqual([file, ignoredBy]);
+    for (const kept of [
+      "input/.gitignore",
+      "output/.gitignore",
+      "output/csv/.gitignore",
+      "../../summ-csv/input/.gitignore",
+      "../../summ-csv/output/.gitignore",
+      "../../summ-csv/output/csv/.gitignore",
+    ])
+      expect([kept, gitIgnoredBy(kept)]).toEqual([kept, null]);
   });
 });
