@@ -1054,7 +1054,7 @@ is no check of a pull request either
 
 A change goes from a branch of its own to `main` in eight steps. They are
 LP Ranger's, copied from its `docs/claude/CLAUDE-CI.md` as of its commit
-`22b1d4c`, with this repo's gate and checks in place of LP Ranger's. Their
+`acfe6f7`, with this repo's gate and checks in place of LP Ranger's. Their
 principle: GitHub is shared, so a failure is caught on this computer, and
 none ever shows there. Steps 6 and 8 use gh
 ([Programs and Platforms](glossary.md#programs-and-platforms)).

@@ -73,6 +73,13 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
 - No README names `bin/unlock-api-keys.sh` (the owner's rule):
   [docs/engineering.md](docs/engineering.md#unlock-api-keyssh) describes
   it, once.
+- A question about PulseChain that one json-rpc request answers, such as
+  one transaction's receipt, a block's time, a trace or a contract call
+  at a past block, goes through pulsechain-analytics' rpc call,
+  `pca-rpc-call` installed from npm or `npm run rpc-call` in its clone,
+  which sends only methods that only read, never through a script
+  written for the occasion (the owner's rule;
+  [The Rpc Call](https://github.com/nottoseethesun/pulsechain-analytics/blob/main/docs/architecture.md#the-rpc-call)).
 
 ## Keys
 
