@@ -1,0 +1,4 @@
+# The owner's own files, which a tool reads from this folder: git keeps
+# this file alone here, and npm, which reads it too, packs none of them.
+*
+!.gitignore

@@ -62,8 +62,11 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
   owner's rule; [The Parts](docs/architecture.md#the-parts)). A program
   reads the owner's own files from its `input/` folder and
   writes its results in its `output/` folder, a folder for each kind of
-  file; a test names its own files, in temp folders, and never writes in
-  those folders ([Files on Disk](docs/engineering.md#files-on-disk)).
+  file; each such folder's own `.gitignore` keeps the owner's files out
+  of git and out of the package npm packs, never the repo's top one (the
+  owner's decision of 2026-12-18); a test names its own files, in temp
+  folders, and never writes in those folders
+  ([Files on Disk](docs/engineering.md#files-on-disk)).
 - A function that reads an EVM or SVM address, from a cell, a command
   line, a file, a settings file, a caller or a service, takes it in any
   letter case, puts it in its canonical form at once, and holds, compares,
@@ -73,6 +76,13 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
 - No README names `bin/unlock-api-keys.sh` (the owner's rule):
   [docs/engineering.md](docs/engineering.md#unlock-api-keyssh) describes
   it, once.
+- A question about PulseChain that one json-rpc request answers, such as
+  one transaction's receipt, a block's time, a trace or a contract call
+  at a past block, goes through pulsechain-analytics' rpc call,
+  `pca-rpc-call` installed from npm or `npm run rpc-call` in its clone,
+  which sends only methods that only read, never through a script
+  written for the occasion (the owner's rule;
+  [The Rpc Call](https://github.com/nottoseethesun/pulsechain-analytics/blob/main/docs/architecture.md#the-rpc-call)).
 
 ## Keys
 

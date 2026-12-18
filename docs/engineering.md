@@ -111,15 +111,20 @@ ignores them ([Files Left in a Clone](architecture.md#files-left-in-a-clone)).
 | `fetch-from-any-exchange/crypto-price-filler/config.json` | no | The owner's settings, laid over `config-example.json`. |
 | `fetch-from-any-exchange/crypto-price-filler/summ-price-filler/config-example.json` | yes | The Summ price filler's shipped defaults: every setting it reads. |
 | `fetch-from-any-exchange/crypto-price-filler/summ-price-filler/config.json` | no | The owner's settings for the Summ price filler, laid over its `config-example.json`. |
-| `fetch-from-any-exchange/crypto-price-filler/input/`, `summ-csv/input/` | `.gitkeep` alone | The owner's files a tool reads: the filler's dated rows, the csv file for Summ that the Summ price filler prices (its examples keep it there), and the Summ CSV writer's rows and template. |
-| `fetch-from-any-exchange/crypto-price-filler/output/csv/`, `summ-csv/output/csv/` | `.gitkeep` alone | The csv files the tool writes: the files the filler and the Summ price filler write at their `--output` (their examples write them there), and the Summ CSV writer's file at `--out` in its examples. |
+| `fetch-from-any-exchange/crypto-price-filler/input/`, `summ-csv/input/` | its `.gitignore` alone | The owner's files a tool reads: the filler's dated rows, the csv file for Summ that the Summ price filler prices (its examples keep it there), and the Summ CSV writer's rows and template. |
+| `fetch-from-any-exchange/crypto-price-filler/output/`, `summ-csv/output/`, and `output/csv/` in each | each folder's `.gitignore` alone | The csv files the tool writes: the files the filler and the Summ price filler write at their `--output` (their examples write them there), and the Summ CSV writer's file at `--out` in its examples. |
 | `dist/apps-script/` | no | `crypto-price-fetchers.gs`, the one file `npm run build apps-script` writes, with `--file` or when there is no clipboard tool: it holds the api keys in the clear, readable by the owner alone. The lint, the security lint and the secret scan, below, pass over the folder. |
 | `assets/readme-banner-caption/`, five JSON files | yes | The files of the caption of the README's banner in Sindarin, which no program here reads and the tests do ([The Listening Page](#the-listening-page)). |
 | `pages-site/`, two files | yes | The repo's site on GitHub Pages: the page that plays the caption's reading, and the reading ([The Listening Page](#the-listening-page)). |
 
-A folder git keeps by its `.gitkeep` alone holds the owner's own data:
-git ignores everything in it but that empty file, which keeps the folder
-in the repo, and the format check and the secret scan pass over it.
+A folder git keeps by its `.gitignore` alone holds the owner's own data.
+Its `.gitignore` ignores everything in it, at any depth, but itself,
+which keeps the folder in the repo; an `output/` folder's takes its
+folders back too (`!*/`), so each kind's folder, such as `output/csv/`,
+is kept by a `.gitignore` of its own. npm reads each of them as it packs
+the package, so none of the owner's files ships, though `files` names
+`summ-csv/` whole, and the format check and the secret scan pass over
+the folders.
 
 ---
 
@@ -427,7 +432,7 @@ when there is no
 clipboard, and that file holds the api keys, the compiled address checks and, when asked for, DEX Screener's compiled code. The format check and the secret scan also pass over the
 lockfile, which npm writes, and the
 tools' `input/` and `output/` folders, which hold the owner's own files
-and which git ignores but for their `.gitkeep` (`.prettierignore`,
+and which git ignores but for their `.gitignore` files (`.prettierignore`,
 `.secretlintignore`).
 
 ---
@@ -763,7 +768,7 @@ JSON npm 12 prints, or npm 11.
 | `moralis-source.test.js` | `sources/moralis.js`: a token that trades in pools, priced by Moralis at the block its chain had at a row's time. |
 | `price.test.js` | `sources/price.js`: the sources asked in the order the Sheets script's rule gives, each skipped when the token names no id for it, and the cache; and the mean of the nearest candles, asked last, for the close only, once no source gave a price, never after one did, skipped for a token with no contract or network, and kept in the cache with its name. |
 | `progress.test.js` | `utils/progress.js`, the progress bar. |
-| `regressions.test.js` | The fixed bugs of the tool and its Sheets script, among them a source's answer of 0, such as a candle's low, passed over for the next source's price; a file written directly in a tool's `output/` folder, which git ignores, as it does one in `output/csv/`. |
+| `regressions.test.js` | The fixed bugs of the tool and its Sheets script, among them a source's answer of 0, such as a candle's low, passed over for the next source's price; a file written directly in a tool's `output/` folder, which git ignores, as it does one in `output/csv/`; and the owner's files in the tools' `input/` and `output/` folders, at any depth, each kept out by a `.gitignore` of the folder's own and not the repo's top one (`gitIgnoredBy`), but those `.gitignore` files. |
 | `regressions-backfill.test.js` | The fixed bugs of backfill's command line, `backfill.js`: `BACKFILL_HIGHEST` taken from `config.json` when neither backfill flag is given; a backfill flag typed against the other backfill setting, the two flags typed together, or the two settings both true, refused, naming both, by backfill's command line, which leaves the file as it was; and backfill's runs with a flag beside its own setting, or with a setting alone. |
 | `regressions-command-line.test.js` | The fixed bugs of crypto-price-filler's command line, `index.js`, and of what it shares with backfill's: their checks of a value, the settings they fall back to, a settings file or token list they cannot take refused as one error, a `config.json` of the any-time script that is not JSON ending the run before its first row, what `index.js` logs, `validate-parse` failing when node does not exit with code 0, the filler's `--output` required, a run without it stopped before the settings are read, and a `config.json` that holds `OUTPUT_FILE` refused; the settings laid under `--mode` and `--tz` when they are not typed; backfill leaving the rows that hold no data, such as a Total row, out of the fill and the grand total, and bracketing a block of `Error` prices with the nearest priced rows past them; a backfill flag typed against the other's setting refused by the filler's command line, which writes no file; `test:ci` and `test:debug` giving vitest their flags; an input file not found, or with no rows, named; exit code 1 when the program reading the log stops before the file is written; an output file the filler cannot write named, with the error, and exit code 1, with no stack trace; a file in a folder that does not exist refused as `--output`, by either command line, before it reads its input; a zone's current name, such as Asia/Kolkata, taken by `--tz`; a word neither command line takes refused; and, of the columns `Date (local)` and `Date (UTC)`, the UTC one read as the column of dates. |
 | `regressions-other-command-lines.test.js` | The fixed bugs of the repo's other command lines: the Sheets scripts' Node versions', which name a time zone or a date the any-time script refuses, and a run on x1 with no `--pool`, before a key is opened or anything is asked, answer `--help` when node is started with the file's name without `.js`, and refuse a word past a command's arguments, asking nothing; the any-time script's settings, which refuse a `GENERAL_DELAY_MS` of 0; `npm run summ-csv`, which refuses a folder as `--out`, naming the option, before it reads the rows, and a word it does not take, writing nothing; the Summ price filler's, whose last line says it wrote 1 row, not 1 rows, for a file of one row; the key manager, which refuses a command it does not know, asking for no key, and asks for no order of priority once the password is refused; and `bin/unlock-api-keys.sh`, which finds the project's top folder when the shell's `CDPATH` lists `.`, its `cd` prints, or its `pwd` prints more than the folder, answers `--help` and `-h`, run or sourced, and returns 1 when it keeps no password. |
@@ -1054,7 +1059,7 @@ is no check of a pull request either
 
 A change goes from a branch of its own to `main` in eight steps. They are
 LP Ranger's, copied from its `docs/claude/CLAUDE-CI.md` as of its commit
-`22b1d4c`, with this repo's gate and checks in place of LP Ranger's. Their
+`acfe6f7`, with this repo's gate and checks in place of LP Ranger's. Their
 principle: GitHub is shared, so a failure is caught on this computer, and
 none ever shows there. Steps 6 and 8 use gh
 ([Programs and Platforms](glossary.md#programs-and-platforms)).

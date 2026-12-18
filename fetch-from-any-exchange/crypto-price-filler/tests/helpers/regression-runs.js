@@ -534,6 +534,26 @@ export function gitIgnores(relativePath) {
 }
 
 /**
+ * Names the ignore file whose rule decides a path, by its rules alone,
+ * whether git tracks the path or not: git's `check-ignore -v --no-index`
+ * prints the file, from the repo's top folder, its line, the rule and the
+ * path, and a rule that starts with `!` takes the path back.
+ *
+ * @param {string} relativePath - The path, from the tool's folder
+ * @returns {?string} The ignore file whose rule ignores the path, from the repo's top folder, or null when no rule ignores it
+ */
+export function gitIgnoredBy(relativePath) {
+  const run = spawnSync(
+    "git",
+    ["check-ignore", "-v", "--no-index", relativePath],
+    { cwd: FILLER_DIR, encoding: "utf8" },
+  );
+  if (run.status !== 0) return null;
+  const [source, , rule] = run.stdout.split("\t")[0].split(":");
+  return rule.startsWith("!") ? null : source;
+}
+
+/**
  * Runs a function with the computer's time zone set to another, then
  * restores it.
  *
