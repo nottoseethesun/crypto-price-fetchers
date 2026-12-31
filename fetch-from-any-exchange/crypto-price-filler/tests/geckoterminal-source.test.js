@@ -317,6 +317,32 @@ describe("getPriceFromGeckoTerminal", () => {
         `[VERBOSE:1] GeckoTerminal: pool ${TRADING_POOL}'s candle request failed: CoinGecko's Pro api refused it (401)`,
       );
     });
+
+    it("asks, as committed, each of the first 20 pools GeckoTerminal lists, so the last of them prices the row when no deeper pool has its candle", async () => {
+      setApiKey("coingecko", MADE_UP_KEY, "paid");
+      const listed = Array.from(
+        { length: 20 },
+        (_, index) => `0x${String(index + 1).padStart(40, "0")}`,
+      );
+      const lastListed = listed[listed.length - 1];
+      answerWith((url) =>
+        url.includes(`/tokens/${CONTRACT.toLowerCase()}/pools`)
+          ? {
+              data: listed.map((address, index) =>
+                pool(address, 9000000 - index * 1000, 0, "base"),
+              ),
+            }
+          : geckoAnswering((candleUrl) =>
+              candleUrl.includes(`${lastListed}/ohlcv/`) ? [MINUTE_CANDLE] : [],
+            )(url),
+      );
+      expect(await getPriceFromGeckoTerminal(PHEX, TIME_MS, "close")).toBe(
+        0.0042,
+      );
+      expect(requests.at(-1).url).toContain(
+        `/pools/${lastListed}/ohlcv/minute`,
+      );
+    });
   });
 
   it("passes over a pool whose candle request fails with another error, such as a 500, asking it for no hour, and reads the next pool's candle", async () => {

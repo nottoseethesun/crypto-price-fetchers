@@ -85,7 +85,7 @@ describe("config.js's settings", () => {
     const ownFile = writeFile("config.json", { BACKFILL_HIGHEST: true });
     const settings = loadConfig({ ownFile });
     expect(settings.BACKFILL_HIGHEST).toBe(true);
-    expect(settings.GECKOTERMINAL_TOP_POOLS_CONSIDERED).toBe(10);
+    expect(settings.GECKOTERMINAL_TOP_POOLS_CONSIDERED).toBe(20);
   });
 
   it("refuse a config.json with a setting the tool does not read, or of the wrong kind, listing every problem", () => {

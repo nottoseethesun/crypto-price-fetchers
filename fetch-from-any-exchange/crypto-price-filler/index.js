@@ -182,7 +182,7 @@
  *   GECKOTERMINAL_TOP_POOLS_CONSIDERED
  *                        How many of the pools GeckoTerminal lists for a token are asked,
  *                        deepest first, for a row's candle, until one has it. What a
- *                        pool traded in the last 24 hours is not read. Default: 10.
+ *                        pool traded in the last 24 hours is not read. Default: 20.
  *
  *   GECKOTERMINAL_NEAREST_CANDLES_MAX_MINUTES
  *                        For the close of a row no source priced, the most minutes from the
