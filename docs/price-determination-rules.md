@@ -737,11 +737,12 @@ price, and the filler asks its other sources in their order.
 GeckoTerminal gives a pool's candles of each minute and
 hour:
 
-- The pools: of the first pools GeckoTerminal lists for the token, 10 by
+- The pools: of the first pools GeckoTerminal lists for the token, 20 by
   default (`GECKOTERMINAL_TOP_POOLS_CONSIDERED`), those that hold the
   token, the one that holds the most value in USD first. The filler asks
-  them in that order for the row's candle, and takes the first it gets.
-  What a pool traded in the last 24 hours is not read: it tells nothing of
+  them in that order for the row's candle, and takes the first it gets,
+  since a token's deepest pools can stop trading while a shallower one
+  goes on. What a pool traded in the last 24 hours is not read: it tells nothing of
   a past time, and a pool idle today may have the candle of the time
   asked. The filler lists the pools once a run, as they stand when it
   runs.
