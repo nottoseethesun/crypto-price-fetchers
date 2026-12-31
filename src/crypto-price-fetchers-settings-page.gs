@@ -26,25 +26,33 @@
 // holds before this part:
 /* global AGE_MINUTES, INTERVAL_MINUTES, durationWords_ */
 
-/** The dialog's style: the sheet's own font, Google's blue, a visible focus. */
+/**
+ * The dialog's style: the sheet's own font, a blue near Google's, a visible
+ * focus. Its colors are named, never given as codes: each gray is CSS's
+ * named color Black mixed into White, the share of Black setting how dark
+ * it is, and the blue is Dodger Blue mixed with a third as much Navy. Each
+ * is written once, as a variable: the text's, a note's, a disabled
+ * choice's, a button's edge, and the blue.
+ */
 const SETTINGS_PAGE_STYLE = [
-  "body{font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.45;color:#202124;margin:12px 16px}",
+  ":root{--text:color-mix(in srgb,black 87%,white);--note:color-mix(in srgb,black 61%,white);--disabled:color-mix(in srgb,black 37%,white);--edge:color-mix(in srgb,black 14%,white);--blue:color-mix(in srgb,dodgerblue 75%,navy)}",
+  "body{font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.45;color:var(--text);margin:12px 16px}",
   ".setting{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:baseline;margin-bottom:12px}",
   ".setting>label{font-weight:bold}",
-  ".note{grid-column:2;margin:2px 0 6px;color:#5f6368}",
+  ".note{grid-column:2;margin:2px 0 6px;color:var(--note)}",
   ".choices{grid-column:2;border:0;margin:0;padding:0}",
   ".choices legend{padding:0;margin-bottom:2px}",
   ".choices div{margin:1px 0}",
   ".choices select,.choices input[type=text]{font:inherit;margin-left:4px}",
-  ".choices:disabled{color:#9aa0a6}",
-  "input{accent-color:#1a73e8;margin:0 4px 0 0}",
-  "#message{min-height:1.45em;margin:8px 0 0;color:#5f6368;white-space:pre-line}",
-  "#message.error{color:#d93025}",
+  ".choices:disabled{color:var(--disabled)}",
+  "input{accent-color:var(--blue);margin:0 4px 0 0}",
+  "#message{min-height:1.45em;margin:8px 0 0;color:var(--note);white-space:pre-line}",
+  "#message.error{color:crimson}",
   ".buttons{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}",
-  "button{font:inherit;padding:6px 16px;border:1px solid #dadce0;border-radius:4px;background:#fff;color:#1a73e8;cursor:pointer}",
-  "button.primary{background:#1a73e8;border-color:#1a73e8;color:#fff}",
+  "button{font:inherit;padding:6px 16px;border:1px solid var(--edge);border-radius:4px;background:white;color:var(--blue);cursor:pointer}",
+  "button.primary{background:var(--blue);border-color:var(--blue);color:white}",
   "button:disabled{opacity:.6;cursor:default}",
-  ":focus-visible{outline:2px solid #1a73e8;outline-offset:2px}",
+  ":focus-visible{outline:2px solid var(--blue);outline-offset:2px}",
 ].join("");
 
 /**

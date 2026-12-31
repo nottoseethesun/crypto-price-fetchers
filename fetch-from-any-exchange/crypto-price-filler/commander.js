@@ -18,7 +18,9 @@
  * setting. `takeOptionSettings` lays the settings' PRICE_TARGET and
  * TIME_ZONE under `--mode` and `--tz`. `--output` is required, as
  * `--token` and `--input` are, and every path is read from the folder the
- * tool runs in. The help names the commands that save the api keys and
+ * tool runs in; `--replace` lets a run write over a file already at
+ * `--output`, which `index.js` refuses without it, before it reads the
+ * input, as the Summ price filler does. The help names the commands that save the api keys and
  * keep their password, a clone's or an installed package's
  * (`keyCommands`). `parseCommandLine` parses the process's arguments.
  */
@@ -142,6 +144,7 @@ export function setupCommander() {
       "Path to output CSV file (required), in a folder that exists",
       fileToWriteArgument,
     )
+    .option("--replace", "Write over a file already at --output")
 
     // Optional options, whose defaults are settings (takeOptionSettings)
     .option(
@@ -200,8 +203,11 @@ Settings and tokens:
   row's candle, and GECKOTERMINAL_NEAREST_CANDLES_MAX_MINUTES, the most
   minutes from a row's minute that the candles nearest it, before and
   after, may open, whose closes' mean prices the close of a row no source
-  priced. A --backfill flag typed against the other's setting, the
-  two flags typed together, or the two settings both true stop the run.
+  priced, and FAR_APART_PRICES_RATIO, how many times its lowest price of
+  a UTC day the token's highest that day may be, at the least, for the
+  run to warn of the two once the file is written. A --backfill flag
+  typed against the other's setting, the two flags typed together, or
+  the two settings both true stop the run.
   INPUT_COLUMNS names the two columns the input file needs, each by the
   text its name holds: a file that lacks one stops the run before a price
   is asked for, with the columns it lacks, and the repo's README.md lists
@@ -235,15 +241,21 @@ Examples:
   Backfill the Error prices (budgeting - use lower bracketing price):
     $ node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv --output=fetch-from-any-exchange/crypto-price-filler/output/csv/output.csv --backfill-lowest
 
+  Price the rows again, writing over the file the last run wrote:
+    $ node bin/end-user/crypto-price-filler.js --token=grc --input=fetch-from-any-exchange/crypto-price-filler/input/mining.csv --output=fetch-from-any-exchange/crypto-price-filler/output/csv/output.csv --replace
+
   Show help:
     $ node bin/end-user/crypto-price-filler.js --help
 
 Exit codes:
   0  the output file was written; a row no service priced gets Error in
-     its $usd price, unless a --backfill flag or config.json filled it
+     its $usd price, unless a --backfill flag or config.json filled it,
+     and a warning on stderr names each UTC day whose prices lie
+     FAR_APART_PRICES_RATIO times apart or more
   1  it was not: a file of yours is still in the clone's folders, an
      option was wrong or missing, a word it does not take
-     was given, the input file was not found, has no rows, or lacks its
+     was given, the file at --output exists and --replace was not typed,
+     the input file was not found, has no rows, or lacks its
      column of dates or of amounts, the api keys could not be opened, the
      run was not to go on
      without CoinPaprika's prices, a step failed, or the program reading

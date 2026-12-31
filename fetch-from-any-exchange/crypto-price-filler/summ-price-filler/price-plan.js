@@ -24,7 +24,9 @@
  *
  * `rowsForCheck` gives the rows as they will be written, but for the
  * prices asked, for summ-csv's check before any price is asked.
- * `lookupsOf` gives each token and time the plans ask for, once each.
+ * `lookupsOf` gives each token and time the plans ask for, once each,
+ * with the lines of the rows that ask it, which the warning of prices far
+ * apart names.
  * `applyPrices` writes each price into its row, in USD, as a number,
  * which summ-csv writes as plain decimal text, never in exponent form
  * (`plainNumberText`), and gives each row's outcome for the report. A row
@@ -157,21 +159,23 @@ export function lookupKey(token, timestamp) {
 }
 
 /**
- * Each token and time the plans ask a price for, once each.
+ * Each token and time the plans ask a price for, once each, with the
+ * lines of the rows whose plans ask it.
  *
- * @param {Array<{row: Object<string, string>}>} entries - The rows
+ * @param {Array<{line: number, row: Object<string, string>}>} entries - The rows
  * @param {RowPlan[]} plans - Each row's plan
- * @returns {Map<string, {token: string, timestamp: string}>} The lookups, by `lookupKey`
+ * @returns {Map<string, {token: string, timestamp: string, lines: number[]}>} The lookups, by `lookupKey`
  */
 export function lookupsOf(entries, plans) {
   const lookups = new Map();
-  entries.forEach(({ row }, at) => {
+  entries.forEach(({ line, row }, at) => {
     const { action, token } = plans[at];
-    if (action === "price" || action === "convert")
-      lookups.set(lookupKey(token, row.timestamp), {
-        token,
-        timestamp: row.timestamp,
-      });
+    if (action !== "price" && action !== "convert") return;
+    const key = lookupKey(token, row.timestamp);
+    const found = lookups.get(key);
+    if (found === undefined)
+      lookups.set(key, { token, timestamp: row.timestamp, lines: [line] });
+    else found.lines.push(line);
   });
   return lookups;
 }

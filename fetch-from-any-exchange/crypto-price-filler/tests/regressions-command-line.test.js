@@ -4,8 +4,8 @@
  * checks of a value, the settings they fall back to, a backfill flag typed
  * against the other's setting, how a settings file or token list they
  * cannot take ends a run, how they fill the rows that hold no data, what
- * `index.js` logs, the column of dates it reads, and the exit code a run
- * ends with. Those of
+ * `index.js` logs, the column of dates it reads, a file already at its
+ * `--output`, and the exit code a run ends with. Those of
  * backfill's alone are in `regressions-backfill.test.js`; the repo's
  * other command lines' are in `regressions-other-command-lines.test.js`,
  * and the repo's `docs/engineering.md` (Known Bugs) lists the other files of fixed bugs' tests; a
@@ -358,6 +358,38 @@ describe("crypto-price-filler's output file", () => {
     } finally {
       fs.rmSync(folder, { recursive: true, force: true });
     }
+  });
+});
+
+describe("crypto-price-filler's --replace", () => {
+  it("stops, with exit code 1, naming the file and --replace, before it reads its input, when a file is already at --output, and leaves the file as it was", () => {
+    const output = path.join(folder, "already.csv");
+    fs.writeFileSync(output, "kept\n");
+    const run = runIndexIn(
+      folder,
+      ["--token=xtm", "--input=in.csv", `--output=${output}`],
+      { [FILLER_TOKENS]: XTM_WITHOUT_COINGECKO },
+    );
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain(
+      `${output} exists already: type --replace to write over it`,
+    );
+    expect(run.stdout).not.toContain("Read 1 rows");
+    expect(fs.readFileSync(output, "utf8")).toBe("kept\n");
+  });
+
+  it("writes over a file already at --output when --replace is typed, as the Summ price filler does", () => {
+    const output = path.join(folder, "replaced.csv");
+    fs.writeFileSync(output, "old\n");
+    const run = runIndexIn(
+      folder,
+      ["--token=xtm", "--input=in.csv", `--output=${output}`, "--replace"],
+      { [FILLER_TOKENS]: XTM_WITHOUT_COINGECKO },
+    );
+    expect(run.status).toBe(0);
+    const written = fs.readFileSync(output, "utf8");
+    expect(written).toContain("$usd price");
+    expect(written).not.toContain("old");
   });
 });
 

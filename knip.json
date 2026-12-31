@@ -1,5 +1,5 @@
 {
-  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
       "entry": [
@@ -7,7 +7,6 @@
         "bin/end-user/*.js",
         "build/tools/*.js",
         "util/dev-tools/*.js",
-        "eslint-security.config.js",
         "apps-script-runner/script-worker.js",
         "lib/stand-in-settings-preload.js",
         "util/migration/clone-files-hidden-preload.js",

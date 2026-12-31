@@ -83,6 +83,7 @@ export const SETTINGS_SCHEMA = Object.freeze({
     GECKOTERMINAL_NEAREST_CANDLES_MAX_MINUTES: KINDS.wholeAbove0,
     BACKFILL_HIGHEST: KINDS.bool,
     BACKFILL_LOWEST: KINDS.bool,
+    FAR_APART_PRICES_RATIO: KINDS.above1,
     INPUT_COLUMNS: Object.freeze({
       type: "object",
       description:

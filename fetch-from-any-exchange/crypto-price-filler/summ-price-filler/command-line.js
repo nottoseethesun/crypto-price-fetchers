@@ -34,7 +34,10 @@
  *    (`writeSummCsv`) with the input as the template, so the file keeps
  *    the input's header exactly.
  * 8. The report is printed (`reportLines`, `report.js`), then where the
- *    file was written.
+ *    file was written, then, on stderr, through `printWarning`, the
+ *    warning of each UTC day on which a token's highest price was the
+ *    setting `farApartPricesRatio` times its lowest, or more, with the
+ *    lines of the rows that hold the two (`utils/far-apart-prices.js`).
  *
  * Output goes to the streams a caller gives, so a test reads what a run
  * prints; the verbose lines and the any-time script's go to the console,
@@ -58,6 +61,8 @@ import { summCsvText, writeSummCsv } from "../../../summ-csv/index.js";
 import { priceTarget } from "../commander.js";
 import { closeExchangeSources } from "../sources/exchange.js";
 import { getCryptoPriceAndSource } from "../sources/price.js";
+import { farApartDays, farApartWarning } from "../utils/far-apart-prices.js";
+import { printWarning } from "../../../lib/terminal-colors.js";
 import { goOnWithoutCoinPaprika } from "../utils/coinpaprika-key.js";
 import { logv } from "../utils/log.js";
 import { getProgressBar } from "../utils/progress.js";
@@ -105,8 +110,10 @@ Settings:
   in ~/.config or in the folder XDG_CONFIG_HOME names, at
   fetch-from-any-exchange/crypto-price-filler/summ-price-filler/, laid
   over the committed config-example.json at that path in the repo, holds
-  pricedTypes, the types of rows priced, and priceTarget, the --mode
-  when none is typed. Each settings
+  pricedTypes, the types of rows priced, priceTarget, the --mode when
+  none is typed, and farApartPricesRatio, how many times its lowest
+  price of a UTC day a token's highest that day may be, at the least,
+  for the run to warn of the two after the report. Each settings
   file the run reads is checked against its JSON Schema as it starts: a
   problem in any stops the run, with every problem listed.
 
@@ -133,7 +140,8 @@ Examples:
 
 Exit codes:
   0  the file was written; the report names each row given no price,
-     with why
+     with why, and a warning on stderr names each token and UTC day whose
+     prices lie farApartPricesRatio times apart or more, with their lines
   1  it was not: a file of yours is still in the clone's folders, an
      option was wrong or missing, a word it does not take
      was given, a settings file has a problem, the file at --output
@@ -355,6 +363,41 @@ function writeRows(run, rows) {
 }
 
 /**
+ * The rows of a lookup, in the words of the warning of prices far apart.
+ *
+ * @param {number[]} lines - The lines of the rows, in the input
+ * @returns {string} The words, such as "line 4" or "lines 4 and 9"
+ */
+function linesWords(lines) {
+  if (lines.length === 1) return `line ${lines[0]}`;
+  return `lines ${lines.slice(0, -1).join(", ")} and ${lines.at(-1)}`;
+}
+
+/**
+ * The warning of the UTC days on which the run priced a token far apart,
+ * each price named by the lines of the rows it prices
+ * (`utils/far-apart-prices.js`), by the setting `farApartPricesRatio`.
+ *
+ * @param {Object} run - The run (`startRun`)
+ * @param {Map<string, {price: ?number, source: ?string}>} prices - Each lookup's price and source, by its key
+ * @returns {?string} The warning, or null when no day is far apart
+ */
+function farApartPricesWarning(run, prices) {
+  const priced = [...run.lookups].map(([key, lookup]) => ({
+    token: lookup.token,
+    time: lookup.timestamp,
+    price: prices.get(key)?.price ?? null,
+    source: prices.get(key)?.source ?? null,
+    where: linesWords(lookup.lines),
+  }));
+  const ratio = run.settings.config.farApartPricesRatio;
+  return farApartWarning(farApartDays(priced, ratio), {
+    ratio,
+    name: "farApartPricesRatio",
+  });
+}
+
+/**
  * Runs the command line.
  *
  * @param {string[]} argv - The arguments, as `process.argv` holds them
@@ -388,6 +431,8 @@ export async function runSummPriceFiller(argv, deps = {}) {
     io.stdout.write(
       `${[...reportLines(outcomes), `Wrote ${count} to ${written.outPath}.`].join("\n")}\n`,
     );
+    const warning = farApartPricesWarning(run, prices);
+    if (warning !== null) printWarning(warning, io.stderr);
     return 0;
   } catch (thrown) {
     if (thrown instanceof CommanderError) return thrown.exitCode;

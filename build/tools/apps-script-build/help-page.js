@@ -50,13 +50,20 @@ export const HELP_END = "<!-- HELP END -->";
  */
 const COMMENT_MARGIN = /^\s*\*(?: |$)/;
 
-/** The page's style: the sheet's own font, code set apart. */
+/**
+ * The page's style: the sheet's own font, code set apart. Each gray is
+ * CSS's named color Black mixed into White, so the page names its colors
+ * rather than give their codes: the share of Black sets how dark the gray
+ * is. Each is written once, as a variable: the text's, the line under a
+ * heading's, and the shade behind code.
+ */
 const STYLE = [
-  "body{font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.45;color:#202124;margin:12px 16px}",
-  "h2{font-size:17px;margin:20px 0 6px;border-bottom:1px solid #dadce0;padding-bottom:3px}",
+  ":root{--text:color-mix(in srgb,black 87%,white);--line:color-mix(in srgb,black 14%,white);--shade:color-mix(in srgb,black 5%,white)}",
+  "body{font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.45;color:var(--text);margin:12px 16px}",
+  "h2{font-size:17px;margin:20px 0 6px;border-bottom:1px solid var(--line);padding-bottom:3px}",
   "h3{font-size:14px;margin:14px 0 4px}",
-  "code{font-family:Consolas,Menlo,monospace;background:#f1f3f4;padding:0 3px;border-radius:3px}",
-  "pre{background:#f1f3f4;padding:8px 10px;border-radius:4px;overflow-x:auto}",
+  "code{font-family:Consolas,Menlo,monospace;background:var(--shade);padding:0 3px;border-radius:3px}",
+  "pre{background:var(--shade);padding:8px 10px;border-radius:4px;overflow-x:auto}",
   "pre code{background:none;padding:0}",
   "ul{padding-left:20px;margin:4px 0}",
   "li{margin:2px 0}",

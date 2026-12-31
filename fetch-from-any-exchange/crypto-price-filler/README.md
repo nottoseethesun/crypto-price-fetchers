@@ -112,8 +112,11 @@ The Summ price filler has settings of its own, laid over in the same way:
 `summ-price-filler/config-example.json` holds them as committed, and your
 own `config.json`, at `fetch-from-any-exchange/crypto-price-filler/summ-price-filler/`
 in the folder of your own files, needs only those that differ. `pricedTypes` lists the types of rows it prices, each a type
-Summ's csv import takes, and `priceTarget`, `high`, `low` or `close`, is
-the price it takes when `--mode` is not typed. Both files are checked
+Summ's csv import takes, `priceTarget`, `high`, `low` or `close`, is
+the price it takes when `--mode` is not typed, and `farApartPricesRatio`,
+how many times its lowest price of a UTC day a token's highest that day
+may be, at the least, for the run to warn of the two
+([Prices Far Apart on One Day](../../docs/price-determination-rules.md#prices-far-apart-on-one-day)). Both files are checked
 against a JSON Schema (`SETTINGS_SCHEMA` in `summ-price-filler/config.js`),
 as the run starts, with every other settings file it reads, and a problem
 in any stops the run, with every problem listed.
@@ -189,8 +192,12 @@ The tool reads its own files, `supported-tokens.json` and
 `config-example.json`, from this folder, and your `config.json` from the
 folder of your own files, so it runs from any folder; the paths
 `--input` and `--output` name, both required, are taken from the folder
-it runs in. With no `--mode` or `--tz`, it takes the settings'
-`PRICE_TARGET` and `TIME_ZONE`. `npm start -- <options>`, in this folder,
+it runs in. A file already at `--output` stops the run, before it reads
+the input, unless `--replace` is typed. With no `--mode` or `--tz`, it
+takes the settings' `PRICE_TARGET` and `TIME_ZONE`. Once the file is
+written, it warns of each UTC day on which the token's highest price is
+`FAR_APART_PRICES_RATIO` times its lowest, or more, 10 as shipped
+([Prices Far Apart on One Day](../../docs/price-determination-rules.md#prices-far-apart-on-one-day)). `npm start -- <options>`, in this folder,
 runs the same command line.
 
 The dates are read in the settings' `TIME_ZONE`, UTC as shipped, unless `--tz` names another time zone in full, such
@@ -232,7 +239,9 @@ file for Summ in this folder's `input/`, each by its own token at its
 `wallet-priced.csv` in this folder's `output/csv/`, then prints a report: the
 rows priced and the reference prices turned into USD, by source; each row
 priced by the mean of the nearest candles before and after its time, by its
-line; and the rows given no price by this run, or kept as they were. It reads the csv file at
+line; and the rows given no price by this run, or kept as they were;
+then it warns of each token whose prices on one UTC day lie
+`farApartPricesRatio` times apart or more, naming their lines. It reads the csv file at
 `--input`; its own settings, and the filler's and the any-time script's,
 which its sources read; this folder's `supported-tokens.json`; the Summ CSV
 writer's `summ-csv/settings.json`; and, when it has a price to ask, the

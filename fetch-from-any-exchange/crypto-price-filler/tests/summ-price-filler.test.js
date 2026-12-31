@@ -144,7 +144,7 @@ function writeFile(name, text) {
 }
 
 describe("loadSummPriceFillerConfig", () => {
-  it("reads the committed settings: eight types priced, and the close", () => {
+  it("reads the committed settings: eight types priced, the close, and a warning of a token's prices 10 or more times apart on one day", () => {
     const missing = path.join(os.tmpdir(), "no-such-folder", "config.json");
     expect(loadSummPriceFillerConfig({ ownFile: missing })).toEqual({
       pricedTypes: [
@@ -158,6 +158,7 @@ describe("loadSummPriceFillerConfig", () => {
         "interest",
       ],
       priceTarget: "close",
+      farApartPricesRatio: 10,
     });
   });
 
@@ -422,10 +423,10 @@ describe("rowsForCheck and lookupsOf", () => {
     expect(rows[0]).toBe(entries[0].row);
   });
 
-  it("asks each token's price at each time once", () => {
+  it("asks each token's price at each time once, and keeps the lines of the rows that ask it", () => {
     expect([...lookupsOf(entries, plans).values()]).toEqual([
-      { token: "phex", timestamp: AT },
-      { token: "edai", timestamp: AT },
+      { token: "phex", timestamp: AT, lines: [2, 5] },
+      { token: "edai", timestamp: AT, lines: [3] },
     ]);
   });
 });
