@@ -262,6 +262,7 @@ encrypted with your password, once its service takes it.
   - [Architecture and Engineering References](#architecture-and-engineering-references)
 - [License](#license)
 - [Road Map](#road-map)
+  - [Nice to Have's](#nice-to-haves)
 - [Donations](#donations)
 - [Contributing](#contributing)
 - [More: the owner's other projects](#more)
@@ -767,7 +768,8 @@ shipped. It writes the file again with three columns added:
 Your files go in its folder's `input/`,
 `fetch-from-any-exchange/crypto-price-filler/input/`, and it writes its
 results at `--output`, which it requires, in its folder's `output/csv/`
-in the examples. The files hold your own data and the repo is public, so
+in the examples. A file already there stops the run, before it reads
+the input, unless `--replace` is typed. The files hold your own data and the repo is public, so
 git keeps nothing in those folders but the folders. The examples below
 keep your files there.
 
@@ -787,6 +789,9 @@ name the two columns, as `INPUT_COLUMNS` in its `config-example.json`; to
 have it take columns of other names, set `INPUT_COLUMNS`, whole, in its
 `config.json` in the folder of your own files ([Configure](#configure)).
 
+Once the file is written, it warns of each UTC day whose prices lie 10
+or more times apart, as shipped
+([Prices Far Apart on One Day](docs/price-determination-rules.md#prices-far-apart-on-one-day)).
 `--token` must be one of the tokens its
 [Canonical Token Names](#canonical-token-names) lists. A
 row no service priced gets `Error` in `$usd price`: `--backfill-highest`
@@ -828,7 +833,9 @@ runs the same command line.
 The names `--token` takes are the keys of `tokens` in
 [`supported-tokens.json`](fetch-from-any-exchange/crypto-price-filler/supported-tokens.json).
 Each entry gives the token's name, its contract and chain when it has
-one, and the ids its sources use.
+one, or, in `pools_from`, the token whose pools price it, as each live
+coin of an EVM or SVM chain names its wrapped token, and the ids its
+sources use.
 
 ### backfill.js
 
@@ -1292,8 +1299,18 @@ the full text.
 
 ## Road Map
 
-The repo lists no planned work yet;
+Have no expectation that these items will be done. They are presented
+for the purpose of future focus.
 [`CLAUDE.md`](CLAUDE.md#known-bugs) lists the bugs known.
+
+### Nice to Have's
+
+These are refinements, not bugs: each item below is a change considered
+and deliberately deferred.
+
+| Item | Description |
+| ---- | ----------- |
+| [Share LP Ranger's Code Through a Project of Its Own](docs/roadmap/nice-to-haves/project_share_lp_ranger_code.md) | LP Ranger is no dependency of this repo, so `lib/terminal-colors.js` holds a second copy of the colors of LP Ranger's warning. A project of its own, which both install, would hold one copy. |
 
 ---
 

@@ -20,16 +20,19 @@
       content="A spoken reading in Sindarin, an Elvish language of J. R. R. Tolkien&#39;s, of the caption of the banner of Crypto Price Fetchers, with the caption's words."
     />
     <style>
+      /* Each gray is CSS's named color Black mixed into White, so the
+         sheet names its colors rather than give their codes: the share of
+         Black sets how dark the gray is. */
       :root {
         color-scheme: light dark;
-        --muted: #595959;
-        --rule: #c4c4c4;
+        --muted: color-mix(in srgb, black 65%, white);
+        --rule: color-mix(in srgb, black 23%, white);
       }
 
       @media (prefers-color-scheme: dark) {
         :root {
-          --muted: #b8b8b8;
-          --rule: #505050;
+          --muted: color-mix(in srgb, black 28%, white);
+          --rule: color-mix(in srgb, black 68.6%, white);
         }
       }
 

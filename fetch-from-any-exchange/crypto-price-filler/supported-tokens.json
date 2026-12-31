@@ -124,56 +124,70 @@
       "coingecko_id": "ethereum",
       "coinpaprika_id": "eth-ethereum",
       "mexc_symbol": "ETH",
-      "note": "Its pool price comes from weth, Wrapped Ether"
+      "pools_from": "weth"
     },
     "bnb": {
       "name": "BNB",
       "coingecko_id": "binancecoin",
       "coinpaprika_id": "bnb-binance-coin",
-      "mexc_symbol": "BNB"
+      "mexc_symbol": "BNB",
+      "pools_from": "wbnb"
     },
     "ethw": {
       "name": "EthereumPoW",
       "coingecko_id": "ethereum-pow-iou",
       "coinpaprika_id": "ethw-ethereum-pow",
-      "mexc_symbol": "ETHW"
+      "mexc_symbol": "ETHW",
+      "pools_from": "wethw"
     },
     "glmr": {
       "name": "Moonbeam (GLMR)",
       "coingecko_id": "moonbeam",
       "coinpaprika_id": "glmr-moonbeam",
-      "mexc_symbol": "GLMR"
+      "mexc_symbol": "GLMR",
+      "note": "Defunct, as its chain, Moonbeam, died: it names no pools_from, as a defunct coin's pools have too little liquidity to price it"
     },
     "ftm": {
       "name": "Fantom (FTM)",
       "coingecko_id": "fantom",
       "coinpaprika_id": "ftm-fantom",
-      "mexc_symbol": null
+      "mexc_symbol": null,
+      "note": "Defunct, deprecated in favor of S, as its chain moved to Sonic: it names no pools_from, as a defunct coin's pools have too little liquidity to price it"
     },
     "avax": {
       "name": "Avalanche (AVAX)",
       "coingecko_id": "avalanche-2",
       "coinpaprika_id": "avax-avalanche",
-      "mexc_symbol": "AVAX"
+      "mexc_symbol": "AVAX",
+      "pools_from": "wavax"
     },
     "s": {
       "name": "Sonic (S)",
       "coingecko_id": "sonic-3",
       "coinpaprika_id": "s-sonic",
-      "mexc_symbol": "S"
+      "mexc_symbol": "S",
+      "pools_from": "ws"
     },
     "pls": {
       "name": "PulseChain (PLS)",
       "coingecko_id": "pulsechain",
       "coinpaprika_id": "pls-pulsechain",
       "mexc_symbol": null,
-      "note": "Its pool price comes from wpls, Wrapped PLS"
+      "pools_from": "wpls"
     },
     "pol": {
       "name": "Polygon (POL)",
       "coingecko_id": "polygon-ecosystem-token",
       "coinpaprika_id": "pol-polygon-ecosystem-token",
-      "mexc_symbol": "POL"
+      "mexc_symbol": "POL",
+      "pools_from": "wpol"
+    },
+    "xnt": {
+      "name": "X1 (XNT)",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "pools_from": "wxnt"
     },
     "vara": {
       "name": "Vara Network (VARA)",
@@ -2424,6 +2438,24 @@
       "geckoterminal_network": "pulsechain",
       "moralis_chain": "0x171"
     },
+    "wavax": {
+      "name": "Wrapped AVAX on Avalanche's C-Chain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7",
+      "geckoterminal_network": "avax",
+      "moralis_chain": "0xa86a"
+    },
+    "wbnb": {
+      "name": "Wrapped BNB on BNB Smart Chain",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c",
+      "geckoterminal_network": "bsc",
+      "moralis_chain": "0x38"
+    },
     "wbtc": {
       "name": "Wrapped BTC on PulseChain",
       "coingecko_id": "wrapped-bitcoin-pulsechain",
@@ -2441,6 +2473,15 @@
       "contract": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
       "geckoterminal_network": "eth",
       "moralis_chain": "0x1"
+    },
+    "wethw": {
+      "name": "Wrapped ETHW on EthereumPoW",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x7Bf88d2c0e32dE92CdaF2D43CcDc23e8Edfd5990",
+      "geckoterminal_network": "ethw",
+      "moralis_chain": null
     },
     "whipped": {
       "name": "Whipped on PulseChain",
@@ -2487,6 +2528,33 @@
       "geckoterminal_network": "pulsechain",
       "moralis_chain": "0x171"
     },
+    "wpol": {
+      "name": "Wrapped POL on Polygon",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+      "geckoterminal_network": "polygon_pos",
+      "moralis_chain": "0x89"
+    },
+    "ws": {
+      "name": "Wrapped S on Sonic",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "0x039e2fB66102314Ce7b64Ce5Ce3E5183bc94aD38",
+      "geckoterminal_network": "sonic",
+      "moralis_chain": null
+    },
+    "wxnt": {
+      "name": "Wrapped XNT on X1",
+      "coingecko_id": null,
+      "coinpaprika_id": null,
+      "mexc_symbol": null,
+      "contract": "So11111111111111111111111111111111111111112",
+      "geckoterminal_network": "x1-network",
+      "moralis_chain": null
+    },
     "wxtm": {
       "name": "WrappedXTM on Ethereum",
       "coingecko_id": "wrapped-minotari",
@@ -2529,16 +2597,6 @@
       "coinpaprika_id": null,
       "mexc_symbol": null,
       "contract": "XNMbEwZFFBKQhqyW3taa8cAUp1xBUHfyzRFJQvZET4m",
-      "geckoterminal_network": "x1-network",
-      "moralis_chain": null
-    },
-    "xnt": {
-      "name": "X1 (XNT)",
-      "coingecko_id": null,
-      "coinpaprika_id": null,
-      "mexc_symbol": null,
-      "note": "Its pool price comes from Wrapped XNT, whose address this is",
-      "contract": "So11111111111111111111111111111111111111112",
       "geckoterminal_network": "x1-network",
       "moralis_chain": null
     },

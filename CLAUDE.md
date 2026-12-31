@@ -73,6 +73,12 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
   logs and writes only that form; a request to a service names an EVM
   address in lower case (the owner's rule;
   [Addresses](docs/architecture.md#addresses)).
+- Colors are named, never written as codes: in CSS, one of CSS's named
+  colors or a mix of them made with `color-mix`; at a terminal, a
+  constant named for the color, each written once, of which each escape
+  is built. Every warning a program prints goes through `printWarning`
+  (`lib/terminal-colors.js`), never `console.warn` (the owner's rules of
+  2026-12-29; [Colors](docs/engineering.md#colors)).
 - No README names `bin/unlock-api-keys.sh` (the owner's rule):
   [docs/engineering.md](docs/engineering.md#unlock-api-keyssh) describes
   it, once.
@@ -141,6 +147,13 @@ tools and terms in [docs/glossary.md](docs/glossary.md).
   shell script wherever it can be. A Sheets script, which reads no file,
   holds the same values, held to the example by a test
   ([Settings Files](docs/architecture.md#settings-files)).
+- Each coin of an EVM or SVM chain in crypto-price-filler's token list,
+  a chain's own coin, names in `pools_from` the token that wraps it on
+  its chain, whose pools price it, unless it is defunct, its chain having
+  died or moved to another: a defunct coin names none, as its pools have
+  too little liquidity, so only MEXC, CoinGecko and CoinPaprika price it
+  (the owner's rules of 2026-12-30;
+  [The Token and the Rows](docs/price-determination-rules.md#the-token-and-the-rows)).
 - Every tool reads its two settings files with the one shared reader,
   `lib/settings-file.js`, in this repo and in the projects that install
   it alike, and none keeps a copy of its steps (the owner's rule;

@@ -254,7 +254,10 @@ process.exitCode = await runMigration(process.argv, {
 
 ## Command Lines
 
-It also takes commander, which `npm install commander` installs.
+`printWarning` prints a warning in LP Ranger's colors of a warning at a
+terminal, a line at a time, and plain to a file or a pipe
+([Colors](engineering.md#colors)). The example also takes commander,
+which `npm install commander` installs.
 
 ```js
 import fs from "node:fs";
@@ -263,6 +266,7 @@ import { endQuietlyWhenOutputCloses } from "crypto-price-fetchers/lib/closed-out
 import { fileToReadArgument } from "crypto-price-fetchers/lib/file-to-read";
 import { fileToWriteArgument } from "crypto-price-fetchers/lib/file-to-write";
 import { messageOf } from "crypto-price-fetchers/lib/message-of";
+import { printWarning } from "crypto-price-fetchers/lib/terminal-colors";
 
 endQuietlyWhenOutputCloses();
 await new Command("count-lines")
@@ -275,6 +279,7 @@ await new Command("count-lines")
   .action(({ text, out }) => {
     try {
       const lines = fs.readFileSync(text, "utf8").split("\n").length;
+      if (lines === 1) printWarning(`Warning: ${text} holds no newline`);
       fs.writeFileSync(out, `${lines}\n`);
     } catch (error) {
       console.error(`Error: ${messageOf(error)}`);

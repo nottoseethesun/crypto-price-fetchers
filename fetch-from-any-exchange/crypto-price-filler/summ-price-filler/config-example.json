@@ -9,5 +9,6 @@
     "mining",
     "interest"
   ],
-  "priceTarget": "close"
+  "priceTarget": "close",
+  "farApartPricesRatio": 10
 }

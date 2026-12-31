@@ -3,7 +3,8 @@
  * @description Main price fetching logic for crypto-price-filler.
  * Each token is asked of five sources until one gives a price above zero: Moralis
  * (with a saved key) and GeckoTerminal, for a token that trades in pools
- * and names its contract in supported-tokens.json; and MEXC, CoinGecko and
+ * and names its contract in supported-tokens.json, or names in `pools_from`
+ * the token whose pools price it, as PLS names WPLS; and MEXC, CoinGecko and
  * CoinPaprika, the Sheets script getPriceOfAnyCryptoAtAnyTime's
  * own price sources, run through the repo's runner (`exchange.js`). The
  * order is the one the script's rule gives (`sourcesInPriority`): the
@@ -99,19 +100,26 @@ function poolTokenOf(tokenConfig) {
 }
 
 /**
- * Loads token configuration from supported-tokens.json.
+ * Loads token configuration from supported-tokens.json: the token's own
+ * ids at MEXC, CoinGecko and CoinPaprika, and the pool facts of the token
+ * whose pools price it, its own, or, for a token whose entry names
+ * `pools_from`, such as PLS, those of the token it names, such as WPLS.
  * @param {string} token - Token symbol
  * @returns {Object} Token configuration with coingeckoId, coinpaprikaId, mexcSymbol, and poolToken for a token that trades in pools
  */
 export function loadTokenConfig(token) {
   const supportedTokens = readSupportedTokens();
   const tokenConfig = supportedTokens.tokens?.[token.toLowerCase()] ?? {};
+  const pools =
+    typeof tokenConfig.pools_from === "string"
+      ? supportedTokens.tokens[tokenConfig.pools_from]
+      : tokenConfig;
 
   return {
     coingeckoId: tokenConfig.coingecko_id ?? null,
     coinpaprikaId: tokenConfig.coinpaprika_id ?? null,
     mexcSymbol: tokenConfig.mexc_symbol ?? null,
-    poolToken: poolTokenOf(tokenConfig),
+    poolToken: poolTokenOf(pools),
   };
 }
 

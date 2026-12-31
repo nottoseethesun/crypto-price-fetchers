@@ -84,6 +84,7 @@ instead.
     - [MEXC, CoinGecko and CoinPaprika in the Filler](#mexc-coingecko-and-coinpaprika-in-the-filler)
     - [The Nearest Candles, for the Rows No Source Priced](#the-nearest-candles-for-the-rows-no-source-priced)
   - [What a Row Gets](#what-a-row-gets)
+  - [Prices Far Apart on One Day](#prices-far-apart-on-one-day)
   - [Backfill: Prices for the Rows No Service Priced](#backfill-prices-for-the-rows-no-service-priced)
 - [5. Prices for a File for Summ: the Summ Price Filler](#5-prices-for-a-file-for-summ-the-summ-price-filler)
   - [The Token of a Row](#the-token-of-a-row)
@@ -649,7 +650,23 @@ files, laid over the `config-example.json` in its folder.
   names; the run refuses any other before it asks anything. The list
   gives each token's id at each source, and, for a token that trades in a
   blockchain's pools, its contract and its chain's ids at GeckoTerminal and Moralis ([The Order of the Filler's Sources](#the-order-of-the-fillers-sources)
-  says more of each).
+  says more of each). A chain's own coin, which is no contract, such as
+  PLS, trades in the pools of the token that wraps it, such as WPLS: its
+  entry's `pools_from` names that token, whose contract and chain's ids
+  the pool sources then ask. Every live coin of an EVM or SVM chain that
+  the list holds is priced so, from the token that wraps it on its own
+  chain, by the owner's rule of 2026-12-30: ETH from WETH, BNB from WBNB,
+  ETHW from WETHW, AVAX from WAVAX, S from wS, PLS from WPLS, POL from
+  WPOL and XNT from Wrapped XNT. It keeps its own ids at MEXC, CoinGecko
+  and CoinPaprika, which those three ask. A defunct coin, whose chain
+  died or moved to another, names no `pools_from`, by the owner's rule of
+  the same day, as its pools have too little liquidity to price it, so
+  only MEXC, CoinGecko and CoinPaprika price it. The list's defunct coins
+  are GLMR, whose chain, Moonbeam, died, and FTM, deprecated in favor of
+  S, as its chain moved to Sonic. The list is refused, before anything is
+  asked, for a `pools_from` that names no token of the list or a token
+  that names no contract, or that stands beside a contract or a chain's id
+  of the entry's own.
 - Each row's time is in the date column: the first column whose name
   holds "date", in any letter case, and `UTC`, in capitals; or, when no
   name holds both, the first whose name holds "date". So of the columns
@@ -667,9 +684,12 @@ price above zero one gives; an answer of 0, such as the low of a candle
 with a low of 0, is no price, and the next source is asked:
 
 - Moralis, for `--mode close`, for a token whose entry names its
-  contract and Moralis's id for its chain, when a Moralis key is saved.
+  contract and Moralis's id for its chain, or names in `pools_from` a
+  token whose entry does ([The Token and the Rows](#the-token-and-the-rows)),
+  when a Moralis key is saved.
 - GeckoTerminal, for a token whose entry names its contract and
-  GeckoTerminal's id for its chain.
+  GeckoTerminal's id for its chain, or names in `pools_from` a token
+  whose entry does.
 - MEXC, CoinGecko and CoinPaprika, the sources of `getCryptoPrice`,
   each under the id the token's entry names, and passed over when the
   entry names none, as HEX on PulseChain names none at MEXC.
@@ -822,6 +842,28 @@ at most five, with 4320 minutes.
   a row after the last date the filler can read, gets a blank price, and
   stays out of the total.
 
+### Prices Far Apart on One Day
+
+Two prices a run gives one token on one day can lie far apart though the
+token's price moved little, when they come from different sources or
+pools, as when one is the close of a pool's candle at its time and
+another the mean of another pool's
+[nearest candles](#the-nearest-candles-for-the-rows-no-source-priced),
+one of them days away. So once the file is written, the filler warns of
+each UTC day on which the token's highest price is
+`FAR_APART_PRICES_RATIO` times its lowest price that day, or more: 10 as
+shipped, in its `config-example.json`. For each such day the warning names the lowest
+and the highest price, each with its time in UTC, its row, counted from
+the first below the header, and the source that gave it, and how many
+times the lowest the highest is. It prints at a terminal in the colors
+of a warning ([Colors](engineering.md#colors)), and changes no price and
+no exit code: the prices stay as their sources gave them, for you to
+check. A price backfill gives is a neighbouring row's, so the check
+leaves it out. The
+[Summ price filler](#5-prices-for-a-file-for-summ-the-summ-price-filler)
+warns in the same way, by its own setting `farApartPricesRatio`, naming
+each price by the lines of the rows it prices.
+
 ### Backfill: Prices for the Rows No Service Priced
 
 Backfill gives each row marked `Error` a price from the rows around it,
@@ -859,12 +901,15 @@ filled in USD, in the columns `Reference Price Per Unit` and
 `fetch-from-any-exchange/crypto-price-filler/summ-price-filler/`, and its
 own settings in the `config.json` at that path in the folder of your own
 files, laid over the `config-example.json` in its folder: `pricedTypes`, the types of rows priced,
-and `priceTarget`, the price taken when `--mode` is not typed. It takes
+`priceTarget`, the price taken when `--mode` is not typed, and
+`farApartPricesRatio`, for the warning of
+[prices far apart on one day](#prices-far-apart-on-one-day). It takes
 each price from crypto-price-filler's sources, in
 [their order](#the-order-of-the-fillers-sources), for the tokens
 crypto-price-filler's list names. [How a run goes](architecture.md#crypto-price-filler)
 is in the architecture doc. A run ends with a report, which names each row
-this run gave no price by its line in the input, with why.
+this run gave no price by its line in the input, with why, then the
+warning of the days whose prices lie far apart, when a day has them.
 
 ### The Token of a Row
 

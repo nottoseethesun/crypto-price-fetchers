@@ -28,6 +28,9 @@
  * - Verbose logging for debugging
  * - Handles invalid/future dates gracefully
  * - Backfill options for the prices no service gave, marked Error (tax estimation)
+ * - A warning, once the file is written, of each UTC day on which the token's prices lie
+ *   far apart (FAR_APART_PRICES_RATIO, below; `utils/far-apart-prices.js`)
+ * - A file already at --output is written over only with --replace
  *
  * @author Christopher M. Balz with Grok and Claude.ai
  * @license See the file, `../../LICENSE`
@@ -106,6 +109,14 @@
  *   is an example. On an SVM chain such as Solana or X1, "contract" is the token's mint,
  *   an SVM address (base58 that decodes to 32 bytes), where an EVM chain's is 0x and 40 hex digits.
  *
+ *   A chain's own coin, which is no contract, such as PLS, trades in the pools of the
+ *   token that wraps it, such as WPLS. Its entry names that token in one field, in
+ *   place of the three, and Moralis and GeckoTerminal then ask that token's pools:
+ *     "pools_from": "wpls"                     // the symbol of the token of the list whose pools price it
+ *   A defunct coin, whose chain died or moved to another, such as GLMR, names none, as
+ *   its pools have too little liquidity to price it, so only MEXC, CoinGecko and
+ *   CoinPaprika price it.
+ *
  * ADDING A NEW DATA SOURCE:
  *
  *   A source that prices a coin by its ticker or a service's coin id (e.g., CryptoCompare,
@@ -132,7 +143,7 @@
  *   service in the repo's top `config-example.json` under `apiKeys`, with its check in
  *   `api-key-store/services.js`, and open it as `index.js` opens the others.
  *
- * API KEYS (kept encrypted in api-keys.json at the repo's top, never in a settings file):
+ * API KEYS (kept encrypted in api-keys.json in the folder of your own files, never in a settings file):
  *
  *   CoinGecko            Your CoinGecko API key, from https://www.coingecko.com/en/api: a
  *                        Demo key, the free one, sent to its public api, or a key of
@@ -186,6 +197,13 @@
  *                        Fills each Error price with the lowest of the two bracketing prices.
  *                        Use for budgeting to avoid over-estimating income.
  *
+ *   FAR_APART_PRICES_RATIO
+ *                        Once the file is written, the tool warns of each UTC day on which
+ *                        the token's highest price is this many times its lowest that day,
+ *                        or more, naming the two, with their rows, times and sources: prices
+ *                        that far apart can come from sources or pools that disagree. A
+ *                        number above 1. Default: 10.
+ *
  *   INPUT_COLUMNS        The columns the file given to the tool needs: DATES and AMOUNTS,
  *                        each with NAME_HOLDS, the text the column's name holds, in any
  *                        letter case, and, if wanted, PREFERRED_NAME_HOLDS, a text the
@@ -225,6 +243,8 @@
  *   --token       {string}  Required. Token symbol (e.g. xtm, grc, btc). Case-insensitive.
  *   --input       {string}  Required. Path to input CSV. Supports ~ for home directory.
  *   --output      {string}  Required. Output CSV path, in a folder that exists
+ *   --replace     {flag}    Write over a file already at --output; without it, such a
+ *                           file stops the run before the input is read, with exit code 1
  *   --mode        {string}  Price type: 'high', 'low', or 'close'. Default: the settings'
  *                           PRICE_TARGET, shipped as 'close'
  *                           high and low are those of the period around the time;
@@ -367,7 +387,9 @@ import os from "os";
 import { parse as csvParse } from "csv-parse/sync";
 import { createObjectCsvWriter } from "csv-writer";
 
-import { getCryptoPrice, loadTokenConfig } from "./sources/price.js";
+import { getCryptoPriceAndSource, loadTokenConfig } from "./sources/price.js";
+import { parseInputToUtcMs } from "./utils/date.js";
+import { farApartDays, farApartWarning } from "./utils/far-apart-prices.js";
 import {
   checkExchangeSettings,
   closeExchangeSources,
@@ -385,6 +407,7 @@ import { fileURLToPath } from "url";
 import { getApiKey, unlockProjectKeys } from "../../api-key-store/index.js";
 import { KEY_MANAGER_COMMAND, ownFolder } from "../../lib/own-folder.js";
 import { goOnWithoutCoinPaprika } from "./utils/coinpaprika-key.js";
+import { printWarning } from "../../lib/terminal-colors.js";
 
 import { DateTime } from "luxon";
 
@@ -450,6 +473,13 @@ console.log(
 );
 console.log(`Input: ${inputFile}, Output: ${outputFile}`);
 logv(verbose, 1, "Verbose mode ENABLED. Starting CLI logic");
+
+if (args.replace !== true && fs.existsSync(outputFile)) {
+  console.error(
+    `${outputFile} exists already: type --replace to write over it`,
+  );
+  process.exit(1);
+}
 
 if (!fs.existsSync(inputFile)) {
   console.error(`Input file not found: ${inputFile}`);
@@ -534,11 +564,28 @@ for (let i = rows.length - 1; i >= 0; i--) {
   }
 }
 
-if (lastValidDateIndex === -1) console.warn("No valid date rows found");
+if (lastValidDateIndex === -1) printWarning("No valid date rows found");
 
 const outputRows = [];
 
 let grandTotalUsd = 0;
+
+/** Each price a source gave a row, for the warning of prices far apart. */
+const priced = [];
+
+/**
+ * A row's time, in UTC, written YYYY-MM-DD HH:mm:ss, as the warning of
+ * prices far apart reads it: the row's date, read in `--tz`.
+ *
+ * @param {string} dateStr - The row's date, as its column holds it
+ * @returns {string} The time in UTC
+ */
+function utcTimeOf(dateStr) {
+  return new Date(parseInputToUtcMs(dateStr, tz))
+    .toISOString()
+    .slice(0, 19)
+    .replace("T", " ");
+}
 
 /*-
  *  Open the CoinGecko, CoinPaprika and Moralis api keys, those saved,
@@ -603,7 +650,22 @@ for (let i = 0; i < rows.length; i++) {
   logv(verbose, 1, `Processing row ${i + 1}: "${dateStr}"`);
 
   try {
-    price = await getCryptoPrice(token, dateStr, tz, mode, verbose);
+    const answer = await getCryptoPriceAndSource(
+      token,
+      dateStr,
+      tz,
+      mode,
+      verbose,
+    );
+    price = answer.price;
+    if (price !== null)
+      priced.push({
+        token,
+        time: utcTimeOf(dateStr),
+        price,
+        source: answer.source,
+        where: `row ${i + 1}`,
+      });
     logv(verbose, 1, `Price fetched for row ${i + 1}: ${price}`);
   } catch (e) {
     logv(verbose, 1, `Error fetching price for row ${i + 1}: ${e.message}`);
@@ -672,3 +734,14 @@ try {
 }
 process.exitCode = 0;
 console.log(`Output CSV written to ${outputFile}`);
+
+/*-
+ *  Last, so nothing scrolls it away: the warning of each UTC day on which
+ *  the sources priced the token FAR_APART_PRICES_RATIO times its lowest
+ *  price that day, or more (utils/far-apart-prices.js).
+ */
+const farApart = farApartWarning(
+  farApartDays(priced, config.FAR_APART_PRICES_RATIO),
+  { ratio: config.FAR_APART_PRICES_RATIO, name: "FAR_APART_PRICES_RATIO" },
+);
+if (farApart !== null) printWarning(farApart);

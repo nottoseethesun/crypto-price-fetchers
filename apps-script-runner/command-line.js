@@ -17,7 +17,11 @@
  *   of `textAnswers` returns. Anything else it returns, such
  *   as the message a cell would show, goes to stderr with exit code 1, and
  *   so does a call that fails. Help goes to stdout with exit code 0, and a
- *   mistake in the arguments to stderr with exit code 1.
+ *   mistake in the arguments to stderr with exit code 1. With
+ *   `--verbose`, each line the script logs goes to stderr, marked with its
+ *   level, and a line of the level warn, which the script's `console.warn`
+ *   logs, shows at a terminal in the colors of a warning (`printWarning`,
+ *   `lib/terminal-colors.js`).
  * - `isEntryPoint` tells whether a module is the file node was started
  *   with, so a Node version runs its command line then, and only declares
  *   its functions when another program imports it.
@@ -40,8 +44,25 @@ import { pathToFileURL } from "node:url";
 import { Command, CommanderError } from "commander";
 import { fileToReadArgument } from "../lib/file-to-read.js";
 import { messageOf } from "../lib/message-of.js";
+import { printWarning } from "../lib/terminal-colors.js";
 import { layConfig, readLaidConfig } from "./config-file.js";
 import { openAppsScript } from "./run-apps-script.js";
+
+/**
+ * Prints a line the script logged, with `--verbose`, on stderr, marked
+ * with its level: a line of the level warn, which the script's
+ * `console.warn` logs, through `printWarning`, so it shows at a terminal
+ * in the colors of a warning, and any other plain.
+ *
+ * @param {{level: string, text: string}} line - The line
+ * @param {{write: function(string): *, isTTY?: boolean}} stderr - Where it goes
+ * @returns {void}
+ */
+function printScriptLine({ level, text }, stderr) {
+  const line = `${level}: ${text}`;
+  if (level === "warn") printWarning(line, stderr);
+  else stderr.write(`${line}\n`);
+}
 
 /** What the help says about exit codes. */
 const EXIT_CODES_HELP = `
@@ -95,7 +116,7 @@ async function printCall({
     fetch,
     onLog:
       options.verbose === true
-        ? (line) => io.stderr.write(`${line.level}: ${line.text}\n`)
+        ? (line) => printScriptLine(line, io.stderr)
         : null,
     scriptProperties: keys.scriptProperties ?? {},
     libraries,

@@ -2,7 +2,8 @@
  * Tests for reading a Node version's config files, its shipped defaults
  * and the config file laid over them, and laying opened keys over their
  * values; and for the command line and the open function, which run the
- * script on those values. The script is `fixtures/runner-check.gs`, whose
+ * script on those values, and for the lines the command line prints of
+ * those the script logs, with `--verbose`. The script is `fixtures/runner-check.gs`, whose
  * requests go to a stand-in fetch (`helpers/stand-in-web.js`).
  * @module test/config-file.test
  */
@@ -20,6 +21,7 @@ import {
 } from "../apps-script-runner/config-file.js";
 import { openScriptFunctions } from "../apps-script-runner/open-script-functions.js";
 import { KINDS } from "../lib/settings-schema.js";
+import { warningText } from "../lib/terminal-colors.js";
 import { standInFetch } from "./helpers/stand-in-web.js";
 import { makeTempFolder, removeTempFolders } from "./helpers/temp-folders.js";
 
@@ -248,6 +250,46 @@ describe("the command line and the open function, on the shipped defaults", () =
     assert.deepEqual(
       fetch.requests.map((request) => request.url),
       ["http://shipped.invalid/a", "http://own.invalid/b"],
+    );
+  });
+
+  it("prints, with --verbose, each line the script logs on stderr, marked with its level, and a line of the level warn in LP Ranger's colors of a warning at a terminal", async () => {
+    const shipped = write(
+      "shout-example.json",
+      '{ "CONFIG": { "BASE_URL": "http://shipped.invalid" } }',
+    );
+    const stderr = {
+      isTTY: true,
+      text: "",
+      write(text) {
+        stderr.text += text;
+      },
+    };
+    const exitCode = await runScriptCommandLine(
+      {
+        argv: ["node", "shout", "hi", "--verbose"],
+        scriptPath: RUNNER_CHECK,
+        shippedConfigFile: shipped,
+        defaultConfigFile: path.join(folder, "no-default-config.json"),
+        configSchemas: URL_SCHEMAS,
+        describe: (program, runCall) =>
+          program
+            .argument("<text>")
+            .action((text, _options, command) =>
+              runCall("shout", [text], command),
+            ),
+        textAnswers: ["shout"],
+      },
+      {
+        fetch: standInFetch(() => ({ status: 200, text: "ok" })),
+        stdout: { write: () => {} },
+        stderr,
+      },
+    );
+    assert.equal(exitCode, 0);
+    assert.equal(
+      stderr.text,
+      `log: said hi\n${warningText("warn: warned hi", stderr)}\n`,
     );
   });
 

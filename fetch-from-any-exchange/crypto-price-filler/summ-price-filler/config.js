@@ -18,6 +18,9 @@
  * - `priceTarget`: the price a row takes when `--mode` is not typed:
  *   high, low or close (`PRICE_TARGETS`, crypto-price-filler's
  *   `config.js`).
+ * - `farApartPricesRatio`: how many times a token's lowest price of a UTC
+ *   day its highest price that day must be for the run to warn of the
+ *   two, a number above 1 (`utils/far-apart-prices.js`).
  *
  * The facts of each chain the tool reads, its GeckoTerminal id and the
  * tokens that price a reference price's currencies, are summ-csv's
@@ -31,6 +34,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { ownFolderFile } from "../../../lib/own-folder.js";
 import { readLaidSettings } from "../../../lib/settings-file.js";
+import { KINDS } from "../../../lib/settings-schema.js";
 import { SUMM_TYPES } from "../../../summ-csv/rules.js";
 import { PRICE_TARGETS } from "../config.js";
 
@@ -74,6 +78,7 @@ export const SETTINGS_SCHEMA = Object.freeze({
       enum: [...PRICE_TARGETS],
       description: `one of ${PRICE_TARGETS.join(", ")}`,
     }),
+    farApartPricesRatio: KINDS.above1,
   },
 });
 

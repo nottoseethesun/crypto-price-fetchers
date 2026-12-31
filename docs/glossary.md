@@ -161,6 +161,10 @@ Each is an outside party's npm package.
   request and says how the request went: 200 when it went well, 429 when
   the service refuses it as one too many, and 500 or above when the
   service failed.
+- **ANSI escape**: a short run of characters, opened by the escape
+  character, that a terminal takes as an order, such as to color the text
+  after it, rather than show it; a file or a pipe keeps it as text
+  ([Colors](engineering.md#colors)).
 - **Candle**: one market's trades over one period, such as a minute, an
   hour or a day, summed up from its open time: the first price (open), the
   highest (high), the lowest (low), the last (close), and how much traded

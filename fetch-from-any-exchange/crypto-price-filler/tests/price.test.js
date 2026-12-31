@@ -82,6 +82,9 @@ const TODAYS_ORDER = [
 
 const PHEX_CONTRACT = "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39";
 
+/** Wrapped PLS's contract on PulseChain, a public one. */
+const WPLS_CONTRACT = "0xA1077a294dDE1B09bB078844df40758a5D0f9a27";
+
 // Test token configurations
 const TEST_TOKENS_CONFIG = {
   tokens: {
@@ -133,6 +136,22 @@ const TEST_TOKENS_CONFIG = {
       mexc_symbol: null,
       contract: PHEX_CONTRACT,
       moralis_chain: "0x171",
+    },
+    wpls: {
+      name: "Wrapped PLS",
+      coingecko_id: "wrapped-pulse-wpls",
+      coinpaprika_id: "wpls-wrapped-pulse",
+      mexc_symbol: null,
+      contract: WPLS_CONTRACT,
+      geckoterminal_network: "pulsechain",
+      moralis_chain: "0x171",
+    },
+    pls: {
+      name: "PulseChain's own coin, priced by WPLS's pools",
+      coingecko_id: "pulsechain",
+      coinpaprika_id: "pls-pulsechain",
+      mexc_symbol: null,
+      pools_from: "wpls",
     },
   },
 };
@@ -300,6 +319,33 @@ describe("Price Fetching Orchestration", () => {
         await priceOf("nogeckoterminal");
         expect(mockMoralis).toHaveBeenCalledTimes(1);
         expect(mockGeckoTerminal).not.toHaveBeenCalled();
+      });
+
+      it("asks the pool sources of a token whose pools_from names another, such as PLS, for that token's pools, and the other sources under its own ids", async () => {
+        sources.getPriceFromCoinGecko.mockResolvedValueOnce(0.00003);
+        expect(await priceOf("pls", "close")).toBe(0.00003);
+        const wplsPools = {
+          contract: WPLS_CONTRACT,
+          network: "pulsechain",
+          moralisChain: "0x171",
+        };
+        expect(mockMoralis).toHaveBeenCalledWith(
+          wplsPools,
+          AT_MS,
+          "close",
+          false,
+        );
+        expect(mockGeckoTerminal).toHaveBeenCalledWith(
+          wplsPools,
+          AT_MS,
+          "close",
+          false,
+        );
+        expect(sources.getPriceFromCoinGecko).toHaveBeenCalledWith(
+          "pulsechain",
+          AT_MS,
+          "close",
+        );
       });
 
       it("asks neither pool source for a token that names no contract", async () => {

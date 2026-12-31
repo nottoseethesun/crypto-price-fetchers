@@ -21,7 +21,33 @@ import { readSupportedTokens } from "../supported-tokens.js";
 /** HEX's contract on PulseChain, in EIP-55's case. */
 const PHEX = "0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39";
 
+/** Wrapped PLS's contract on PulseChain, a public one, in EIP-55's case. */
+const WPLS = "0xA1077a294dDE1B09bB078844df40758a5D0f9a27";
+
 const COMMITTED = new URL("../config-example.json", import.meta.url);
+
+/**
+ * The committed list's live coins of EVM and SVM chains, each a chain's
+ * own coin, which is no contract, with the token of the list that wraps it
+ * on its chain, whose pools price it.
+ */
+const COINS_OF_EVM_AND_SVM_CHAINS = {
+  eth: "weth",
+  bnb: "wbnb",
+  ethw: "wethw",
+  avax: "wavax",
+  s: "ws",
+  pls: "wpls",
+  pol: "wpol",
+  xnt: "wxnt",
+};
+
+/**
+ * The committed list's defunct coins, whose chains died or moved to
+ * another, by the owner's word of 2026-12-30: GLMR, whose chain, Moonbeam,
+ * died, and FTM, deprecated in favor of S, as its chain moved to Sonic.
+ */
+const DEFUNCT_COINS = ["glmr", "ftm"];
 let folder;
 
 beforeEach(() => {
@@ -179,6 +205,44 @@ describe("supported-tokens.json", () => {
     expect(Object.keys(readSupportedTokens().tokens)).toContain("btc");
   });
 
+  it("prices, as committed, each EVM or SVM chain's own coin from the pools of the token that wraps it, on the same chain, as the owner's rule of 2026-12-30 has it", () => {
+    const { tokens } = readSupportedTokens();
+    const wrapping = Object.fromEntries(
+      Object.keys(COINS_OF_EVM_AND_SVM_CHAINS).map((coin) => [
+        coin,
+        tokens[coin].pools_from,
+      ]),
+    );
+    expect(wrapping).toEqual(COINS_OF_EVM_AND_SVM_CHAINS);
+    for (const [coin, wrapped] of Object.entries(wrapping)) {
+      expect(tokens[wrapped].name, coin).toMatch(/^Wrapped /);
+      expect(typeof tokens[wrapped].contract, coin).toBe("string");
+    }
+  });
+
+  it("prices, as committed, each defunct coin by MEXC, CoinGecko and CoinPaprika alone, never by the pools, whose liquidity is too low to price it, as the owner's rule of 2026-12-30 has it", () => {
+    const { tokens } = readSupportedTokens();
+    for (const coin of DEFUNCT_COINS) {
+      const {
+        contract,
+        pools_from,
+        mexc_symbol,
+        coingecko_id,
+        coinpaprika_id,
+      } = tokens[coin];
+      expect({ contract, pools_from }, coin).toEqual({
+        contract: undefined,
+        pools_from: undefined,
+      });
+      expect(
+        [mexc_symbol, coingecko_id, coinpaprika_id].some(
+          (id) => typeof id === "string",
+        ),
+        coin,
+      ).toBe(true);
+    }
+  });
+
   it("takes a contract in any letter case, and hands it on in EIP-55's case", () => {
     const file = writeFile("supported-tokens.json", {
       tokens: {
@@ -216,6 +280,60 @@ describe("supported-tokens.json", () => {
         'crypto-price-filler/supported-tokens.json → tokens.phex.contract must be an EVM address: 0x and 40 hex digits, in any letter case, or an SVM address: base58 that decodes to 32 bytes; it is "0x2b59"',
         "crypto-price-filler/supported-tokens.json → tokens.grc.coinpaprika_id is missing",
         "crypto-price-filler/supported-tokens.json → tokens.grc.mexc_symbol is missing",
+      ].join("\n"),
+    );
+  });
+
+  it("takes a chain's own coin whose pools_from names the token whose pools price it, a token of the list that names a contract", () => {
+    const file = writeFile("supported-tokens.json", {
+      tokens: {
+        wpls: {
+          name: "Wrapped PLS",
+          coingecko_id: null,
+          coinpaprika_id: null,
+          mexc_symbol: null,
+          contract: WPLS,
+          geckoterminal_network: "pulsechain",
+          moralis_chain: null,
+        },
+        pls: {
+          name: "PulseChain",
+          coingecko_id: "pulsechain",
+          coinpaprika_id: null,
+          mexc_symbol: null,
+          pools_from: "wpls",
+        },
+      },
+    });
+    expect(readSupportedTokens(file).tokens.pls.pools_from).toBe("wpls");
+  });
+
+  it("is refused with a pools_from that names no token of the list, or a token that names no contract, or beside pool facts of the token's own, listing every problem", () => {
+    const coin = (more) => ({
+      name: "A chain's own coin",
+      coingecko_id: null,
+      coinpaprika_id: null,
+      mexc_symbol: null,
+      ...more,
+    });
+    const file = writeFile("supported-tokens.json", {
+      tokens: {
+        btc: coin({}),
+        one: coin({ pools_from: "wplx" }),
+        two: coin({ pools_from: "btc" }),
+        three: coin({
+          pools_from: "wpls",
+          contract: WPLS,
+          geckoterminal_network: "pulsechain",
+        }),
+        wpls: coin({ contract: WPLS, geckoterminal_network: "pulsechain" }),
+      },
+    });
+    expect(() => readSupportedTokens(file)).toThrow(
+      [
+        'crypto-price-filler/supported-tokens.json → tokens.one.pools_from is "wplx", which is no token of the list',
+        'crypto-price-filler/supported-tokens.json → tokens.two.pools_from is "btc", a token that names no contract, so no pools',
+        "crypto-price-filler/supported-tokens.json → tokens.three names pools_from and contract and geckoterminal_network: a token that another's pools price names no pool facts of its own",
       ].join("\n"),
     );
   });
